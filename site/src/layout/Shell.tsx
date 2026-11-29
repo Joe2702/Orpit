@@ -16,7 +16,7 @@ import { ShortcutHelp, useShortcuts } from './keys';
 
 export function Shell() {
   const s = useData();
-  const { signOut, mutate, theme } = useStore();
+  const { signOut, mutate, theme, skin } = useStore();
   const open = useOpen();
   const nav = useNavigate();
   const loc = useLocation();
@@ -95,7 +95,8 @@ export function Shell() {
             { label: t('Settings'), icon: 'settings', run: () => nav('/settings'), hint: <Kbd>G S</Kbd> },
             { label: t('Keyboard shortcuts'), icon: 'keyboard', run: () => setHelp(true), hint: <Kbd>?</Kbd> },
             '-',
-            { label: theme === 'dark' ? t('Light theme') : t('Dark theme'), icon: theme === 'dark' ? 'sun' : 'moon', run: () => setTheme(theme === 'dark' ? 'light' : 'dark') },
+            // A theme that is always light or always dark has nothing to switch.
+            ...(skin.mode ? [] : [{ label: theme === 'dark' ? t('Light theme') : t('Dark theme'), icon: theme === 'dark' ? 'sun' : 'moon', run: () => setTheme(theme === 'dark' ? 'light' : 'dark') } as const]),
             { label: getLang() === 'ar' ? 'English' : 'العربية', icon: 'globe', run: () => setLangPref(getLang() === 'ar' ? 'en' : 'ar') },
             { label: t('Use the phone layout'), icon: 'phone', run: switchToPhone },
             '-',

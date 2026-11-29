@@ -147,6 +147,9 @@ const PASSWORD_RULE = `Password must be at least ${MIN_PASSWORD} characters`;
 
 const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
+/** The app's themes (web/src/lib/skins.ts); anything else is ignored. */
+const SKINS = new Set(['classic', 'terminal', 'kawaii', 'notebook', 'calm', 'chalk']);
+
 // ---- Simple in-memory rate limiting ----
 // Enough to stop password guessing and signup spam on a single instance.
 const hits = new Map<string, { n: number; until: number }>();
@@ -591,8 +594,10 @@ app.patch(
       // Off means off, including what was counted before.
       if (!req.body.shareUsage) await query('DELETE FROM usage_counts WHERE user_id = $1', [uid]);
     }
-    // Accent colour + which trackers to show.
+    // Accent colour (older apps still send it) + which trackers to show.
     if (typeof req.body.accent === 'string' && req.body.accent.length < 20) fields.accent = req.body.accent;
+    // The look: one of the app's themes, which replaced the accent colour.
+    if (typeof req.body.skin === 'string' && SKINS.has(req.body.skin)) fields.skin = req.body.skin;
     if (Array.isArray(req.body.modules)) {
       fields.modules = JSON.stringify(req.body.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20));
     }

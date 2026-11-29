@@ -27,7 +27,7 @@ import { briefSchedule, hasBriefData } from './lib/brief';
 import { OrbitMark } from './OrbitMark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
-import { accentFor, isHex } from './lib/color';
+import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { startLiquid } from './lib/liquid';
 import { connectivity, subscribe as subscribeConnectivity } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
@@ -73,7 +73,7 @@ const LOAD = {
   TodoSheets: () => import('./sheets/TodoSheets'),
   HealthSheet: () => import('./sheets/HealthSheet'),
   StepsSheet: () => import('./sheets/StepsSheet'),
-  AccentSheet: () => import('./sheets/AccentSheet'),
+  ThemeSheet: () => import('./sheets/ThemeSheet'),
   AssistantSheet: () => import('./sheets/AssistantSheet'),
   CurrencySheet: () => import('./sheets/CurrencySheet'),
   Todos: () => import('./screens/Todos'),
@@ -120,7 +120,7 @@ const MilestoneSheet = lazy(loadFresh(() => LOAD.MilestoneSheet().then((m) => ({
 const TodoSheet = lazy(loadFresh(() => LOAD.TodoSheets().then((m) => ({ default: m.TodoSheet }))));
 const HealthSheet = lazy(loadFresh(() => LOAD.HealthSheet().then((m) => ({ default: m.HealthSheet }))));
 const StepsSheet = lazy(loadFresh(() => LOAD.StepsSheet().then((m) => ({ default: m.StepsSheet }))));
-const AccentSheet = lazy(loadFresh(() => LOAD.AccentSheet().then((m) => ({ default: m.AccentSheet }))));
+const ThemeSheet = lazy(loadFresh(() => LOAD.ThemeSheet().then((m) => ({ default: m.ThemeSheet }))));
 const AssistantSheet = lazy(loadFresh(() => LOAD.AssistantSheet().then((m) => ({ default: m.AssistantSheet }))));
 const CurrencySheet = lazy(loadFresh(() => LOAD.CurrencySheet().then((m) => ({ default: m.CurrencySheet }))));
 const TodoListSheet = lazy(loadFresh(() => LOAD.TodoSheets().then((m) => ({ default: m.TodoListSheet }))));
@@ -258,8 +258,8 @@ function SheetBody() {
       return <HealthSheet />;
     case 'steps':
       return <StepsSheet />;
-    case 'accent':
-      return <AccentSheet />;
+    case 'theme':
+      return <ThemeSheet />;
     case 'assistant':
       return <AssistantSheet />;
     case 'currency':
@@ -698,25 +698,29 @@ export function App() {
     root.style.setProperty('zoom', String(textScale));
   }, [textScale, authed]);
 
-  const rawTheme = authed && state ? state.profile.theme : localTheme;
-  const theme: 'light' | 'dark' = rawTheme === 'system' ? (sysDark ? 'dark' : 'light') : rawTheme;
-
-  // The chosen accent replaces the app's primary colour everywhere by remapping
-  // the --indigo token the UI already uses. A colour from the wheel is
-  // adjusted per theme so it reads against the page (lib/color.ts); the older
-  // preset names still map to their tokens.
-  const accent = (authed && state ? state.profile.accent : 'indigo') || 'indigo';
+  // The theme (lib/skins.ts) sets the whole look through data-skin on the
+  // root; skins.css does the rest. Some themes are always light or always
+  // dark, whatever the Appearance setting says. The last theme is also kept on
+  // the phone: it's shown before the account has loaded, so the app doesn't
+  // flash Classic, and it stands in if a server that predates themes sends
+  // the account back without one.
+  const [cachedSkin, setCachedSkin] = useState(lastSkin);
+  const savedSkin = state?.profile.skin;
+  const skin = skinOf(authed ? (savedSkin ?? cachedSkin) : null);
   useEffect(() => {
-    document.querySelectorAll<HTMLElement>('.orbit').forEach((root) => {
-      root.style.removeProperty('--on-accent');
-      if (isHex(accent)) {
-        const a = accentFor(accent, theme);
-        root.style.setProperty('--indigo', a.accent);
-        root.style.setProperty('--on-accent', a.onAccent);
-      } else if (accent === 'indigo') root.style.removeProperty('--indigo');
-      else root.style.setProperty('--indigo', `var(--${accent})`);
-    });
-  }, [accent, authed, theme]);
+    if (!authed || !savedSkin) return;
+    setCachedSkin(savedSkin);
+    try {
+      localStorage.setItem(SKIN_KEY, savedSkin);
+    } catch {
+      /* private mode: the account still has it */
+    }
+  }, [savedSkin, authed]);
+  useEffect(() => {
+    loadSkinFonts(skin.id);
+  }, [skin.id]);
+  const rawTheme = authed && state ? state.profile.theme : localTheme;
+  const theme: 'light' | 'dark' = skin.mode ?? (rawTheme === 'system' ? (sysDark ? 'dark' : 'light') : rawTheme);
 
   // The status and navigation bar icons, matched to what's behind them. On
   // Android 15 and later the bars are transparent and the app draws under
@@ -1282,6 +1286,7 @@ export function App() {
       <div
         className="orbit"
         data-theme={theme}
+        data-skin={skin.id}
         style={{
           position: 'fixed',
           inset: 0,
@@ -1303,14 +1308,18 @@ export function App() {
   return (
     <div className="stage">
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', background: 'rgba(255,255,255,.7)', backdropFilter: 'blur(8px)', borderRadius: 999, padding: 4, boxShadow: '0 2px 12px rgba(20,21,30,.12)' }}>
-        <div role="button" tabIndex={0} aria-pressed={theme === 'light'} onClick={() => setTheme('light')} style={pill(theme === 'light')}>{t('Light')}</div>
-        <div role="button" tabIndex={0} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')} style={pill(theme === 'dark')}>{t('Dark')}</div>
+        {!skin.mode && (
+          <>
+            <div role="button" tabIndex={0} aria-pressed={theme === 'light'} onClick={() => setTheme('light')} style={pill(theme === 'light')}>{t('Light')}</div>
+            <div role="button" tabIndex={0} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')} style={pill(theme === 'dark')}>{t('Dark')}</div>
+          </>
+        )}
         {/* Someone who chose the phone layout on a computer gets back to the desktop site here. */}
         <div role="button" tabIndex={0} onClick={openDesktopSite} onKeyDown={(e) => e.key === 'Enter' && openDesktopSite()} style={pill(false)}>{t('Desktop site')}</div>
       </div>
 
       <div style={{ width: 414, height: 868, background: '#08080a', borderRadius: 56, padding: 12, boxShadow: '0 60px 120px -30px rgba(15,16,24,.6), 0 0 0 2px rgba(255,255,255,.05) inset', flex: 'none' }}>
-        <div className="orbit" data-theme={theme} style={{ position: 'relative', width: 390, height: 844, borderRadius: 44, overflow: 'hidden', background: 'var(--app-bg)', display: 'flex', flexDirection: 'column', color: 'var(--text)' }}>
+        <div className="orbit" data-theme={theme} data-skin={skin.id} style={{ position: 'relative', width: 390, height: 844, borderRadius: 44, overflow: 'hidden', background: 'var(--app-bg)', display: 'flex', flexDirection: 'column', color: 'var(--text)' }}>
           {appInner}
         </div>
       </div>

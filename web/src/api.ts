@@ -255,6 +255,7 @@ export const api = {
         | 'claimedBadges'
         | 'introDone'
         | 'accent'
+        | 'skin'
         | 'modules'
         | 'textScale'
         | 'windDown'

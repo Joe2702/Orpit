@@ -23,6 +23,7 @@ import { CIcon } from '../lib/iconPaths';
 import { elapsed, formatElapsed } from '../lib/since';
 import { date, getLang, t, tData, tn } from '../i18n';
 import { StepsHabitRow } from '../StepsHabitRow';
+import { HabitCheck, useSkin } from '../HabitCheck';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
 
 
@@ -101,6 +102,7 @@ function useFreshStart(openReport: (k: 'week' | 'month' | 'year', offset?: numbe
 
 export function Home() {
   const { state, go, mutate, mutateOpt, open, haptic, openReport } = useStore();
+  const skin = useSkin();
   const { d, h } = useData();
   const profile = state!.profile;
   const firstName = (profile.name || '').trim().split(/\s+/)[0] || '';
@@ -268,41 +270,9 @@ export function Home() {
               <StepsHabitRow key={hb.id} done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} />
             ) : (
               <div tabIndex={0} key={hb.id} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-label={tData(hb.name)} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
-                <div
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: '50%',
-                    flex: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'background .25s, border-color .25s',
-                    border: `1.5px solid ${hb.done ? 'var(--indigo)' : 'var(--text3)'}`,
-                    background: hb.done ? 'var(--indigo)' : 'transparent',
-                  }}
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 18 18"
-                    aria-hidden
-                    style={{
-                      fill: 'none',
-                      stroke: 'var(--surface)',
-                      strokeWidth: 2.6,
-                      strokeLinecap: 'round',
-                      strokeLinejoin: 'round',
-                      transition: 'transform .3s cubic-bezier(.34,1.56,.64,1), opacity .2s',
-                      transform: hb.done ? 'scale(1)' : 'scale(.3)',
-                      opacity: hb.done ? 1 : 0,
-                    }}
-                  >
-                    <path d="M4 9l3.2 3.2L13.5 5.5" />
-                  </svg>
-                </div>
+                <HabitCheck done={hb.done} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 500, color: hb.done ? 'var(--text3)' : 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
+                  <div style={{ fontSize: 15, fontWeight: 500, color: hb.done ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
                   {/* The plan the user wrote ("after my morning coffee") is the
                       most useful thing to read at the moment of doing it. */}
                   {(hb.cue || hb.reminderTime) && !hb.done && (

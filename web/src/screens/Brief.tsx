@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { HabitCheck } from '../HabitCheck';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
@@ -180,26 +181,7 @@ export function Brief() {
                 className="pressRow"
                 style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: i ? '1px solid var(--hairline)' : 'none', cursor: 'pointer' }}
               >
-                <span
-                  style={{
-                    width: 24,
-                    height: 24,
-                    flex: 'none',
-                    borderRadius: '50%',
-                    transition: 'background .25s, border-color .25s',
-                    border: `1.5px solid ${h.done ? 'var(--indigo)' : 'var(--text3)'}`,
-                    background: h.done ? 'var(--indigo)' : 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {h.done && (
-                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-                      <path d="M2.5 6.2l2.3 2.3 4.7-5" />
-                    </svg>
-                  )}
-                </span>
+                <HabitCheck done={h.done} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ ...line, fontWeight: 600, color: h.done ? 'var(--text2)' : 'var(--text)' }}>{tData(h.name)}</div>
                   {h.cue && <div style={{ ...sub, marginTop: 0 }}>{h.cue}</div>}

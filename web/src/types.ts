@@ -14,8 +14,10 @@ export interface Profile {
   reminderTz: string | null;
   // Achievement badges already revealed, synced with the account.
   claimedBadges: string[];
-  // Accent colour token and which trackers the user wants visible (null = all).
+  // Accent colour from before themes; no longer shown or set. Which trackers the user wants visible (null = all).
   accent: string;
+  /** The look: one of the themes in lib/skins.ts. Older servers don't send it. */
+  skin?: string;
   modules: string[] | null;
   // In-app text size multiplier and the optional wind-down nudge.
   textScale: number;
