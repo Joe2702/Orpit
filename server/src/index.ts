@@ -600,6 +600,10 @@ app.patch(
     if (typeof req.body.skin === 'string' && SKINS.has(req.body.skin)) fields.skin = req.body.skin;
     if (Array.isArray(req.body.modules)) {
       fields.modules = JSON.stringify(req.body.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20));
+    } else if (req.body.modules === null) {
+      // Null is "everything on", what the website sends when the last
+      // tracker is switched back on. Ignoring it left that switch stuck off.
+      fields.modules = null;
     }
 
     const keys = Object.keys(fields);
