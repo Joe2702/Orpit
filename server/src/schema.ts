@@ -367,6 +367,8 @@ CREATE TABLE IF NOT EXISTS workout_templates (
 
 -- Personalisation: accent colour and which trackers the user wants to see.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS accent TEXT NOT NULL DEFAULT 'indigo';
+-- The look the person picked: Classic, Terminal, Kawaii, Notebook, Calm or Chalkboard.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS skin TEXT NOT NULL DEFAULT 'classic';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS modules TEXT;
 -- Bumped to invalidate tokens on other devices ("sign out everywhere else").
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 0;

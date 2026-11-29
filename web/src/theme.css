@@ -192,7 +192,8 @@ body {
    what separates a crafted app from a component-library one at a glance;
    everything you read and tap stays in the UI sans. */
 .display {
-  font-family: 'Instrument Serif', 'Noto Naskh Arabic Variable', 'Iowan Old Style', Georgia, serif;
+  /* The theme's display face (skins.css); Classic's serif otherwise. */
+  font-family: var(--font-display, 'Instrument Serif', 'Noto Naskh Arabic Variable', 'Iowan Old Style', Georgia, serif);
   font-weight: 400;
   letter-spacing: -0.01em;
   font-variant-numeric: lining-nums proportional-nums;

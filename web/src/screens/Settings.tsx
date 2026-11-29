@@ -9,6 +9,7 @@ import { lockAvailable, lockEnabled, setLockEnabled, unlock } from '../lib/appLo
 import { computeBadges } from '../lib/badges';
 import { Avatar, SectionLabel, toggleTrack, toggleKnob, chip } from '../ui';
 import { IconChevron } from '../icons';
+import { useSkin } from '../HabitCheck';
 import { deviceTimezone } from '../lib/push';
 import { enableReminders, disableReminders, updateReminderTime, sendTestNotification, diagnose, requestExactAlarms, isNative, notificationsAllowed, ensureNotificationPermission, scheduleBriefs, type NotifyDiagnostics } from '../lib/notify';
 import { briefPrefs, briefSchedule, setBriefPrefs, type BriefPrefs } from '../lib/brief';
@@ -40,6 +41,7 @@ export const MODULE_OPTS = [
 
 export function Settings() {
   const { state, go, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState, claimedBadges } = useStore();
+  const skin = useSkin();
   const badgeInfo = React.useMemo(() => {
     const all = computeBadges(state!);
     const earned = all.filter((b) => b.unlocked);
@@ -579,7 +581,25 @@ export function Settings() {
         </div>
       )}
 
+      <SectionLabel>{t('Theme')}</SectionLabel>
+      {/* The whole look; the cards in the sheet are drawn in each theme. */}
+      <div role="button" tabIndex={0} onClick={() => open('theme')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
+        <span className="skin-tile" data-skin={skin.id} aria-hidden style={{ width: 42, height: 42, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--app-bg)', color: 'var(--text)', fontFamily: 'var(--font-display)', fontSize: 22, borderRadius: 'calc(12px * var(--sq))', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
+          Aa
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t(skin.name)}</div>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t(skin.blurb)}</div>
+        </div>
+        <IconChevron />
+      </div>
+
       <SectionLabel>{t('Appearance')}</SectionLabel>
+      {skin.mode ? (
+        <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
+          {skin.mode === 'dark' ? t('{name} is always dark.', { name: t(skin.name) }) : t('{name} is always light.', { name: t(skin.name) })}
+        </div>
+      ) : (
       <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 24 }}>
         {themeSeg.map(([label, val]) => {
           const active = (profile.theme || 'light') === val;
@@ -606,6 +626,7 @@ export function Settings() {
           );
         })}
       </div>
+      )}
 
       <SectionLabel>{t('Language')}</SectionLabel>
       {segmented(
@@ -663,19 +684,6 @@ export function Settings() {
       </div>
       <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
         {t('Hides what you don\'t use. Nothing is deleted.')}
-      </div>
-
-      <SectionLabel>{t('Accent colour')}</SectionLabel>
-      {/* Any colour, from a wheel: the sheet opens on the current one. */}
-      <div role="button" tabIndex={0} onClick={() => open('accent')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
-        <span style={{ width: 38, height: 38, borderRadius: '50%', flex: 'none', background: 'conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--indigo)', border: '2.5px solid var(--surface)' }} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Pick any colour')}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Buttons, charts and highlights follow it')}</div>
-        </div>
-        <IconChevron />
       </div>
 
       <SectionLabel>{t('Text size')}</SectionLabel>

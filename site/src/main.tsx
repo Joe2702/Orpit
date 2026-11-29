@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/noto-sans-arabic';
 import './styles/app.css';
+import './styles/skins.css';
 import { initI18n, langPref } from './i18n';
 import { phoneLang } from '@core/i18n';
 import { installUpdateReload } from '@core/lib/freshVersion';

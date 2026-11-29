@@ -1,5 +1,6 @@
 import React from 'react';
 import { useStore } from './store';
+import { HabitCheck, useSkin } from './HabitCheck';
 import { api } from './api';
 import { dueLabel } from './lib/todos';
 import type { Todo } from './types';
@@ -78,6 +79,7 @@ export function TodoRow({
   onOpen?: () => void;
   border?: boolean;
 }) {
+  const skin = useSkin();
   const { toggle } = useTodoActions();
   const done = x.doneTs != null;
   const due = x.due && !done ? dueLabel(x.due) : null;
@@ -104,25 +106,30 @@ export function TodoRow({
         className="press92"
         style={{ width: 52, alignSelf: 'stretch', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
       >
-        <span
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: '50%',
-            border: `1.5px solid ${done ? `var(--${color})` : 'var(--text3)'}`,
-            background: done ? `var(--${color})` : 'transparent',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'background .2s, border-color .2s',
-          }}
-        >
-          {done && (
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-              <path d="M2.5 6.2l2.3 2.3 4.7-5" />
-            </svg>
-          )}
-        </span>
+        {/* The theme's own tick where it has one; otherwise a circle in the list's colour. */}
+        {skin.check === 'circle' ? (
+          <span
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: '50%',
+              border: `1.5px solid ${done ? `var(--${color})` : 'var(--text3)'}`,
+              background: done ? `var(--${color})` : 'transparent',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'background .2s, border-color .2s',
+            }}
+          >
+            {done && (
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+                <path d="M2.5 6.2l2.3 2.3 4.7-5" />
+              </svg>
+            )}
+          </span>
+        ) : (
+          <HabitCheck done={done} />
+        )}
       </div>
       <div
         role={onOpen ? 'button' : undefined}

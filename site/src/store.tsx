@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '@core/types';
 import { dayKey, setCurrency } from '@core/lib/format';
-import { accentFor, isHex } from '@core/lib/color';
+import { skinOf, loadSkinFonts, type Skin } from '@core/lib/skins';
 import { api, ApiError, getToken, setToken, type Auth } from './api';
 import { t } from './i18n';
 
@@ -43,6 +43,8 @@ interface Ctx {
   confirm: (o: ConfirmOpts) => Promise<boolean>;
   confirming: (ConfirmOpts & { resolve: (v: boolean) => void }) | null;
   theme: 'light' | 'dark';
+  /** The account's theme (lib/skins.ts); some are always light or always dark. */
+  skin: Skin;
 }
 
 const StoreCtx = createContext<Ctx | null>(null);
@@ -55,38 +57,24 @@ export const useStore = (): Ctx => {
 /** For pages behind sign-in, where the data is always there. */
 export const useData = (): AppState => useStore().state as AppState;
 
-// The colours a person can pick on the phone, for light and dark pages.
-const PRESETS: Record<string, [string, string]> = {
-  indigo: ['#4f46e5', '#8b93ff'],
-  coral: ['#d9654e', '#ea8a76'],
-  teal: ['#1f9d8c', '#4cc2b2'],
-  blue: ['#3b72e0', '#6f9dff'],
-  emerald: ['#23926a', '#4dbb8f'],
-  purple: ['#7c55d6', '#ab92f5'],
-  pink: ['#c9488a', '#e57fb4'],
-  amber: ['#c98420', '#e5a94e'],
-  cyan: ['#1a8fab', '#56bfd8'],
-  rose: ['#cf4a5f', '#f07b8c'],
-};
-export const PRESET_NAMES = Object.keys(PRESETS);
-export const presetHex = (name: string, theme: 'light' | 'dark') => (PRESETS[name] || PRESETS.indigo)[theme === 'dark' ? 1 : 0];
-
 const THEME_KEY = 'orbit_site_theme';
 const sysDark = () => typeof matchMedia !== 'undefined' && !matchMedia('(prefers-color-scheme: light)').matches;
 
-function applyLook(pref: ThemePref, accent: string): 'light' | 'dark' {
-  const theme = pref === 'system' ? (sysDark() ? 'dark' : 'light') : pref;
+/**
+ * Light or dark, and the theme, on the page root; styles/skins.css does the
+ * rest. A theme that is always light or always dark wins over the setting.
+ */
+function applyLook(pref: ThemePref, skin: Skin): 'light' | 'dark' {
+  const theme = skin.mode ?? (pref === 'system' ? (sysDark() ? 'dark' : 'light') : pref);
   const root = document.documentElement;
   root.dataset.theme = theme;
+  root.dataset.skin = skin.id;
   try {
     localStorage.setItem(THEME_KEY, pref);
   } catch {
     /* fine */
   }
-  const base = isHex(accent) ? accent : presetHex(accent || 'indigo', theme);
-  const a = accentFor(base, theme);
-  root.style.setProperty('--accent', a.accent);
-  root.style.setProperty('--accent-ink', a.onAccent);
+  loadSkinFonts(skin.id);
   return theme;
 }
 
@@ -169,8 +157,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return 'dark';
     }
   })();
-  const accent = state?.profile.accent || 'indigo';
-  const theme = useMemo(() => applyLook(pref, accent), [pref, accent, sysTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const skin = skinOf(state?.profile.skin);
+  const theme = useMemo(() => applyLook(pref, skin), [pref, skin, sysTick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: light)');
     const on = () => setSysTick((n) => n + 1);
@@ -255,6 +243,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
     },
     theme,
+    skin,
   };
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

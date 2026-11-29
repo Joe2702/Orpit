@@ -82,7 +82,7 @@ export type SheetKind =
   | 'todo'
   | 'todolistEdit'
   | 'health'
-  | 'accent'
+  | 'theme'
   | 'assistant'
   | 'currency'
   | 'steps'

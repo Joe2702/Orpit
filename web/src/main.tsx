@@ -6,6 +6,7 @@ import '@fontsource-variable/geist';
 import '@fontsource/instrument-serif/latin-400.css';
 import './fonts-arabic.css';
 import './theme.css';
+import './skins.css';
 import { initI18n, installDigitShaper } from './i18n';
 import { installCrashReporter } from './lib/crash';
 import { installUpdateReload } from './lib/freshVersion';

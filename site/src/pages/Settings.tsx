@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import { useStore, useData, PRESET_NAMES, presetHex } from '../store';
+import { useStore, useData } from '../store';
+import { SKINS, loadSkinFonts } from '@core/lib/skins';
 import { api, setToken } from '../api';
 import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
 import { getDigits, setDigits } from '@core/i18n';
@@ -60,13 +61,13 @@ export function Settings({ setup }: { setup?: boolean }) {
   );
 }
 
-const Row = ({ title, sub, children }: { title: string; sub?: React.ReactNode; children: React.ReactNode }) => (
+const Row = ({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) => (
   <div className="setting-row">
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontWeight: 600 }}>{title}</div>
       {sub && <div className="faint" style={{ fontSize: 14, marginTop: 2 }}>{sub}</div>}
     </div>
-    <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>{children}</div>
+    {children && <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>{children}</div>}
   </div>
 );
 
@@ -134,24 +135,36 @@ function Profile() {
 function Appearance() {
   const s = useData();
   const save = useProfile();
-  const { theme } = useStore();
-  const custom = s.profile.accent?.startsWith('#') ? s.profile.accent : null;
+  const { skin } = useStore();
+  // Every card is drawn in its own theme, so fetch all their fonts.
+  useEffect(() => {
+    SKINS.forEach((x) => loadSkinFonts(x.id));
+  }, []);
   return (
     <>
-      <Row title={t('Theme')} sub={t('System follows your computer’s setting.')}>
-        <Seg value={s.profile.theme} onChange={(v) => save({ theme: v })} options={[['system', t('System')], ['light', t('Light')], ['dark', t('Dark')]]} />
-      </Row>
-      <Row title={t('Accent colour')} sub={t('Used for buttons, charts and what’s selected, here and on your phone.')}>
-        <div className="row" style={{ gap: 8, flexWrap: 'wrap', maxWidth: 360, justifyContent: 'flex-end' }}>
-          {PRESET_NAMES.map((n) => {
-            const on = (s.profile.accent || 'indigo') === n;
-            const c = presetHex(n, theme);
-            return <span key={n} role="radio" aria-checked={on} aria-label={n} tabIndex={0} className={`swatch${on ? ' on' : ''}`} style={{ background: c, color: c }} onClick={() => save({ accent: n })} onKeyDown={(e) => e.key === 'Enter' && save({ accent: n })} />;
-          })}
-          <label className={`swatch${custom ? ' on' : ''}`} title={t('Any colour')} style={{ background: custom || 'conic-gradient(#f87171, #fbbf24, #4ade80, #60a5fa, #a78bfa, #f87171)', color: custom || 'var(--text-3)', position: 'relative', overflow: 'hidden' }}>
-            <input type="color" value={custom || '#8b93ff'} onChange={(e) => save({ accent: e.target.value })} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
-          </label>
-        </div>
+      <Row title={t('Theme')} sub={t('Changes the whole look: the page, the type, the corners and how habits are ticked. Your phone follows too.')} />
+      <div role="radiogroup" aria-label={t('Theme')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, margin: '0 0 24px' }}>
+        {SKINS.map((x) => {
+          const on = x.id === skin.id;
+          return (
+            <button key={x.id} type="button" role="radio" aria-checked={on} className="skin-card" data-skin={x.id} onClick={() => !on && save({ skin: x.id }, t('Saved'))}>
+              <span className="skin-sample">
+                <span className="skin-aa">Aa</span>
+                <span className="skin-dot" />
+              </span>
+              <span className="skin-name">{t(x.name)}</span>
+              <span className="skin-blurb">{t(x.blurb)}</span>
+              <span className="skin-mode">{x.mode === 'dark' ? t('Always dark') : x.mode === 'light' ? t('Always light') : t('Light or dark')}</span>
+            </button>
+          );
+        })}
+      </div>
+      <Row title={t('Appearance')} sub={skin.mode ? undefined : t('System follows your computer’s setting.')}>
+        {skin.mode ? (
+          <span className="muted">{skin.mode === 'dark' ? t('{name} is always dark.', { name: t(skin.name) }) : t('{name} is always light.', { name: t(skin.name) })}</span>
+        ) : (
+          <Seg value={s.profile.theme} onChange={(v) => save({ theme: v })} options={[['system', t('System')], ['light', t('Light')], ['dark', t('Dark')]]} />
+        )}
       </Row>
     </>
   );
