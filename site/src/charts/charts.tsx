@@ -182,7 +182,15 @@ export interface LinePoint {
 }
 
 /** A line with a soft fill under it, and a crosshair that follows the mouse. */
-export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.round(v)), zeroBased = false, label }: { data: LinePoint[]; height?: number; fmt?: (v: number) => string; zeroBased?: boolean; label?: string }) {
+/** A round step for an axis: 1, 2, 2.5 or 5 times a power of ten. */
+export function niceStep(raw: number): number {
+  if (!(raw > 0) || !isFinite(raw)) return 1;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+
+export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.round(v)), tipFmt, zeroBased = false, label }: { data: LinePoint[]; height?: number; fmt?: (v: number) => string; tipFmt?: (v: number) => string; zeroBased?: boolean; label?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const rtl = isRTL();
@@ -191,28 +199,36 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
   const plotW = Math.max(10, w - gutter - 8);
   const plotH = height - bottom - 10;
   const vals = data.map((d) => d.value);
-  let lo = zeroBased ? 0 : Math.min(...vals);
-  let hi = Math.max(...vals);
-  if (!data.length) {
-    lo = 0;
-    hi = 1;
+  let lo = data.length ? Math.min(...vals) : 0;
+  let hi = data.length ? Math.max(...vals) : 1;
+  // A zero-based chart always has zero on it, below the line or above it.
+  if (zeroBased) {
+    lo = Math.min(0, lo);
+    hi = Math.max(0, hi);
   }
   if (lo === hi) {
     lo = lo - Math.abs(lo || 1) * 0.1;
     hi = hi + Math.abs(hi || 1) * 0.1;
   }
-  const pad = (hi - lo) * 0.12;
+  const pad = (hi - lo) * 0.06;
   if (!zeroBased || lo < 0) lo -= pad;
-  hi += pad;
-  const n = 4;
-  const ys = Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) / n) * i);
+  if (!zeroBased || hi > 0) hi += pad;
+  // Round steps up the axis (10k, 20k…), lowest at the bottom; zero lands on
+  // a step whenever the range crosses it.
+  const step = niceStep((hi - lo) / 4);
+  lo = Math.floor(lo / step) * step;
+  hi = Math.max(lo + step, Math.ceil(hi / step) * step);
+  const ys: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ys.push(Math.abs(v) < step / 1e6 ? 0 : v);
   const X = (i: number) => {
     const x = gutter + (data.length <= 1 ? plotW / 2 : (plotW / (data.length - 1)) * i);
     return rtl ? w - x : x;
   };
   const Y = (v: number) => 10 + plotH - ((v - lo) / (hi - lo)) * plotH;
   const line = data.map((d, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(d.value).toFixed(1)}`).join('');
-  const area = data.length ? `${line}L${X(data.length - 1)},${Y(lo)}L${X(0)},${Y(lo)}Z` : '';
+  // Shaded down to zero where zero is on the chart, so a dip below it reads as one.
+  const base = Y(zeroBased ? Math.min(Math.max(0, lo), hi) : lo);
+  const area = data.length ? `${line}L${X(data.length - 1)},${base}L${X(0)},${base}Z` : '';
   const every = Math.ceil(data.length / Math.max(1, Math.floor(plotW / 70)));
   const gid = React.useId().replace(/:/g, '');
 
@@ -246,6 +262,7 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
               <line key={i} x1={rtl ? 8 : gutter} x2={rtl ? w - gutter : w - 8} y1={Y(v)} y2={Y(v)} strokeDasharray="3 4" />
             ))}
           </g>
+          {lo < 0 && hi > 0 && <line className="zero-line" x1={rtl ? 8 : gutter} x2={rtl ? w - gutter : w - 8} y1={Y(0)} y2={Y(0)} />}
           <g className="axis">
             {ys.map((v, i) => (
               <text key={i} x={rtl ? w - gutter + 8 : gutter - 8} y={Y(v) + 4} textAnchor={rtl ? 'start' : 'end'}>
@@ -270,7 +287,7 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
           )}
         </svg>
       )}
-      {hover != null && data[hover] && <TipBox tip={{ x: X(hover), y: Y(data[hover].value), title: data[hover].title, value: fmt(data[hover].value) }} />}
+      {hover != null && data[hover] && <TipBox tip={{ x: X(hover), y: Y(data[hover].value), title: data[hover].title, value: (tipFmt || fmt)(data[hover].value) }} />}
     </div>
   );
 }

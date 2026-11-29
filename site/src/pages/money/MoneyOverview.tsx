@@ -8,9 +8,10 @@ import { FinIcon, guessFinIcon } from '@core/lib/iconPaths';
 import { t, tn, tData, date } from '../../i18n';
 import { Button, Delta, Empty } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
-import { BarChart, LineChart, RankBars } from '../../charts/charts';
+import { BarChart, RankBars } from '../../charts/charts';
 import { byCategory, change, monthlyFlow, startOfMonth } from '../../lib/series';
 import { ColorDot } from '../../forms/forms';
+import { NetWorthCard } from './NetWorthCard';
 
 export function MoneyOverview() {
   const s = useData();
@@ -85,15 +86,7 @@ export function MoneyOverview() {
             <BarChart height={220} fmt={moneyShort} tipFmt={(v) => money0(v || 0)} data={flow.map((m, i) => ({ label: date(m.start, { month: 'short' }), value: m.income, title: date(m.start, { month: 'long', year: 'numeric' }), now: i === flow.length - 1 }))} />
           </div>
         </div>
-        <div className="card c8">
-          <div className="card-head">
-            <span className="card-title">{t('Net worth, last six months')}</span>
-            <span className="card-sub">{t('Everything in your accounts at the end of each month')}</span>
-          </div>
-          <div className="card-body">
-            <LineChart height={240} fmt={moneyShort} data={d.netWorthSeries.map((v: number, i: number) => ({ label: d.netWorthLabels[i], title: d.netWorthLabels[i], value: v }))} />
-          </div>
-        </div>
+        <NetWorthCard />
         <div className="card c4">
           <div className="card-head">
             <span className="card-title">{t('Accounts')}</span>
