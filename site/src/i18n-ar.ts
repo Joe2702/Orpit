@@ -392,8 +392,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Add income or a budget to see this": "أضف دخلًا أو ميزانية لترى هذا",
   "Spending by month": "الإنفاق حسب الشهر",
   "Income by month": "الدخل حسب الشهر",
-  "Net worth, last six months": "صافي الثروة، آخر ستة أشهر",
-  "Everything in your accounts at the end of each month": "كل ما في حساباتك في نهاية كل شهر",
   "This month by category": "هذا الشهر حسب الفئة",
   "Compared with last month": "مقارنةً بالشهر الماضي",
   "{amount} last month": "{amount} الشهر الماضي",

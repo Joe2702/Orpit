@@ -5,6 +5,7 @@ import { BarChart, Donut, Spark } from '../lib/charts';
 import { ago, money0, moneyShort } from '../lib/format';
 import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
 import { TxnRow } from './TxnRow';
+import { NetWorthCard } from './NetWorthCard';
 import { smsEnabled, smsSupported } from '../lib/smsSync';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { findRecurring, monthlyCost } from '../lib/subscriptions';
@@ -57,9 +58,6 @@ export function Finances() {
   // Every chart below opens the payments it was drawn from.
   const wholePeriod: TxnFocus = { title: P.caption, start: P.start, end: P.end };
   const openSpending = (focus: TxnFocus, cat?: string) => go('ftxns', { focus, cat });
-  // Change across the whole net-worth window (6 months ago → now).
-  const nw = d.netWorthSeries;
-  const nwChange = nw.length > 1 ? nw[nw.length - 1] - nw[0] : 0;
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
@@ -93,36 +91,7 @@ export function Finances() {
           The card it replaces said "Current balance" over the sum of a year of
           income minus spending — account balances left out — so it disagreed
           with the Accounts screen by tens of thousands. */}
-      <Card style={{ padding: '16px 16px 16px', marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-          <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Net worth')}</div>
-          <span tabIndex={0} onClick={() => go('faccounts')} role="button" className="hit" style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
-            {tn(d.accounts.length, '{n} account', '{n} accounts')}
-          </span>
-        </div>
-        <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1 }}>{(d.netWorth < 0 ? '−' : '') + money0(d.netWorth)}</div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4 }}>
-          {nwChange === 0 ? (
-            t('No change over 6 months')
-          ) : (
-            <>
-              <span style={{ fontWeight: 600, color: nwChange > 0 ? 'var(--text)' : 'var(--danger)' }}>
-                {nwChange > 0 ? '+' : '−'}
-                {money0(nwChange)}
-              </span>{' '}
-              {t('over 6 months')}
-            </>
-          )}
-        </div>
-        <div style={{ height: 64, marginTop: 16 }}>
-          <Spark values={d.netWorthSeries} colorKey="indigo" w={300} h={64} area sw={2.4} />
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: 'var(--text3)' }}>
-          {d.netWorthLabels.map((l: string, i: number) => (
-            <span key={i} style={{ color: i === d.netWorthLabels.length - 1 ? 'var(--text)' : undefined, fontWeight: i === d.netWorthLabels.length - 1 ? 600 : 500 }}>{l}</span>
-          ))}
-        </div>
-      </Card>
+      <NetWorthCard netWorth={d.netWorth} accounts={d.accounts.length} />
 
       {d.safe && (
         // The question people open a money app with: can I afford this?

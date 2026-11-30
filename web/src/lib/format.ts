@@ -43,17 +43,21 @@ export function money0(n: number): string {
   return withSymbol(num(Math.round(Math.abs(n))));
 }
 
-/** Axis-sized money: "E£950", "E£12.4k", "E£1.2M". */
+/**
+ * Axis-sized money: "E£950", "E£12.4k", "E£1.2M", and "−E£289k" below zero.
+ * The sign matters: an axis that drops it reads a debt as savings.
+ */
 export function moneyShort(n: number): string {
   const a = Math.abs(n);
+  const sign = n < 0 && Math.round(a) > 0 ? '−' : '';
   if (getLang() === 'ar') {
     // "١٢ ألف", "١٫٢ مليون": Arabic has words for these, not letters.
-    return withSymbol(a >= 1e3 ? num(a, { notation: 'compact', maximumFractionDigits: a >= 1e4 && a < 1e6 ? 0 : 1 }) : num(Math.round(a)));
+    return sign + withSymbol(a >= 1e3 ? num(a, { notation: 'compact', maximumFractionDigits: a >= 1e4 && a < 1e6 ? 0 : 1 }) : num(Math.round(a)));
   }
   const sym = moneySymbol();
-  if (a >= 1e6) return `${sym}${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
-  if (a >= 1e3) return `${sym}${(a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, '')}k`;
-  return `${sym}${Math.round(a)}`;
+  if (a >= 1e6) return `${sign}${sym}${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (a >= 1e3) return `${sign}${sym}${(a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, '')}k`;
+  return `${sign}${sym}${Math.round(a)}`;
 }
 
 // The sign is glued to the figure with no space, so a narrow card can never
