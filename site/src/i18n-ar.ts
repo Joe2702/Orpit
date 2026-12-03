@@ -201,7 +201,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Habits done": "العادات المُتمّة",
   "Sleep a night": "النوم في الليلة",
   "Earlier": "الأقدم",
-  "Now": "الآن",
   "Later": "الأحدث",
   "From Claude · {when}": "من Claude · {when}",
   "What Orpit noticed": "ما لاحظه Orpit",

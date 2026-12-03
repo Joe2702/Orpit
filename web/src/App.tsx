@@ -35,6 +35,7 @@ import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
 import { syncSms, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
 import { isRTL, num, t, tn } from './i18n';
+import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
 
 // Screens and sheets that aren't needed to open the app and log something load
@@ -73,6 +74,7 @@ const LOAD = {
   TodoSheets: () => import('./sheets/TodoSheets'),
   HealthSheet: () => import('./sheets/HealthSheet'),
   StepsSheet: () => import('./sheets/StepsSheet'),
+  TimesSheet: () => import('./sheets/TimesSheet'),
   ThemeSheet: () => import('./sheets/ThemeSheet'),
   AssistantSheet: () => import('./sheets/AssistantSheet'),
   CurrencySheet: () => import('./sheets/CurrencySheet'),
@@ -120,6 +122,7 @@ const MilestoneSheet = lazy(loadFresh(() => LOAD.MilestoneSheet().then((m) => ({
 const TodoSheet = lazy(loadFresh(() => LOAD.TodoSheets().then((m) => ({ default: m.TodoSheet }))));
 const HealthSheet = lazy(loadFresh(() => LOAD.HealthSheet().then((m) => ({ default: m.HealthSheet }))));
 const StepsSheet = lazy(loadFresh(() => LOAD.StepsSheet().then((m) => ({ default: m.StepsSheet }))));
+const TimesSheet = lazy(loadFresh(() => LOAD.TimesSheet().then((m) => ({ default: m.TimesSheet }))));
 const ThemeSheet = lazy(loadFresh(() => LOAD.ThemeSheet().then((m) => ({ default: m.ThemeSheet }))));
 const AssistantSheet = lazy(loadFresh(() => LOAD.AssistantSheet().then((m) => ({ default: m.AssistantSheet }))));
 const CurrencySheet = lazy(loadFresh(() => LOAD.CurrencySheet().then((m) => ({ default: m.CurrencySheet }))));
@@ -258,6 +261,8 @@ function SheetBody() {
       return <HealthSheet />;
     case 'steps':
       return <StepsSheet />;
+    case 'times':
+      return <TimesSheet />;
     case 'theme':
       return <ThemeSheet />;
     case 'assistant':
@@ -629,7 +634,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 }
 
 export function App() {
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic } = useStore();
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon } = useStore();
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -976,6 +981,11 @@ export function App() {
         // would silently un-check it, the exact opposite of "Done".
         if (cur.checkins.some((c) => c.habitId === habitId && c.day === today)) return;
         if (!cur.habits.some((h) => h.id === habitId)) return; // deleted since
+        // Too late to count, with the lock on: say so rather than tick it.
+        if (tickBlocked(cur, habitId, today)) {
+          showToast(t('This habit’s time has passed'), undefined, 'lock');
+          return;
+        }
         mutateOpt(
           (st) => ({ ...st, checkins: [...st.checkins, { habitId, day: today }] }),
           () => api.toggleHabit(habitId, today),
@@ -983,7 +993,7 @@ export function App() {
         ).catch(() => {});
       },
     });
-  }, [mutateOpt]);
+  }, [mutateOpt, showToast]);
 
   // ---- Home-screen shortcuts ----
   // A cold start arrives before the session is restored, so the action waits
@@ -1185,9 +1195,16 @@ export function App() {
           open the bottom is the sheet's, so they show at the top instead. */}
       {toast && (
         <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 15, fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal' }} className="glass-strong" data-lens="toast">
-          <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-            <path d="M4 9.5l3.4 3.4L14 5" />
-          </svg>
+          {toastIcon === 'lock' ? (
+            <svg width="18" height="18" viewBox="0 0 18 18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
+              <rect x="3.5" y="8" width="11" height="7.5" rx="1.8" />
+              <path d="M6 8V6a3 3 0 0 1 6 0v2" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+              <path d="M4 9.5l3.4 3.4L14 5" />
+            </svg>
+          )}
           {toast}
           {toastUndo && (
             <span tabIndex={0}

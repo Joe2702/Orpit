@@ -6,6 +6,7 @@ import { api } from '../api';
 import { enabled } from '@core/lib/modules';
 import { dayKey, money } from '@core/lib/format';
 import { t, tData, getLang, setLangPref, date } from '../i18n';
+import { tickBlocked } from '@core/lib/sections';
 import { Kbd, useFocusTrap } from '../ui/kit';
 import { Icon, type IconName } from '../ui/Icon';
 import { saveCsv, type ExportKind } from '../lib/exports';
@@ -134,7 +135,9 @@ export function Palette({ initial, onClose, showHelp }: { initial: string; onClo
           icon: is ? 'habits' : 'check',
           stay: true,
           run: () =>
-            mutate(
+            tickBlocked(s, h.id, today)
+              ? toast(t('This habit’s time has passed'), { bad: true })
+              : mutate(
               (st) => {
                 const has = st.checkins.some((c) => c.habitId === h.id && c.day === today);
                 return { ...st, checkins: has ? st.checkins.filter((c) => !(c.habitId === h.id && c.day === today)) : [...st.checkins, { habitId: h.id, day: today }] };

@@ -75,6 +75,8 @@ export interface HabitDerived {
   auto: string | null;
   /** Its daily step goal. */
   goal: number | null;
+  /** Its time of day (lib/sections.ts), or null for All day. */
+  slot: string | null;
   // One 0/1 per *scheduled* weekday in the current week (Sun→Sat order);
   // 1 = checked in that day, 0 = missed or still upcoming. Length equals the
   // number of days the habit is assigned per week.
@@ -173,6 +175,7 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
       cue: h.cue ?? null,
       reminderTime: h.reminderTime,
       auto: h.auto ?? null,
+      slot: h.slot ?? null,
       goal: h.goal ?? null,
       total: set.size, // total days ever completed
       streak,

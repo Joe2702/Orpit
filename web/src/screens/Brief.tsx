@@ -12,6 +12,7 @@ import { TodoRow } from '../TodoRow';
 import { AssistantBriefView } from '../AssistantBriefView';
 import { assistantSetUp, markAssistantRead } from '../lib/assistant';
 import { date, getLang, t, tData, tn } from '../i18n';
+import { tickBlocked } from '../lib/sections';
 
 /**
  * The morning brief: last night, today, money, training and one thing worth
@@ -19,7 +20,7 @@ import { date, getLang, t, tData, tn } from '../i18n';
  * it, so Home stops offering it for the day.
  */
 export function Brief() {
-  const { state, go, open, mutateOpt, haptic, back } = useStore();
+  const { state, go, open, mutateOpt, haptic, back, showToast } = useStore();
   const { d } = useData();
   const b = useMemo(
     () =>
@@ -49,6 +50,11 @@ export function Brief() {
 
   const toggle = (id: string) => {
     const key = dayKey();
+    if (tickBlocked(state!, id, key)) {
+      haptic([8, 40, 8]);
+      showToast(t('This habit’s time has passed'), undefined, 'lock');
+      return;
+    }
     haptic(12);
     mutateOpt((s) => {
       const has = s.checkins.some((c) => c.habitId === id && c.day === key);

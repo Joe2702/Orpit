@@ -148,6 +148,8 @@ export interface HabitBody {
   goal?: number;
   /** 'steps' brings the Steps habit back (there's only ever one). */
   auto?: 'steps';
+  /** The time of day (a section id), or null for All day. Left out, an edit keeps what the habit had. */
+  slot?: string | null;
 }
 
 export interface ClientErrorItem {
@@ -256,6 +258,8 @@ export const api = {
         | 'introDone'
         | 'accent'
         | 'skin'
+        | 'sections'
+        | 'sectionLock'
         | 'modules'
         | 'textScale'
         | 'windDown'

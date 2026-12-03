@@ -13,12 +13,18 @@ import { num, t, tData, tn } from '../i18n';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
 import { StepsIcon } from '../StepsHabitRow';
 import { FORMED } from '../lib/dayComplete';
+import { sectionsOf, slotOf } from '../lib/sections';
 
 
 export function Habits() {
   const { open, mutate, state } = useStore();
   const { h } = useData();
   const todayDow = new Date().getDay();
+  const sections = sectionsOf(state!.profile);
+  const slotName = (hb: (typeof h.habits)[number]) => {
+    const s = slotOf(sections, hb);
+    return s ? tData(s.name) : '';
+  };
 
   const legendSwatch = (pct: string) => (
     <span style={{ width: 11, height: 11, borderRadius: 3, background: pct }} />
@@ -31,7 +37,7 @@ export function Habits() {
     const strength = Math.min(1, hb.total / FORMED);
     return (
       <div role="button" tabIndex={0}
-        onClick={() => (hb.auto === 'steps' ? open('steps') : !hb.locked && open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime }))}
+        onClick={() => (hb.auto === 'steps' ? open('steps') : !hb.locked && open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime, slot: hb.slot }))}
         className={hb.locked ? undefined : 'press99'}
         style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', cursor: hb.locked ? 'default' : 'pointer', opacity: hb.paused ? 0.6 : 1 }}
       >
@@ -45,7 +51,7 @@ export function Habits() {
             <div style={{ fontSize: 13, color: 'var(--text2)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 1, minWidth: 0 }}>
               <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontVariantNumeric: hb.auto === 'steps' ? 'tabular-nums' : undefined }}>
                 {/* The Steps habit says how today is going; it ticks itself. */}
-                {hb.auto === 'steps' ? t('{n} of {goal} steps today', { n: num(stepsOn(state!, dayKey())?.count ?? 0), goal: num(hb.goal || STEP_GOAL) }) : hb.cue || daysLabel(hb.days)}
+                {hb.auto === 'steps' ? t('{n} of {goal} steps today', { n: num(stepsOn(state!, dayKey())?.count ?? 0), goal: num(hb.goal || STEP_GOAL) }) : [slotName(hb), hb.cue || daysLabel(hb.days)].filter(Boolean).join(' · ')}
               </span>
               {/* A habit with its own reminder says so here. The setting lived
                   only at the bottom of the edit sheet, so there was no way to
@@ -170,13 +176,31 @@ export function Habits() {
         onClick={() => open('catchup')}
         className="press99"
         role="button"
-        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', height: 46, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 24 }}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', height: 46, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 8 }}
       >
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
           <rect x="2.5" y="3.5" width="13" height="12" rx="2" />
           <path d="M2.5 7h13M6 1.5v3M12 1.5v3M6.5 11l1.6 1.6L12 9" />
         </svg>
         <span style={{ flex: 1 }}>{t('Fill in the last 7 days')}</span>
+        <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden style={{ fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+          <path className="flip-rtl" d="M7 4l5 5-5 5" />
+        </svg>
+      </div>
+
+      {/* Wake up, Morning…: the sections Home groups habits by, and the lock. */}
+      <div tabIndex={0}
+        onClick={() => open('times')}
+        className="press99"
+        role="button"
+        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', height: 46, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 24 }}
+      >
+        <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
+          <circle cx="9" cy="9" r="6.5" />
+          <path d="M9 5.5V9l2.5 1.5" />
+        </svg>
+        <span style={{ flex: 1 }}>{t('Times of day')}</span>
+        {state!.profile.sectionLock && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Locked')}</span>}
         <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden style={{ fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
           <path className="flip-rtl" d="M7 4l5 5-5 5" />
         </svg>

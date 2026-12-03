@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { daysLabel } from '../lib/format';
+import { daysLabel, fmtClock, parseClock } from '../lib/format';
 import { HABIT_PRESETS } from '../lib/presets';
 import { IconTrash } from '../icons';
 import { toggleTrack, toggleKnob } from '../ui';
 import { Glyph } from '../lib/appIcons';
-import { t } from '../i18n';
+import { t, tData } from '../i18n';
+import { sectionsOf } from '../lib/sections';
 
 const COLORS = ['teal', 'indigo', 'coral', 'blue', 'emerald', 'purple', 'pink', 'amber', 'cyan', 'rose'];
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']; // Sun..Sat
 
 export function HabitSheet() {
-  const { sheetData, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
+  const { state, sheetData, open, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
   const editId: string | null = sheetData?.id ?? null;
   const [name, setName] = useState<string>(sheetData?.name ?? '');
   const [color, setColor] = useState<string>(sheetData?.color ?? 'teal');
@@ -23,6 +24,12 @@ export function HabitSheet() {
   const [cue, setCue] = useState<string>(sheetData?.cue ?? '');
   const [hReminder, setHReminder] = useState<string>(sheetData?.reminderTime ?? '');
   const [paused, setPaused] = useState<boolean>(!!sheetData?.paused);
+  // Its time of day (lib/sections.ts), or null for All day.
+  const sections = sectionsOf(state?.profile);
+  const [slot, setSlot] = useState<string | null>(sections.some((s) => s.id === sheetData?.slot) ? sheetData.slot : null);
+  // Editing the times leaves this sheet; the draft rides along and comes back.
+  const editTimes = () =>
+    open('times', { back: { kind: 'habit', data: { ...sheetData, name, color, days, why, cue, reminderTime: hReminder || null, paused, slot } } });
 
   const toggleDay = (i: number) => {
     const arr = days.split('');
@@ -55,6 +62,7 @@ export function HabitSheet() {
       reminderTime: hReminder || null,
       paused,
       archived: false,
+      slot,
     };
     if (editId) {
       mutateOpt(
@@ -91,7 +99,7 @@ export function HabitSheet() {
     haptic();
     mutateOpt(
       (s) => ({ ...s, habits: s.habits.map((hb) => (hb.id === editId ? { ...hb, archived: true } : hb)) }),
-      () => api.editHabit(editId, { name: name.trim(), color, target: daysLabel(days), days, why: why.trim() || null, cue: cue.trim() || null, reminderTime: hReminder || null, paused, archived: true }),
+      () => api.editHabit(editId, { name: name.trim(), color, target: daysLabel(days), days, why: why.trim() || null, cue: cue.trim() || null, reminderTime: hReminder || null, paused, archived: true, slot }),
       t('Habit archived')
     ).catch(() => {});
     closeSheet();
@@ -193,8 +201,37 @@ export function HabitSheet() {
           );
         })}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 8 }}>
+      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>
         {t('This habit only appears on the days you pick.')}
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 8 }}>
+        <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Time of day')}</div>
+        <span role="button" tabIndex={0} onClick={editTimes} className="hit" style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+          {t('Edit times')}
+        </span>
+      </div>
+      <div role="radiogroup" aria-label={t('Time of day')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+        {[null, ...sections].map((s) => {
+          const on = (s?.id ?? null) === slot;
+          return (
+            <div
+              key={s?.id ?? 'all'}
+              role="radio"
+              aria-checked={on}
+              tabIndex={0}
+              onClick={() => setSlot(s?.id ?? null)}
+              className="pressRow"
+              style={{ padding: '8px 12px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`, background: on ? 'var(--indigo)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--text2)', transition: 'all .15s' }}
+            >
+              {s ? tData(s.name) : t('All day')}
+              {s && <span style={{ fontWeight: 400, opacity: 0.75, marginInlineStart: 4 }}>{fmtClock(parseClock(s.start))}</span>}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>
+        {state?.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Home with the others due then.')}
       </div>
 
       {/* The plan, before the reason: saying when and where you'll do it is

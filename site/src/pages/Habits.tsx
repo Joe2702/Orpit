@@ -7,12 +7,14 @@ import { api } from '../api';
 import { enabled } from '@core/lib/modules';
 import { daysLabel, dayKey } from '@core/lib/format';
 import { t, tn, tData, date, num } from '../i18n';
-import { Button, Check, Drawer, Empty, Menu } from '../ui/kit';
+import { Button, Check, Drawer, Empty, Menu, TickBurst } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { BarChart, Heatmap } from '../charts/charts';
 import { addDays, bestStreakOf, habitHeatmap, habitRate, perfectRun, plannedOn, startOfDay, streakOf } from '../lib/series';
 import { ColorDot } from '../forms/forms';
 import { PageTabs } from '../layout/Shell';
+import { byTime, sectionsOf, slotOf, tickBlocked } from '@core/lib/sections';
+import { useTickPop } from '@core/lib/tickPop';
 
 // Habits on a big screen: every habit in one table with its last two weeks
 // clickable, a year of check-ins above it, and the full story of any one habit
@@ -32,7 +34,15 @@ export function Habits() {
         </div>
         <Routes>
           <Route path="counters" element={<Button kind="primary" icon="plus" onClick={() => open({ kind: 'counter' })}>{t('New counter')}</Button>} />
-          <Route path="*" element={<Button kind="primary" icon="plus" onClick={() => open({ kind: 'habit' })}>{t('New habit')}</Button>} />
+          <Route
+            path="*"
+            element={
+              <span className="row" style={{ gap: 8 }}>
+                <Button icon="clock" onClick={() => open({ kind: 'times' })}>{t('Times of day')}</Button>
+                <Button kind="primary" icon="plus" onClick={() => open({ kind: 'habit' })}>{t('New habit')}</Button>
+              </span>
+            }
+          />
         </Routes>
       </div>
       {tabs.length > 1 && <PageTabs tabs={tabs} />}
@@ -45,9 +55,14 @@ export function Habits() {
 }
 
 function useToggle() {
-  const { mutate } = useStore();
+  const { mutate, toast } = useStore();
+  const s = useData();
   return (habitId: string, dayTs: number) => {
     const key = dayKey(dayTs);
+    if (tickBlocked(s, habitId, key)) {
+      toast(t('This habit’s time has passed'), { bad: true });
+      return;
+    }
     mutate(
       (st) => {
         const has = st.checkins.some((c) => c.habitId === habitId && c.day === key);
@@ -69,7 +84,8 @@ function HabitList() {
   const day = new Date().toDateString();
   const today = startOfDay(now);
   const year = useMemo(() => habitHeatmap(s, 53, now), [s, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  const live = s.habits.filter((h) => !h.archived);
+  const live = byTime(s.habits.filter((h) => !h.archived), s.profile);
+  const sections = sectionsOf(s.profile);
   const archived = s.habits.filter((h) => h.archived);
   const checked = useMemo(() => new Set(s.checkins.map((c) => `${c.habitId}|${c.day}`)), [s.checkins]);
   const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
@@ -106,38 +122,16 @@ function HabitList() {
             <ColorDot c={h.color} size={9} />
             <span style={{ minWidth: 0 }}>
               <span className="truncate" style={{ display: 'block', fontWeight: 600, maxWidth: 280 }}>{tData(h.name)}</span>
-              <span className="faint truncate" style={{ display: 'block', fontSize: 12, maxWidth: 280 }}>{h.cue || daysLabel(h.days)}</span>
+              <span className="faint truncate" style={{ display: 'block', fontSize: 12, maxWidth: 280 }}>{[slotOf(sections, h) && tData(slotOf(sections, h)!.name), h.cue || daysLabel(h.days)].filter(Boolean).join(' · ')}</span>
             </span>
             {h.paused && <span className="badge">{t('Paused')}</span>}
           </span>
         </td>
         <td onClick={(e) => e.stopPropagation()}>
           <span className="row" style={{ gap: 4 }}>
-            {last14.map((d) => {
-              const plan = plannedOn(h, d);
-              const done = checked.has(`${h.id}|${dayKey(d)}`);
-              return (
-                <button
-                  key={d}
-                  title={`${date(d, { weekday: 'short', month: 'short', day: 'numeric' })}${plan ? '' : ` · ${t('not planned')}`}`}
-                  aria-label={`${tData(h.name)} ${date(d, { weekday: 'long', month: 'long', day: 'numeric' })}`}
-                  aria-pressed={done}
-                  disabled={h.archived}
-                  onClick={() => toggle(h.id, d)}
-                  style={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: 5,
-                    border: done ? 'none' : `1.5px ${plan ? 'solid' : 'dashed'} ${plan ? 'var(--line-2)' : 'var(--line)'}`,
-                    background: done ? 'var(--accent)' : 'transparent',
-                    cursor: 'pointer',
-                    padding: 0,
-                    outline: d === today ? '1.5px solid var(--text-3)' : undefined,
-                    outlineOffset: 2,
-                  }}
-                />
-              );
-            })}
+            {last14.map((d) => (
+              <DaySquare key={d} h={h} d={d} done={checked.has(`${h.id}|${dayKey(d)}`)} today={d === today} locked={!checked.has(`${h.id}|${dayKey(d)}`) && tickBlocked(s, h.id, dayKey(d))} onToggle={() => toggle(h.id, d)} />
+            ))}
           </span>
         </td>
         <td style={{ width: 170 }}>
@@ -227,6 +221,37 @@ function HabitList() {
       </div>
       {habit && <HabitDetail habit={habit} onClose={() => setDetail(null)} />}
     </>
+  );
+}
+
+/** One day of a habit in the table: a square to tick, which pops when it's ticked and fades once its time has passed. */
+function DaySquare({ h, d, done, today, locked, onToggle }: { h: Habit; d: number; done: boolean; today: boolean; locked: boolean; onToggle: () => void }) {
+  const plan = plannedOn(h, d);
+  const n = useTickPop(done);
+  return (
+    <button
+      title={`${date(d, { weekday: 'short', month: 'short', day: 'numeric' })}${plan ? '' : ` · ${t('not planned')}`}${locked ? ` · ${t('Time passed')}` : ''}`}
+      aria-label={`${tData(h.name)} ${date(d, { weekday: 'long', month: 'long', day: 'numeric' })}`}
+      aria-pressed={done}
+      disabled={h.archived}
+      onClick={onToggle}
+      className={n ? (n % 2 ? 'tick-bounce-a' : 'tick-bounce-b') : undefined}
+      style={{
+        position: 'relative',
+        width: 18,
+        height: 18,
+        borderRadius: 5,
+        border: done ? 'none' : `1.5px ${plan ? 'solid' : 'dashed'} ${plan ? 'var(--line-2)' : 'var(--line)'}`,
+        background: done ? 'var(--accent)' : 'transparent',
+        cursor: 'pointer',
+        padding: 0,
+        opacity: locked ? 0.35 : 1,
+        outline: today ? '1.5px solid var(--text-3)' : undefined,
+        outlineOffset: 2,
+      }}
+    >
+      <TickBurst on={done} />
+    </button>
   );
 }
 

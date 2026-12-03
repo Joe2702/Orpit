@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { dayKey } from '../lib/format';
 import { t, tData } from '../i18n';
+import { tickBlocked } from '../lib/sections';
 
 const D = 86400000;
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -12,13 +13,18 @@ const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
  * from a trip and facing a week of missed check-ins one screen at a time.
  */
 export function CatchUpSheet() {
-  const { state, mutateOpt, haptic } = useStore();
+  const { state, mutateOpt, haptic, showToast } = useStore();
   const habits = state!.habits.filter((h) => !h.archived && !h.paused);
   const today = Date.now();
   const days = Array.from({ length: 7 }, (_, i) => today - (6 - i) * D);
   const done = new Set(state!.checkins.map((c) => c.habitId + '|' + c.day));
 
   const toggle = (habitId: string, ds: string) => {
+    if (tickBlocked(state!, habitId, ds)) {
+      haptic([8, 40, 8]);
+      showToast(t('This habit’s time has passed'), undefined, 'lock');
+      return;
+    }
     haptic();
     mutateOpt(
       (s) => {
@@ -64,6 +70,7 @@ export function CatchUpSheet() {
                   const dt = new Date(tx);
                   const scheduled = mask[dt.getDay()] === '1';
                   const on = done.has(h.id + '|' + ds);
+                  const locked = scheduled && tickBlocked(state!, h.id, ds);
                   return (
                     <div key={tx} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                       <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)' }}>{WD[dt.getDay()]}</span>
@@ -82,7 +89,7 @@ export function CatchUpSheet() {
                           cursor: scheduled ? 'pointer' : 'default',
                           background: on ? `var(--${h.color})` : 'var(--bg)',
                           border: `1px solid ${on ? `var(--${h.color})` : 'var(--border)'}`,
-                          opacity: scheduled ? 1 : 0.3,
+                          opacity: scheduled && !locked ? 1 : 0.3,
                         }}
                       >
                         {on ? (

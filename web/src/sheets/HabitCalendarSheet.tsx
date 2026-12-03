@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { dayKey } from '../lib/format';
 import { date, t } from '../i18n';
+import { tickBlocked } from '../lib/sections';
 
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -10,7 +11,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 // A month-by-month calendar of a single habit's check-ins, opened from Analytics.
 // Tap any past day to fill in (or clear) a missed check-in.
 export function HabitCalendarSheet() {
-  const { state, sheetData, mutateOpt, haptic } = useStore();
+  const { state, sheetData, mutateOpt, haptic, showToast } = useStore();
   const habitId: string = sheetData?.habitId;
   const habit = state!.habits.find((h) => h.id === habitId);
   const col = `var(--${habit?.color || 'teal'})`;
@@ -34,6 +35,11 @@ export function HabitCalendarSheet() {
   // they missed. Optimistic so it flips instantly.
   const toggle = (ds: string) => {
     if (ds > todayStr) return; // can't check off the future
+    if (tickBlocked(state!, habitId, ds)) {
+      haptic([8, 40, 8]);
+      showToast(t('This habit’s time has passed'), undefined, 'lock');
+      return;
+    }
     haptic();
     mutateOpt(
       (s) => {
@@ -90,6 +96,7 @@ export function HabitCalendarSheet() {
           const isToday = ds === todayStr;
           const scheduled = (habit?.days || '1111111')[new Date(year, mo, day).getDay()] === '1';
           const future = ds > todayStr;
+          const locked = !future && tickBlocked(state!, habitId, ds);
           return (
             <div role="button" tabIndex={future ? -1 : 0} aria-label={`${monthLabel.split(' ')[0]} ${day}`} aria-pressed={done} aria-disabled={future}
               key={i}
@@ -107,7 +114,7 @@ export function HabitCalendarSheet() {
                 background: done ? col : 'var(--bg)',
                 color: done ? '#fff' : 'var(--text)',
                 border: isToday && !done ? `1.5px solid ${col}` : '1px solid var(--border)',
-                opacity: future ? 0.35 : done || scheduled ? 1 : 0.55,
+                opacity: future || locked ? 0.35 : done || scheduled ? 1 : 0.55,
               }}
             >
               {done ? (
