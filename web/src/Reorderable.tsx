@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from './i18n';
 import { useStore } from './store';
+import { animateSpring, stopSpring } from './lib/spring';
 
 interface Item {
   id: string;
@@ -51,6 +52,37 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
     timer: ReturnType<typeof setTimeout> | undefined;
   }>({ pending: null, info: null, timer: undefined });
 
+  // Where each block was on screen the moment one was dropped. After the new
+  // order lays out, each settles from there into its place on a spring, so
+  // the dropped block glides into its slot instead of jumping. The dropped
+  // one stays lifted (above the others, a touch larger) until it lands.
+  const dropped = useRef<{ id: string; tops: Map<string, number> } | null>(null);
+  useLayoutEffect(() => {
+    const d = dropped.current;
+    if (!d) return;
+    dropped.current = null;
+    // All the measuring first, then all the writing, so the page is laid out once.
+    const moves: { el: HTMLDivElement; delta: number; lifted: boolean }[] = [];
+    d.tops.forEach((top, id) => {
+      const el = wrapRefs.current.get(id);
+      if (el) moves.push({ el, delta: top - el.getBoundingClientRect().top, lifted: id === d.id });
+    });
+    moves.forEach(({ el, delta, lifted }) => {
+      if (Math.abs(delta) < 1) return;
+      const { transition, zIndex } = el.style;
+      el.style.transition = 'none';
+      if (lifted) el.style.zIndex = '6';
+      const lift = (y: number) => (lifted && y ? ` scale(${1 + 0.02 * Math.min(1, Math.abs(y / delta))})` : '');
+      // Stopped early (a new drag) or not, it gets back what React gave it.
+      animateSpring(el, { from: delta, to: 0, spring: 'snappy', onUpdate: (y) => (el.style.transform = `translateY(${y}px)${lift(y)}`) }).then(() => {
+        el.style.transition = transition;
+        el.style.zIndex = zIndex;
+      });
+    });
+  });
+  // Unmounted mid-settle: stop writing to blocks that are gone.
+  useEffect(() => () => wrapRefs.current.forEach((el) => stopSpring(el)), []);
+
   useEffect(() => {
     const c = containerRef.current;
     if (!c) return;
@@ -64,6 +96,10 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
       const p = S.current.pending;
       if (!p) return;
       S.current.pending = null;
+      // Blocks still settling from the last drop go straight to their places.
+      wrapRefs.current.forEach((el) => {
+        if (stopSpring(el)) el.style.transform = 'translateY(0px)';
+      });
       const slots = order.map((sid) => {
         const r = wrapRefs.current.get(sid)!.getBoundingClientRect();
         return { id: sid, top: r.top, height: r.height };
@@ -124,6 +160,7 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
       const inf = S.current.info;
       S.current.info = null;
       S.current.pending = null;
+      if (inf) dropped.current = { id: inf.id, tops: new Map(order.map((id) => [id, wrapRefs.current.get(id)?.getBoundingClientRect().top ?? 0])) };
       setDragId(null);
       setDragDY(0);
       setShift({});

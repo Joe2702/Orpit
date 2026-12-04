@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { useSheetDrag } from './lib/sheetDrag';
 import { track, flushUsage, setUsageSharing } from './lib/usage';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
-import { useStore, type Screen } from './store';
+import { StoreSnapshot, useStore, type Screen, type SheetKind } from './store';
 import { api, API_BASE } from './api';
 
 import { Home } from './screens/Home';
@@ -233,6 +233,13 @@ function PartnerReportBody() {
   const { sheetData } = useStore();
   return <PartnerReportSheet name={sheetData?.name || 'your partner'} reload={sheetData?.reload || (() => {})} />;
 }
+
+// Sheets that open at medium (about half the screen) and pull up to full
+// height: long, and read more than filled in, with no Save at the bottom to
+// end up out of sight. Catch up is a week of squares for every habit, each
+// tap saving itself. (Not Health: its Connect button sits below medium on
+// most phones.)
+const DETENT_SHEETS = new Set<SheetKind>(['catchup']);
 
 function SheetBody() {
   const { sheet } = useStore();
@@ -645,7 +652,8 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 }
 
 export function App() {
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon } = useStore();
+  const store = useStore();
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon } = store;
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -1031,11 +1039,31 @@ export function App() {
     else go('faddtx'); // expenses use the full add-transaction screen
   }, [shortcut, ready, authed, open, go]);
 
-  // ---- Pull a sheet down to close it ----
+  // ---- The sheet: springs up, follows a pull, springs away ----
+  // A closed sheet stays on screen while it slides away, showing the store as
+  // it was the moment it closed, then unmounts. Opening another mid-slide
+  // catches the same panel and brings it back up.
+  const [shownSheet, setShownSheet] = useState<SheetKind>(sheet);
+  const [leaving, setLeaving] = useState(false);
+  // Opened again while sliding away, it starts afresh: the same kind of sheet
+  // for another entry mustn't keep the form it showed for the last one.
+  const [sheetGen, setSheetGen] = useState(0);
+  if (sheet && (sheet !== shownSheet || leaving)) {
+    if (leaving) setSheetGen((g) => g + 1);
+    setShownSheet(sheet);
+    setLeaving(false);
+  } else if (!sheet && shownSheet && !leaving) setLeaving(true);
+  const openStore = useRef(store);
+  if (sheet) openStore.current = store;
+  const sheetExited = useCallback(() => {
+    setShownSheet(null);
+    setLeaving(false);
+  }, []);
   const sheetPanel = useRef<HTMLDivElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
   const sheetBackdrop = useRef<HTMLDivElement>(null);
-  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !!sheet);
+  const detents = !!shownSheet && DETENT_SHEETS.has(shownSheet);
+  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !!sheet, { detents, onExited: sheetExited });
 
   // ---- Android hardware "Back" button handling ----
   // Back should navigate inside the app; only at the top level does it ask
@@ -1173,19 +1201,24 @@ export function App() {
       {showTabs && <div className="scroll-edge" aria-hidden />}
       {showTabs && <TabBar scroller={scrollRef} />}
 
-      {sheet && (
+      {shownSheet && (
         // The sheet floats clear of the edges, the way liquid-glass sheets do.
-        <div style={{ position: 'absolute', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: mobile ? '0 8px calc(8px + env(safe-area-inset-bottom))' : '0 8px 8px' }}>
-          <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .25s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-          <div ref={sheetPanel} className="glass-strong" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(36px * var(--sq))', animation: 'sheetUp .34s cubic-bezier(.22,1,.36,1)', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
+        // Sliding away it's out of reach: taps go to the page, and screen
+        // readers no longer see it. The dim behind it isn't blurred: a blur
+        // over the whole page costs mid-range phones every frame it moves.
+        <div aria-hidden={leaving || undefined} style={{ position: 'absolute', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: mobile ? '0 8px calc(8px + env(safe-area-inset-bottom))' : '0 8px 8px', pointerEvents: leaving ? 'none' : undefined }}>
+          <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', willChange: 'opacity' }} />
+          <div ref={sheetPanel} className="glass-strong" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(36px * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
             {/* The handle: pull from here to close, whatever the content's scrolled to. */}
             <div data-sheet-handle="" aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px', flex: 'none', cursor: 'grab' }}>
               <div style={{ width: 38, height: 4, borderRadius: 999, background: 'var(--border)' }} />
             </div>
             <div ref={sheetBody} style={{ overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(36px * var(--sq)) calc(36px * var(--sq))' }}>
-              <Suspense fallback={null}>
-                <SheetBody />
-              </Suspense>
+              <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
+                <Suspense fallback={null}>
+                  <SheetBody />
+                </Suspense>
+              </StoreSnapshot>
             </div>
           </div>
         </div>

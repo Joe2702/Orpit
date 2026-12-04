@@ -195,6 +195,15 @@ export function useStore() {
   return v;
 }
 
+/**
+ * Shows its children the store as it was at one moment. A sheet sliding away
+ * after it closed keeps showing what it showed, even though the entry it was
+ * editing may already be gone.
+ */
+export function StoreSnapshot({ value, children }: { value: StoreCtx; children: React.ReactNode }) {
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 // If the user arrived via a password-reset email link (/reset?token=…), grab it.
 const initialResetToken =
   typeof window !== 'undefined' && window.location.pathname === '/reset'

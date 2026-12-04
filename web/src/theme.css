@@ -289,14 +289,6 @@ html[lang='ar'] .display {
     transform: scale(1);
   }
 }
-@keyframes sheetUp {
-  from {
-    transform: translateY(101%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
 /* Light reveal when an achievement is claimed. */
 @keyframes badgePop {
   0% {
