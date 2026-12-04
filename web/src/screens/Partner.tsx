@@ -32,7 +32,7 @@ const MODULE_META: Record<string, { label: string; icon: any; color: string }> =
   workouts: { label: t('Workouts'), icon: 'dumbbell', color: 'coral' },
   sleep: { label: t('Sleep'), icon: 'bed', color: 'blue' },
   counters: { label: t('Counters'), icon: 'tally', color: 'indigo' },
-  finances: { label: t('Finances'), icon: 'wallet', color: 'emerald' },
+  finances: { label: t('Money'), icon: 'wallet', color: 'emerald' },
 };
 
 const card: React.CSSProperties = {
@@ -492,7 +492,7 @@ function AgeGate({
         aria-disabled={!ok}
         style={{
           height: 52, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 15, fontWeight: 700, cursor: ok ? 'pointer' : 'default', color: '#fff',
+          fontSize: 15, fontWeight: 700, cursor: ok ? 'pointer' : 'default', color: 'var(--on-accent)',
           background: ok ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
         }}
       >
@@ -615,12 +615,17 @@ function Matchmaker({
         aria-disabled={!gender}
         style={{
           height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 15, fontWeight: 700, color: '#fff', cursor: gender ? 'pointer' : 'default', marginBottom: 16,
+          fontSize: 15, fontWeight: 700, color: 'var(--on-accent)', cursor: gender ? 'pointer' : 'default', marginBottom: 16,
           background: gender ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
         }}
       >
         {busy ? t('Searching…') : t('Find me a partner')}
       </div>
+      {!gender && (
+        <div style={{ fontSize: 13, color: 'var(--text2)', textAlign: 'center', lineHeight: 1.5, marginBottom: 16 }}>
+          {t('Choose how you identify above to continue.')}
+        </div>
+      )}
 
       <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.6, marginBottom: 24 }}>
         {t('Your partner sees your name and photo. They never see your email, your date of birth, your account balances or anything you have not switched on. You can report or remove them at any time.')}

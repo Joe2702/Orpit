@@ -21,11 +21,13 @@ function Arrow() {
 }
 
 /** Tracker card heading: the whole row opens the tracker; the chart below stays tappable on its own. */
-function Head({ title, value, onClick }: { title: string; value?: React.ReactNode; onClick: () => void }) {
+function Head({ title, value, note, onClick }: { title: string; value?: React.ReactNode; note?: string; onClick: () => void }) {
   return (
     <div tabIndex={0} onClick={onClick} role="button" className="hit" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, cursor: 'pointer' }}>
       <span style={title_}>{title}</span>
       {value != null && <span style={statRight}>{value}</span>}
+      {/* Says whether the figure is a total or an average (audit DAT-04). */}
+      {value != null && note && <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{note}</span>}
       <Arrow />
     </div>
   );
@@ -36,11 +38,13 @@ export function Analytics() {
   const { d, h } = useData();
   const profile = state!.profile;
   const P = d.period;
+  // Edit mode: the reorder handles show only after Edit is tapped.
+  const [editing, setEditing] = React.useState(false);
 
   const blocks: Record<string, React.ReactNode> = {
     workouts: (
       <div style={cardB}>
-        <Head title={t('Workouts')} value={d.wTotalMin ? minutes(d.wTotalMin) : '—'} onClick={() => go('workouts')} />
+        <Head title={t('Workouts')} value={d.wTotalMin ? minutes(d.wTotalMin) : '—'} note={d.wTotalMin ? t('in total') : undefined} onClick={() => go('workouts')} />
         <BarChart buckets={d.buckets} values={d.wMinBuckets} color="indigo" height={88} grid={false} format={(v) => minutes(v)} />
         <div style={sub}>
           {tn(d.wCount, '{n} session', '{n} sessions')} · {tn(d.wActiveDays, '{n} active day', '{n} active days')}
@@ -49,7 +53,7 @@ export function Analytics() {
     ),
     sleep: (
       <div style={cardB}>
-        <Head title={t('Sleep')} value={d.slNights ? hm(d.slAvg) : '—'} onClick={() => go('sleep')} />
+        <Head title={t('Sleep')} value={d.slNights ? hm(d.slAvg) : '—'} note={d.slNights ? t('a night') : undefined} onClick={() => go('sleep')} />
         <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" height={88} grid={false} max={10} band={[7, 9]} format={(v) => hm(v)} />
         <div style={sub}>
           {d.slNights ? `${tn(d.slNights, '{n} night', '{n} nights')} · ${t('quality {q}/10', { q: d.slAvgQ.toFixed(1) })}` : t('No nights logged {phrase}', { phrase: P.phrase })}
@@ -104,7 +108,7 @@ export function Analytics() {
     finances: (
       <div style={cardB}>
         <Head
-          title={t('Finances')}
+          title={t('Money')}
           value={<span style={{ color: d.net < 0 ? 'var(--danger)' : 'var(--text)' }}>{(d.net >= 0 ? '+' : '−') + money0(d.net)}</span>}
           onClick={() => go('finances')}
         />
@@ -168,12 +172,17 @@ export function Analytics() {
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <div style={{ marginBottom: 16 }}>
-        <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)' }}>{t('Analytics')}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 40, lineHeight: 1.05, color: 'var(--text)' }}>{t('Analytics')}</div>
+        {items.length > 1 && (
+          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid var(--border)', fontSize: 13, fontWeight: 600, cursor: 'pointer', flex: 'none', ...(editing ? { background: 'var(--indigo)', borderColor: 'var(--indigo)', color: 'var(--on-accent)' } : { background: 'var(--surface)', color: 'var(--text)' }) }}>
+            {editing ? t('Done') : t('Edit')}
+          </div>
+        )}
       </div>
       <RangeSeg period={P} />
 
-      <Reorderable items={items} onReorder={saveOrder} handleTop={16} />
+      <Reorderable items={items} onReorder={saveOrder} handleTop={16} editing={editing} />
 
       <div style={{ height: 14 }} />
 

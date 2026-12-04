@@ -19,6 +19,8 @@ import { sectionsOf, slotOf } from '../lib/sections';
 export function Habits() {
   const { open, mutate, state } = useStore();
   const { h } = useData();
+  // Edit mode: the reorder handles show only after Edit is tapped.
+  const [editing, setEditing] = React.useState(false);
   const todayDow = new Date().getDay();
   const sections = sectionsOf(state!.profile);
   const slotName = (hb: (typeof h.habits)[number]) => {
@@ -206,8 +208,9 @@ export function Habits() {
         </svg>
       </div>
 
-      <SectionLabel>{t('Your habits')}</SectionLabel>
+      <SectionLabel action={h.habits.length > 1 ? { label: editing ? t('Done') : t('Edit'), onClick: () => setEditing((v) => !v) } : undefined}>{t('Your habits')}</SectionLabel>
       <Reorderable
+        editing={editing}
         items={h.habits.map((hb) => ({ id: hb.id, node: <div style={{ marginBottom: 8 }}>{habitCard(hb)}</div> }))}
         onReorder={(ids) => mutate(() => api.reorderHabits(ids)).catch(() => {})}
         handleTop={14}

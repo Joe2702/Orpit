@@ -170,13 +170,13 @@ export function SleepDial({
 
   const moon = (
     <svg width="16" height="16" viewBox="0 0 16 16" style={{ overflow: 'visible' }}>
-      <path d="M14 9.3A5.6 5.6 0 1 1 6.7 2a4.4 4.4 0 0 0 7.3 7.3Z" fill="none" stroke="#fff" strokeWidth={1.7} strokeLinejoin="round" />
+      <path d="M14 9.3A5.6 5.6 0 1 1 6.7 2a4.4 4.4 0 0 0 7.3 7.3Z" fill="none" stroke="var(--on-accent)" strokeWidth={1.7} strokeLinejoin="round" />
     </svg>
   );
   const sun = (
     <svg width="16" height="16" viewBox="0 0 16 16" style={{ overflow: 'visible' }}>
-      <circle cx="8" cy="8" r="3.2" fill="none" stroke="#fff" strokeWidth={1.7} />
-      <path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1" fill="none" stroke="#fff" strokeWidth={1.7} strokeLinecap="round" />
+      <circle cx="8" cy="8" r="3.2" fill="none" stroke="var(--on-accent)" strokeWidth={1.7} />
+      <path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1" fill="none" stroke="var(--on-accent)" strokeWidth={1.7} strokeLinecap="round" />
     </svg>
   );
 

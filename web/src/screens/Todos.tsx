@@ -35,6 +35,8 @@ export function Todos() {
   const listById = useMemo(() => new Map(lists.map((l) => [l.id, l])), [lists]);
   const totalOpen = s.todos.filter((x) => x.doneTs == null).length;
   const [adding, setAdding] = useState<string | null>(null);
+  // Edit mode: the reorder handles show only after Edit is tapped.
+  const [editing, setEditing] = useState(false);
 
   const quickList = (name: string, color: string) => {
     if (adding) return;
@@ -103,9 +105,10 @@ export function Todos() {
 
       {lists.length > 0 ? (
         <>
-          <SectionLabel>{t('Lists')}</SectionLabel>
-          {/* Drag a list by the handle beside it to move it. */}
+          <SectionLabel action={lists.length > 1 ? { label: editing ? t('Done') : t('Edit'), onClick: () => setEditing((v) => !v) } : undefined}>{t('Lists')}</SectionLabel>
+          {/* In Edit mode, drag a list by the handle beside it to move it. */}
           <Reorderable
+            editing={editing}
             items={lists.map((l) => ({ id: l.id, node: row(l) }))}
             onReorder={(ids) =>
               mutate(() => api.orderTodoLists(ids)).catch(() => {})
@@ -118,7 +121,7 @@ export function Todos() {
             </span>
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('New list')}</div>
           </div>
-          {lists.length > 1 && <div style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', marginTop: 16 }}>{t('Drag the handle beside a list to move it.')}</div>}
+          {editing && lists.length > 1 && <div style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', marginTop: 16 }}>{t('Drag the handle beside a list to move it.')}</div>}
         </>
       ) : (
         <div style={{ ...card, padding: '24px 16px' }}>

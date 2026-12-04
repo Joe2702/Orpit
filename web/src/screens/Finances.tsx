@@ -61,7 +61,7 @@ export function Finances() {
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <DetailHeader title={t('Finances')} />
+      <DetailHeader title={t('Money')} />
       <TrackerAction label={t('Add transaction')} onClick={() => go('faddtx')} />
 
       {offer && (
@@ -204,7 +204,7 @@ export function Finances() {
             <div style={{ position: 'relative', width: 128, height: 128, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Donut segs={d.fCatSegs} size={128} stroke={16} />
               <div style={{ position: 'absolute', textAlign: 'center', maxWidth: 92 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{moneyShort(d.spent)}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{d.spent >= 1e6 ? moneyShort(d.spent) : money0(d.spent)}</div>
                 <div style={{ fontSize: 11, color: 'var(--text2)' }}>{t('spent')}</div>
               </div>
             </div>
@@ -216,14 +216,14 @@ export function Finances() {
                   key={s.label}
                   role="button"
                   tabIndex={0}
-                  aria-label={t('{label}: {amount}. See payments', { label: s.label, amount: moneyShort(s.value) })}
+                  aria-label={t('{label}: {amount}. See payments', { label: s.label, amount: money0(s.value) })}
                   onClick={() => openSpending(wholePeriod, s.label)}
                   className="pressRow"
                   style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44, margin: '0 -8px', padding: '0 8px', borderRadius: 8 }}
                 >
                   <span style={{ width: 9, height: 9, borderRadius: 3, flex: 'none', background: s.color }} />
                   <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(s.label)}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{moneyShort(s.value)}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{money0(s.value)}</span>
                   <Chevron />
                 </div>
               ))}
@@ -242,7 +242,7 @@ export function Finances() {
                   key={p.name}
                   role="button"
                   tabIndex={0}
-                  aria-label={t('{name}: {amount}. See payments', { name: p.name, amount: moneyShort(p.total) })}
+                  aria-label={t('{name}: {amount}. See payments', { name: p.name, amount: money0(p.total) })}
                   onClick={() => openSpending({ ...wholePeriod, title: `${p.name} · ${P.caption}`, place: merchantKey(p.name) })}
                   className="pressRow"
                   style={{ cursor: 'pointer', margin: '-8px -8px', padding: '8px 8px', borderRadius: 8 }}
@@ -250,7 +250,7 @@ export function Finances() {
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                     <span style={{ fontSize: 13, color: 'var(--text3)', flex: 'none' }}>{p.count}×</span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{moneyShort(p.total)}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{money0(p.total)}</span>
                   </div>
                   <div style={{ height: 5, borderRadius: 999, background: 'var(--surface2)', marginTop: 8, overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: i === 0 ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 45%,var(--surface))' }} />

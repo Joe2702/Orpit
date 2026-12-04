@@ -89,7 +89,7 @@ export function ProfileSheet() {
         <div role="button" tabIndex={0} aria-label={t('Change photo')} style={{ position: 'relative' }} onClick={() => !busy && fileRef.current?.click()}>
           <Avatar name={name} src={avatar} size={84} />
           <div style={{ position: 'absolute', insetInlineEnd: -2, bottom: -2, width: 30, height: 30, borderRadius: '50%', background: 'var(--indigo)', border: '3px solid var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <svg width="15" height="15" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+            <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M2 5.5h2.2l1-1.5h3.6l1 1.5H13v6.5H2Z" />
               <circle cx="7.5" cy="8.3" r="2.1" />
             </svg>

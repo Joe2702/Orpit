@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextHistory, type NavEntry } from '../lib/nav';
+import { nextHistory, owningTab, type NavEntry } from '../lib/nav';
 
 // Walk a path of screens the way go() does, returning the stack at the end.
 const walk = (path: string[]) => {
@@ -25,5 +25,30 @@ describe('going back', () => {
   it('starts afresh at a tab', () => {
     expect(walk(['home', 'workouts', 'analytics'])).toEqual([]);
     expect(walk(['home', 'todos', 'todolist', 'settings', 'partner'])).toEqual(['settings']);
+  });
+});
+
+describe('the lit tab', () => {
+  const stack = (path: string[]) => {
+    let hist: NavEntry[] = [];
+    for (let i = 1; i < path.length; i++) hist = nextHistory(hist, { s: path[i - 1], data: null }, path[i]);
+    return owningTab(hist, path[path.length - 1]);
+  };
+
+  it('is the tab itself on a tab', () => {
+    expect(stack(['home', 'analytics'])).toBe('analytics');
+    expect(stack(['analytics', 'settings'])).toBe('settings');
+  });
+
+  it('is the tab a screen was opened from, however deep', () => {
+    expect(stack(['home', 'finances'])).toBe('home');
+    expect(stack(['home', 'analytics', 'finances', 'ftxns'])).toBe('analytics');
+    expect(stack(['home', 'settings', 'counters'])).toBe('settings');
+  });
+
+  it('falls back to the usual parent when the stack has no tab', () => {
+    expect(owningTab([{ s: 'welcome', data: null }], 'achievements')).toBe('settings');
+    expect(owningTab([], 'insights')).toBe('analytics');
+    expect(owningTab([], 'finances')).toBe('home');
   });
 });

@@ -1,4 +1,4 @@
-import { isSpend, isIncome } from './money';
+import { isSpend, isIncome, monthToDate, spendBetween } from './money';
 import { accountBalance } from './ledger';
 import { merchantKey, isGenericName } from './merchants';
 import { safeToSpend } from './safeToSpend';
@@ -45,8 +45,16 @@ export function endOfToday(now: number = Date.now()): number {
   return addDays(startOfDay(now), 1);
 }
 
-function budgetColor(pct: number): string {
-  return pct >= 100 ? 'var(--danger)' : pct >= 80 ? 'var(--warning)' : 'var(--emerald)';
+/**
+ * A budget's words and colour, from one rule. The forecast counts: a budget on
+ * pace to go over reads "Trending over", never "On track" above a warning that
+ * says otherwise.
+ */
+export function budgetHealth(pct: number, willExceed: boolean): { status: string; color: string } {
+  if (pct >= 100) return { status: t('Over budget'), color: 'var(--danger)' };
+  if (willExceed) return { status: t('Trending over'), color: 'var(--warning)' };
+  if (pct >= 80) return { status: t('Close to limit'), color: 'var(--warning)' };
+  return { status: t('On track'), color: 'var(--emerald)' };
 }
 
 // ----- Habit helpers, computed from real check-in history -----
@@ -484,15 +492,18 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     mPrev = monthStart(1, now),
     mNext = monthStart(-1, now);
   const thisMonth = (ts: number) => ts >= mNow && ts < mNext;
-  const spentThisMonth = T.filter((t) => isSpend(t) && thisMonth(t.ts)).reduce((s, t) => s - t.amount, 0);
-  const spentPrevMonth = T.filter((t) => isSpend(t) && t.ts >= mPrev && t.ts < mNow).reduce((s, t) => s - t.amount, 0);
+  // One sum (spendBetween) behind every "spent this month" in the app.
+  const monthSpend = spendBetween(T, mNow, mNext);
+  const spentThisMonth = monthSpend.total;
+  const spentPrevMonth = spendBetween(T, mPrev, mNow).total;
+  // Fair comparisons: this month so far against the same days of last month.
+  const mtd = monthToDate(now);
+  const spentThisMonthToDate = spendBetween(T, mtd.start, mtd.end).total;
+  const spentPrevMonthToDate = spendBetween(T, mtd.prevStart, mtd.prevEnd).total;
   const incThisMonth = T.filter((t) => isIncome(t) && thisMonth(t.ts)).reduce((s, t) => s + t.amount, 0);
   const incPrevMonth = T.filter((t) => isIncome(t) && t.ts >= mPrev && t.ts < mNow).reduce((s, t) => s + t.amount, 0);
 
-  const catMonthSpent: Record<string, number> = {};
-  T.filter((t) => isSpend(t) && thisMonth(t.ts)).forEach(
-    (t) => (catMonthSpent[t.cat] = (catMonthSpent[t.cat] || 0) + -t.amount)
-  );
+  const catMonthSpent = monthSpend.byCat;
   const budgets = state.budgets.map((b) => {
     const sp = catMonthSpent[b.cat] || 0;
     // Rollover: whatever went unspent last month is added to this month's limit.
@@ -503,9 +514,6 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     const carried = b.rollover ? Math.max(0, b.limit - prevSpent) : 0;
     const effLimit = b.limit + carried;
     const pct = effLimit > 0 ? Math.round((sp / effLimit) * 100) : 0;
-    // `status` carries the same meaning as `color` in words, so budget health
-    // isn't communicated by colour alone.
-    const status = pct >= 100 ? t('Over budget') : pct >= 80 ? t('Close to limit') : t('On track');
     // Forecast: project this month's pace to month-end, so a warning arrives
     // while there's still time to act rather than after the fact.
     const nowD = new Date(now);
@@ -513,7 +521,10 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     const daysInMonth = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
     const projected = dayOfMonth > 2 ? Math.round((sp / dayOfMonth) * daysInMonth) : null;
     const willExceed = projected != null && effLimit > 0 && projected > effLimit && pct < 100;
-    return { ...b, spent: sp, pct, remaining: effLimit - sp, color: budgetColor(pct), status, projected, willExceed, carried, effLimit };
+    // `status` carries the same meaning as `color` in words, so budget health
+    // isn't communicated by colour alone.
+    const { status, color } = budgetHealth(pct, willExceed);
+    return { ...b, spent: sp, pct, remaining: effLimit - sp, color, status, projected, willExceed, carried, effLimit };
   });
   const budgetTotal = budgets.reduce((s, b) => s + b.limit, 0),
     budgetSpent = budgets.reduce((s, b) => s + b.spent, 0);
@@ -720,6 +731,9 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     // finance module
     spentThisMonth,
     spentPrevMonth,
+    spentThisMonthToDate,
+    spentPrevMonthToDate,
+    monthDay: mtd.day,
     incThisMonth,
     incPrevMonth,
     catMonthSpent,

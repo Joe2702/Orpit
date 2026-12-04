@@ -150,7 +150,7 @@ export const SleepEmpty = () => (
 
 export const FinancesEmpty = () => (
   <DetailEmpty
-    title={t('Finances')}
+    title={t('Money')}
     colorKey="indigo"
     heading={t('No transactions yet')}
     body={t('Add income or an expense to see your balance, categories, and trends.')}

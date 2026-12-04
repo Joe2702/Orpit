@@ -23,7 +23,7 @@ const labelStyle: React.CSSProperties = {
 };
 const cta = (busy: boolean): React.CSSProperties => ({
   background: 'var(--indigo)',
-  color: '#fff',
+  color: 'var(--on-accent)',
   height: 54,
   borderRadius: 'calc(16px * var(--sq))',
   display: 'flex',

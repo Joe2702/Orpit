@@ -91,7 +91,7 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
               tabIndex={0}
               onClick={() => pick(r.id)}
               onKeyDown={(e) => e.key === 'Enter' && pick(r.id)}
-              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(8px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', ...(on ? { background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) }}
+              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(8px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', ...(on ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
             >
               {t(r.label)}
             </div>

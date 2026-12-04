@@ -39,7 +39,7 @@ export function Counters() {
             </div>
           </div>
           <div role="button" tabIndex={0} onClick={() => open('counter')} className="press" style={ctaBtn}>
-            <svg width="19" height="19" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 4v11M4 9.5h11" /></svg>
+            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 4v11M4 9.5h11" /></svg>
             {t('New counter')}
           </div>
         </div>
@@ -123,7 +123,7 @@ function TotCell({ value, label }: { value: string; label: string }) {
 
 const ctaBtn: React.CSSProperties = {
   background: 'var(--indigo)',
-  color: '#fff',
+  color: 'var(--on-accent)',
   height: 52,
   padding: '0 24px',
   borderRadius: 'calc(16px * var(--sq))',
