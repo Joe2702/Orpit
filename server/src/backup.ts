@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { query, one } from './db.js';
 import { STEP_GOAL } from './seed.js';
+import { cleanSections, cleanSlot, readSections } from './sections.js';
 
 // "Download everything" and "Bring back an export".
 //
@@ -19,9 +20,9 @@ const TS = (col: string, as = 'ts') => `(EXTRACT(EPOCH FROM ${col}) * 1000)::flo
 export async function readBackup(uid: number) {
   const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps] =
     await Promise.all([
-      one('SELECT name, email, (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
+      one('SELECT name, email, day_sections AS "sectionsRaw", section_lock AS "sectionLock", (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
       query(
-        `SELECT id::text, name, color, target, days, why, cue, reminder_time AS "reminderTime", paused, archived, locked, auto, goal, ${TS('created_at', 'createdAt')}
+        `SELECT id::text, name, color, target, days, why, cue, reminder_time AS "reminderTime", paused, archived, locked, auto, goal, slot, ${TS('created_at', 'createdAt')}
          FROM habits WHERE user_id = $1 ORDER BY sort, id`,
         [uid]
       ),
@@ -65,6 +66,12 @@ export async function readBackup(uid: number) {
       query(`SELECT title, sections, ${TS('created_at')} FROM assistant_briefs WHERE user_id = $1 ORDER BY created_at`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, count, source FROM steps WHERE user_id = $1 ORDER BY day`, [uid]),
     ]);
+  // Times of day go in the file as a list, not the stored text.
+  if (profile) {
+    const p = profile as Record<string, unknown>;
+    p.sections = readSections(p.sectionsRaw);
+    delete p.sectionsRaw;
+  }
   return {
     version: BACKUP_VERSION,
     profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring,
@@ -190,6 +197,16 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
     }
   }
 
+  // ---- Times of day: taken from the file only if this account has none yet ----
+  {
+    const p = (d.profile && typeof d.profile === 'object' ? d.profile : {}) as Row;
+    const sections = p.sections === undefined ? null : cleanSections(p.sections);
+    if (sections && sections.length) {
+      await c.query('UPDATE users SET day_sections = $1 WHERE id = $2 AND day_sections IS NULL', [JSON.stringify(sections), uid]);
+      if (typeof p.sectionLock === 'boolean') await c.query('UPDATE users SET section_lock = $1 WHERE id = $2 AND NOT section_lock', [p.sectionLock, uid]);
+    }
+  }
+
   // ---- Habits, matched by name; the locked check-in and Steps by what they are ----
   const habitMap = new Map<string, string>();
   {
@@ -218,12 +235,12 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       }
       const goal = auto ? Math.round(num(h.goal, STEP_GOAL)) : null;
       const row = await c.query(
-        `INSERT INTO habits (user_id, name, color, target, days, why, cue, reminder_time, paused, archived, sort, auto, goal, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14, now())) RETURNING id::text`,
+        `INSERT INTO habits (user_id, name, color, target, days, why, cue, reminder_time, paused, archived, sort, auto, goal, created_at, slot)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14, now()),$15) RETURNING id::text`,
         [
           uid, name, str(h.color, 'teal'), str(h.target, 'Daily'), /^[01]{7}$/.test(h.days) ? h.days : '1111111',
           text(h.why), text(h.cue), /^\d{2}:\d{2}$/.test(h.reminderTime) ? h.reminderTime : null, !!h.paused, !!h.archived,
-          sort++, auto, goal, when(h.createdAt),
+          sort++, auto, goal, when(h.createdAt), cleanSlot(h.slot) ?? null,
         ]
       );
       habitMap.set(str(h.id), row.rows[0].id);

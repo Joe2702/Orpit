@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import type { Account, AppState, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
-import { daysLabel, dayKey, fmtClock, money } from '@core/lib/format';
+import { daysLabel, dayKey, fmtClock, money, parseClock } from '@core/lib/format';
 import { accountBalance } from '@core/lib/ledger';
 import { derive, endOfToday } from '@core/lib/derive';
 import { savedTxnMessage, workoutLoggedMessage } from '@core/lib/endings';
 import { FIN_ICONS, FinIcon } from '@core/lib/iconPaths';
 import { api, type TxnBody } from '../api';
 import { useStore, useData } from '../store';
-import { t, tData, date } from '../i18n';
+import { t, tn, tData, date } from '../i18n';
 import { Button, Dialog, Drawer, Field, FormFoot, Seg, Swatches, Switch, paint } from '../ui/kit';
 import { Icon } from '../ui/Icon';
+import { DEFAULT_SECTIONS, MAX_SECTIONS, blankSection, clashes, sectionsOf, sectionsToSave, sectionsValid } from '@core/lib/sections';
+import type { DaySection } from '@core/types';
 
 // One form for each kind of thing, used from every page and the command menu.
 // Each saves through the store, which shows the change at once and rolls it
@@ -386,15 +388,23 @@ export function WCatForm({ cat, onClose }: { cat?: WCat; onClose: () => void }) 
 
 /* ---------------- Habits and counters ---------------- */
 
-export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
+/** What's typed into the habit form, kept while the Times of day dialog is open. */
+export type HabitDraft = Pick<Habit, 'name' | 'days' | 'color' | 'cue' | 'why' | 'paused' | 'slot'>;
+
+export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; draft?: HabitDraft; onClose: () => void; onTimes: (draft: HabitDraft) => void }) {
+  const s = useData();
   const { busy, run } = useSave();
   const remove = useRemove();
-  const [name, setName] = useState(habit?.name || '');
-  const [days, setDays] = useState(habit?.days && /^[01]{7}$/.test(habit.days) ? habit.days : '1111111');
-  const [color, setColor] = useState(habit?.color || 'indigo');
-  const [cue, setCue] = useState(habit?.cue || '');
-  const [why, setWhy] = useState(habit?.why || '');
-  const [paused, setPaused] = useState(!!habit?.paused);
+  const from = draft || habit;
+  const [name, setName] = useState(from?.name || '');
+  const [days, setDays] = useState(from?.days && /^[01]{7}$/.test(from.days) ? from.days : '1111111');
+  const [color, setColor] = useState(from?.color || 'indigo');
+  const [cue, setCue] = useState(from?.cue || '');
+  const [why, setWhy] = useState(from?.why || '');
+  const [paused, setPaused] = useState(!!from?.paused);
+  // Its time of day (Wake up, Morning…), or null for All day.
+  const sections = sectionsOf(s.profile);
+  const [slot, setSlot] = useState<string | null>(sections.some((x) => x.id === from?.slot) ? from!.slot! : null);
   // The Steps habit's daily goal; it ticks itself when the phone counts that many.
   const steps = habit?.auto === 'steps';
   const [goal, setGoal] = useState(String(habit?.goal || 8000));
@@ -406,7 +416,7 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
   const save = () => {
     if (!name.trim()) return;
     const g = Math.round(Number(goal));
-    const body = { name: name.trim(), color, target: daysLabel(days), days, cue: cue.trim() || null, why: why.trim() || null, reminderTime: habit?.reminderTime ?? null, paused, archived: habit?.archived ?? false, ...(steps && g >= 500 && g <= 100_000 ? { goal: g } : {}) };
+    const body = { name: name.trim(), color, target: daysLabel(days), days, cue: cue.trim() || null, why: why.trim() || null, reminderTime: habit?.reminderTime ?? null, paused, archived: habit?.archived ?? false, slot, ...(steps && g >= 500 && g <= 100_000 ? { goal: g } : {}) };
     if (habit) run(() => api.editHabit(habit.id, body), t('Saved'), onClose, (st) => ({ ...st, habits: st.habits.map((h) => (h.id === habit.id ? { ...h, ...body } : h)) }));
     else run(() => api.addHabit(body), t('Habit added'), onClose);
   };
@@ -436,6 +446,29 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
             ))}
           </div>
         </Field>
+        {!steps && (
+          <Field
+            label={t('Time of day')}
+            full
+            hint={
+              <>
+                {s.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Home with the others due then.')}{' '}
+                <button type="button" className="link" style={{ fontSize: 'inherit' }} onClick={() => onTimes({ name, days, color, cue, why, paused, slot })}>
+                  {t('Edit times')}
+                </button>
+              </>
+            }
+          >
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} role="radiogroup">
+              {[null, ...sections].map((x) => (
+                <button key={x?.id ?? 'all'} type="button" role="radio" aria-checked={slot === (x?.id ?? null)} className={`btn sm${slot === (x?.id ?? null) ? ' primary' : ''}`} onClick={() => setSlot(x?.id ?? null)}>
+                  {x ? tData(x.name) : t('All day')}
+                  {x && <span style={{ opacity: 0.7, fontWeight: 400, marginInlineStart: 4 }}>{fmtClock(parseClock(x.start))}</span>}
+                </button>
+              ))}
+            </div>
+          </Field>
+        )}
         <Field label={t('When and where')} hint={t('“After my morning coffee, at the kitchen table.” A plan makes it likelier to happen.')}>
           <input className="input" value={cue} onChange={(e) => setCue(e.target.value)} />
         </Field>
@@ -451,6 +484,70 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
           </Field>
         )}
       </div>
+    </Dialog>
+  );
+}
+
+/** Wake up, Morning…: the times a day is split into, and the lock (@core/lib/sections). */
+export function TimesForm({ onClose }: { onClose: () => void }) {
+  const s = useData();
+  const { busy, run } = useSave();
+  const shown = (list: readonly DaySection[]) => list.map((x) => ({ ...x, name: tData(x.name) }));
+  const [list, setList] = useState<DaySection[]>(() => shown(sectionsOf(s.profile)));
+  const [lock, setLock] = useState(!!s.profile.sectionLock);
+  const counts = new Map<string, number>();
+  for (const h of s.habits) if (!h.archived && h.slot) counts.set(h.slot, (counts.get(h.slot) || 0) + 1);
+  const edit = (id: string, patch: Partial<DaySection>) => setList((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const save = () => {
+    if (!sectionsValid(list)) return;
+    const sections = sectionsToSave(list, tData);
+    run(() => api.updateMe({ sections, sectionLock: lock }), t('Times of day saved'), onClose, (st) => ({ ...st, profile: { ...st.profile, sections, sectionLock: lock } }));
+  };
+  return (
+    <Dialog
+      title={t('Times of day')}
+      onClose={onClose}
+      onSubmit={save}
+      footer={
+        <FormFoot
+          onCancel={onClose}
+          busy={busy || !sectionsValid(list)}
+          left={sectionsToSave(list, tData) !== null && (
+            <Button kind="ghost" onClick={() => setList(shown(DEFAULT_SECTIONS))}>
+              {t('Back to Orpit’s four')}
+            </Button>
+          )}
+        />
+      }
+    >
+      <p className="muted" style={{ margin: '0 0 16px', fontSize: 14 }}>{t('Each one runs until the next begins, and the last until midnight. Habits without a time are All day.')}</p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {list.map((x) => (
+          <div key={x.id}>
+            <div className="row" style={{ gap: 8 }}>
+              <input className="input" value={x.name} onChange={(e) => edit(x.id, { name: e.target.value })} placeholder={t('Name')} aria-label={t('Name')} maxLength={40} style={{ flex: 1 }} />
+              <input className="input num" type="time" value={x.start} onChange={(e) => e.target.value && edit(x.id, { start: e.target.value })} aria-label={t('Starts at')} aria-invalid={clashes(list, x) || undefined} style={{ width: 132 }} />
+              <Button kind="ghost" icon="x" title={t('Remove {name}', { name: x.name || t('this time') })} disabled={list.length < 2} onClick={() => setList((l) => l.filter((y) => y.id !== x.id))} />
+            </div>
+            {(clashes(list, x) || counts.get(x.id)) && (
+              <div className={clashes(list, x) ? undefined : 'faint'} style={{ fontSize: 12, margin: '4px 2px 0', color: clashes(list, x) ? 'var(--bad)' : undefined }}>
+                {clashes(list, x) ? t('Two times can’t start at the same moment.') : tn(counts.get(x.id)!, '{n} habit', '{n} habits')}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="row" style={{ gap: 12, margin: '12px 0 20px' }}>
+        {list.length < MAX_SECTIONS && (
+          <Button icon="plus" onClick={() => setList((l) => [...l, blankSection(l)])}>
+            {t('Add a time')}
+          </Button>
+        )}
+        <span className="faint" style={{ fontSize: 12 }}>{t('Removing a time moves its habits to All day.')}</span>
+      </div>
+      <Field label={t('Lock habits once their time has passed')} full hint={t('A Wake up habit can’t be ticked once Morning starts, today or any earlier day. All-day habits never lock.')}>
+        <Switch on={lock} onChange={setLock} label={t('Lock habits once their time has passed')} />
+      </Field>
     </Dialog>
   );
 }

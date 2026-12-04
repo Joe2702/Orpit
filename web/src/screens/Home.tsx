@@ -23,7 +23,8 @@ import { CIcon } from '../lib/iconPaths';
 import { elapsed, formatElapsed } from '../lib/since';
 import { date, getLang, t, tData, tn } from '../i18n';
 import { StepsHabitRow } from '../StepsHabitRow';
-import { HabitCheck, useSkin } from '../HabitCheck';
+import { HabitCheck, LikePop, useSkin } from '../HabitCheck';
+import { groupByTime, isLocked, nextChange, sectionsOf, windowLabel, type TimeGroup } from '../lib/sections';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
 
 
@@ -100,8 +101,47 @@ function useFreshStart(openReport: (k: 'week' | 'month' | 'year', offset?: numbe
   };
 }
 
+/**
+ * Home's clock for times of day: it moves on when a section starts or the day
+ * ends (and when the app comes back to the front), so "Now" and the locks
+ * change on time without Home redrawing every minute.
+ */
+function useSectionClock(profile: Parameters<typeof sectionsOf>[0]): number {
+  const [now, setNow] = React.useState(() => Date.now());
+  const key = JSON.stringify(sectionsOf(profile));
+  React.useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const wait = Math.min(nextChange(JSON.parse(key), now) - Date.now() + 500, 6 * 3600e3);
+    const id = setTimeout(tick, Math.max(1000, wait));
+    const onShow = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [key, now]);
+  return now;
+}
+
+/** A time of day's heading in Home's habit list: its name, its hours, and "Now" while it's on. */
+function TimeHeader({ group, label }: { group: TimeGroup<unknown>; label: string }) {
+  const past = group.state === 'past';
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px 8px', borderBottom: '1px solid var(--hairline)' }}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: past ? 'var(--text3)' : 'var(--text)' }}>{group.section ? tData(group.section.name) : t('All day')}</span>
+      {group.state === 'now' && (
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--on-accent)', background: 'var(--indigo)', borderRadius: 999, padding: '2px 8px' }}>{t('Now')}</span>
+      )}
+      <span style={{ flex: 1 }} />
+      {label && <span style={{ fontSize: 13, color: 'var(--text3)', fontVariantNumeric: 'tabular-nums' }}>{label}</span>}
+    </div>
+  );
+}
+
 export function Home() {
-  const { state, go, mutate, mutateOpt, open, haptic, openReport } = useStore();
+  const { state, go, mutate, mutateOpt, open, haptic, openReport, showToast } = useStore();
   const skin = useSkin();
   const { d, h } = useData();
   const profile = state!.profile;
@@ -112,6 +152,13 @@ export function Home() {
   const dow = new Date().getDay();
   const todaysHabits = h.habits.filter((hb) => !hb.paused && (hb.days || '1111111')[dow] === '1');
   const doneCount = todaysHabits.filter((x) => x.done).length;
+  // Times of day: today's habits under Wake up, Morning… with the one under
+  // way marked, and, if the person locks them, a habit greyed out once its
+  // time is over (lib/sections.ts).
+  const now = useSectionClock(profile);
+  const sections = sectionsOf(profile);
+  const groups = groupByTime(todaysHabits, profile, now);
+  const locked = (hb: (typeof todaysHabits)[number]) => !hb.done && isLocked(profile, hb, dayKey(now), now);
   const allDone = todaysHabits.length > 0 && doneCount === todaysHabits.length;
   // What to say when the list is done: something true about the person,
   // from their own record (see lib/dayComplete).
@@ -134,6 +181,11 @@ export function Home() {
   const toggleHabit = (id: string) => {
     const key = dayKey();
     const target = todaysHabits.find((x) => x.id === id);
+    if (target && !target.done && isLocked(profile, target, key)) {
+      haptic([8, 40, 8]);
+      showToast(t('This habit’s time has passed'), undefined, 'lock');
+      return;
+    }
     // Finishing the list gets its own, longer buzz: closing the day's last
     // open loop is the moment worth marking.
     const finishing = !!target && !target.done && doneCount === todaysHabits.length - 1;
@@ -266,23 +318,41 @@ export function Home() {
                 </div>
               </div>
             )}
-            {todaysHabits.map((hb) => hb.auto === 'steps' ? (
-              <StepsHabitRow key={hb.id} done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} />
-            ) : (
-              <div tabIndex={0} key={hb.id} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-label={tData(hb.name)} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
-                <HabitCheck done={hb.done} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 500, color: hb.done ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
-                  {/* The plan the user wrote ("after my morning coffee") is the
-                      most useful thing to read at the moment of doing it. */}
-                  {(hb.cue || hb.reminderTime) && !hb.done && (
-                    <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {hb.cue || t('Reminder at {reminderTime}', { reminderTime: hb.reminderTime ?? '' })}
+            {groups.map((g) => (
+              <React.Fragment key={g.section?.id ?? 'all'}>
+                {(g.section || groups.length > 1) && <TimeHeader group={g} label={g.section ? windowLabel(sections, g.section.id, t('midnight')) : ''} />}
+                {g.items.map((hb) => hb.auto === 'steps' ? (
+                  <StepsHabitRow key={hb.id} done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} />
+                ) : (
+                  <div tabIndex={0} key={hb.id} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
+                    <span style={{ display: 'inline-flex', opacity: locked(hb) ? 0.4 : 1 }}>
+                      <HabitCheck done={hb.done} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 500, color: hb.done || locked(hb) ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
+                      {locked(hb) ? (
+                        <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }}>
+                            <rect x="2.5" y="5.5" width="7" height="5" rx="1.2" />
+                            <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" />
+                          </svg>
+                          {t('Time passed')}
+                        </div>
+                      ) : (
+                        // The plan the user wrote ("after my morning coffee") is
+                        // the most useful thing to read at the moment of doing it.
+                        (hb.cue || hb.reminderTime) && !hb.done && (
+                          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {hb.cue || t('Reminder at {reminderTime}', { reminderTime: hb.reminderTime ?? '' })}
+                          </div>
+                        )
+                      )}
                     </div>
-                  )}
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hb.total}</div>
-              </div>
+                    <div style={{ fontSize: 13, color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hb.total}</div>
+                    <LikePop done={hb.done} />
+                  </div>
+                ))}
+              </React.Fragment>
             ))}
             <div style={{ padding: '12px 16px', fontSize: 13, color: 'var(--text2)' }}>
               {h.weekPlanned === 0

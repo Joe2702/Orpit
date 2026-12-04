@@ -673,6 +673,31 @@ export const AR: Dict = {
   "Move": "تحريك",
   // Themes (lib/skins.ts, sheets/ThemeSheet.tsx)
   "Theme": "السمة",
+  // Times of day for habits
+  "Times of day": "أوقات اليوم",
+  "Time of day": "وقت اليوم",
+  "All day": "طوال اليوم",
+  "Now": "الآن",
+  "midnight": "منتصف الليل",
+  "Locked": "مقفل",
+  "Time passed": "فات وقتها",
+  "This habit’s time has passed": "فات وقت هذه العادة",
+  "Edit times": "تعديل الأوقات",
+  "Locked once its time has passed.": "تُقفل بعد أن يفوت وقتها.",
+  "Groups it on Home with the others due then.": "تظهر في الرئيسية مع عادات الوقت نفسه.",
+  "Times of day saved": "حُفظت أوقات اليوم",
+  "Each one runs until the next begins, and the last until midnight. Habits without a time are All day.": "يمتد كل وقت حتى يبدأ الذي بعده، والأخير حتى منتصف الليل. العادات التي بلا وقت تكون طوال اليوم.",
+  "Starts at": "يبدأ في",
+  "Remove {name}": "إزالة {name}",
+  "this time": "هذا الوقت",
+  "Two times can’t start at the same moment.": "لا يمكن أن يبدأ وقتان في اللحظة نفسها.",
+  "{n} habits": { one: "عادة واحدة", two: "عادتان", few: "{n} عادات", many: "{n} عادة", other: "{n} عادة" },
+  "Add a time": "إضافة وقت",
+  "Removing a time moves its habits to All day.": "إزالة وقت تنقل عاداته إلى طوال اليوم.",
+  "Lock habits once their time has passed": "اقفل العادات بعد فوات وقتها",
+  "A Wake up habit can’t be ticked once Morning starts, today or any earlier day. All-day habits never lock.": "لا يمكن إنجاز عادة الاستيقاظ بعد أن يبدأ الصباح، اليوم أو أي يوم سابق. عادات طوال اليوم لا تُقفل أبدًا.",
+  "Save and go back": "احفظ وارجع",
+  "Back to Orpit’s four": "العودة إلى أوقات Orpit الأربعة",
   "Classic": "كلاسيكي",
   "Orpit as it has always looked.": "Orpit كما عرفته دائمًا.",
   "Terminal": "الطرفية",
@@ -1788,6 +1813,11 @@ export const AR: Dict = {
  * typed are shown as typed.
  */
 export const AR_DATA: Record<string, string> = {
+  // Orpit's times of day for habits (lib/sections.ts)
+  "Wake up": "الاستيقاظ",
+  "Morning": "الصباح",
+  "Afternoon": "الظهيرة",
+  "Evening": "المساء",
   // Workouts imported from Health Connect
   "Hike": "مشي جبلي",
   "Cycling": "دراجة",

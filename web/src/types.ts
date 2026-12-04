@@ -1,5 +1,12 @@
 export type ColorKey = 'indigo' | 'coral' | 'teal' | 'blue' | 'emerald';
 
+/** A time of day habits can belong to: from `start` (HH:MM) until the next one starts. */
+export interface DaySection {
+  id: string;
+  name: string;
+  start: string;
+}
+
 export interface Profile {
   name: string;
   email: string;
@@ -18,6 +25,10 @@ export interface Profile {
   accent: string;
   /** The look: one of the themes in lib/skins.ts. Older servers don't send it. */
   skin?: string;
+  /** Times of day for habits (lib/sections.ts); null until set up. */
+  sections?: DaySection[] | null;
+  /** Once a habit's time of day has passed, it can't be ticked for that day. */
+  sectionLock?: boolean;
   modules: string[] | null;
   // In-app text size multiplier and the optional wind-down nudge.
   textScale: number;
@@ -102,6 +113,8 @@ export interface Habit {
   goal?: number | null;
   /** The day the habit was added (YYYY-MM-DD). It isn't scored before then. */
   since?: string;
+  /** The time of day it belongs to (a DaySection id, lib/sections.ts); null or missing is All day. */
+  slot?: string | null;
 }
 
 /** One day's steps from the phone's health app. */

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import type { Account, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
-import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, TaskForm, TxnForm, WCatForm, WorkoutForm } from './forms';
+import type { HabitDraft } from './forms';
+import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, TaskForm, TimesForm, TxnForm, WCatForm, WorkoutForm } from './forms';
 
 // Any page, shortcut or the command menu can open any form: open('txn'),
 // open('habit', habit). One is open at a time.
@@ -10,7 +11,9 @@ type Open =
   | { kind: 'workout'; workout?: Workout }
   | { kind: 'night'; night?: Night }
   | { kind: 'wcat'; cat?: WCat }
-  | { kind: 'habit'; habit?: Habit }
+  | { kind: 'habit'; habit?: Habit; draft?: HabitDraft }
+  // From the habit form, Times of day goes back to it, with what was typed.
+  | { kind: 'times'; back?: Open }
   | { kind: 'counter'; counter?: Counter }
   | { kind: 'countlog'; counter: Counter }
   | { kind: 'task'; task?: Todo; listId?: string }
@@ -35,7 +38,8 @@ export function FormHost({ children }: { children: React.ReactNode }) {
       {o?.kind === 'workout' && <WorkoutForm workout={o.workout} onClose={close} />}
       {o?.kind === 'night' && <NightForm night={o.night} onClose={close} />}
       {o?.kind === 'wcat' && <WCatForm cat={o.cat} onClose={close} />}
-      {o?.kind === 'habit' && <HabitForm habit={o.habit} onClose={close} />}
+      {o?.kind === 'habit' && <HabitForm key={o.draft ? 'draft' : 'habit'} habit={o.habit} draft={o.draft} onClose={close} onTimes={(draft) => setOpen({ kind: 'times', back: { kind: 'habit', habit: o.habit, draft } })} />}
+      {o?.kind === 'times' && <TimesForm onClose={() => setOpen(o.back || null)} />}
       {o?.kind === 'counter' && <CounterForm counter={o.counter} onClose={close} />}
       {o?.kind === 'countlog' && <CountLogForm counter={o.counter} onClose={close} />}
       {o?.kind === 'task' && <TaskForm task={o.task} listId={o.listId} onClose={close} onNewList={() => setOpen({ kind: 'list' })} />}

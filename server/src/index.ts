@@ -20,6 +20,7 @@ import { fetchRates } from './fx.js';
 import { SCHEMA_SQL } from './schema.js';
 import { deletionPages, legalPage, legalRouter, pickLang } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
+import { cleanSections, cleanSlot } from './sections.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -598,6 +599,13 @@ app.patch(
     if (typeof req.body.accent === 'string' && req.body.accent.length < 20) fields.accent = req.body.accent;
     // The look: one of the app's themes, which replaced the accent colour.
     if (typeof req.body.skin === 'string' && SKINS.has(req.body.skin)) fields.skin = req.body.skin;
+    // Times of day for habits, and whether a habit's time passing locks it.
+    if (req.body.sections === null) fields.day_sections = null;
+    else if (req.body.sections !== undefined) {
+      const sections = cleanSections(req.body.sections);
+      if (sections) fields.day_sections = JSON.stringify(sections);
+    }
+    if (typeof req.body.sectionLock === 'boolean') fields.section_lock = req.body.sectionLock;
     if (Array.isArray(req.body.modules)) {
       fields.modules = JSON.stringify(req.body.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20));
     } else if (req.body.modules === null) {
@@ -657,8 +665,8 @@ app.post(
       [uid]
     );
     await query(
-      'INSERT INTO habits (user_id, name, color, target, days, sort, why, reminder_time, cue) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-      [uid, name, color, target, days, max!.m, why, rt, cue]
+      'INSERT INTO habits (user_id, name, color, target, days, sort, why, reminder_time, cue, slot) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+      [uid, name, color, target, days, max!.m, why, rt, cue, cleanSlot(req.body.slot) ?? null]
     );
     res.json(await buildState(uid));
   })
@@ -685,12 +693,16 @@ app.patch(
     const archived = !!req.body.archived;
     // Only the Steps habit has a goal; keep it unless a new one was sent.
     const goal = owned.auto === 'steps' ? (req.body.goal === undefined ? owned.goal : stepGoal(req.body.goal)) : null;
+    // The time of day; an app from before times of day doesn't send one, and
+    // its edits leave the habit where it was.
+    const slot = cleanSlot(req.body.slot);
     await tx(async (c) => {
       await c.query(
         `UPDATE habits SET name = $1, color = $2, target = $3, days = $4, why = $5,
-                reminder_time = $6, paused = $7, archived = $8, cue = $9, goal = $10
+                reminder_time = $6, paused = $7, archived = $8, cue = $9, goal = $10,
+                slot = CASE WHEN $13::boolean THEN $14 ELSE slot END
          WHERE id = $11 AND user_id = $12`,
-        [name, String(req.body.color || 'teal'), String(req.body.target || 'Daily'), days, why, rt, paused, archived, cue, goal, req.params.id, uid]
+        [name, String(req.body.color || 'teal'), String(req.body.target || 'Daily'), days, why, rt, paused, archived, cue, goal, req.params.id, uid, slot !== undefined, slot ?? null]
       );
       // A lower goal can already be met today.
       if (owned.auto === 'steps') await autoTickSteps(c, uid);

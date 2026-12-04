@@ -9,6 +9,7 @@ import { dayCompleteLine } from '@core/lib/dayComplete';
 import { dayKey, greeting, hm, minutes, money, money0, moneyShort, fmtClock } from '@core/lib/format';
 import { dueNow, lastList } from '@core/lib/todos';
 import { assistantUnread } from '@core/lib/assistant';
+import { byTime, sectionsOf, slotOf, tickBlocked } from '@core/lib/sections';
 import { FinIcon, guessFinIcon } from '@core/lib/iconPaths';
 import { isSpend } from '@core/lib/money';
 import { t, tn, tData, date } from '../i18n';
@@ -23,7 +24,7 @@ const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315];
 
 export function Overview() {
   const s = useData();
-  const { mutate } = useStore();
+  const { mutate, toast } = useStore();
   const open = useOpen();
   const nav = useNavigate();
   const on = (m: string) => enabled(s, m);
@@ -98,6 +99,10 @@ export function Overview() {
 
   const toggle = (habitId: string, dayTs: number) => {
     const key = dayKey(dayTs);
+    if (tickBlocked(s, habitId, key)) {
+      toast(t('This habit’s time has passed'), { bad: true });
+      return;
+    }
     if (key === todayKey && !doneToday.has(habitId) && planned.some((h) => h.id === habitId) && doneN === planned.length - 1) {
       setBurst(true);
       clearTimeout(burstTimer.current);
@@ -251,14 +256,16 @@ export function Overview() {
                     </tr>
                   </thead>
                   <tbody>
-                    {live.slice(0, 9).map((h) => {
+                    {byTime(live, s.profile).slice(0, 9).map((h) => {
                       const streak = streakOf(s, h, now);
+                      const slot = slotOf(sectionsOf(s.profile), h);
                       return (
                         <tr key={h.id}>
                           <td>
                             <span className="row">
                               <ColorDot c={h.color} />
                               <span className="truncate" style={{ maxWidth: 260, fontWeight: 500 }}>{tData(h.name)}</span>
+                              {slot && <span className="faint" style={{ fontSize: 12, flex: 'none' }}>{tData(slot.name)}</span>}
                             </span>
                           </td>
                           {days.map((x) => {
@@ -269,8 +276,12 @@ export function Overview() {
                               <td key={x} style={{ textAlign: 'center', background: x === today ? 'color-mix(in srgb, var(--accent) 5%, transparent)' : undefined }}>
                                 {future ? (
                                   <span className="dot" style={{ background: 'var(--line-2)', display: 'inline-block', width: 5, height: 5 }} />
+                                ) : plan && !done && tickBlocked(s, h.id, dayKey(x)) ? (
+                                  <span title={t('Time passed')} style={{ display: 'inline-flex', opacity: 0.35 }}>
+                                    <Check round on={false} onChange={() => toggle(h.id, x)} label={`${tData(h.name)}, ${date(x, { weekday: 'long' })}, ${t('Time passed')}`} />
+                                  </span>
                                 ) : plan || done ? (
-                                  <Check round on={done} onChange={() => toggle(h.id, x)} label={`${tData(h.name)}, ${date(x, { weekday: 'long' })}`} />
+                                  <Check round celebrate on={done} onChange={() => toggle(h.id, x)} label={`${tData(h.name)}, ${date(x, { weekday: 'long' })}`} />
                                 ) : (
                                   <span className="faint" title={t('Not planned')}>–</span>
                                 )}

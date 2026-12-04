@@ -86,6 +86,7 @@ export type SheetKind =
   | 'assistant'
   | 'currency'
   | 'steps'
+  | 'times'
   | null;
 
 interface StoreCtx {
@@ -117,9 +118,11 @@ interface StoreCtx {
   closeSheet: () => void;
   setRange: (r: Range) => void;
   setEmptyMode: (b: boolean) => void;
-  // Pass `undo` to offer an Undo action in the toast.
-  showToast: (msg: string, undo?: () => void) => void;
+  // Pass `undo` to offer an Undo action in the toast, and 'lock' for a
+  // padlock instead of the tick when the message says something was refused.
+  showToast: (msg: string, undo?: () => void, icon?: 'tick' | 'lock') => void;
   toastUndo?: () => void;
+  toastIcon: 'tick' | 'lock';
   runUndo: () => void;
   // auth
   login: (email: string, password: string) => Promise<void>;
@@ -229,6 +232,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [emptyMode, setEmptyMode] = useState(false);
   const [toast, setToast] = useState('');
   const [toastUndo, setToastUndo] = useState<(() => void) | undefined>(undefined);
+  const [toastIcon, setToastIcon] = useState<'tick' | 'lock'>('tick');
   const toastUndoRef = useRef<(() => void) | undefined>(undefined);
   toastUndoRef.current = toastUndo;
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
@@ -250,8 +254,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const authed = !!state;
 
-  const showToast = useCallback((msg: string, undo?: () => void) => {
+  const showToast = useCallback((msg: string, undo?: () => void, icon: 'tick' | 'lock' = 'tick') => {
     setToast(msg);
+    setToastIcon(icon);
     setToastUndo(() => undo);
     clearTimeout(toastTimer.current);
     // Undo toasts linger a little so there's time to hit them, and a longer
@@ -805,6 +810,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setEmptyMode,
     showToast,
     toastUndo,
+    toastIcon,
     runUndo,
     login,
     signup,

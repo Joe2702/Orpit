@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
 import { t, isRTL } from '../i18n';
+import { useTickPop } from '@core/lib/tickPop';
 
 // The website's building blocks. Every overlay goes to <body> through a
 // portal, closes on Esc and on a click outside, and gives focus back.
@@ -356,14 +357,39 @@ export function Seg<T extends string>({ value, options, onChange, full }: { valu
   );
 }
 
-export function Check({ on, onChange, label, round, partial }: { on: boolean; onChange: () => void; label: string; round?: boolean; partial?: boolean }) {
+const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315];
+
+/**
+ * The ring and sparks that fly out of a tick, like a liked post's heart. Put
+ * it inside the tick (position: relative); it plays each time `on` turns on.
+ */
+export function TickBurst({ on }: { on: boolean }) {
+  const n = useTickPop(on);
+  if (!n) return null;
+  return (
+    <span key={n} className="tick-burst" aria-hidden>
+      {SPARKS.map((a) => (
+        <span key={a} style={{ ['--a' as string]: `${a}deg` }} />
+      ))}
+    </span>
+  );
+}
+
+/** The class that bounces a tick in when it's ticked: two names in turn, so a second tick replays it. */
+export function useTickBounce(on: boolean): string {
+  const n = useTickPop(on);
+  return n ? (n % 2 ? ' tick-bounce-a' : ' tick-bounce-b') : '';
+}
+
+export function Check({ on, onChange, label, round, partial, celebrate }: { on: boolean; onChange: () => void; label: string; round?: boolean; partial?: boolean; celebrate?: boolean }) {
+  const bounce = useTickBounce(on);
   return (
     <span
       role="checkbox"
       aria-checked={partial ? 'mixed' : on}
       aria-label={label}
       tabIndex={0}
-      className={`check${round ? ' round' : ''}${on || partial ? ' on' : ''}`}
+      className={`check${round ? ' round' : ''}${on || partial ? ' on' : ''}${celebrate ? bounce : ''}`}
       onClick={(e) => {
         e.stopPropagation();
         onChange();
@@ -378,6 +404,7 @@ export function Check({ on, onChange, label, round, partial }: { on: boolean; on
     >
       {on && <Icon name="check" size={12} sw={3} />}
       {partial && !on && <Icon name="minus" size={12} sw={3} />}
+      {celebrate && <TickBurst on={on} />}
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { readSections } from './sections.js';
 import { query, one } from './db.js';
 
 const TS = (col: string) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::float8 AS ts`;
@@ -19,7 +20,7 @@ export async function buildState(userId: number) {
     `SELECT name, email, theme, reminders, haptics, onboarded, currency, avatar, layout,
             reminder_time AS "reminderTime", reminder_tz AS "reminderTz",
             claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone",
-            accent, skin, modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage",
+            accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage",
             email_verified AS "emailVerified",
             (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt"
      FROM users WHERE id = $1`,
@@ -28,7 +29,7 @@ export async function buildState(userId: number) {
 
   const habitsQ = query(
     `SELECT id::text, name, color, target, locked, days, paused, archived, why, cue,
-            reminder_time AS "reminderTime", auto, goal,
+            reminder_time AS "reminderTime", auto, goal, slot,
             to_char(created_at, 'YYYY-MM-DD') AS since
      FROM habits WHERE user_id = $1 ORDER BY locked DESC, sort, id`,
     [userId]
@@ -305,6 +306,8 @@ export async function buildState(userId: number) {
     }
     p.modules = mods;
     delete p.modulesRaw;
+    p.sections = readSections(p.sectionsRaw);
+    delete p.sectionsRaw;
   }
 
   return {

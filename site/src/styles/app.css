@@ -654,6 +654,74 @@ textarea {
   background: var(--accent);
   border-color: var(--accent);
 }
+.check {
+  position: relative;
+}
+/* Ticking a habit or a task: the box bounces in and a ring and sparks fly out
+   of it, the way a heart does when a post is liked (TickBurst in ui/kit). */
+.tick-bounce-a {
+  animation: tickBounceA 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.tick-bounce-b {
+  animation: tickBounceB 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes tickBounceA {
+  0% { transform: scale(0.3); }
+  45% { transform: scale(1.35); }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+@keyframes tickBounceB {
+  0% { transform: scale(0.3); }
+  45% { transform: scale(1.35); }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.tick-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.tick-burst::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: tickRing 0.5s ease-out both;
+}
+.tick-burst > span {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  animation: tickSpark 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+}
+.tick-burst > span:nth-child(even) {
+  background: color-mix(in srgb, var(--accent) 50%, #fff);
+}
+[data-skin='terminal'] .tick-burst::before,
+[data-skin='terminal'] .tick-burst > span {
+  border-radius: 0;
+}
+@keyframes tickRing {
+  0% { transform: scale(0.3); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes tickSpark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(-8px) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-22px) scale(0.3); }
+}
 .switch {
   width: 34px;
   height: 20px;
