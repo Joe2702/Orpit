@@ -105,7 +105,7 @@ export function buildReport(s: AppState, kind: 'week' | 'month' | 'year', offset
     icon: 'dumbbell' as GlyphName,
     headline: t('Workouts'),
     value: String(workouts.length),
-    caption: workouts.length ? `${t('{time} of training', { time: minutes(wMin) })} · ${tn(wActiveDays, '{n} active day', '{n} active days')}` : t('No workouts logged {label}', { label }),
+    caption: workouts.length ? `${t('{time} of workouts', { time: minutes(wMin) })} · ${tn(wActiveDays, '{n} active day', '{n} active days')}` : t('No workouts logged {label}', { label }),
   });
   if (deep && topWCat) {
     slides.push({ key: 'wcat', color: 'coral', icon: 'trophy' as GlyphName, headline: t('Top workout'), value: topWCat, caption: t('your most-logged category ({topWCatN}×)', { topWCatN }) });

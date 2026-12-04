@@ -54,7 +54,7 @@ export function Analytics() {
     sleep: (
       <div style={cardB}>
         <Head title={t('Sleep')} value={d.slNights ? hm(d.slAvg) : '—'} note={d.slNights ? t('a night') : undefined} onClick={() => go('sleep')} />
-        <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" height={88} grid={false} max={10} band={[7, 9]} format={(v) => hm(v)} />
+        <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" height={88} grid={false} max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} format={(v) => hm(v)} />
         <div style={sub}>
           {d.slNights ? `${tn(d.slNights, '{n} night', '{n} nights')} · ${t('quality {q}/10', { q: d.slAvgQ.toFixed(1) })}` : t('No nights logged {phrase}', { phrase: P.phrase })}
         </div>

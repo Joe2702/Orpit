@@ -117,7 +117,7 @@ export function Intro() {
   const copy: Record<SceneKey, { title: string; body: string }> = {
     hello: {
       title: firstName ? t('Hi {name}, welcome to Orpit', { name: firstName }) : t('Welcome to Orpit'),
-      body: t('Your habits, training, sleep and money in one place, so you can see how each one moves the others.'),
+      body: t('Your habits, workouts, sleep and money in one place, so you can see how each one moves the others.'),
     },
     plus: { title: t('Log anything with +'), body: t('Tap + at the bottom for a workout, a night’s sleep, a payment, a task or a habit. A couple of taps and it’s saved.') },
     habits: { title: t('Tick it off'), body: t('Tap a habit when it’s done. Say when and where you’ll do each one, and you’re far more likely to.') },
@@ -126,7 +126,7 @@ export function Intro() {
     money: {
       title: t('Money, sorted'),
       body: smsSupported()
-        ? t('Orpit can read your bank’s payment alerts and log spending by itself, leaving out declined payments. Turn it on in Finances when you’re ready. The messages never leave your phone.')
+        ? t('Orpit can read your bank’s payment alerts and log spending by itself, leaving out declined payments. Turn it on in Money when you’re ready. The messages never leave your phone.')
         : t('Log a payment in seconds. Budgets and what’s safe to spend today keep up by themselves.'),
     },
     insights: { title: t('Watch it add up'), body: t('Trends in Analytics, a story of every week, month and year, and a one-minute brief each morning.') },

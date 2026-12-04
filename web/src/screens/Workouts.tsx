@@ -39,7 +39,7 @@ export function Workouts() {
         {d.wStreak >= 2 ? <Stat value={tn(d.wStreak, '{n} day', '{n} days')} label={t('In a row')} /> : <Stat value={d.wLongest ? minutes(d.wLongest) : '—'} label={t('Longest')} />}
       </StatRow>
 
-      <ChartCard title={t('Training time')} value={d.wTotalMin ? minutes(d.wTotalMin) : '0 min'} note={P.caption}>
+      <ChartCard title={t('Workout time')} value={d.wTotalMin ? minutes(d.wTotalMin) : '0 min'} note={P.caption}>
         <BarChart buckets={d.buckets} values={d.wMinBuckets} color="indigo" format={(v) => minutes(v)} />
       </ChartCard>
 
@@ -69,7 +69,7 @@ export function Workouts() {
       )}
       {d.wTypeSegs.length === 0 && d.wCount > 0 && (
         <div tabIndex={0} onClick={() => open('wcats')} className="pressRow" role="button" style={{ fontSize: 13, color: 'var(--text2)', textAlign: 'center', padding: '8px 0 16px', cursor: 'pointer' }}>
-          {t('Add workout types to see how your training splits up')}
+          {t('Add workout types to see how your workouts split up')}
         </div>
       )}
 

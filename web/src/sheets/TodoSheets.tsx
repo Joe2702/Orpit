@@ -78,7 +78,7 @@ export function TodoSheet() {
     return (
       <div style={{ padding: '8px 20px 32px' }}>
         <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 8px' }}>{t('Make a list first')}</div>
-        <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>{t('Tasks live in lists, like Uni or Training. Make one, then add to it.')}</div>
+        <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>{t('Tasks live in lists, like Uni or Gym. Make one, then add to it.')}</div>
         <div role="button" tabIndex={0} onClick={() => open('todolistEdit')} className="press99" style={primary(true)}>
           {t('New list')}
         </div>
@@ -244,7 +244,7 @@ export function TodoListSheet() {
         onKeyDown={(e) => e.key === 'Enter' && save()}
         autoFocus={!editing}
         maxLength={40}
-        placeholder={t('e.g. Uni, Work, Training')}
+        placeholder={t('e.g. Uni, Work, Gym')}
         style={{ ...input, marginBottom: 20 }}
       />
       {label(t('Colour'))}

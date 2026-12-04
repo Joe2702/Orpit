@@ -19,7 +19,7 @@ export function Chooser() {
     { mod: 'finances', label: t('Money'), desc: t('Something you spent or earned'), icon: <IconExpense c="var(--text)" size={22} />, sheet: null, action: addTxn },
     {
       mod: 'todos',
-      label: t('Task'),
+      label: t('To-do'),
       desc: t('Something to get done, in one of your lists'),
       sheet: 'todo' as const,
       icon: (

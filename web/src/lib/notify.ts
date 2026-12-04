@@ -176,7 +176,7 @@ async function scheduleDaily(time: string, remaining = -1): Promise<void> {
 }
 
 /**
- * A weekly nudge on Sunday evening pointing at the story report — the ritual
+ * A weekly nudge on Sunday evening pointing at the week review — the ritual
  * that brings people back after the novelty of daily logging fades.
  */
 async function scheduleWeekly(): Promise<void> {
@@ -187,7 +187,7 @@ async function scheduleWeekly(): Promise<void> {
     notifications: [
       {
         id: WEEKLY_ID,
-        title: t('Your week on Orpit'),
+        title: t('Your last 7 days on Orpit'),
         body: t('A minute to look back, and one thing to aim for next week.'),
         extra: { screen: 'weekreview' },
         // weekday 1 = Sunday in the plugin's schedule format.

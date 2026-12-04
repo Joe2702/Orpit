@@ -51,7 +51,7 @@ export function Welcome() {
         <OrbitMark size={60} style={{ marginBottom: 24 }} />
         <div className="display" style={{ fontSize: 64, lineHeight: 0.95 }}>{t('Orpit')}</div>
         <div style={{ fontSize: 17, lineHeight: 1.5, marginTop: 16, color: 'rgba(240,240,243,.72)', maxWidth: 300 }}>
-          {t('Habits, training, sleep and money, kept in one place.')}
+          {t('Habits, workouts, sleep and money, kept in one place.')}
         </div>
       </div>
       <div style={{ position: 'relative', paddingBottom: 'max(30px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>

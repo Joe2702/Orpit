@@ -42,7 +42,7 @@ export function Sleep() {
         </ChartCard>
       ) : (
         <ChartCard title={t('Average night')} value={none ? '—' : hm(d.slAvg)} note={P.caption}>
-          <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" max={10} band={[7, 9]} format={(v) => hm(v)} />
+          <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} format={(v) => hm(v)} />
           <Legend items={[{ color: 'color-mix(in srgb, var(--indigo) 30%, transparent)', label: t('7 to 9 hours, the healthy range') }]} />
         </ChartCard>
       )}

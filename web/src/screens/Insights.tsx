@@ -24,7 +24,7 @@ export function Insights() {
         <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Insights')}</div>
       </div>
       <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20, lineHeight: 1.5, paddingInlineStart: 2 }}>
-        {t('What your habits, training, sleep and spending look like') + ' '}<i>{t('together')}</i>.
+        {t('What your habits, workouts, sleep and spending look like') + ' '}<i>{t('together')}</i>.
       </div>
 
       {!ready || insights.length === 0 ? (
@@ -38,7 +38,7 @@ export function Insights() {
           <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.6, maxWidth: 300, margin: '0 auto' }}>
             {ready
               ? t('Your numbers look steady, with no strong patterns yet. Keep logging and check back.')
-              : t('Log for about a week and Orpit will start finding links, like how training affects your sleep, or sleep your spending.')}
+              : t('Log for about a week and Orpit will start finding links, like how workouts affect your sleep, or sleep your spending.')}
           </div>
         </div>
       ) : (

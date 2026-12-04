@@ -259,7 +259,7 @@ export function Brief() {
 
       {b.training && (
         <>
-          {label(t('Training'))}
+          {label(t('Workouts'))}
           <Card style={{ padding: '16px 16px', marginBottom: 20 }}>
             <div style={line}>{t('Last workout: {name}, {when}', { name: tData(b.training.lastName), when: ago(b.training.daysSince) })}</div>
             <div style={sub}>

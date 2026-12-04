@@ -253,7 +253,7 @@ export function Partner() {
         ))}
       </div>
       <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.55, marginBottom: 24, padding: '0 2px' }}>
-        {t('Changes apply immediately. Turning a tracker off removes it from {v}’s screen the next time it loads. Your finances never include balances or account names at any level — only whether you logged, and what you spent this week.', { v: p.name.split(' ')[0] })}</div>
+        {t('Changes apply immediately. Turning a tracker off removes it from {v}’s screen the next time it loads. Sharing Money never includes balances or account names at any level — only whether you logged, and what you spent this week.', { v: p.name.split(' ')[0] })}</div>
 
       {/* Leaving */}
       <div style={{ ...card, marginBottom: 32 }}>

@@ -18,7 +18,7 @@ const chevron = (
 const SUGGESTED = [
   { name: tk('Uni'), color: 'blue' },
   { name: tk('Work'), color: 'indigo' },
-  { name: tk('Training'), color: 'coral' },
+  { name: tk('Gym'), color: 'coral' },
   { name: tk('House'), color: 'teal' },
   { name: tk('Shopping'), color: 'amber' },
 ];

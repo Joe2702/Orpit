@@ -123,7 +123,7 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
       steps: t('Steps'),
       sleep: t('Sleep'),
       lastNight: t('last night'),
-      training: t('Training'),
+      training: t('Workouts'),
       thisWeek: t('this week'),
       money: t('Money'),
       spent: t('spent this month'),
