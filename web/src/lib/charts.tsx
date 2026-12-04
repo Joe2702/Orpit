@@ -312,7 +312,10 @@ export function BarChart({
   height = 132,
   format,
   max: maxProp,
+  min: floor = 0,
   band,
+  bandLabel,
+  dots = false,
   interactive = true,
   axis = true,
   grid = true,
@@ -325,8 +328,15 @@ export function BarChart({
   /** Formats a value for the bubble and the axis. */
   format: (v: number) => string;
   max?: number;
+  /** Where the scale starts. Only worth raising with `dots`: a bar from 4 h would lie. */
+  min?: number;
   /** A shaded target range, e.g. 7–9 hours of sleep. */
   band?: [number, number];
+  /** Names the band, at its end: "7–9 h goal". */
+  bandLabel?: string;
+  /** A dot per value on the min..max scale, not a bar from zero, so twelve
+   *  monthly averages that all sit near 7 h still show which way they moved. */
+  dots?: boolean;
   interactive?: boolean;
   axis?: boolean;
   grid?: boolean;
@@ -340,7 +350,7 @@ export function BarChart({
   const max = maxProp ?? niceMax(peak);
   const gap = n <= 7 ? 10 : n <= 12 ? 7 : n <= 16 ? 5 : 2.5;
   const col = cssVar(color);
-  const pct = (v: number) => Math.min(100, (v / max) * 100);
+  const pct = (v: number) => Math.max(0, Math.min(100, ((v - floor) / (max - floor)) * 100));
   const hasData = peak > 0;
   // The bars in words, for a screen reader: the span, and the highest and
   // lowest. Kept out of sight; the bars stay tappable.
@@ -363,7 +373,7 @@ export function BarChart({
             <div key={f} style={{ position: 'absolute', left: 0, right: 0, bottom: `${f * 100}%`, borderTop: '1px dashed var(--hairline)' }}>
               {hasData && (
                 <span style={{ position: 'absolute', insetInlineEnd: 0, top: -15, fontSize: 11, color: 'var(--text3)', background: 'var(--surface)', paddingInlineStart: 4 }}>
-                  {format(max * f)}
+                  {format(floor + (max - floor) * f)}
                 </span>
               )}
             </div>
@@ -397,10 +407,27 @@ export function BarChart({
                 // A week's seven bars sit 44px apart, so each can take a full
                 // 44px to tap. Denser charts can't without the areas overlapping.
                 className={tappable && n <= 8 ? 'hit' : undefined}
-                style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end', cursor: interactive && !future ? 'pointer' : 'default' }}
+                style={{ position: 'relative', flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end', cursor: interactive && !future ? 'pointer' : 'default' }}
                 aria-label={`${b.name}: ${future ? t('not yet') : format(v!)}`}
               >
-                {b.future ? (
+                {dots ? (
+                  !future && v! > 0 && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: '50%',
+                        bottom: `calc(${h}% - 4px)`,
+                        width: 8,
+                        height: 8,
+                        marginLeft: -4,
+                        borderRadius: '50%',
+                        background: b.current || sel === i ? col : `color-mix(in srgb, ${col} 62%, transparent)`,
+                        opacity: dim ? 0.35 : 1,
+                        transition: 'opacity .15s, bottom .35s cubic-bezier(.2,.8,.2,1)',
+                      }}
+                    />
+                  )
+                ) : b.future ? (
                   <div style={{ width: '100%', height: 3, borderRadius: 2, background: 'var(--hairline)' }} />
                 ) : v == null || v <= 0 ? (
                   <div style={{ width: '100%', height: 3, borderRadius: 2, background: `color-mix(in srgb, ${col} 22%, transparent)` }} />
@@ -420,6 +447,29 @@ export function BarChart({
             );
           })}
         </div>
+        {band && bandLabel && sel == null && (
+          // Over the bars, on the card's colour, like the grid's figures; it
+          // steps aside while a bubble is open so the two never collide.
+          <span
+            style={{
+              position: 'absolute',
+              insetInlineEnd: 0,
+              bottom: `calc(${pct(band[1])}% - 15px)`,
+              zIndex: 1,
+              pointerEvents: 'none',
+              fontSize: 11,
+              fontWeight: 500,
+              lineHeight: '13px',
+              color: 'var(--text3)',
+              background: 'var(--surface)',
+              borderRadius: 4,
+              padding: '0 4px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {bandLabel}
+          </span>
+        )}
         {sel != null && values[sel] != null && (
           <Bubble
             idx={sel}

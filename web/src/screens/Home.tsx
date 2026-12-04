@@ -283,7 +283,7 @@ export function Home() {
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{lists.length ? t('Add a task') : t('Make your first list')}</div>
-              {!lists.length && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Uni, work, training: a list for each')}</div>}
+              {!lists.length && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Uni, work, gym: a list for each')}</div>}
             </div>
           </div>
         </div>
@@ -590,7 +590,7 @@ export function Home() {
     slides.push({
       key: 'review',
       icon: SlideIcon.review,
-      title: t('Your week in review'),
+      title: t('Last 7 days'),
       text: t('A minute to look back, and one thing to aim for next week.'),
       onOpen: () => go('weekreview'),
     });

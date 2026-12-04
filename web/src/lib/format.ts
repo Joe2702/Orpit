@@ -88,11 +88,11 @@ export function signMoney(n: number): string {
   return (n >= 0 ? '+' : '−') + money(n);
 }
 
-/** Training time the way people say it: "45 min", "1h 20m", "175 h". */
+/** Workout time the way people say it: "45 min", "1h 20m", "175h". */
 export function minutes(min: number): string {
   const m = Math.round(min);
   if (m < 60) return t('{n} min', { n: m });
-  if (m >= 600) return t('{n} h', { n: Math.round(m / 60) });
+  if (m >= 600) return t('{h}h', { h: Math.round(m / 60) });
   const h = Math.floor(m / 60);
   const r = m % 60;
   return r ? t('{h}h {m}m', { h, m: pad2(r) }) : t('{h}h', { h });

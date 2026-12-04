@@ -261,7 +261,7 @@ export function PlusVisual() {
     { icon: 'dumbbell', color: COLORS.coral, label: t('Workout') },
     { icon: 'moon', color: COLORS.blue, label: t('Sleep') },
     { icon: 'cash', color: COLORS.emerald, label: t('Money') },
-    { icon: 'check', color: COLORS.amber, label: t('Task') },
+    { icon: 'check', color: COLORS.amber, label: t('To-do') },
     { icon: 'sprout', color: COLORS.teal, label: t('Habit') },
   ];
   const fx = k >= 4 ? MINI_W / 2 : plusX;
@@ -807,7 +807,7 @@ export const TRACKERS: { key: string; label: string; icon: GlyphName; color: str
   { key: 'habits', label: tk('Habits'), icon: 'sprout', color: COLORS.teal },
   { key: 'workouts', label: tk('Workouts'), icon: 'dumbbell', color: COLORS.coral },
   { key: 'sleep', label: tk('Sleep'), icon: 'bed', color: COLORS.blue },
-  { key: 'finances', label: tk('Finances'), icon: 'wallet', color: COLORS.emerald },
+  { key: 'finances', label: tk('Money'), icon: 'wallet', color: COLORS.emerald },
   { key: 'counters', label: tk('Counters'), icon: 'tally', color: COLORS.indigo },
   { key: 'todos', label: tk('To-do lists'), icon: 'check', color: COLORS.amber },
 ];

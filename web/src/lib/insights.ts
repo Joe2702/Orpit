@@ -69,7 +69,7 @@ export function buildInsights(s: AppState): Insight[] {
             diffMin > 0
               ? t('You sleep {diffMin} min more on days you train.', { diffMin })
               : t('You sleep {v} min less on days you train.', { v: Math.abs(diffMin) }),
-          detail: t('{n} nights after training vs {n2} rest nights.', { n: trained.length, n2: rested.length }),
+          detail: t('{n} nights after a workout vs {n2} rest nights.', { n: trained.length, n2: rested.length }),
         });
       }
     }
@@ -129,7 +129,7 @@ export function buildInsights(s: AppState): Insight[] {
             change > 0
               ? t('You complete {change}% more habits on days you train.', { change })
               : t('Your habits dip {v}% on days you train.', { v: Math.abs(change) }),
-          detail: t('Across {n} training days and {n2} others.', { n: withW.length, n2: without.length }),
+          detail: t('Across {n} workout days and {n2} others.', { n: withW.length, n2: without.length }),
         });
       }
     }
@@ -376,7 +376,7 @@ export function buildInsights(s: AppState): Insight[] {
 
     const wNow = inRange(s.workouts, m0, now).length;
     const wPrev = inRange(s.workouts, m1, m0).length;
-    if (wPrev >= 3) moves.push({ label: t('Training'), delta: pct(wNow, wPrev), better: wNow >= wPrev, detail: t('{wNow} sessions vs {wPrev} in the 30 days before.', { wNow, wPrev }) });
+    if (wPrev >= 3) moves.push({ label: t('Workouts'), delta: pct(wNow, wPrev), better: wNow >= wPrev, detail: t('{wNow} sessions vs {wPrev} in the 30 days before.', { wNow, wPrev }) });
 
     const sNow = avg(inRange(s.nights, m0, now).map((n) => n.hours));
     const sPrev = avg(inRange(s.nights, m1, m0).map((n) => n.hours));

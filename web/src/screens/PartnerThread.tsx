@@ -22,7 +22,7 @@ const MODULE_LABEL: Record<string, string> = {
   workouts: tk('Workouts'),
   sleep: tk('Sleep'),
   counters: tk('Counters'),
-  finances: tk('Finances'),
+  finances: tk('Money'),
 };
 
 export function PartnerThread({ module }: { module: string | null }) {

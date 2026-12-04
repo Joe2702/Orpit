@@ -35,7 +35,7 @@ Habits, workouts, sleep and money. Spending tracked from your bank SMS.
 **Full description** (4,000 max)
 
 ```
-Orpit keeps your habits, training, sleep and money in one place.
+Orpit keeps your habits, workouts, sleep and money in one place.
 
 Turn on bank messages and Orpit tracks your spending for you. Every card payment, transfer and salary alert from your bank or mobile wallet becomes a transaction in the right account, with the balance your bank reported. The messages are read on your phone, and their text never leaves it.
 
@@ -52,7 +52,7 @@ HABITS
 • Plan when and where each habit happens
 • Counters for anything you want to tally, and milestones to look back on
 
-TRAINING AND SLEEP
+WORKOUTS AND SLEEP
 • Log workouts with sets, distance and time
 • Track sleep: hours, bedtime and how rested you felt
 
