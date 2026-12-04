@@ -211,9 +211,14 @@ export interface MenuItem {
   hint?: React.ReactNode;
 }
 
-/** A dropdown that opens under whatever was clicked. */
+/**
+ * A dropdown that opens under whatever was clicked, or above it when there's
+ * no room below (a row near the bottom of the window).
+ */
 export function Menu({ trigger, items, align = 'end', width }: { trigger: (open: () => void, isOpen: boolean) => React.ReactNode; items: (MenuItem | '-' | { label: string; heading: true })[]; align?: 'start' | 'end'; width?: number }) {
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  // `above` is where the menu's bottom goes if it opens upward; `placed` once
+  // it has been measured and moved there if need be.
+  const [at, setAt] = useState<{ top: number; left: number; above: number; placed?: boolean } | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const opener = () => anchor.current?.querySelector<HTMLElement>('button, [role=button], [tabindex]');
@@ -230,9 +235,19 @@ export function Menu({ trigger, items, align = 'end', width }: { trigger: (open:
     b.setAttribute('aria-haspopup', 'menu');
     b.setAttribute('aria-expanded', at ? 'true' : 'false');
   });
-  // Opening moves focus into the menu, on its first choice.
+  // Under the button if it fits, else above it, else as low as fits; done
+  // before the menu is painted, so it never shows off the bottom of the window.
+  useLayoutEffect(() => {
+    const h = box.current?.offsetHeight;
+    if (!at || at.placed || !h) return;
+    const max = window.innerHeight - 8;
+    const top = at.top + h <= max ? at.top : at.above - h >= 8 ? at.above - h : Math.max(8, max - h);
+    setAt({ ...at, top, placed: true });
+  }, [at]);
+  // Opening moves focus into the menu, on its first choice. Without
+  // preventScroll the browser scrolls to show it, and any scroll closes it.
   useEffect(() => {
-    if (at) box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+    if (at) box.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus({ preventScroll: true });
   }, [!!at]); // eslint-disable-line react-hooks/exhaustive-deps
   const keys = (e: React.KeyboardEvent) => {
     const items = [...(box.current?.querySelectorAll<HTMLElement>('[role=menuitem]') || [])];
@@ -251,7 +266,7 @@ export function Menu({ trigger, items, align = 'end', width }: { trigger: (open:
     const r = anchor.current!.getBoundingClientRect();
     const w = width || 220;
     const endSide = (align === 'end') !== isRTL();
-    setAt({ top: r.bottom + 6, left: Math.max(8, Math.min(window.innerWidth - w - 8, endSide ? r.right - w : r.left)) });
+    setAt({ top: r.bottom + 6, above: r.top - 6, left: Math.max(8, Math.min(window.innerWidth - w - 8, endSide ? r.right - w : r.left)) });
   };
   useEffect(() => {
     if (!at) return;
