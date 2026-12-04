@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isRTL, t } from './i18n';
+import { animateSpring, stopSpring, velocityTracker } from './lib/spring';
 
 // Swipe a list row left to reveal Edit / Delete, the way native list apps work.
 //
@@ -9,6 +10,9 @@ import { isRTL, t } from './i18n';
 // pen and mouse from one code path.
 
 const BTN_W = 74;
+// Let go faster than this (px/s) and it's treated as this: enough to carry a
+// row open, not so much it sails past the buttons and shows a gap.
+const MAX_FLING = 1500;
 
 // Only one row may sit open at a time — opening a second closes the first,
 // which is what every native list does and what stops the UI feeling untidy.
@@ -28,55 +32,85 @@ export function SwipeRow({
   disabled?: boolean;
 }) {
   const width = (onEdit ? BTN_W : 0) + BTN_W;
-  const [dx, setDx] = useState(0);
+  // Whether the row is off its resting place (React only hears when that
+  // changes; the moving itself is written straight to the row).
+  const [moved, setMoved] = useState(false);
   const [dragging, setDragging] = useState(false);
   const start = useRef<{ x: number; base: number } | null>(null);
   const opened = useRef(false);
+  // Where the row sits (also its spring's key), and how fast it's been moving.
+  const pos = useRef(0);
+  const fling = useRef(velocityTracker());
+  const row = useRef<HTMLDivElement>(null);
+  const movedRef = useRef(false);
 
-  const close = useCallback(() => {
-    opened.current = false;
-    setDx(0);
-    if (closeOthers === close) closeOthers = null;
+  const paint = useCallback((x: number) => {
+    pos.current = x;
+    const el = row.current;
+    if (el) el.style.transform = x ? `translateX(${isRTL() ? -x : x}px)` : '';
+    if ((x !== 0) !== movedRef.current) {
+      movedRef.current = x !== 0;
+      setMoved(x !== 0);
+    }
   }, []);
 
+  // Released rows spring to where they're going, carrying the row's speed.
+  const settle = useCallback((to: number, velocity?: number) => {
+    animateSpring(pos, { from: pos.current, to, velocity, spring: 'snappy', onUpdate: paint });
+  }, [paint]);
+
+  const close = useCallback((velocity?: number) => {
+    opened.current = false;
+    settle(0, velocity);
+    if (closeOthers === close) closeOthers = null;
+  }, [settle]);
+
   // Leaving the screen (or unmounting) shouldn't strand a row half-open.
-  useEffect(() => () => { if (closeOthers === close) closeOthers = null; }, [close]);
+  useEffect(() => () => { stopSpring(pos); if (closeOthers === close) closeOthers = null; }, [close]);
 
   const down = (e: React.PointerEvent) => {
     if (disabled) return;
     // Ignore taps that land on the revealed buttons themselves.
     if ((e.target as HTMLElement).closest('[data-swipe-action]')) return;
-    start.current = { x: e.clientX, base: dx };
+    start.current = { x: e.clientX, base: pos.current };
   };
 
   const move = (e: React.PointerEvent) => {
     if (!start.current) return;
     // Measured along the reading direction: in Arabic the actions sit on the
     // left and the row is pulled to the right to show them.
-    const delta = (e.clientX - start.current.x) * (isRTL() ? -1 : 1);
+    const dir = isRTL() ? -1 : 1;
+    const delta = (e.clientX - start.current.x) * dir;
     if (!dragging) {
       if (Math.abs(delta) < 6) return; // let small jitters through as taps
       setDragging(true);
       if (!opened.current && closeOthers) closeOthers();
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      // Caught while still springing: carry on from where it is.
+      const cur = stopSpring(pos);
+      if (cur) start.current.base = cur.x - delta;
+      fling.current.reset();
     }
     // Clamp to the action strip, with a little rubber-band past each end.
     const raw = start.current.base + delta;
-    setDx(raw > 0 ? raw * 0.18 : raw < -width ? -width + (raw + width) * 0.18 : raw);
+    paint(raw > 0 ? raw * 0.18 : raw < -width ? -width + (raw + width) * 0.18 : raw);
+    fling.current.add(pos.current, e.timeStamp);
   };
 
-  const up = () => {
+  const up = (e: React.PointerEvent) => {
     if (!start.current) return;
     start.current = null;
     if (!dragging) return;
     setDragging(false);
-    // Past the halfway mark, commit to open — otherwise spring shut.
-    if (dx < -width / 2) {
+    // A finger that stopped before lifting isn't flicking.
+    const v = Math.max(-MAX_FLING, Math.min(MAX_FLING, fling.current.get(e.timeStamp)));
+    // Past the halfway mark (or flicked there), commit to open — otherwise spring shut.
+    if (pos.current + v * 0.15 < -width / 2) {
       opened.current = true;
-      setDx(-width);
+      settle(-width, v);
       closeOthers = close;
     } else {
-      close();
+      close(v);
     }
   };
 
@@ -110,7 +144,7 @@ export function SwipeRow({
       {/* Action strip, revealed as the row slides off it. Rendered only while
           the row is actually moving: --surface is translucent, so a strip
           sitting underneath a resting row shows through it. */}
-      {dx !== 0 && (
+      {moved && (
       <div style={{ position: 'absolute', inset: 0, display: 'flex', justifyContent: 'flex-end' }}>
         {onEdit &&
           btn(t('Edit'), 'var(--indigo)', (
@@ -127,6 +161,7 @@ export function SwipeRow({
       )}
 
       <div
+        ref={row}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -141,8 +176,7 @@ export function SwipeRow({
         style={{
           position: 'relative',
           touchAction: 'pan-y',
-          transform: `translateX(${isRTL() ? -dx : dx}px)`,
-          transition: dragging ? 'none' : 'transform .22s cubic-bezier(.2,.8,.3,1)',
+          willChange: moved ? 'transform' : undefined,
         }}
       >
         {children}
