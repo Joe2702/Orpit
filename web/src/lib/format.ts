@@ -33,9 +33,31 @@ export function moneySymbol(): string {
 /** Puts the symbol where the reader expects it: "E£1,250" or "1,250 ج.م". */
 const withSymbol = (figure: string) => (getLang() === 'ar' ? `${figure}\u00a0${moneySymbol()}` : moneySymbol() + figure);
 
+/** How many decimals the currency's minor unit has: 2 for piastres, 3 for fils, 0 for yen. */
+const minorCache = new Map<string, number>();
+function minorDigits(code: string): number {
+  let n = minorCache.get(code);
+  if (n === undefined) {
+    try {
+      n = new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+    } catch {
+      n = 2;
+    }
+    minorCache.set(code, n);
+  }
+  return n;
+}
+
+/**
+ * One precision rule for every amount: whole units from 1 up ("E£12,164",
+ * never "E£12,163.52" beside "E£31,543"), and the currency's minor unit only
+ * below 1, where whole units would read as nothing ("E£0.50").
+ */
 export function money(n: number): string {
   const a = Math.abs(n);
-  return withSymbol(num(a, { minimumFractionDigits: a % 1 ? 2 : 0, maximumFractionDigits: 2 }));
+  if (a >= 1 || a === 0) return withSymbol(num(Math.round(a)));
+  const dp = minorDigits(CURRENT_CURRENCY);
+  return withSymbol(num(a, { minimumFractionDigits: dp, maximumFractionDigits: dp }));
 }
 
 /** Whole units, for averages and totals where piastres are noise: "E£351". */

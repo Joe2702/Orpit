@@ -18,3 +18,24 @@ export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEn
   if (top && top.s === to) return hist.slice(0, -1);
   return [...hist, from].slice(-20);
 }
+
+// The tab a screen usually sits under, for when its stack doesn't say.
+const PARENT: Record<string, string> = {
+  insights: 'analytics',
+  achievements: 'settings',
+  privacy: 'settings',
+  feedbackInbox: 'settings',
+  partner: 'settings',
+  partnerThread: 'settings',
+};
+
+/**
+ * The tab that stays lit on the tab bar: the tab itself, else the tab this
+ * stack was opened from (Finances opened from Analytics stays under
+ * Analytics, as a pushed screen does on iOS), else its usual parent.
+ */
+export function owningTab(hist: NavEntry[], screen: string): string {
+  if (ROOTS.includes(screen)) return screen;
+  const from = hist.find((h) => ROOTS.includes(h.s));
+  return from ? from.s : PARENT[screen] ?? 'home';
+}

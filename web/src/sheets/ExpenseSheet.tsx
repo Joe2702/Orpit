@@ -65,7 +65,7 @@ export function ExpenseSheet() {
     cursor: 'pointer',
     transition: 'all .2s',
     ...(active
-      ? { background: 'var(--surface)', color, boxShadow: '0 1px 3px rgba(20,21,26,.12)' }
+      ? { background: 'var(--seg-thumb)', color, boxShadow: 'var(--seg-thumb-shadow)' }
       : { color: 'var(--text2)' }),
   });
 

@@ -14,7 +14,7 @@ import { useEntryActions } from '../lib/entryActions';
 import type { AppState, Txn } from '../types';
 import { derive } from '../lib/derive';
 import { savedTxnMessage } from '../lib/endings';
-import { isRefund } from '../lib/money';
+import { isRefund, MONTH_PCT_FROM_DAY } from '../lib/money';
 import { merchantKey } from '../lib/merchants';
 import { smsText } from '../lib/smsSync';
 import { findRecurring, type FoundRecurring } from '../lib/subscriptions';
@@ -671,11 +671,17 @@ export function FBudgets() {
       )}
       {d.budgets.length > 0 && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('This month')}</span>
-          <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{t('{amount} of {amount2}', { amount: money(d.budgetSpent), amount2: money(d.budgetTotal) })}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Spent this month')}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{money(d.spentThisMonth)}</span>
         </div>
         <div style={{ height: 10, borderRadius: 999, background: 'var(--bg)', overflow: 'hidden' }}>
           <div style={{ height: '100%', borderRadius: 999, background: 'var(--indigo)', width: `${totalPct}%` }} />
+        </div>
+        {/* The same "spent this month" as Insights, split so the parts add up:
+            what the budgets cover, and what falls outside them (rent, say). */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 8, fontSize: 13, color: 'var(--text2)' }}>
+          <span>{t('{amount} of {amount2} in budgets', { amount: money(d.budgetSpent), amount2: money(d.budgetTotal) })}</span>
+          {d.spentThisMonth - d.budgetSpent > 0 && <span>{t('{amount} outside budgets', { amount: money(d.spentThisMonth - d.budgetSpent) })}</span>}
         </div>
       </div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -727,8 +733,8 @@ function EmptyList({ icon, title, body, cta, onClick }: { icon: string; title: s
         <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{title}</div>
         <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 280 }}>{body}</div>
       </div>
-      <div role="button" tabIndex={0} onClick={onClick} className="press" style={{ background: 'var(--indigo)', color: '#fff', height: 52, padding: '0 24px', borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
-        <svg width="19" height="19" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 4v11M4 9.5h11" /></svg>
+      <div role="button" tabIndex={0} onClick={onClick} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+        <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 4v11M4 9.5h11" /></svg>
         {cta}
       </div>
     </div>
@@ -928,37 +934,43 @@ export function FCats() {
 // ================= Insights =================
 export function FInsights() {
   const { d } = useData();
-  const sd = d.spentThisMonth - d.spentPrevMonth;
-  const pctd = d.spentPrevMonth > 0 ? Math.round((sd / d.spentPrevMonth) * 100) : 0;
+  // This month so far against the same days of last month (1–4 December
+  // against 1–4 November), and no percentage until a week of the month has
+  // passed: four days against a whole month read as a windfall.
+  const sd = d.spentThisMonthToDate - d.spentPrevMonthToDate;
+  const pctd = d.spentPrevMonthToDate > 0 && d.monthDay >= MONTH_PCT_FROM_DAY ? Math.round((sd / d.spentPrevMonthToDate) * 100) : null;
   const netNow = d.incThisMonth - d.spentThisMonth;
   const overB = d.budgets.filter((b) => b.pct >= 100);
+  const trendB = d.budgets.filter((b) => b.willExceed);
   const cards: { text: string; good: boolean | null }[] = [
     {
       text:
         sd <= 0
-          ? d.spentPrevMonth > 0
-            ? t('You spent {amount} less than last month ({n}% down).', { amount: money(-sd), n: Math.abs(pctd) })
-            : t('You spent {amount} less than last month.', { amount: money(-sd) })
-          : d.spentPrevMonth > 0
-            ? t('You spent {amount} more than last month ({n}% up).', { amount: money(sd), n: pctd })
-            : t('You spent {amount} more than last month.', { amount: money(sd) }),
+          ? pctd != null
+            ? t('You spent {amount} less than by this point last month ({n}% down).', { amount: money(-sd), n: Math.abs(pctd) })
+            : t('You spent {amount} less than by this point last month.', { amount: money(-sd) })
+          : pctd != null
+            ? t('You spent {amount} more than by this point last month ({n}% up).', { amount: money(sd), n: pctd })
+            : t('You spent {amount} more than by this point last month.', { amount: money(sd) }),
       good: sd <= 0,
     },
     { text: netNow >= 0 ? t('You\'re net positive by {amount} this month.', { amount: money(netNow) }) : t('You\'re spending {amount} more than you earn this month.', { amount: money(-netNow) }), good: netNow >= 0 },
   ];
   if (d.topCatArr.length) cards.push({ text: t('{cat} is your biggest expense at {amount}.', { cat: d.topCatArr[0].cat, amount: money(d.topCatArr[0].val) }), good: null });
   if (overB.length) cards.push({ text: tn(overB.length, '{n} budget is over the limit: {cats}.', '{n} budgets are over the limit: {cats}.', { cats: overB.map((b) => tData(b.cat)).join(listSep()) }), good: false });
+  // "All on track" only when the forecasts agree.
+  else if (trendB.length) cards.push({ text: tn(trendB.length, '{n} budget is trending over: {cats}.', '{n} budgets are trending over: {cats}.', { cats: trendB.map((b) => tData(b.cat)).join(listSep()) }), good: false });
   else if (d.budgets.length) cards.push({ text: t('All {n} budgets are on track this month.', { n: d.budgets.length }), good: true });
 
-  const mx = Math.max(d.spentPrevMonth, d.spentThisMonth, 1);
+  const mx = Math.max(d.spentPrevMonthToDate, d.spentThisMonthToDate, 1);
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Insights')} />
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('Spending vs last month')}</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('So far vs the same days last month')}</div>
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', height: 120 }}>
-          {([[t('Last month'), d.spentPrevMonth, 'var(--border)'], [t('This month'), d.spentThisMonth, 'var(--indigo)']] as const).map(([lab, val, col]) => (
+          {([[t('Last month'), d.spentPrevMonthToDate, 'var(--border)'], [t('This month'), d.spentThisMonthToDate, 'var(--indigo)']] as const).map(([lab, val, col]) => (
             <div key={lab} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, height: '100%', justifyContent: 'flex-end' }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{money(val)}</div>
               <div style={{ width: '100%', maxWidth: 64, height: (val / mx) * 84, minHeight: 4, borderRadius: 'calc(10px * var(--sq)) calc(10px * var(--sq)) 0 0', background: col }} />
@@ -971,12 +983,12 @@ export function FInsights() {
         <div style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
           <div style={{ fontSize: 13, color: 'var(--text2)' }}>{t('Income this month')}</div>
           <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--indigo)', marginTop: 4 }}>{money(d.incThisMonth)}</div>
-          <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>{t('was {amount}', { amount: money(d.incPrevMonth) })}</div>
+          <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>{t('Last month: {amount}', { amount: money(d.incPrevMonth) })}</div>
         </div>
         <div style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
           <div style={{ fontSize: 13, color: 'var(--text2)' }}>{t('Spent this month')}</div>
           <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginTop: 4 }}>{money(d.spentThisMonth)}</div>
-          <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>{t('was {amount}', { amount: money(d.spentPrevMonth) })}</div>
+          <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>{t('Last month: {amount}', { amount: money(d.spentPrevMonth) })}</div>
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

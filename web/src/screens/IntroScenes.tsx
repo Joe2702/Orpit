@@ -5,6 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Glyph, type GlyphName } from '../lib/appIcons';
+import { buzz } from '../lib/haptics';
 import { RollingText, reducedMotion } from '../Motion';
 import { money0 } from '../lib/format';
 import { isRTL, t, tk } from '../i18n';
@@ -360,7 +361,7 @@ export function HabitsVisual() {
   }, [all]);
   const toggle = (i: number) => {
     setTouched(true);
-    navigator.vibrate?.(12);
+    buzz(12);
     setDone((d) => d.map((v, j) => (j === i ? !v : v)));
   };
   return (
@@ -467,7 +468,7 @@ export function DragVisual() {
       setTouched(true);
       setOrder(order);
     }
-    navigator.vibrate?.(10);
+    buzz(10);
     g.current = { id, startY: e.clientY, from: order.indexOf(id) };
     setLifted(id);
     setDy(0);
@@ -483,7 +484,7 @@ export function DragVisual() {
       const next = order.filter((x) => x !== s.id);
       next.splice(to, 0, s.id);
       setOrder(next);
-      navigator.vibrate?.(6);
+      buzz(6);
     }
   };
   const up = () => {
@@ -581,7 +582,7 @@ export function CounterVisual() {
   }, []);
   const add = () => {
     if (!touched) setTouched(true);
-    navigator.vibrate?.(10);
+    buzz(10);
     setN((v) => v + 1);
     setPops((p) => [...p.slice(-3), Date.now()]);
   };
@@ -831,7 +832,7 @@ export function YoursVisual({ picked, onToggle }: { picked: string[]; onToggle: 
                 window.setTimeout(() => setShake(null), 450);
                 return;
               }
-              navigator.vibrate?.(10);
+              buzz(10);
               onToggle(m.key);
             }}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), (e.currentTarget as HTMLElement).click())}

@@ -187,7 +187,7 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
               cursor: 'pointer',
               transition: 'background .2s, color .2s',
               ...(range === r
-                ? { background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 2px 8px -4px rgba(0,0,0,.16)' }
+                ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' }
                 : { color: 'var(--text2)' }),
             }}
           >

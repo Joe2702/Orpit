@@ -106,7 +106,7 @@ export function FeedbackInbox() {
                 onClick={() => setTab(k)}
                 role="tab"
                 aria-selected={tab === k}
-                style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', ...(tab === k ? { background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) }}
+                style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', ...(tab === k ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
               >
                 {label}
               </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { OrbitMark } from '../OrbitMark';
 import { Space } from '../Space';
 import { reducedMotion } from '../Motion';
+import { buzz } from '../lib/haptics';
 import { phoneLang, setLangPref } from '../i18n';
 
 /**
@@ -23,7 +24,7 @@ export function LanguagePick() {
 
   const choose = (l: 'en' | 'ar') => {
     if (chosen) return;
-    navigator.vibrate?.(12);
+    buzz(12);
     setChosen(l);
     // A beat to see the choice land, then the app starts again in it.
     window.setTimeout(() => setLangPref(l), still ? 0 : 520);

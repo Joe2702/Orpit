@@ -155,7 +155,7 @@ export function PartnerThread({ module }: { module: string | null }) {
                   background: text.trim() ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 35%,var(--surface))',
                 }}
               >
-                <svg width="20" height="20" viewBox="0 0 20 20" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+                <svg width="20" height="20" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
                   <path d="M3 10h13M11 5l5 5-5 5" />
                 </svg>
               </div>

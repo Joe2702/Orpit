@@ -141,7 +141,7 @@ export function Signin() {
           className="press"
           style={{
             background: 'var(--indigo)',
-            color: '#fff',
+            color: 'var(--on-accent)',
             height: 54,
             borderRadius: 'calc(16px * var(--sq))',
             display: 'flex',

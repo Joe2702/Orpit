@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useSheetDrag } from './lib/sheetDrag';
 import { track, flushUsage, setUsageSharing } from './lib/usage';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
-import { useStore } from './store';
+import { useStore, type Screen } from './store';
 import { api, API_BASE } from './api';
 
 import { Home } from './screens/Home';
@@ -29,12 +29,14 @@ import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { startLiquid } from './lib/liquid';
+import { ROOTS } from './lib/nav';
+import { reducedMotion } from './Motion';
 import { connectivity, subscribe as subscribeConnectivity } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
 import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
 import { syncSms, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
-import { isRTL, num, t, tn } from './i18n';
+import { num, t, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
 
@@ -144,7 +146,9 @@ const CatchUpSheet = lazy(loadFresh(() => LOAD.CatchUpSheet().then((m) => ({ def
 const PartnerReportSheet = lazy(loadFresh(() => LOAD.PartnerReportSheet().then((m) => ({ default: m.PartnerReportSheet }))));
 
 
-const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'settings', 'counters', 'achievements'];
+// Screens that keep the tab bar: the tabs and what's pushed under them. The
+// rest (forms, sign-in, the intro) take the whole screen.
+const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'brief', 'insights', 'weekreview', 'partner', 'search'];
 
 function CurrentScreen() {
   const { screen, emptyMode } = useStore();
@@ -335,9 +339,10 @@ function StatusBar() {
  * up, or tapping the bubble, opens it again.
  */
 function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null> }) {
-  const { screen, go, open } = useStore();
-  const slot = screen === 'home' ? 0 : screen === 'analytics' ? 1 : screen === 'settings' ? 2 : -1;
-  // Folded, the bubble shows the current place (or Home, on a screen under it).
+  const { screen, tab: litTab, go, open } = useStore();
+  // A screen pushed under a tab keeps that tab lit.
+  const slot = ROOTS.indexOf(litTab);
+  // Folded, the bubble shows the lit tab.
   const shownWhenFolded = slot < 0 ? 0 : slot;
   const [folded, setFolded] = useState(false);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -381,6 +386,12 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
     sc.addEventListener('scroll', onScroll, { passive: true });
     return () => sc.removeEventListener('scroll', onScroll);
   }, [scroller]);
+
+  // Tapping a tab goes to its root; tapping it again there scrolls to the top.
+  const pick = (s: Screen) => () => {
+    if (screen === s) scroller.current?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    else go(s);
+  };
 
   const spring = 'cubic-bezier(.3,1.2,.5,1)';
   const tab = (i: number, label: string, path: React.ReactNode, onClick: () => void) => {
@@ -484,8 +495,8 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
             style={{ position: 'absolute', inset: 0, borderRadius: 31, pointerEvents: 'none', background: 'radial-gradient(110px 70px at var(--mx, 30%) 10%, var(--glass-shine), transparent 70%)' }}
           />
           <div style={{ position: 'relative', display: 'flex', height: '100%', borderRadius: 31, overflow: 'hidden' }}>
-            {tab(0, t('Home'), <path d="M4 11l8-7 8 7M6 9.5V19h4.5v-5h3v5H18V9.5" />, () => go('home'))}
-            {tab(1, t('Analytics'), <path d="M4 20V11M10 20V5M16 20v-6M4 20h16" />, () => go('analytics'))}
+            {tab(0, t('Home'), <path d="M4 11l8-7 8 7M6 9.5V19h4.5v-5h3v5H18V9.5" />, pick('home'))}
+            {tab(1, t('Analytics'), <path d="M4 20V11M10 20V5M16 20v-6M4 20h16" />, pick('analytics'))}
             {tab(
               2,
               t('Profile'),
@@ -493,7 +504,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
                 <circle cx="12" cy="8" r="3.4" />
                 <path d="M5.5 19a6.5 6.5 0 0 1 13 0" />
               </>,
-              () => go('settings')
+              pick('settings')
             )}
           </div>
         </div>
@@ -1020,72 +1031,11 @@ export function App() {
     else go('faddtx'); // expenses use the full add-transaction screen
   }, [shortcut, ready, authed, open, go]);
 
-  /**
-   * Whether a touch began on something that scrolls sideways itself (the
-   * cards at the top of Home, a row of chips) or says it handles its own
-   * swipes: there, a sideways swipe moves that, and must not change the tab
-   * as well.
-   */
-  const scrollsSideways = (from: Element | null): boolean => {
-    for (let el = from; el && el !== document.body; el = el.parentElement) {
-      if (el instanceof HTMLElement && el.dataset.ownSwipe !== undefined) return true;
-      if (el.scrollWidth > el.clientWidth + 1) {
-        const x = getComputedStyle(el).overflowX;
-        if (x === 'auto' || x === 'scroll') return true;
-      }
-    }
-    return false;
-  };
-
   // ---- Pull a sheet down to close it ----
   const sheetPanel = useRef<HTMLDivElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
   const sheetBackdrop = useRef<HTMLDivElement>(null);
   useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !!sheet);
-
-  // ---- Swipe between the main tabs ----
-  // Only on the three top-level destinations, and only for a clearly horizontal
-  // flick: `touch-action: pan-y` on swipeable rows means a row swipe never
-  // reaches here, and a vertical scroll fails the axis test.
-  const TAB_ORDER = ['home', 'analytics', 'settings'] as const;
-  const swipe = useRef<{ x: number; y: number; axis: '' | 'x' | 'y' } | null>(null);
-  const [slide, setSlide] = useState<'l' | 'r' | null>(null);
-
-  const onSwipeStart = (e: React.TouchEvent) => {
-    swipe.current = showTabs && e.touches.length === 1 && !scrollsSideways(e.target as Element)
-      ? { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: '' }
-      : null;
-  };
-  const onSwipeMove = (e: React.TouchEvent) => {
-    const s = swipe.current;
-    if (!s || s.axis) return;
-    const dx = e.touches[0].clientX - s.x;
-    const dy = e.touches[0].clientY - s.y;
-    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-    // Lock to whichever axis moved first, and require the horizontal one to be
-    // decisively horizontal so a diagonal scroll doesn't change tabs.
-    s.axis = Math.abs(dx) > Math.abs(dy) * 1.6 ? 'x' : 'y';
-  };
-  const onSwipeEnd = (e: React.TouchEvent) => {
-    const s = swipe.current;
-    swipe.current = null;
-    if (!s || s.axis !== 'x') return;
-    const dx = (e.changedTouches[0]?.clientX ?? s.x) - s.x;
-    if (Math.abs(dx) < 60) return;
-    const i = TAB_ORDER.indexOf(screen as (typeof TAB_ORDER)[number]);
-    if (i < 0) return;
-    // The tabs run right to left in Arabic, so the next one is a swipe to the right.
-    const next = TAB_ORDER[i + ((isRTL() ? dx > 0 : dx < 0) ? 1 : -1)];
-    if (!next) return;
-    setSlide(dx < 0 ? 'l' : 'r');
-    go(next);
-  };
-  // Clear the direction hint once the incoming screen has animated in.
-  useEffect(() => {
-    if (!slide) return;
-    const t = setTimeout(() => setSlide(null), 300);
-    return () => clearTimeout(t);
-  }, [slide]);
 
   // ---- Android hardware "Back" button handling ----
   // Back should navigate inside the app; only at the top level does it ask
@@ -1166,20 +1116,18 @@ export function App() {
 
       <div
         ref={scrollRef}
-        onTouchStart={(e) => { onPullStart(e); onSwipeStart(e); }}
-        onTouchMove={(e) => { onPullMove(e); onSwipeMove(e); }}
-        onTouchEnd={(e) => { onPullEnd(); onSwipeEnd(e); }}
-        style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingBottom: showTabs ? 84 : 0 }}
+        onTouchStart={onPullStart}
+        onTouchMove={onPullMove}
+        onTouchEnd={onPullEnd}
+        style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingBottom: showTabs ? 110 : 0 }}
       >
         {pull > 0 && (
           <div style={{ height: pull, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text2)', fontSize: 13, fontWeight: 600 }}>
             {refreshing ? t('Refreshing…') : pull > 64 ? t('Release to refresh') : t('Pull to refresh')}
           </div>
         )}
-        {/* Keyed on the screen so a tab change replays the slide-in from the
-            side the swipe came from. */}
         {ready && <SyncStatus />}
-        <div key={screen} style={slide ? { animation: `${slide === 'l' ? 'slideInR' : 'slideInL'} .26s cubic-bezier(.2,.8,.3,1)` } : undefined}>
+        <div key={screen}>
           {ready ? (
             <Suspense fallback={null}>
               <CurrentScreen />
@@ -1220,6 +1168,9 @@ export function App() {
         </div>
       )}
 
+      {/* The scroll edge: what scrolls under the tab bar fades and blurs into
+          the page colour, so it never competes with the tab labels. */}
+      {showTabs && <div className="scroll-edge" aria-hidden />}
       {showTabs && <TabBar scroller={scrollRef} />}
 
       {sheet && (
@@ -1270,7 +1221,7 @@ export function App() {
               <div role="button" tabIndex={0} onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
                 {t('Cancel')}
               </div>
-              <div role="button" tabIndex={0} onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: '#fff', cursor: 'pointer' }}>
+              <div role="button" tabIndex={0} onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
                 {confirmState.confirmLabel || t('Delete')}
               </div>
             </div>

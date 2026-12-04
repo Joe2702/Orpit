@@ -101,7 +101,8 @@
 .orbit[data-skin='kawaii'],
 .skin-tile[data-skin='kawaii'] {
   --indigo: #e2508b;
-  --on-accent: #ffffff;
+  /* Dark ink: white on this pink is 3.6:1, this is 4.8:1. */
+  --on-accent: #2b0f1f;
   --coral: #ff8a7a;
   --teal: #3fbf9f;
   --blue: #6aa8ff;
@@ -169,7 +170,8 @@
 .orbit[data-skin='calm'],
 .skin-tile[data-skin='calm'] {
   --indigo: #4c8a6c;
-  --on-accent: #ffffff;
+  /* Dark ink: white on this green is 4.1:1, this is 4.6:1. */
+  --on-accent: #08140e;
   --success: #4c8a6c;
   --warning: #b07c32;
   --danger: #c0564a;

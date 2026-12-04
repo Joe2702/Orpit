@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { nextHistory } from './lib/nav';
+import { nextHistory, owningTab } from './lib/nav';
 import { api, flushQueue, getToken, setToken, clearToken, ApiError, probeServer } from './api';
 import {
   OfflineQueuedError,
@@ -17,6 +17,7 @@ import {
 } from './lib/offline';
 import { setCurrency } from './lib/format';
 import { reportError } from './lib/crash';
+import { buzz } from './lib/haptics';
 import type { AppState, Range } from './types';
 import { t, tn } from './i18n';
 
@@ -100,6 +101,8 @@ interface StoreCtx {
   // navigation
   screen: Screen;
   screenData: any;
+  /** The tab lit on the tab bar: the one this screen's stack belongs to. */
+  tab: string;
   sheet: SheetKind;
   sheetData: any;
   range: Range;
@@ -745,9 +748,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const haptic = useCallback(
     (pattern: number | number[] = 12) => {
-      if (state?.profile.haptics && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        navigator.vibrate(pattern);
-      }
+      // Native haptics in the app, navigator.vibrate in a browser (lib/haptics).
+      if (state?.profile.haptics) buzz(pattern);
     },
     [state]
   );
@@ -793,6 +795,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     state,
     screen,
     screenData,
+    tab: owningTab(hist.current, screen),
     sheet,
     sheetData,
     range,

@@ -60,7 +60,7 @@ export function WeekReview() {
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
         <BackButton onClick={back} />
-        <div className="display" style={{ flex: 1, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Your week')}</div>
+        <div className="display" style={{ flex: 1, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Last 7 days')}</div>
       </div>
       <div style={{ fontSize: 13, color: 'var(--text2)', margin: '0 2px 20px' }}>
         {fmt(w.from)} – {fmt(w.to)}

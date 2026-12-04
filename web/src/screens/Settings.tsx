@@ -16,6 +16,7 @@ import { briefPrefs, briefSchedule, setBriefPrefs, type BriefPrefs } from '../li
 import { healthPrefs, healthSupported } from '../lib/health';
 import { assistantSetUp } from '../lib/assistant';
 import { Glyph } from '../lib/appIcons';
+import { buzz } from '../lib/haptics';
 import {
   smsSupported,
   smsEnabled,
@@ -33,7 +34,7 @@ export const MODULE_OPTS = [
   { key: 'habits', label: t('Habits'), icon: 'sprout' as const, color: 'teal' },
   { key: 'workouts', label: t('Workouts'), icon: 'dumbbell' as const, color: 'coral' },
   { key: 'sleep', label: t('Sleep'), icon: 'bed' as const, color: 'blue' },
-  { key: 'finances', label: t('Finances'), icon: 'wallet' as const, color: 'emerald' },
+  { key: 'finances', label: t('Money'), icon: 'wallet' as const, color: 'emerald' },
   { key: 'counters', label: t('Counters'), icon: 'tally' as const, color: 'indigo' },
   { key: 'todos', label: t('To-do lists'), icon: 'check' as const, color: 'indigo' },
 ];
@@ -245,7 +246,7 @@ export function Settings() {
 
   const toggle = (key: 'reminders' | 'haptics') => {
     const next = !profile[key];
-    if (key === 'haptics' && next && 'vibrate' in navigator) navigator.vibrate(18);
+    if (key === 'haptics' && next) buzz(18);
     mutateOpt((s) => ({ ...s, profile: { ...s.profile, [key]: next } }), () => api.updateMe({ [key]: next }));
   };
 
@@ -476,7 +477,7 @@ export function Settings() {
             fontWeight: 600,
             cursor: 'pointer',
             transition: 'all .2s',
-            ...(active ? { background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }),
+            ...(active ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }),
           }}
         >
           {label}
@@ -617,7 +618,7 @@ export function Settings() {
                 cursor: 'pointer',
                 transition: 'all .2s',
                 ...(active
-                  ? { background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' }
+                  ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' }
                   : { color: 'var(--text2)' }),
               }}
             >
@@ -695,7 +696,7 @@ export function Settings() {
               key={lbl}
               onClick={() => mutateOpt((st) => ({ ...st, profile: { ...st.profile, textScale: v } }), () => api.updateMe({ textScale: v }))}
               role="button"
-              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(active ? { background: 'var(--surface)', color: 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) }}
+              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(active ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
             >
               {t(lbl)}
             </div>
@@ -1159,7 +1160,7 @@ export function Settings() {
           () => open('wcats')
         )}
         {manageRow(
-          t('Finances'),
+          t('Money'),
           'emerald',
           <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <path d="M3 6.5h13M3 10h13M6 14h7" />

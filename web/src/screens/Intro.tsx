@@ -121,7 +121,7 @@ export function Intro() {
     },
     plus: { title: t('Log anything with +'), body: t('Tap + at the bottom for a workout, a night’s sleep, a payment, a task or a habit. A couple of taps and it’s saved.') },
     habits: { title: t('Tick it off'), body: t('Tap a habit when it’s done. Say when and where you’ll do each one, and you’re far more likely to.') },
-    drag: { title: t('Put what matters first'), body: t('Every card has a ⋮⋮ handle beside it. Drag it to reorder Home, Analytics, your habits and your to-do lists.') },
+    drag: { title: t('Put what matters first'), body: t('Tap Edit, then drag a card by its ⋮⋮ handle to reorder Home, Analytics, your habits and your to-do lists.') },
     counters: { title: t('Count anything'), body: t('Counters keep a running tally of whatever you choose, with a daily goal if you want one. One tap adds one.') },
     money: {
       title: t('Money, sorted'),

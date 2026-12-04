@@ -56,7 +56,9 @@ export function StickySave({
           left: -24,
           right: -24,
           bottom: -26,
-          top: -40,
+          // Only a soft edge above the button: a taller fade blurred the
+          // category labels the button floats over (audit VIS-08).
+          top: -16,
           backdropFilter: 'blur(14px)',
           WebkitBackdropFilter: 'blur(14px)',
           background: 'color-mix(in srgb, var(--bg) 62%, transparent)',
@@ -73,7 +75,7 @@ export function StickySave({
         style={{
           position: 'relative',
           background: enabled ? `var(--${color})` : `color-mix(in srgb,var(--${color}) 40%,var(--surface))`,
-          color: '#fff',
+          color: 'var(--on-accent)',
           height: 54,
           borderRadius: 'calc(16px * var(--sq))',
           display: 'flex',

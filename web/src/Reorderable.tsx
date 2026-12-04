@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from './i18n';
+import { useStore } from './store';
 
 interface Item {
   id: string;
@@ -21,8 +22,14 @@ interface Item {
  * `touch-action: none`, so the browser never treats it as a scroll.
  *
  * From the keyboard, a focused handle moves its block with the arrow keys.
+ *
+ * The handles show only while `editing`: the screen offers an Edit / Done
+ * button, the way Health's Summary does, so a grip beside every block doesn't
+ * sit there all month for something done once.
  */
-export function Reorderable({ items, onReorder, handleTop = 2 }: { items: Item[]; onReorder: (ids: string[]) => void; handleTop?: number }) {
+export function Reorderable({ items, onReorder, handleTop = 2, editing = true }: { items: Item[]; onReorder: (ids: string[]) => void; handleTop?: number; editing?: boolean }) {
+  // The lift is felt, through the same switch as every other haptic.
+  const { haptic } = useStore();
   const idsKey = items.map((i) => i.id).join('|');
   const [order, setOrder] = useState<string[]>(items.map((i) => i.id));
   useEffect(() => {
@@ -67,7 +74,7 @@ export function Reorderable({ items, onReorder, handleTop = 2 }: { items: Item[]
       setDragId(p.id);
       setDragDY(0);
       setShift({});
-      if ('vibrate' in navigator) navigator.vibrate(18);
+      haptic(18);
     };
 
     const doDrag = (clientY: number) => {
@@ -201,7 +208,7 @@ export function Reorderable({ items, onReorder, handleTop = 2 }: { items: Item[]
               opacity: isDragged ? 0.98 : 1,
             }}
           >
-            <span
+            {editing && <span
               data-drag-handle
               className="hit"
               role="button"
@@ -233,6 +240,7 @@ export function Reorderable({ items, onReorder, handleTop = 2 }: { items: Item[]
                 color: isDragged ? 'var(--indigo)' : 'var(--text3)',
                 opacity: isDragged ? 1 : 0.75,
                 zIndex: 2,
+                animation: 'fadeIn .2s ease',
               }}
             >
               <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden style={{ fill: 'currentColor' }}>
@@ -243,7 +251,7 @@ export function Reorderable({ items, onReorder, handleTop = 2 }: { items: Item[]
                 <circle cx="2.5" cy="13" r="1.5" />
                 <circle cx="7.5" cy="13" r="1.5" />
               </svg>
-            </span>
+            </span>}
             {byId.get(id)}
           </div>
         );

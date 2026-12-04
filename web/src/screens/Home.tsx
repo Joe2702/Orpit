@@ -164,6 +164,8 @@ export function Home() {
   // from their own record (see lib/dayComplete).
   const dayLine = React.useMemo(() => dayCompleteLine(state!), [state]);
   const [burst, setBurst] = React.useState(false);
+  // Edit mode: the reorder handles show only after Edit is tapped.
+  const [editing, setEditing] = React.useState(false);
   const burstTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(burstTimer.current), []);
 
@@ -550,7 +552,7 @@ export function Home() {
     slides.push({
       key: 'brief',
       icon: SlideIcon.brief,
-      title: claudeNew ? t('Claude’s brief is in') : t('Your morning brief'),
+      title: t('Your morning brief'),
       text: claudeNew ? claudeNew.sections.map((s) => s.heading).join(listSep()) : t('Last night, today’s plan and your money, in a minute.'),
       oneLine: !!claudeNew,
       onOpen: () => go('brief'),
@@ -610,6 +612,11 @@ export function Home() {
         <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}
         </div>
+        {items.length > 1 && (
+          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={{ ...headBtn, width: 'auto', padding: '0 16px', fontSize: 13, fontWeight: 600, ...(editing ? { background: 'var(--indigo)', borderColor: 'var(--indigo)', color: 'var(--on-accent)' } : { color: 'var(--text)' }) }}>
+            {editing ? t('Done') : t('Edit')}
+          </div>
+        )}
         {/* The brief is always a tap away, not only while the morning card shows. */}
         <div tabIndex={0} onClick={() => go('brief')} className="press96 hit" role="button" aria-label={t('Morning brief')} style={{ ...headBtn, position: 'relative' }}>
           <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
@@ -660,7 +667,7 @@ export function Home() {
         </div>
       )}
 
-      <Reorderable items={items} onReorder={saveOrder} handleTop={4} />
+      <Reorderable items={items} onReorder={saveOrder} handleTop={4} editing={editing} />
     </div>
   );
 }

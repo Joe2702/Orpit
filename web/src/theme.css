@@ -126,6 +126,9 @@ body {
   --scrim: rgba(12, 12, 10, 0.42);
   /* Text and icons sitting on an accent fill. */
   --on-accent: #ffffff;
+  /* The selected segment of a segmented control. */
+  --seg-thumb: var(--surface);
+  --seg-thumb-shadow: 0 1px 3px rgba(20, 21, 26, 0.12);
   --font-ui: 'Geist Variable', 'Geist', 'Noto Sans Arabic Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Instrument Serif', 'Noto Naskh Arabic Variable', 'Iowan Old Style', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -180,6 +183,22 @@ body {
   --glow: none;
   --scrim: rgba(0, 0, 0, 0.62);
   --on-accent: #0c0c0f;
+  /* A card-coloured thumb vanishes on a dark track: lift it, as iOS does. */
+  --seg-thumb: color-mix(in srgb, var(--text) 16%, var(--surface));
+  --seg-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* In the dark, what's raised is lighter. Inside a sheet or dialog the page
+   colour (--bg, used for fields, keys and inset lists) would read as a hole
+   cut into the glass, so there it and the cards step up from the sheet
+   instead. Built from each theme's own colours, so the dark skins follow.
+   Set on the panel's children, not the panel, which keeps its own colours
+   (it falls back to --surface under "reduce transparency"). */
+.orbit[data-theme='dark'] [data-lens='sheet'] > *,
+.orbit[data-theme='dark'] [data-lens='dialog'] > * {
+  --bg: color-mix(in srgb, var(--text) 4%, var(--surface2));
+  --surface: color-mix(in srgb, var(--text) 8%, var(--surface2));
+  --seg-thumb: color-mix(in srgb, var(--text) 18%, var(--surface2));
 }
 
 /* Squircles. Every card, button, field and tile has continuous corners: the
@@ -347,32 +366,62 @@ html[lang='ar'] .display {
   }
 }
 
-/* Press feedback — replaces the prototype's style-active hook. */
+/* Press feedback — replaces the prototype's style-active hook. In at once,
+   back out softly: the base classes carry the slow ease-out return and
+   :active shortens it, so the press doesn't snap in both directions. */
+.press,
+.press96,
+.press99,
+.press92 {
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 .press:active {
   transform: scale(0.98);
+  transition-duration: 0.06s;
 }
 .press96:active {
   transform: scale(0.96);
+  transition-duration: 0.06s;
 }
 .press99:active {
   transform: scale(0.99);
+  transition-duration: 0.06s;
 }
 .press92:active {
   transform: scale(0.92);
+  transition-duration: 0.06s;
+}
+/* A pressed row takes a faint wash of the text colour, so it lightens in the
+   dark and darkens in the light. Drawn as an inset shadow, which sits over
+   the row's own background (a row filled inline would hide a background
+   change) and fades back out. */
+.pressRow {
+  transition: box-shadow 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .pressRow:active {
-  background: var(--bg);
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--text) 8%, transparent);
+  transition-duration: 0.06s;
 }
 
-/* Tab-to-tab slide, played on the incoming screen so a swipe feels like it
-   moved sideways through the app rather than swapping content in place. */
-@keyframes slideInR {
-  from { opacity: 0; transform: translate3d(26px, 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes slideInL {
-  from { opacity: 0; transform: translate3d(-26px, 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+/* The scroll edge under the tab bar: what scrolls beneath the bar fades into
+   the page colour and blurs, so it reads only as colour and never collides
+   with the tab labels (iOS 26's scroll edge effect). It sits under the glass,
+   never on top of it. --bg is solid in every theme; the first background is
+   for browsers without color-mix. */
+.scroll-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  z-index: 39;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--bg), transparent);
+  background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
+  mask-image: linear-gradient(to top, #000 55%, transparent);
 }
 
 /* ---- Glass ----
@@ -438,6 +487,11 @@ html[lang='ar'] .display {
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  .orbit .scroll-edge {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(to top, var(--bg) 60%, transparent);
   }
 }
 @keyframes squish {
