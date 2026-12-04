@@ -67,6 +67,12 @@
   --glass-label-glow: none;
   --glass-shine: transparent;
   --glass-hi: rgba(126, 231, 135, 0.35);
+  /* Terminal's panels stay solid: no see-through glass here. */
+  --glass-clear: var(--glass-bg);
+  --glass-clear-strong: var(--glass-bg-strong);
+  --liquid-rim-a: var(--glass-rim-a);
+  --liquid-rim-b: var(--glass-rim-b);
+  --liquid-hi: transparent;
   --glow: none;
   --scrim: rgba(0, 0, 0, 0.7);
   --font-ui: 'JetBrains Mono Variable', 'IBM Plex Sans Arabic', ui-monospace, Menlo, Consolas, monospace;
@@ -229,6 +235,12 @@
   --glass-label-glow: none;
   --glass-shine: transparent;
   --glass-hi: rgba(241, 241, 232, 0.3);
+  /* A chalkboard is slate, not glass: the panels stay solid. */
+  --glass-clear: var(--glass-bg);
+  --glass-clear-strong: var(--glass-bg-strong);
+  --liquid-rim-a: var(--glass-rim-a);
+  --liquid-rim-b: var(--glass-rim-b);
+  --liquid-hi: transparent;
   --glow: none;
   --scrim: rgba(10, 18, 13, 0.6);
   --font-ui: 'Patrick Hand', 'Marhey Variable', 'Segoe Print', 'Bradley Hand', cursive;

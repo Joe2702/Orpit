@@ -30,3 +30,23 @@ describe('the bend at the rim', () => {
     expect(g).toBeGreaterThan(128);
   });
 });
+
+describe('the curved edge (Clear glass)', () => {
+  const w = 200;
+  const h = 60;
+  const soft = lensField(w, h, 30, 20);
+  const curved = lensField(w, h, 30, 20, true);
+
+  it('still leaves the middle alone and pulls inward at the edge', () => {
+    expect(at(curved, w, 100, 30)).toEqual([128, 128]);
+    expect(at(curved, w, 100, 0)[1]).toBeGreaterThan(200);
+    expect(at(curved, w, 100, h - 1)[1]).toBeLessThan(56);
+  });
+
+  it('stays gentle inside and saves the bend for the rim, like a thick pane', () => {
+    // Ten pixels in, the curved pane has barely started bending...
+    expect(at(curved, w, 100, 10)[1] - 128).toBeLessThan((at(soft, w, 100, 10)[1] - 128) / 2);
+    // ...and it rises steeply over the last few.
+    expect(at(curved, w, 100, 1)[1] - at(curved, w, 100, 6)[1]).toBeGreaterThan(40);
+  });
+});

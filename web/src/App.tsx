@@ -415,7 +415,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           transition: `flex .45s ${spring}, opacity .25s, color .2s`,
         }}
       >
-        <svg width="22" height="22" viewBox="0 0 24 24" style={{ flex: 'none', fill: 'none', stroke: 'currentColor', strokeWidth: active ? 2.2 : 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" style={{ flex: 'none', fill: 'none', stroke: 'currentColor', strokeWidth: active ? 2.2 : 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', filter: 'drop-shadow(var(--glass-label-glow))' }} aria-hidden>
           {path}
         </svg>
         {!folded && <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, letterSpacing: '.01em', whiteSpace: 'nowrap' }}>{label}</span>}
@@ -507,7 +507,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           style={{ position: 'relative', pointerEvents: 'auto', width: 62, height: 62, flex: 'none', borderRadius: '50%', boxShadow: 'var(--glass-shadow)', marginInlineStart: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
           <div className="glass" data-lens="fab" aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: '50%' }} />
-          <svg width="24" height="24" viewBox="0 0 24 24" style={{ position: 'relative', fill: 'none', stroke: 'var(--text)', strokeWidth: 2.3, strokeLinecap: 'round' }} aria-hidden>
+          <svg width="24" height="24" viewBox="0 0 24 24" style={{ position: 'relative', fill: 'none', stroke: 'var(--text)', strokeWidth: 2.3, strokeLinecap: 'round', filter: 'drop-shadow(var(--glass-label-glow))' }} aria-hidden>
             <path d="M12 5v14M5 12h14" />
           </svg>
         </div>
@@ -1194,7 +1194,7 @@ export function App() {
           underneath (a Save button, say) except on Undo itself. With a sheet
           open the bottom is the sheet's, so they show at the top instead. */}
       {toast && (
-        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 15, fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal' }} className="glass-strong" data-lens="toast">
+        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 15, fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast">
           {toastIcon === 'lock' ? (
             <svg width="18" height="18" viewBox="0 0 18 18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
               <rect x="3.5" y="8" width="11" height="7.5" rx="1.8" />

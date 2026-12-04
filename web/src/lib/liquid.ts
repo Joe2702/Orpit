@@ -10,6 +10,12 @@
 // Chromium draws SVG backdrop filters, and Orpit runs on Android's Chromium
 // WebView. Elsewhere, on low-memory phones, and when the phone asks for less
 // transparency, the glass keeps its plain frosted blur from the stylesheet.
+//
+// The look is Apple's "Clear": hardly any frost or tint, so the bend is what
+// you see. The edge is curved like a thick pane (gentle inside, steep at the
+// rim) and the colours split a little there. Labels on it carry a soft glow
+// (--glass-label-glow) to stay readable, and the tint comes from the theme
+// (--glass-clear), so Terminal and Chalkboard keep their solid panels.
 
 
 export interface LensCfg {
@@ -17,30 +23,40 @@ export interface LensCfg {
   scale: number;
   /** How deep the bending band is, from the edge inward, in px. */
   band: number;
-  /** Separate the colours a little at the rim. */
-  chroma?: boolean;
-  /** Magnify slightly, for the droplet behind the current tab. */
+  /** How far the colours separate at the rim: 0 for none, 1 for a little. */
+  split?: number;
+  /** Magnify slightly. */
   zoom?: boolean;
   /** Frost on top of the bend, in px. */
   blur: number;
   sat?: number;
+  /** The theme's see-through tint to lay on it, or the heavier one for sheets
+   *  and dialogs that hold a lot of text. None for the tab droplet, which has
+   *  its own highlight. */
+  tint?: 'clear' | 'strong';
 }
 
+// Apple's Clear, as picked from the versions page: frost 1px, tint 6%, a 30px
+// bend over a 20px rim, colour split 1.2. Sheets and dialogs get more frost and
+// tint because they're full of text.
 export const LENS = {
-  bar: { scale: 36, band: 15, chroma: true, blur: 13.5, sat: 1.7 },
-  drop: { scale: 30, band: 13, chroma: true, zoom: true, blur: 12.5, sat: 1.9 },
-  fab: { scale: 30, band: 14, chroma: true, blur: 13.5, sat: 1.7 },
-  toast: { scale: 24, band: 10, chroma: true, blur: 13.5, sat: 1.7 },
-  sheet: { scale: 52, band: 24, chroma: true, blur: 26, sat: 1.8 },
-  dialog: { scale: 40, band: 18, chroma: true, blur: 26, sat: 1.8 },
+  bar: { scale: 60, band: 20, split: 1.2, blur: 1, sat: 1.5, tint: 'clear' },
+  drop: { scale: 60, band: 14, split: 1.2, blur: 0.5, sat: 1.5 },
+  fab: { scale: 60, band: 20, split: 1.2, blur: 1, sat: 1.5, tint: 'clear' },
+  toast: { scale: 60, band: 20, split: 1.2, blur: 1, sat: 1.5, tint: 'clear' },
+  sheet: { scale: 60, band: 26, split: 1.2, blur: 7.5, sat: 1.5, tint: 'strong' },
+  dialog: { scale: 60, band: 26, split: 1.2, blur: 7.5, sat: 1.5, tint: 'strong' },
 } satisfies Record<string, LensCfg>;
 
 /**
  * The bend for a rounded rectangle, as RGBA bytes: red is the pull across,
  * green the pull down, 128 meaning none. Inside the shape the pull points
- * inward, ramping smoothly from nothing at `band` px in to full at the edge.
+ * inward, from nothing at `band` px in to full at the edge: along a smooth
+ * S-curve, or along the profile of a thick curved pane (`curved`), which stays
+ * gentle until close to the rim and then rises steeply, the way real glass
+ * does.
  */
-export function lensField(w: number, h: number, r: number, band: number): Uint8ClampedArray {
+export function lensField(w: number, h: number, r: number, band: number, curved = false): Uint8ClampedArray {
   const d = new Uint8ClampedArray(w * h * 4);
   r = Math.max(0, Math.min(r, w / 2, h / 2));
   for (let y = 0; y < h; y++) {
@@ -77,7 +93,7 @@ export function lensField(w: number, h: number, r: number, band: number): Uint8C
         continue;
       }
       const t = Math.max(0, 1 - edge / band);
-      const mag = t * t * (3 - 2 * t);
+      const mag = curved ? 1 - Math.sqrt(Math.max(0, 1 - t * t)) : t * t * (3 - 2 * t);
       d[k] = Math.round(128 - nx * mag * 127);
       d[k + 1] = Math.round(128 - ny * mag * 127);
     }
@@ -85,14 +101,14 @@ export function lensField(w: number, h: number, r: number, band: number): Uint8C
   return d;
 }
 
-function lensImage(w: number, h: number, r: number, band: number): string {
+function lensImage(w: number, h: number, r: number, band: number, curved: boolean): string {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d');
   if (!ctx) return '';
   const img = ctx.createImageData(w, h);
-  img.data.set(lensField(w, h, r, band));
+  img.data.set(lensField(w, h, r, band, curved));
   ctx.putImageData(img, 0, 0);
   return c.toDataURL();
 }
@@ -123,10 +139,10 @@ function filterFor(id: string, cfg: LensCfg): SVGFEImageElement {
     (cfg.zoom
       ? `<feComponentTransfer in="map" result="zmap"><feFuncR type="linear" slope="1.06" intercept="-0.03"/><feFuncG type="linear" slope="1.06" intercept="-0.03"/></feComponentTransfer>`
       : '') +
-    (cfg.chroma
+    (cfg.split
       ? pass(s, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'r') +
-        pass(s * 0.9, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'g') +
-        pass(s * 0.8, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'b') +
+        pass(s * (1 - 0.07 * cfg.split), '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'g') +
+        pass(s * (1 - 0.14 * cfg.split), '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'b') +
         `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>`
       : `<feDisplacementMap in="SourceGraphic" in2="${map}" scale="${s}" xChannelSelector="R" yChannelSelector="G"/>`);
   defs.appendChild(f);
@@ -172,7 +188,7 @@ export function attachLens(el: HTMLElement, cfg: LensCfg): () => void {
       const key = `${w}x${h}x${r}`;
       if (key === last) return;
       last = key;
-      const url = lensImage(w, h, r, cfg.band);
+      const url = lensImage(w, h, r, cfg.band, true);
       img.setAttribute('href', url);
       img.setAttribute('width', String(w));
       img.setAttribute('height', String(h));
@@ -185,10 +201,16 @@ export function attachLens(el: HTMLElement, cfg: LensCfg): () => void {
     update();
     const bf = `url(#${id}) blur(${cfg.blur}px) saturate(${cfg.sat ?? 1.7}) brightness(1.04)`;
     el.style.setProperty('backdrop-filter', bf);
+    // Clear glass: the theme's light tint replaces the frosted fallback's, and
+    // .liquid brightens the rim (theme.css).
+    if (cfg.tint) el.style.setProperty('background', cfg.tint === 'strong' ? 'var(--glass-clear-strong)' : 'var(--glass-clear)');
+    el.classList.add('liquid');
     return () => {
       ro.disconnect();
       if (frame) cancelAnimationFrame(frame);
       el.style.removeProperty('backdrop-filter');
+      el.style.removeProperty('background');
+      el.classList.remove('liquid');
       el.style.removeProperty('clip-path');
       img.parentElement?.remove();
     };
