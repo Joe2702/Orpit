@@ -46,6 +46,25 @@ body {
   }
 }
 
+/* Screens moving like a navigation stack (lib/screenMotion.ts). A still of a
+   screen is put back in the page as it slides: its entrance animations would
+   play again from nothing, so they jump to their end, and a frosted bar in it
+   isn't blurred afresh every frame. The live screen sliding in arrives whole
+   rather than fading in from nothing (its cards keep their own entrances). */
+[data-nav-still] *,
+[data-nav-still] *::before,
+[data-nav-still] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[data-nav-slid] > * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
+
 /* Outer page (device on a soft backdrop), mirrors the prototype's frame stage. */
 .stage {
   min-height: 100vh;

@@ -301,6 +301,8 @@ export function ReceiptField({ txn }: { txn: Txn }) {
       {/* Full-screen view — receipts are only useful if you can read them. */}
       {full && photo && (
         <div role="button" tabIndex={0} aria-label={t('Close receipt')}
+          // Covers the screen: a swipe back or a pull here mustn't drag the page under it.
+          data-own-swipe=""
           onClick={() => setFull(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(8,9,14,.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, animation: 'fadeIn .2s ease' }}
         >
