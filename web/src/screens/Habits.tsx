@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
-import { Ring, Heat } from '../lib/charts';
+import { Ring, Heat, HEAT_OPS } from '../lib/charts';
 import { Card, DetailHeader, RangeSeg, SectionLabel } from '../ui';
 import { dayLetter, dayName } from '../lib/period';
 import { dayKey, daysLabel } from '../lib/format';
@@ -14,6 +14,8 @@ import { STEP_GOAL, stepsOn } from '../lib/steps';
 import { StepsIcon } from '../StepsHabitRow';
 import { FORMED } from '../lib/dayComplete';
 import { sectionsOf, slotOf } from '../lib/sections';
+import { areaKey } from '../lib/areas';
+import { signedPts, vsPrevious } from '../lib/chartMath';
 
 
 export function Habits() {
@@ -28,14 +30,14 @@ export function Habits() {
     return s ? tData(s.name) : '';
   };
 
-  const legendSwatch = (pct: string) => (
-    <span style={{ width: 11, height: 11, borderRadius: 3, background: pct }} />
+  const legendSwatch = (pct: string, key?: number) => (
+    <span key={key} style={{ width: 11, height: 11, borderRadius: 3, background: pct }} />
   );
 
   const habitCard = (hb: (typeof h.habits)[number]) => {
     // The habit's own colour is a small dot, nothing more; every mark of
-    // progress uses the accent, so a screen of habits isn't a rainbow.
-    const col = 'var(--indigo)';
+    // progress is in Habits' colour, so a screen of habits isn't a rainbow.
+    const col = 'var(--area-habits)';
     const strength = Math.min(1, hb.total / FORMED);
     return (
       <div role="button" tabIndex={0}
@@ -78,7 +80,7 @@ export function Habits() {
             </div>
             {strength < 1 && (
               <div style={{ width: 64, height: 3, borderRadius: 2, background: 'var(--hairline)', marginTop: 4, marginInlineStart: 'auto', overflow: 'hidden' }}>
-                <div style={{ width: `${strength * 100}%`, height: '100%', background: 'var(--indigo)', borderRadius: 2 }} />
+                <div style={{ width: `${strength * 100}%`, height: '100%', background: 'var(--area-habits)', borderRadius: 2 }} />
               </div>
             )}
           </div>
@@ -116,11 +118,13 @@ export function Habits() {
                   border: `1.5px ${ahead ? 'dashed' : 'solid'} ${on ? col : isToday ? col : 'var(--border)'}`,
                   fontSize: 11,
                   fontWeight: 600,
-                  color: isToday ? col : ahead ? 'var(--text3)' : 'var(--text2)',
+                  // Today's letter in the text colour: the ring around it says
+                  // "today", and an area colour is only sure of 3:1, not text's 4.5.
+                  color: isToday ? 'var(--text)' : ahead ? 'var(--text3)' : 'var(--text2)',
                 }}
               >
                 {on ? (
-                  <svg width="13" height="13" viewBox="0 0 12 12" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+                  <svg width="13" height="13" viewBox="0 0 12 12" style={{ fill: 'none', stroke: 'var(--surface)', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
                     <path d="M3 6.5l2 2 4-4.5" />
                   </svg>
                 ) : (
@@ -151,7 +155,7 @@ export function Habits() {
         {h.weekPlanned > 0 && (
           <>
             <div style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--hairline)', marginTop: 16, overflow: 'hidden' }}>
-              <div style={{ position: 'absolute', inset: 0, width: `${Math.min(100, (h.weekDone / h.weekPlanned) * 100)}%`, background: 'var(--indigo)', borderRadius: 4, transition: 'width .4s ease' }} />
+              <div style={{ position: 'absolute', inset: 0, width: `${Math.min(100, (h.weekDone / h.weekPlanned) * 100)}%`, background: 'var(--area-habits)', borderRadius: 4, transition: 'width .4s ease' }} />
               <div style={{ position: 'absolute', top: 0, bottom: 0, insetInlineStart: `${(h.weekGoal / h.weekPlanned) * 100}%`, width: 2, background: 'var(--surface)' }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 13, color: 'var(--text2)' }}>
@@ -163,7 +167,7 @@ export function Habits() {
           </>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--hairline)' }}>
-          <Glyph name={h.weekStreak > 0 ? 'flame' : 'sprout'} size={18} color="var(--indigo)" />
+          <Glyph name={h.weekStreak > 0 ? 'flame' : 'sprout'} size={18} color="var(--area-habits)" />
           <span style={{ flex: 1, fontSize: 13, color: 'var(--text2)', lineHeight: 1.4 }}>
             {h.weekStreak > 0 ? (
               tn(h.weekStreak, '{n} good week in a row', '{n} good weeks in a row')
@@ -232,7 +236,7 @@ export function Habits() {
       <RangeSeg period={h.period} />
       <Card style={{ padding: 16, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 16 }}>
         <div style={{ position: 'relative', width: 96, height: 96, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Ring pct={h.rangePct} colorKey="indigo" size={96} stroke={10} />
+          <Ring pct={h.rangePct} colorKey={areaKey('habits')} size={96} stroke={10} />
           <div style={{ position: 'absolute', fontSize: 22, fontWeight: 700, color: 'var(--text)', letterSpacing: '-.03em' }}>
             {h.rangePct}
             <span style={{ fontSize: 15, color: 'var(--text2)' }}>%</span>
@@ -242,7 +246,9 @@ export function Habits() {
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
             {h.rangeTotal ? t('{rangeDone} of {rangeTotal} check-ins', { rangeDone: h.rangeDone, rangeTotal: h.rangeTotal }) : t('Nothing scheduled')}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4 }}>{h.period.caption}</div>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4 }}>
+            {h.rangeVsPts == null ? h.period.caption : `${h.period.caption} · ${vsPrevious(h.period.range, h.period.offset, signedPts(h.rangeVsPts))}`}
+          </div>
           {h.longestStreak > 1 && (
             <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 8 }}>
               {t('Longest run:') + ' '}<b style={{ color: 'var(--text)', fontWeight: 600 }}>{t('{longestStreak} days', { longestStreak: h.longestStreak })}</b>
@@ -253,15 +259,12 @@ export function Habits() {
 
       <Card style={{ padding: 16, marginBottom: 16 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('Last 12 weeks')}</div>
-        <div style={{ overflow: 'hidden' }}>
-          <Heat grid={h.grid} colorKey="indigo" cell={13} />
-        </div>
+        <Heat grid={h.grid} colorKey={areaKey('habits')} since={h.firstCheckin} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 16, fontSize: 11, color: 'var(--text2)' }}>
           <span>{t('Less')}</span>
           {legendSwatch('color-mix(in srgb,var(--text2) 12%,transparent)')}
-          {legendSwatch('color-mix(in srgb,var(--indigo) 40%,transparent)')}
-          {legendSwatch('color-mix(in srgb,var(--indigo) 70%,transparent)')}
-          {legendSwatch('var(--indigo)')}
+          {/* The heatmap's own steps, so the key matches its squares. */}
+          {HEAT_OPS.slice(1).map((o) => legendSwatch(`color-mix(in srgb,var(--area-habits) ${Math.round(o * 100)}%,transparent)`, o))}
           <span>{t('More')}</span>
         </div>
       </Card>

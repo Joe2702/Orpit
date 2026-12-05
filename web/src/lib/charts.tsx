@@ -1,7 +1,11 @@
 import React from 'react';
 import { cssVar, fmtClock, hm } from './format';
 import type { Bucket } from './period';
-import { isRTL, t } from '../i18n';
+import { date, isRTL, t } from '../i18n';
+import { useStore } from '../store';
+import { selectionEnd } from './haptics';
+import { bucketAt, seriesMean, seriesSummary } from './chartMath';
+import { addDays, daysBetween, monthShort, startOfDay, startOfWeek } from './period';
 
 let sparkId = 0;
 
@@ -32,6 +36,7 @@ export function Spark({
   area = true,
   sw = 2.4,
   dot = true,
+  label,
 }: {
   values: number[];
   colorKey: string;
@@ -40,6 +45,8 @@ export function Spark({
   area?: boolean;
   sw?: number;
   dot?: boolean;
+  /** What the line shows, in a sentence, for a screen reader. */
+  label: string;
 }) {
   const col = cssVar(colorKey);
   const max = Math.max.apply(null, values),
@@ -51,6 +58,8 @@ export function Spark({
   const id = 'sp' + sparkId++;
   return (
     <svg
+      role="img"
+      aria-label={label}
       className="mirror-rtl"
       width="100%"
       height={h}
@@ -92,7 +101,8 @@ export interface Seg {
   color: string;
 }
 
-export function Donut({ segs, size = 148, stroke = 20 }: { segs: Seg[]; size?: number; stroke?: number }) {
+/** `label` says what the ring shows, for a screen reader: "Push 5, Pull 3". */
+export function Donut({ segs, size = 148, stroke = 20, label }: { segs: Seg[]; size?: number; stroke?: number; label: string }) {
   const total = segs.reduce((a, s) => a + s.value, 0) || 1;
   const r = (size - stroke) / 2,
     c = size / 2,
@@ -100,7 +110,7 @@ export function Donut({ segs, size = 148, stroke = 20 }: { segs: Seg[]; size?: n
   let off = 0;
   const gap = circ * 0.014;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
+    <svg role="img" aria-label={label} width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
       <circle cx={c} cy={c} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} opacity={0.55} />
       {segs.map((s, i) => {
         const frac = s.value / total,
@@ -132,18 +142,21 @@ export function Ring({
   colorKey,
   size = 56,
   stroke = 7,
+  label,
 }: {
   pct: number;
   colorKey: string;
   size?: number;
   stroke?: number;
+  /** Read out instead of the bare percentage, when there is more to say. */
+  label?: string;
 }) {
   const r = (size - stroke) / 2,
     c = size / 2,
     circ = 2 * Math.PI * r,
     len = (circ * pct) / 100;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
+    <svg role="img" aria-label={label ?? `${Math.round(pct)}%`} width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
       <circle cx={c} cy={c} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} opacity={0.6} />
       <circle
         cx={c}
@@ -164,52 +177,102 @@ export function Ring({
 // Long was coral beside short's red — the legend showed two near-identical
 // reds for opposite problems.
 export function sleepColor(h: number): string {
-  // In the healthy range the bar takes the accent; outside it, quiet grey.
+  // In the healthy range the bar takes Sleep's colour; outside it, quiet grey.
   // Three hues for short, healthy and long sleep was one more rainbow on a
   // screen that only needs to answer "was this a good night?".
-  return h >= 7 && h <= 9 ? 'var(--indigo)' : 'var(--text3)';
+  return h >= 7 && h <= 9 ? 'var(--area-sleep)' : 'var(--text3)';
 }
 
-// Heatmap rendered from REAL per-day check-in levels (0-4). grid[col][row].
-export function Heat({ grid, colorKey, cell = 13 }: { grid: number[][]; colorKey: string; cell?: number }) {
-  const cols = grid.length,
-    rows = 7,
-    gap = 4.5;
-  const ops = [0, 0.28, 0.5, 0.74, 1];
-  const rects: React.ReactNode[] = [];
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r < rows; r++) {
-      const iv = grid[c][r] || 0;
-      const fill =
-        iv === 0
-          ? 'color-mix(in srgb, var(--text2) 12%, transparent)'
-          : `color-mix(in srgb, ${cssVar(colorKey)} ${Math.round(ops[iv] * 100)}%, transparent)`;
-      rects.push(
-        <rect
-          key={c + '-' + r}
-          x={c * (cell + gap)}
-          y={r * (cell + gap)}
-          width={cell}
-          height={cell}
-          rx={3.5}
-          style={{ fill }}
-        />
-      );
+// Heatmap rendered from REAL per-day check-in levels (0-4). grid[col][row]:
+// a column per week, the last one this week, a row per weekday from Sunday.
+// Laid out in HTML, not a fixed-size SVG, so the squares share out the card's
+// whole width and the labels are real text: Mon, Wed and Fri down the side and
+// each month's name over the week it starts in (audit DAT-12).
+/** How strongly each heatmap level (1–4) is drawn; Habits' legend uses the
+ *  same steps. The first is 40% so a light day still stands off an empty one. */
+export const HEAT_OPS = [0, 0.4, 0.6, 0.8, 1];
+
+export function Heat({ grid, colorKey, since, now = Date.now() }: { grid: number[][]; colorKey: string; since?: number | null; now?: number }) {
+  const cols = grid.length;
+  const ops = HEAT_OPS;
+  const lastWeek = startOfWeek(startOfDay(now));
+  const weekStart = (c: number) => addDays(lastWeek, -7 * (cols - 1 - c));
+  // A month's name over the first week holding its 1st; the oldest week gets
+  // its month too, so the first column is never unnamed, unless the next
+  // month's name follows within two columns, where the two would collide.
+  const firstOf = (c: number): number | null => {
+    const s = weekStart(c);
+    for (let d = 0; d < 7; d++) {
+      const day = new Date(addDays(s, d));
+      if (day.getDate() === 1) return day.getMonth();
     }
+    return null;
+  };
+  const monthLabel = (c: number): string => {
+    const m = firstOf(c);
+    if (m != null) return monthShort(m);
+    if (c !== 0 || firstOf(1) != null || firstOf(2) != null) return '';
+    return monthShort(new Date(weekStart(0)).getMonth());
+  };
+  const dayRows: Record<number, string> = {
+    1: date(new Date(2026, 0, 5), { weekday: 'short' }),
+    3: date(new Date(2026, 0, 7), { weekday: 'short' }),
+    5: date(new Date(2026, 0, 9), { weekday: 'short' }),
+  };
+
+  // In words: how many days had a check-in, and the busiest and quietest week.
+  // Counted from the first check-in (`since`), and weeks are only ranked once
+  // they're over: this week, two days in, would always be the quietest.
+  const firstCol = since == null ? 0 : Math.max(0, cols - 1 - Math.round(daysBetween(startOfWeek(since), lastWeek) / 7));
+  const from = Math.max(weekStart(firstCol), since == null ? 0 : startOfDay(since));
+  const weekSums = grid.map((col) => col.reduce((a, v) => a + v, 0));
+  const daysWith = grid.reduce((a, col) => a + col.filter((v) => v > 0).length, 0);
+  const totalDays = Math.max(1, daysBetween(from, now) + 1);
+  const ranked = weekSums.map((v, c) => ({ v, c })).slice(firstCol, cols - 1);
+  const weekName = (c: number) => date(weekStart(c), { day: 'numeric', month: 'short' });
+  let said = daysWith ? t('Check-ins on {n} of {total} days in the last 12 weeks.', { n: daysWith, total: totalDays }) : t('No data yet');
+  if (daysWith && ranked.length > 1) {
+    const best = ranked.reduce((a, x) => (x.v > a.v ? x : a)).c;
+    const worst = ranked.reduce((a, x) => (x.v < a.v ? x : a)).c;
+    said += ' ' + t('Busiest: the week of {best}. Quietest: the week of {worst}.', { best: weekName(best), worst: weekName(worst) });
   }
-  const w = cols * (cell + gap) - gap,
-    h = rows * (cell + gap) - gap;
+
+  const label: React.CSSProperties = { fontSize: 11, lineHeight: '13px', color: 'var(--text3)', whiteSpace: 'nowrap' };
   return (
-    <svg
-      className="mirror-rtl"
-      width="100%"
-      height={h}
-      viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="xMinYMid meet"
-      style={{ display: 'block' }}
-    >
-      {rects}
-    </svg>
+    <div role="img" aria-label={said} style={{ display: 'grid', gridTemplateColumns: `auto repeat(${cols}, minmax(0, 1fr))`, columnGap: 4, rowGap: 4, alignItems: 'center' }}>
+      <span />
+      {grid.map((_, c) => (
+        <span key={'m' + c} aria-hidden style={{ ...label, overflow: 'visible', minWidth: 0 }}>
+          {monthLabel(c)}
+        </span>
+      ))}
+      {Array.from({ length: 7 }, (_, r) => (
+        <React.Fragment key={r}>
+          <span aria-hidden style={{ ...label, paddingInlineEnd: 4 }}>
+            {dayRows[r] ?? ''}
+          </span>
+          {grid.map((col, c) => {
+            const iv = col[r] || 0;
+            // Days still to come this week are left empty.
+            const ahead = c === cols - 1 && r > new Date(now).getDay();
+            return (
+              <span
+                key={c}
+                style={{
+                  aspectRatio: '1',
+                  borderRadius: 'calc(3px * var(--sq))',
+                  background: ahead
+                    ? 'transparent'
+                    : iv === 0
+                      ? 'color-mix(in srgb, var(--text2) 12%, transparent)'
+                      : `color-mix(in srgb, ${cssVar(colorKey)} ${Math.round(ops[iv] * 100)}%, transparent)`,
+                }}
+              />
+            );
+          })}
+        </React.Fragment>
+      ))}
+    </div>
   );
 }
 
@@ -218,10 +281,11 @@ export function Heat({ grid, colorKey, cell = 13 }: { grid: number[][]; colorKey
 //
 // One chart for every "how much, when" question in the app. It is laid out in
 // HTML rather than a stretched SVG, so labels are real text at a real size and
-// each bar is a real tap target. It always draws the whole period: days or
-// months still to come are faint stubs on the baseline, a past bucket with
-// nothing in it is a short muted mark, and the bucket holding today is the one
-// at full strength. Tapping a bar shows its date and value in a bubble above.
+// each bar is a real tap target. It lays out the whole period: days or months
+// still to come are left as empty space, a past bucket with nothing in it is a
+// short muted mark, and the bucket holding today is the one at full strength.
+// Tapping a bar shows its date and value in a bubble above; pressing and
+// dragging scrubs the bubble along the bars.
 // ---------------------------------------------------------------------------
 
 /** A round number at or above `v`, so the axis reads 60 / 120, not 47 / 94. */
@@ -238,6 +302,90 @@ function useSelection(n: number) {
     setSel(null);
   }, [n]);
   return [sel, setSel] as const;
+}
+
+/**
+ * Scrubbing: press and drag sideways across a chart and the selection follows
+ * the bucket under the finger, with a selection tick at each new one. The
+ * direction is decided in the first few pixels: sideways is ours, and up or
+ * down is left to the page (the layer has touch-action: pan-y), so a chart
+ * never traps a scroll. A still press held a moment starts a scrub too, as in
+ * Apple Health. `ok` says which buckets can be picked; the finger lands on the
+ * nearest one that can (chartMath bucketAt). Spread `handlers` on the layer
+ * that `plot` points at, and ignore the click while `scrubbed()` is true: it
+ * is the end of a scrub, not a tap.
+ */
+function useScrub(n: number, ok: (i: number) => boolean, sel: number | null, setSel: (i: number | null) => void) {
+  const { haptic } = useStore();
+  const plot = React.useRef<HTMLDivElement>(null);
+  const press = React.useRef<{ id: number; x: number; y: number; on: boolean; timer: number; rect?: DOMRect } | null>(null);
+  // When the last scrub ended. WKWebView can deliver the click that follows a
+  // held press well after pointerup, so a timer of 0 isn't enough to swallow it.
+  const scrubEnd = React.useRef(-Infinity);
+  const scrubbed = () => performance.now() - scrubEnd.current < 400;
+  const selRef = React.useRef(sel);
+  selRef.current = sel;
+  const okRef = React.useRef(ok);
+  okRef.current = ok;
+  React.useEffect(() => () => window.clearTimeout(press.current?.timer), []);
+  const at = (clientX: number): number => {
+    // Measured once when the scrub begins, not on every move.
+    const r = press.current?.rect ?? plot.current?.getBoundingClientRect();
+    if (!r || !r.width) return -1;
+    return bucketAt((clientX - r.left) / r.width, n, okRef.current, isRTL());
+  };
+  const scrubTo = (i: number) => {
+    if (i < 0 || i === selRef.current) return;
+    selRef.current = i;
+    setSel(i);
+    haptic('selection');
+  };
+  const begin = (clientX: number) => {
+    const p = press.current;
+    if (!p || p.on) return;
+    p.on = true;
+    p.rect = plot.current?.getBoundingClientRect();
+    window.clearTimeout(p.timer);
+    try {
+      plot.current?.setPointerCapture(p.id);
+    } catch {
+      /* the pointer may already be gone */
+    }
+    scrubTo(at(clientX));
+  };
+  const end = () => {
+    const p = press.current;
+    if (!p) return;
+    window.clearTimeout(p.timer);
+    // The click that follows a scrub is not a tap on a bar.
+    if (p.on) {
+      scrubEnd.current = performance.now();
+      selectionEnd();
+    }
+    press.current = null;
+  };
+  const handlers: React.HTMLAttributes<HTMLDivElement> = {
+    onPointerDown: (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const x = e.clientX;
+      // A new press is a tap of its own, however soon after a scrub.
+      scrubEnd.current = -Infinity;
+      window.clearTimeout(press.current?.timer);
+      press.current = { id: e.pointerId, x, y: e.clientY, on: false, timer: window.setTimeout(() => begin(x), 300) };
+    },
+    onPointerMove: (e) => {
+      const p = press.current;
+      if (!p || p.id !== e.pointerId) return;
+      if (p.on) return scrubTo(at(e.clientX));
+      const dx = Math.abs(e.clientX - p.x);
+      const dy = Math.abs(e.clientY - p.y);
+      if (dx > 8 && dx > dy) begin(e.clientX);
+      else if (dy > 8) end();
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
+  return { plot, handlers, scrubbed };
 }
 
 function Bubble({ idx, n, title, value, top, onOpen }: { idx: number; n: number; title: string; value: string; top: number; onOpen?: () => void }) {
@@ -305,6 +453,13 @@ function XAxis({ buckets }: { buckets: Bucket[] }) {
   );
 }
 
+/**
+ * How strongly a past bar is drawn, mixed with the card; the bar holding today
+ * (or the one picked) is the full colour. 88% keeps every area colour at 3:1
+ * on the card in every theme (areaColors.test.ts), which 62% did not.
+ */
+export const PAST_MIX = 88;
+
 export function BarChart({
   buckets,
   values,
@@ -319,6 +474,11 @@ export function BarChart({
   interactive = true,
   axis = true,
   grid = true,
+  avg = false,
+  ghost,
+  ghostLabel,
+  summary = 'total',
+  summaryValue,
   onOpen,
 }: {
   buckets: Bucket[];
@@ -340,117 +500,172 @@ export function BarChart({
   interactive?: boolean;
   axis?: boolean;
   grid?: boolean;
+  /** A dashed line at the period's average, labelled "avg". */
+  avg?: boolean;
+  /** The period before, bucket for bucket, drawn faintly behind the bars, so
+   *  the first days of a month sit against last month's shape rather than an
+   *  empty chart (audit DAT-06). */
+  ghost?: (number | null)[];
+  /** Names the faint bars under the chart: "Last month". */
+  ghostLabel?: string;
+  /** Whether a screen reader hears the period's total or its average. */
+  summary?: 'total' | 'average';
+  /** The figure the screen reader's sentence starts with, where the screen
+   *  shows its own: a year's sleep average is over nights, not over months. */
+  summaryValue?: number | null;
   /** Opens what a bar is made of. Offered in its bubble, and on a second tap. */
   onOpen?: (i: number) => void;
 }) {
   const n = buckets.length;
   const [sel, setSel] = useSelection(n);
   const canOpen = (i: number) => !!onOpen && (values[i] ?? 0) > 0;
-  const peak = Math.max(0, ...values.map((v) => v ?? 0));
+  const ghosts = !dots && ghost ? ghost : null;
+  const peak = Math.max(0, ...values.map((v) => v ?? 0), ...(ghosts ?? []).map((v) => v ?? 0));
   const max = maxProp ?? niceMax(peak);
   const gap = n <= 7 ? 10 : n <= 12 ? 7 : n <= 16 ? 5 : 2.5;
   const col = cssVar(color);
   const pct = (v: number) => Math.max(0, Math.min(100, ((v - floor) / (max - floor)) * 100));
   const hasData = peak > 0;
-  // The bars in words, for a screen reader: the span, and the highest and
-  // lowest. Kept out of sight; the bars stay tappable.
-  const said = (() => {
-    const real = buckets.map((b, i) => ({ name: b.name, v: b.future ? null : values[i] })).filter((x): x is { name: string; v: number } => x.v != null);
-    if (!real.length || !hasData) return t('No data yet');
-    const hi = real.reduce((a, x) => (x.v > a.v ? x : a));
-    const lo = real.reduce((a, x) => (x.v < a.v ? x : a));
-    return t('From {from} to {to}. Highest {high} ({when}), lowest {low} ({when2}).', {
-      from: buckets[0].name, to: buckets[n - 1].name, high: format(hi.v), when: hi.name, low: format(lo.v), when2: lo.name,
-    });
-  })();
+  const mean = avg && !dots ? seriesMean(buckets, values) : null;
+  // The bars in words, for a screen reader: the total or average, the span,
+  // and the highest and lowest. The drawing is one image with that label; the
+  // bars stay tappable through the layer laid over it.
+  const said = seriesSummary(buckets, values, format, summary, summaryValue);
+
+  // Press and drag sideways across the bars: the bubble follows the bar under
+  // the finger (useScrub).
+  // An average has nothing to say about a day without data, so the finger
+  // skips those; a total's empty day is a real zero.
+  const pickable = (i: number) => !buckets[i].future && (summary === 'total' || values[i] != null);
+  const { plot, handlers: scrubHandlers, scrubbed } = useScrub(n, pickable, sel, setSel);
 
   return (
     <div style={{ position: 'relative', userSelect: 'none' }} onClick={interactive ? (e) => e.stopPropagation() : undefined}>
-      <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{said}</span>
       <div style={{ position: 'relative', height }}>
-        {grid &&
-          [1, 0.5].map((f) => (
-            <div key={f} style={{ position: 'absolute', left: 0, right: 0, bottom: `${f * 100}%`, borderTop: '1px dashed var(--hairline)' }}>
-              {hasData && (
-                <span style={{ position: 'absolute', insetInlineEnd: 0, top: -15, fontSize: 11, color: 'var(--text3)', background: 'var(--surface)', paddingInlineStart: 4 }}>
-                  {format(floor + (max - floor) * f)}
-                </span>
-              )}
-            </div>
-          ))}
-        {band && (
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: `${pct(band[0])}%`,
-              height: `${pct(band[1]) - pct(band[0])}%`,
-              background: `color-mix(in srgb, ${col} 8%, transparent)`,
-              borderRadius: 4,
-            }}
-          />
-        )}
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', gap }}>
-          {buckets.map((b, i) => {
-            const v = values[i];
-            const dim = sel != null && sel !== i;
-            const future = b.future || v == null;
-            const h = future ? 0 : pct(v!);
-            const tappable = interactive && !future;
-            return (
-              <div
-                role={tappable ? 'button' : undefined}
-                tabIndex={tappable ? 0 : undefined}
-                key={i}
-                onClick={tappable ? () => (sel === i && canOpen(i) ? onOpen!(i) : setSel(sel === i ? null : i)) : undefined}
-                // A week's seven bars sit 44px apart, so each can take a full
-                // 44px to tap. Denser charts can't without the areas overlapping.
-                className={tappable && n <= 8 ? 'hit' : undefined}
-                style={{ position: 'relative', flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end', cursor: interactive && !future ? 'pointer' : 'default' }}
-                aria-label={`${b.name}: ${future ? t('not yet') : format(v!)}`}
-              >
-                {dots ? (
-                  !future && v! > 0 && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: '50%',
-                        bottom: `calc(${h}% - 4px)`,
-                        width: 8,
-                        height: 8,
-                        marginLeft: -4,
-                        borderRadius: '50%',
-                        background: b.current || sel === i ? col : `color-mix(in srgb, ${col} 62%, transparent)`,
-                        opacity: dim ? 0.35 : 1,
-                        transition: 'opacity .15s, bottom .35s cubic-bezier(.2,.8,.2,1)',
-                      }}
-                    />
-                  )
-                ) : b.future ? (
-                  <div style={{ width: '100%', height: 3, borderRadius: 2, background: 'var(--hairline)' }} />
-                ) : v == null || v <= 0 ? (
-                  <div style={{ width: '100%', height: 3, borderRadius: 2, background: `color-mix(in srgb, ${col} 22%, transparent)` }} />
-                ) : (
-                  <div
-                    style={{
-                      width: '100%',
-                      height: `max(4px, ${h}%)`,
-                      borderRadius: n > 16 ? 3 : 6,
-                      background: b.current || sel === i ? col : `color-mix(in srgb, ${col} 62%, transparent)`,
-                      opacity: dim ? 0.35 : 1,
-                      transition: 'opacity .15s, height .35s cubic-bezier(.2,.8,.2,1)',
-                    }}
-                  />
+        <div role="img" aria-label={said} style={{ position: 'absolute', inset: 0 }}>
+          {grid &&
+            [1, 0.5].map((f) => (
+              <div key={f} style={{ position: 'absolute', left: 0, right: 0, bottom: `${f * 100}%`, borderTop: '1px dashed var(--hairline)' }}>
+                {hasData && (
+                  <span aria-hidden style={{ position: 'absolute', insetInlineEnd: 0, top: -15, fontSize: 11, color: 'var(--text3)', background: 'var(--surface)', paddingInlineStart: 4 }}>
+                    {format(floor + (max - floor) * f)}
+                  </span>
                 )}
               </div>
-            );
-          })}
+            ))}
+          {band && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: `${pct(band[0])}%`,
+                height: `${pct(band[1]) - pct(band[0])}%`,
+                // The same strength as its legend swatch (Sleep).
+                background: `color-mix(in srgb, ${col} 12%, transparent)`,
+                borderRadius: 4,
+              }}
+            />
+          )}
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', gap }}>
+            {buckets.map((b, i) => {
+              const v = values[i];
+              const g = ghosts?.[i];
+              const dim = sel != null && sel !== i;
+              const h = b.future || v == null ? 0 : pct(v);
+              return (
+                // Dimmed as a whole column, last period's faint bar with it, so
+                // it doesn't show through a dimmed bar and read as a stack.
+                <div key={i} style={{ position: 'relative', flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end', opacity: dim ? 0.35 : 1, transition: 'opacity .15s' }}>
+                  {g != null && g > 0 && (
+                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pct(g)}%`, borderRadius: n > 16 ? 3 : 6, background: `color-mix(in srgb, ${col} 22%, var(--surface))` }} />
+                  )}
+                  {dots ? (
+                    !b.future && v != null && v > 0 && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: '50%',
+                          bottom: `calc(${h}% - 4px)`,
+                          width: 8,
+                          height: 8,
+                          marginLeft: -4,
+                          borderRadius: '50%',
+                          background: b.current || sel === i ? col : `color-mix(in srgb, ${col} ${PAST_MIX}%, var(--surface))`,
+                          transition: 'bottom .35s cubic-bezier(.2,.8,.2,1)',
+                        }}
+                      />
+                    )
+                  ) : b.future ? null /* Days still to come are empty space, not stubs (audit DAT-06). */ : v == null || v <= 0 ? (
+                    <div style={{ position: 'relative', width: '100%', height: 3, borderRadius: 2, background: `color-mix(in srgb, ${col} 22%, transparent)` }} />
+                  ) : (
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        height: `max(4px, ${h}%)`,
+                        borderRadius: n > 16 ? 3 : 6,
+                        // Mixed with the card, not see-through: a faint bar
+                        // behind would show through and read as a stack.
+                        background: b.current || sel === i ? col : `color-mix(in srgb, ${col} ${PAST_MIX}%, var(--surface))`,
+                        transition: 'height .35s cubic-bezier(.2,.8,.2,1)',
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {mean != null && (
+            <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: `${pct(mean)}%`, borderTop: '1px dashed var(--text2)', pointerEvents: 'none' }}>
+              {/* A halo of the card's colour rather than a box, so the label
+                  doesn't hide the top of the first bars. */}
+              <span style={{ position: 'absolute', insetInlineStart: 0, bottom: 2, fontSize: 11, fontWeight: 600, lineHeight: '13px', color: 'var(--text2)', textShadow: '0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 2px var(--surface)', padding: '0 4px' }}>
+                {t('avg')}
+              </span>
+            </div>
+          )}
         </div>
+        {interactive && (
+          // The tap and scrub layer: one target per bar, over the drawing.
+          <div
+            ref={plot}
+            {...scrubHandlers}
+            style={{ position: 'absolute', inset: 0, display: 'flex', gap, touchAction: 'pan-y' }}
+          >
+            {buckets.map((b, i) => {
+              const v = values[i];
+              const tappable = !b.future;
+              return (
+                <div
+                  role={tappable ? 'button' : undefined}
+                  tabIndex={tappable ? 0 : undefined}
+                  key={i}
+                  onClick={
+                    tappable
+                      ? () => {
+                          if (scrubbed()) return;
+                          if (sel === i && canOpen(i)) onOpen!(i);
+                          else setSel(sel === i ? null : i);
+                        }
+                      : undefined
+                  }
+                  // A week's seven bars sit 44px apart, so each can take a full
+                  // 44px to tap. Denser charts can't without the areas overlapping.
+                  className={tappable && n <= 8 ? 'hit' : undefined}
+                  style={{ position: 'relative', flex: 1, minWidth: 0, cursor: tappable ? 'pointer' : 'default' }}
+                  aria-label={tappable ? `${b.name}: ${v == null ? t('No data yet') : format(v)}` : undefined}
+                  aria-hidden={tappable ? undefined : true}
+                />
+              );
+            })}
+          </div>
+        )}
         {band && bandLabel && sel == null && (
           // Over the bars, on the card's colour, like the grid's figures; it
           // steps aside while a bubble is open so the two never collide.
           <span
+            aria-hidden
             style={{
               position: 'absolute',
               insetInlineEnd: 0,
@@ -470,18 +685,24 @@ export function BarChart({
             {bandLabel}
           </span>
         )}
-        {sel != null && values[sel] != null && (
+        {sel != null && !buckets[sel].future && (
           <Bubble
             idx={sel}
             n={n}
             title={buckets[sel].name}
-            value={format(values[sel]!)}
-            top={Math.max(-8, (1 - pct(values[sel]!) / 100) * height - (canOpen(sel) ? 70 : 52))}
+            value={values[sel] != null ? format(values[sel]!) : '—'}
+            top={Math.max(-8, (1 - pct(values[sel] ?? 0) / 100) * height - (canOpen(sel) ? 70 : 52))}
             onOpen={canOpen(sel) ? () => onOpen!(sel) : undefined}
           />
         )}
       </div>
       {axis && <XAxis buckets={buckets} />}
+      {ghosts && ghostLabel && ghosts.some((g) => g != null && g > 0) && (
+        <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 11, color: 'var(--text2)' }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: `color-mix(in srgb, ${col} 22%, var(--surface))` }} />
+          {ghostLabel}
+        </div>
+      )}
     </div>
   );
 }
@@ -525,42 +746,66 @@ export function SleepClock({
   const gap = n <= 7 ? 12 : 2.5;
   const selNight = sel != null ? nights.find((x) => x.i === sel) : null;
 
+  // One image for a screen reader: the average night, then the longest and
+  // shortest. Each night stays a button of its own in the layer over the
+  // drawing, as in BarChart, which is also where a finger scrubs from night
+  // to night.
+  const said = seriesSummary(buckets, slots.map((s) => s?.hours ?? null), hm, 'average');
+  const hasNight = (i: number) => nights.some((x) => x.i === i);
+  const { plot, handlers, scrubbed } = useScrub(n, hasNight, sel, setSel);
+
   return (
     <div style={{ display: 'flex', gap: 8, userSelect: 'none' }} onClick={(e) => e.stopPropagation()}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ position: 'relative', height }}>
-          {ticks.map((t) => (
-            <div key={t} style={{ position: 'absolute', left: 0, right: 0, top: `${y(t)}%`, borderTop: '1px dashed var(--hairline)' }} />
-          ))}
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', gap }}>
+          <div role="img" aria-label={said} style={{ position: 'absolute', inset: 0 }}>
+            {ticks.map((t) => (
+              <div key={t} style={{ position: 'absolute', left: 0, right: 0, top: `${y(t)}%`, borderTop: '1px dashed var(--hairline)' }} />
+            ))}
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', gap }}>
+              {buckets.map((b, i) => {
+                const nt = nights.find((x) => x.i === i);
+                const c = nt ? sleepColor(nt.hours) : 'transparent';
+                return (
+                  <div key={i} style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+                    {nt ? (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          top: `${y(nt.a)}%`,
+                          height: `${y(nt.b) - y(nt.a)}%`,
+                          borderRadius: n > 16 ? 3 : 7,
+                          background: c,
+                          opacity: sel != null && sel !== i ? 0.35 : b.current || sel === i ? 1 : 0.85,
+                          transition: 'opacity .15s',
+                        }}
+                      />
+                    ) : (
+                      !b.future && <div style={{ position: 'absolute', insetInlineStart: '50%', bottom: 0, width: 3, height: 3, marginInlineStart: -1.5, borderRadius: 2, background: 'var(--hairline)' }} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {/* The tap and scrub layer: a button per logged night. */}
+          <div ref={plot} {...handlers} style={{ position: 'absolute', inset: 0, display: 'flex', gap, touchAction: 'pan-y' }}>
             {buckets.map((b, i) => {
-              const nt = nights.find((x) => x.i === i);
-              const c = nt ? sleepColor(nt.hours) : 'transparent';
+              const s = slots[i];
+              const nt = hasNight(i) && s;
               return (
-                <div role="button" tabIndex={0}
+                <div
                   key={i}
-                  onClick={nt ? () => setSel(sel === i ? null : i) : undefined}
+                  role={nt ? 'button' : undefined}
+                  tabIndex={nt ? 0 : undefined}
+                  aria-label={nt ? `${b.name}: ${fmtClock(s.bedH)} → ${fmtClock(s.wakeH)}, ${hm(s.hours)}` : undefined}
+                  aria-hidden={nt ? undefined : true}
+                  onClick={nt ? () => !scrubbed() && setSel(sel === i ? null : i) : undefined}
+                  className={nt && n <= 8 ? 'hit' : undefined}
                   style={{ flex: 1, minWidth: 0, position: 'relative', cursor: nt ? 'pointer' : 'default' }}
-                  aria-label={`${b.name}: ${nt ? hm(nt.hours) : b.future ? t('not yet') : t('no sleep logged')}`}
-                >
-                  {nt ? (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        right: 0,
-                        top: `${y(nt.a)}%`,
-                        height: `${y(nt.b) - y(nt.a)}%`,
-                        borderRadius: n > 16 ? 3 : 7,
-                        background: c,
-                        opacity: sel != null && sel !== i ? 0.35 : b.current || sel === i ? 1 : 0.85,
-                        transition: 'opacity .15s',
-                      }}
-                    />
-                  ) : (
-                    !b.future && <div style={{ position: 'absolute', insetInlineStart: '50%', bottom: 0, width: 3, height: 3, marginInlineStart: -1.5, borderRadius: 2, background: 'var(--hairline)' }} />
-                  )}
-                </div>
+                />
               );
             })}
           </div>
@@ -569,14 +814,14 @@ export function SleepClock({
               idx={selNight.i}
               n={n}
               value={`${fmtClock(slots[selNight.i]!.bedH)} → ${fmtClock(slots[selNight.i]!.wakeH)}`}
-              title={`${buckets[selNight.i].name} · ${Math.floor(selNight.hours)}h ${String(Math.round((selNight.hours % 1) * 60)).padStart(2, '0')}m`}
+              title={`${buckets[selNight.i].name} · ${hm(selNight.hours)}`}
               top={Math.max(-8, (y(selNight.a) / 100) * height - 54)}
             />
           )}
         </div>
         <XAxis buckets={buckets} />
       </div>
-      <div style={{ position: 'relative', width: 40, height, flex: 'none' }}>
+      <div aria-hidden style={{ position: 'relative', width: 40, height, flex: 'none' }}>
         {ticks.map((t) => (
           <span key={t} style={{ position: 'absolute', insetInlineEnd: 0, top: `calc(${y(t)}% - 7px)`, fontSize: 11, color: 'var(--text3)', whiteSpace: 'nowrap' }}>
             {label(t)}

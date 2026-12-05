@@ -31,12 +31,12 @@ import {
 import { getDigits, getLang, langPref, setDigits, setLangPref, t, tk, tn } from '../i18n';
 
 export const MODULE_OPTS = [
-  { key: 'habits', label: t('Habits'), icon: 'sprout' as const, color: 'teal' },
-  { key: 'workouts', label: t('Workouts'), icon: 'dumbbell' as const, color: 'coral' },
-  { key: 'sleep', label: t('Sleep'), icon: 'bed' as const, color: 'blue' },
-  { key: 'finances', label: t('Money'), icon: 'wallet' as const, color: 'emerald' },
-  { key: 'counters', label: t('Counters'), icon: 'tally' as const, color: 'indigo' },
-  { key: 'todos', label: t('To-do lists'), icon: 'check' as const, color: 'indigo' },
+  { key: 'habits', label: t('Habits'), icon: 'sprout' as const, color: 'area-habits' },
+  { key: 'workouts', label: t('Workouts'), icon: 'dumbbell' as const, color: 'area-workouts' },
+  { key: 'sleep', label: t('Sleep'), icon: 'bed' as const, color: 'area-sleep' },
+  { key: 'finances', label: t('Money'), icon: 'wallet' as const, color: 'area-money' },
+  { key: 'counters', label: t('Counters'), icon: 'tally' as const, color: 'area-counters' },
+  { key: 'todos', label: t('To-do lists'), icon: 'check' as const, color: 'area-todo' },
 ];
 
 

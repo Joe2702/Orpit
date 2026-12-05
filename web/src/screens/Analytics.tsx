@@ -9,6 +9,8 @@ import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
 import { RangeSeg, SectionLabel } from '../ui';
 import { enabled } from '../lib/modules';
+import { areaKey } from '../lib/areas';
+import { dayOf, signedPct, signedPts, vsPrevious } from '../lib/chartMath';
 import { Glyph, type GlyphName } from '../lib/appIcons';
 import { date, t, tData, tn, yearStr } from '../i18n';
 
@@ -40,23 +42,33 @@ export function Analytics() {
   const P = d.period;
   // Edit mode: the reorder handles show only after Edit is tapped.
   const [editing, setEditing] = React.useState(false);
+  // "+12% vs last week" under a card's heading, where there is a fair one.
+  const vs = (delta: string | null, what?: string) =>
+    delta == null ? null : <div style={deltaS}>{(what ? `${what} · ` : '') + vsPrevious(P.range, P.offset, delta)}</div>;
+  const pctVs = (pct: number | null) => vs(pct == null ? null : signedPct(pct));
+  const sleepVs = d.compare.sleepMin == null ? null : `${d.compare.sleepMin > 0 ? '+' : d.compare.sleepMin < 0 ? '−' : ''}${minutes(Math.abs(d.compare.sleepMin))}`;
+  // Early in a period, say how early: "Day 4 of 31".
+  const soFar = dayOf(P);
+  const withSoFar = (text: string) => (soFar ? `${text} · ${soFar}` : text);
 
   const blocks: Record<string, React.ReactNode> = {
     workouts: (
       <div style={cardB}>
         <Head title={t('Workouts')} value={d.wTotalMin ? minutes(d.wTotalMin) : '—'} note={d.wTotalMin ? t('in total') : undefined} onClick={() => go('workouts')} />
-        <BarChart buckets={d.buckets} values={d.wMinBuckets} color="indigo" height={88} grid={false} format={(v) => minutes(v)} />
+        {pctVs(d.compare.workouts)}
+        <BarChart buckets={d.buckets} values={d.wMinBuckets} color={areaKey('workouts')} height={88} grid={false} avg ghost={d.ghost?.wMin} ghostLabel={d.ghost?.label} format={(v) => minutes(v)} />
         <div style={sub}>
-          {tn(d.wCount, '{n} session', '{n} sessions')} · {tn(d.wActiveDays, '{n} active day', '{n} active days')}
+          {withSoFar(`${tn(d.wCount, '{n} session', '{n} sessions')} · ${tn(d.wActiveDays, '{n} active day', '{n} active days')}`)}
         </div>
       </div>
     ),
     sleep: (
       <div style={cardB}>
         <Head title={t('Sleep')} value={d.slNights ? hm(d.slAvg) : '—'} note={d.slNights ? t('a night') : undefined} onClick={() => go('sleep')} />
-        <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" height={88} grid={false} max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} format={(v) => hm(v)} />
+        {vs(sleepVs)}
+        <BarChart buckets={d.buckets} values={d.slSeries} color={areaKey('sleep')} height={88} grid={false} max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} avg summary="average" summaryValue={d.slNights ? d.slAvg : null} format={(v) => hm(v)} />
         <div style={sub}>
-          {d.slNights ? `${tn(d.slNights, '{n} night', '{n} nights')} · ${t('quality {q}/10', { q: d.slAvgQ.toFixed(1) })}` : t('No nights logged {phrase}', { phrase: P.phrase })}
+          {d.slNights ? withSoFar(`${tn(d.slNights, '{n} night', '{n} nights')} · ${t('quality {q}/10', { q: d.slAvgQ.toFixed(1) })}`) : t('No nights logged {phrase}', { phrase: P.phrase })}
         </div>
       </div>
     ),
@@ -64,7 +76,7 @@ export function Analytics() {
       <div style={cardB}>
         <div tabIndex={0} onClick={() => go('habits')} role="button" style={{ display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer' }}>
           <div style={{ position: 'relative', width: 64, height: 64, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Ring pct={h.rangePct} colorKey="indigo" size={64} stroke={7} />
+            <Ring pct={h.rangePct} colorKey={areaKey('habits')} size={64} stroke={7} />
             <div style={{ position: 'absolute', fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{h.rangePct}%</div>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -73,8 +85,9 @@ export function Analytics() {
               <Arrow />
             </div>
             <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.45 }}>
-              {h.rangeTotal ? t('{rangeDone} of {rangeTotal} check-ins {phrase}', { rangeDone: h.rangeDone, rangeTotal: h.rangeTotal, phrase: P.phrase }) : t('Nothing scheduled {phrase}', { phrase: P.phrase })}
+              {h.rangeTotal ? withSoFar(t('{rangeDone} of {rangeTotal} check-ins {phrase}', { rangeDone: h.rangeDone, rangeTotal: h.rangeTotal, phrase: P.phrase })) : t('Nothing scheduled {phrase}', { phrase: P.phrase })}
             </div>
+            {h.rangeVsPts != null && <div style={{ ...deltaS, margin: '4px 0 0' }}>{vsPrevious(P.range, P.offset, signedPts(h.rangeVsPts))}</div>}
           </div>
         </div>
         {h.habits.length > 0 && (
@@ -93,7 +106,7 @@ export function Analytics() {
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: `var(--${hb.color})`, flex: 'none' }} />
                   <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(hb.name)}</span>
                   <span style={{ flex: '0 1 54px', minWidth: 20, height: 5, borderRadius: 3, background: 'var(--hairline)', overflow: 'hidden' }}>
-                    <span style={{ display: 'block', width: `${pct}%`, height: '100%', background: 'var(--indigo)', borderRadius: 3 }} />
+                    <span style={{ display: 'block', width: `${pct}%`, height: '100%', background: 'var(--area-habits)', borderRadius: 3 }} />
                   </span>
                   <span style={{ minWidth: 44, textAlign: 'end', fontSize: 13, color: 'var(--text2)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
                     {r ? `${r.done}/${r.scheduled}` : '—'}
@@ -112,17 +125,21 @@ export function Analytics() {
           value={<span style={{ color: d.net < 0 ? 'var(--danger)' : 'var(--text)' }}>{(d.net >= 0 ? '+' : '−') + money0(d.net)}</span>}
           onClick={() => go('finances')}
         />
+        {vs(d.compare.spend == null ? null : signedPct(d.compare.spend), t('Spending'))}
         <BarChart
           buckets={d.buckets}
           values={d.spendBuckets}
-          color="indigo"
+          color={areaKey('money')}
           height={88}
           grid={false}
+          avg
+          ghost={d.ghost?.spend}
+          ghostLabel={d.ghost?.label}
           format={(v) => moneyShort(v)}
           onOpen={(i) => go('ftxns', { focus: { title: d.buckets[i].name, start: d.buckets[i].start, end: d.buckets[i].end } })}
         />
         <div style={sub}>
-          {t('{amount} in · {amount2} out', { amount: money0(d.income), amount2: money0(d.spent) })}</div>
+          {withSoFar(t('{amount} in · {amount2} out', { amount: money0(d.income), amount2: money0(d.spent) }))}</div>
       </div>
     ),
     counters: (
@@ -225,6 +242,7 @@ const cardB: React.CSSProperties = {
 const title_: React.CSSProperties = { flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' };
 const statRight: React.CSSProperties = { fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
 const sub: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', marginTop: 12 };
+const deltaS: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', marginTop: -8, marginBottom: 12, fontVariantNumeric: 'tabular-nums' };
 const rowS: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' };
 const rowTitle: React.CSSProperties = { fontSize: 15, fontWeight: 600, color: 'var(--text)' };
 const rowNote: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };

@@ -5,6 +5,7 @@ import { dayKey, money0 } from '../lib/format';
 import { startOfDay } from '../lib/period';
 import { netWorthPoints, NW_RANGES, rangeFrom, earliestDay, type NwRange } from '../lib/netWorth';
 import { Card } from '../ui';
+import { areaKey } from '../lib/areas';
 import { t, tn } from '../i18n';
 
 // Net worth, with the range picked like on a stock chart: the last week,
@@ -107,7 +108,24 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
       )}
 
       <div style={{ height: 64, marginTop: 16 }}>
-        <Spark values={points.map((p) => p.value)} colorKey="indigo" w={300} h={64} area sw={2.4} />
+        <Spark
+          values={points.map((p) => p.value)}
+          colorKey={areaKey('money')}
+          w={300}
+          h={64}
+          area
+          sw={2.4}
+          label={
+            points.length > 1
+              ? t('Net worth {change} {over}: from {from} to {to}.', {
+                  change: `${change >= 0 ? '+' : '−'}${money0(change)}`,
+                  over: t(over),
+                  from: (points[0].value < 0 ? '−' : '') + money0(points[0].value),
+                  to: (points[points.length - 1].value < 0 ? '−' : '') + money0(points[points.length - 1].value),
+                })
+              : t('No data yet')
+          }
+        />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: 'var(--text3)' }}>
         {marks.map((p, i) => (

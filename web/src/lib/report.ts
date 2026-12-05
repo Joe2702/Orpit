@@ -101,45 +101,45 @@ export function buildReport(s: AppState, kind: 'week' | 'month' | 'year', offset
 
   slides.push({
     key: 'workouts',
-    color: 'coral',
+    color: 'area-workouts',
     icon: 'dumbbell' as GlyphName,
     headline: t('Workouts'),
     value: String(workouts.length),
     caption: workouts.length ? `${t('{time} of workouts', { time: minutes(wMin) })} · ${tn(wActiveDays, '{n} active day', '{n} active days')}` : t('No workouts logged {label}', { label }),
   });
   if (deep && topWCat) {
-    slides.push({ key: 'wcat', color: 'coral', icon: 'trophy' as GlyphName, headline: t('Top workout'), value: topWCat, caption: t('your most-logged category ({topWCatN}×)', { topWCatN }) });
+    slides.push({ key: 'wcat', color: 'area-workouts', icon: 'trophy' as GlyphName, headline: t('Top workout'), value: topWCat, caption: t('your most-logged category ({topWCatN}×)', { topWCatN }) });
   }
 
   slides.push({
     key: 'sleep',
-    color: 'blue',
+    color: 'area-sleep',
     icon: 'bed' as GlyphName,
     headline: t('Sleep'),
     value: nights.length ? fmtDur(slAvg) : '—',
     caption: nights.length ? tn(nights.length, 'a night, on average, across {n} night', 'a night, on average, across {n} nights') : t('No nights logged {label}', { label }),
   });
   if (deep && nights.length) {
-    slides.push({ key: 'sleepbest', color: 'blue', icon: 'star' as GlyphName, headline: t('Best night'), value: fmtDur(slBest), caption: t('your longest sleep {label}', { label }) });
+    slides.push({ key: 'sleepbest', color: 'area-sleep', icon: 'star' as GlyphName, headline: t('Best night'), value: fmtDur(slBest), caption: t('your longest sleep {label}', { label }) });
   }
 
   slides.push({
     key: 'habits',
-    color: 'teal',
+    color: 'area-habits',
     icon: 'sprout' as GlyphName,
     headline: t('Habit check-ins'),
     value: String(habitChecks),
     caption: habitChecks ? t('completed {label}', { label }) : t('No check-ins {label} yet', { label }),
   });
   if (bestHabit) {
-    slides.push({ key: 'besthabit', color: 'teal', icon: 'flame' as GlyphName, headline: t('Most consistent'), value: bestHabit, caption: `${bestHabitN}× ${label}` });
+    slides.push({ key: 'besthabit', color: 'area-habits', icon: 'flame' as GlyphName, headline: t('Most consistent'), value: bestHabit, caption: `${bestHabitN}× ${label}` });
   }
 
   if (txns.length) {
-    slides.push({ key: 'spent', color: 'emerald', icon: 'cash' as GlyphName, headline: t('Spent'), value: money0(spent), caption: t('across {n} expenses {label}', { n: txns.filter((t) => isSpend(t)).length, label }) });
+    slides.push({ key: 'spent', color: 'area-money', icon: 'cash' as GlyphName, headline: t('Spent'), value: money0(spent), caption: t('across {n} expenses {label}', { n: txns.filter((t) => isSpend(t)).length, label }) });
     if (deep) {
-      if (topCat) slides.push({ key: 'topcat', color: 'emerald', icon: 'receipt' as GlyphName, headline: t('Top category'), value: topCat, caption: t('{amount} spent here', { amount: money0(topCatV) }) });
-      slides.push({ key: 'saved', color: 'emerald', icon: 'trendUp' as GlyphName, headline: t('Net saved'), value: (net < 0 ? '−' : '') + money0(net), caption: income > 0 ? t('{savingsRate}% of income kept', { savingsRate }) : t('income minus spending') });
+      if (topCat) slides.push({ key: 'topcat', color: 'area-money', icon: 'receipt' as GlyphName, headline: t('Top category'), value: topCat, caption: t('{amount} spent here', { amount: money0(topCatV) }) });
+      slides.push({ key: 'saved', color: 'area-money', icon: 'trendUp' as GlyphName, headline: t('Net saved'), value: (net < 0 ? '−' : '') + money0(net), caption: income > 0 ? t('{savingsRate}% of income kept', { savingsRate }) : t('income minus spending') });
     }
   }
 

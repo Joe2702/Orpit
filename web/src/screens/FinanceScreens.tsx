@@ -2,23 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { ago, money, fmtDate, relLabel, moneySymbol, listSep, fmtClock } from '../lib/format';
+import { ago, money, fmtDate, relLabel, listSep } from '../lib/format';
 import { FinIcon } from '../lib/iconPaths';
 import { Ring } from '../lib/charts';
 import { BackButton, chip } from '../ui';
-import { IconTrash } from '../icons';
 import { SwipeRow } from '../SwipeRow';
-import { StickySave } from '../StickySave';
-import { ReceiptField, ReceiptPicker } from '../Receipt';
 import { useEntryActions } from '../lib/entryActions';
-import type { AppState, Txn } from '../types';
-import { derive } from '../lib/derive';
-import { savedTxnMessage } from '../lib/endings';
-import { isRefund, MONTH_PCT_FROM_DAY } from '../lib/money';
+import type { Txn } from '../types';
+import { MONTH_PCT_FROM_DAY } from '../lib/money';
 import { merchantKey } from '../lib/merchants';
 import { smsText } from '../lib/smsSync';
 import { findRecurring, type FoundRecurring } from '../lib/subscriptions';
 import { TxnRow, fcatByName } from './TxnRow';
+import { TxnComposer } from '../TxnComposer';
 import { inFocus, type TxnFocus } from '../lib/txnFocus';
 import { t, tData, tn } from '../i18n';
 
@@ -43,331 +39,12 @@ function AddBtn({ onClick }: { onClick: () => void }) {
 }
 
 // ================= Add / edit transaction (full screen) =================
+// The same composer as the + sheet (TxnComposer), on a screen of its own.
 export function FAddTx() {
-  const { state, screenData, go, mutateOpt, haptic, confirm } = useStore();
-  const edit: Txn | undefined = screenData?.edit;
-  const fcats = state!.fcats;
-  const accounts = state!.accounts;
-  const [kind, setKind] = useState<'expense' | 'income' | 'transfer'>(
-    edit ? (edit.toAccId ? 'transfer' : edit.income ? 'income' : 'expense') : 'expense'
-  );
-  // Money back for a purchase: kept with spending, and taken off it.
-  const [refund, setRefund] = useState<boolean>(!!edit && isRefund(edit));
-  const source = edit?.sms ? smsText(edit.smsKey) : null;
-  const [showSource, setShowSource] = useState(false);
-  const [amount, setAmount] = useState<string>(edit ? String(Math.abs(edit.amount)) : '');
-  const [exCat, setExCat] = useState<string>(edit && !edit.income ? edit.cat : fcats.find((c) => c.kind === 'expense')?.name || 'Food');
-  const [incCat, setIncCat] = useState<string>(edit && edit.income ? edit.cat : fcats.find((c) => c.kind === 'income')?.name || 'Salary');
-  const [accId, setAccId] = useState<string>(edit?.accId || accounts[0]?.id || '');
-  // Where a transfer lands. Defaults to the first account that isn't the source,
-  // so the form is never sitting on the one combination it must refuse.
-  const [toAccId, setToAccId] = useState<string>(
-    edit?.toAccId || accounts.find((a) => a.id !== (edit?.accId || accounts[0]?.id))?.id || ''
-  );
-  const [date, setDate] = useState<string>(edit ? new Date(edit.ts).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10));
-  const [note, setNote] = useState<string>(edit?.note || '');
-  // Only used when creating: an existing transaction manages its receipt
-  // directly through ReceiptField, which uploads on the spot.
-  const [newPhoto, setNewPhoto] = useState<string | null>(null);
-
-  const isTransfer = kind === 'transfer';
-  const income = kind === 'income';
-  const cat = isTransfer ? 'Transfer' : income ? incCat : exCat;
-  const fromAcc = accounts.find((a) => a.id === accId);
-  const toAcc = accounts.find((a) => a.id === toAccId);
-  // Two accounts, both real, and not the same one.
-  const transferOk = !isTransfer || (!!accId && !!toAccId && accId !== toAccId);
-
-  // Choosing the source that the destination already occupies would leave the
-  // form in a state it can't save, so the other side steps aside.
-  const pickFrom = (id: string) => {
-    setAccId(id);
-    if (isTransfer && id === toAccId) setToAccId(accounts.find((a) => a.id !== id)?.id || '');
-  };
-  const pickTo = (id: string) => {
-    setToAccId(id);
-    if (id === accId) setAccId(accounts.find((a) => a.id !== id)?.id || '');
-  };
-
-  const press = (k: string) => {
-    if (k === 'del') { setAmount((a) => a.slice(0, -1)); return; }
-    setAmount((v) => {
-      if (k === '.' && v.includes('.')) return v;
-      if (v.replace('.', '').length >= 7) return v;
-      if (v.includes('.') && v.split('.')[1].length >= 2) return v;
-      return v + k;
-    });
-  };
-
-  const save = async () => {
-    const amt = parseFloat(amount || '0');
-    if (!amt || amt <= 0 || !transferOk) return;
-    // Typing in a payment the bank's message already brought in counts it
-    // twice. Asked, not blocked: two of the same coffee in a day happens.
-    if (!edit && !isTransfer) {
-      const day = new Date(date + 'T12:00:00').toDateString();
-      const seen = state!.txns.find(
-        (t) =>
-          t.sms && !t.toAccId && (t.amount > 0) === (income || refund) && Math.abs(Math.abs(t.amount) - amt) < 0.01 && new Date(t.ts).toDateString() === day
-      );
-      if (seen) {
-        const ok = await confirm({
-          title: t('Already added from your bank?'),
-          message: t('{name} · {amount} · {n} at {v} came in from your bank messages today. Add this one as well?', { name: seen.name, amount: money(seen.amount), n: state!.accounts.find((a) => a.id === seen.accId)?.name || t('imported'), v: fmtClock(new Date(seen.ts).getHours() + new Date(seen.ts).getMinutes() / 60) }),
-          confirmLabel: t('Add anyway'),
-        });
-        if (!ok) return;
-      }
-    }
-    haptic();
-    // An edit keeps the time of day it had: a bank message's 9:41 is worth
-    // keeping, and noon would reorder the day's list.
-    const ts =
-      edit && new Date(edit.ts).toISOString().slice(0, 10) === date ? edit.ts : new Date(date + 'T12:00:00').getTime();
-    // An edit keeps its name (a shop, read from the bank) unless it was only
-    // ever its category's name.
-    const name = isTransfer
-      ? `${fromAcc?.name || t('Account')} → ${toAcc?.name || t('Account')}`
-      : edit && !edit.toAccId && edit.name !== edit.cat
-        ? edit.name
-        : cat;
-    const isRef = !isTransfer && !income && refund;
-    const body = {
-      name, cat, amount: amt,
-      refund: isRef,
-      // A transfer is never income: it leaves the source account, and the money
-      // arriving at the other end is derived from toAccId when balances are
-      // computed. Storing it as income would double-count it.
-      income: isTransfer ? false : income,
-      accId,
-      toAccId: isTransfer ? toAccId : null,
-      note: note.trim() || null, ts,
-    };
-    const signed = isTransfer || (!income && !isRef) ? -amt : amt;
-    // Update the list immediately and leave the screen; the server call settles
-    // in the background. Waiting on a sleepy free-tier host made saving feel
-    // broken even though it always worked.
-    const tempId = 'tmp_' + Date.now();
-    const apply = (s: AppState): AppState => ({
-      ...s,
-      txns: edit
-        ? s.txns.map((t) => (t.id === edit.id ? { ...t, ...body, amount: signed, ts, review: false, auto: false } : t))
-        : [...s.txns, { id: tempId, name, cat, amount: signed, income: body.income, accId, toAccId: body.toAccId, adjust: false, note: note.trim() || null, photo: !!newPhoto, ts }],
-    });
-    // A new entry ends on what it changed: what's left to spend a day, worked
-    // out with this entry already in.
-    const ended = () => {
-      const now = new Date();
-      const when = new Date(ts);
-      const thisMonth = when.getFullYear() === now.getFullYear() && when.getMonth() === now.getMonth();
-      const kind = isTransfer ? 'transfer' : isRef ? 'refund' : income ? 'income' : 'expense';
-      return savedTxnMessage(kind, kind === 'expense' || kind === 'income' ? derive(apply(state!), 'Month').safe : null, thisMonth);
-    };
-    mutateOpt(
-      apply,
-      () => (edit ? api.editTxn(edit.id, body) : api.addTxn({ ...body, ...(newPhoto ? { photo: newPhoto } : {}) })),
-      edit ? t('Transaction updated') : ended()
-    ).catch(() => {});
-    go('ftxns', screenData?.back ?? null);
-
-    // A new category for a shop is usually a new category for the shop, not
-    // for one payment. Offer to move the others; never move ones the user
-    // already filed somewhere themselves without asking.
-    if (edit && !isTransfer && cat !== edit.cat) {
-      const k = merchantKey(name);
-      const others = k
-        ? state!.txns.filter((t) => t.id !== edit.id && !t.toAccId && !t.adjust && t.income === income && t.cat !== cat && merchantKey(t.name) === k)
-        : [];
-      if (others.length) {
-        const ok = await confirm({
-          title: t('Move all {name} payments?', { name }),
-          message: tn(
-            others.length,
-            '{n} other payment from {name} is filed elsewhere. Put it under {cat} too? New ones will follow.',
-            '{n} other payments from {name} are filed elsewhere. Put them under {cat} too? New ones will follow.',
-            { name, cat: tData(cat) }
-          ),
-          confirmLabel: t('Move all'),
-        });
-        if (ok) {
-          const ids = others.map((t) => t.id);
-          mutateOpt(
-            (s) => ({ ...s, txns: s.txns.map((t) => (ids.includes(t.id) ? { ...t, cat, review: false, auto: false } : t)) }),
-            () => api.recategorise(ids, cat),
-            t('{n} {name} payments under {cat}', { n: others.length + 1, name, cat })
-          ).catch(() => {});
-        }
-      }
-    }
-  };
-  const del = () => {
-    if (!edit) return;
-    haptic();
-    mutateOpt(
-      (s) => ({ ...s, txns: s.txns.filter((t) => t.id !== edit.id) }),
-      () => api.deleteTxn(edit.id),
-      t('Transaction deleted')
-    ).catch(() => {});
-    go('ftxns', screenData?.back ?? null);
-  };
-
-  // Same 44px floor as the range tabs: three targets now share this row, so
-  // each is narrower than before and an under-height one is easier to miss.
-  const tab = (active: boolean, color: string): React.CSSProperties => ({ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 'calc(11px * var(--sq))', fontSize: 15, fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(active ? { background: 'var(--surface)', color, boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) });
-  const catList = fcats.filter((c) => c.kind === kind);
-
+  const { screenData } = useStore();
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <Header title={edit ? (isTransfer ? t('Edit transfer') : t('Edit transaction')) : t('Add transaction')} />
-      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 20 }}>
-        <div role="button" tabIndex={0} onClick={() => setKind('expense')} style={tab(kind === 'expense', 'var(--text)')}>{t('Expense')}</div>
-        <div role="button" tabIndex={0} onClick={() => setKind('income')} style={tab(income, 'var(--indigo)')}>{t('Income')}</div>
-        <div role="button" tabIndex={0} onClick={() => setKind('transfer')} style={tab(isTransfer, 'var(--indigo)')}>{t('Transfer')}</div>
-      </div>
-      <div style={{ textAlign: 'center', marginBottom: 16 }}>
-        <span style={{ fontSize: 28, fontWeight: 600, color: 'var(--text2)', verticalAlign: 'top', lineHeight: 1.7 }}>{moneySymbol().trim()}</span>
-        <span style={{ fontSize: 56, fontWeight: 700, letterSpacing: '-.03em', color: income ? 'var(--indigo)' : isTransfer ? 'var(--indigo)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{amount === '' ? '0' : amount}</span>
-      </div>
-      {/* Which account, right under the amount: it used to sit below the
-          category grid, under the floating Save button, so it took a scroll
-          past Save to check it. A transfer keeps its From and To lists below. */}
-      {!isTransfer && accounts.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: -4, marginBottom: 20 }}>
-          <label className="press96" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, maxWidth: '100%', padding: '0 16px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
-            <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: `var(--${fromAcc?.color || 'indigo'})` }} />
-            <span style={{ color: 'var(--text2)', fontWeight: 500, flex: 'none' }}>{income ? t('To') : t('From')}</span>
-            <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(fromAcc?.name || '')}</span>
-            {accounts.length > 1 && (
-              <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text2)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-                <path d="M4.5 7l4.5 4.5L13.5 7" />
-              </svg>
-            )}
-            {/* The phone's own picker, laid invisibly over the pill. */}
-            <select
-              value={accId}
-              onChange={(e) => pickFrom(e.target.value)}
-              aria-label={t('Account')}
-              disabled={accounts.length < 2}
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: 15 }}
-            >
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {tData(a.name)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 24 }}>
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (
-          <div role="button" tabIndex={0} aria-label={k === 'del' ? t('Delete digit') : k === '.' ? t('Decimal point') : k} key={k} onClick={() => press(k)} style={{ height: 50, borderRadius: 'calc(14px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', background: 'var(--bg)' }}>
-            {k === 'del' ? <svg width="24" height="24" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d="M9 5h10v14H9l-6-7 6-7ZM13 9.5l4 5M17 9.5l-4 5" /></svg> : k}
-          </div>
-        ))}
-      </div>
-      {/* A transfer has no category: it isn't spending, so there is nothing to
-          categorise. Showing an inert grid would only invite a wrong answer. */}
-      {!isTransfer && <>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Category')}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, marginBottom: 24 }}>
-        {catList.map((c) => {
-          const active = cat === c.name;
-          return (
-            <div role="button" tabIndex={0} key={c.id} onClick={() => (income ? setIncCat(c.name) : setExCat(c.name))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px', borderRadius: 'calc(16px * var(--sq))', cursor: 'pointer', transition: 'all .15s', border: `1px solid ${active ? `var(--${c.color})` : 'var(--border)'}`, background: active ? `var(--${c.color})` : 'var(--surface)' }}>
-              <FinIcon icon={c.icon} color={active ? '#fff' : `var(--${c.color})`} size={22} />
-              <span style={{ fontSize: 13, fontWeight: 600, color: active ? '#fff' : 'var(--text)' }}>{tData(c.name)}</span>
-            </div>
-          );
-        })}
-      </div>
-      {kind === 'expense' && (edit ? isRefund(edit) || edit.sms : false) && (
-        <div tabIndex={0} onClick={() => setRefund((v) => !v)} role="switch" aria-checked={refund} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: -8, marginBottom: 24, cursor: 'pointer' }}>
-          <span style={{ flex: 1, fontSize: 15, color: 'var(--text)' }}>
-            {t('Money back (a refund)')}
-            <span style={{ display: 'block', fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>{t('Takes it off your spending instead of counting as income')}</span>
-          </span>
-          <span style={{ width: 44, height: 26, borderRadius: 999, flex: 'none', background: refund ? 'var(--indigo)' : 'var(--surface2)', border: '1px solid var(--border)', position: 'relative', transition: 'background .2s' }}>
-            <span style={{ position: 'absolute', top: 2, insetInlineStart: refund ? 20 : 2, width: 20, height: 20, borderRadius: '50%', background: 'var(--surface)', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'inset-inline-start .2s' }} />
-          </span>
-        </div>
-      )}
-      </>}
-      {edit?.sms && (
-        // What the entry was read from, so a strange name or amount can be
-        // checked against the bank's own words. The text lives on this phone
-        // only; another device, or one that was reset, won't have it.
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 24 }}>
-          <div tabIndex={0} onClick={() => source && setShowSource((v) => !v)} role={source ? 'button' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: source ? 'pointer' : 'default' }}>
-            <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>
-              {source ? t('From {sender} · {date}', { sender: source.sender, date: fmtDate(source.ts) }) : t('Read from a bank message')}
-            </span>
-            {source && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)' }}>{showSource ? t('Hide') : t('Show message')}</span>}
-          </div>
-          {!source && (
-            <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5, marginTop: 4 }}>
-              {t('The message itself stays on the phone that read it, and isn’t on this one.')}
-            </div>
-          )}
-          {source && showSource && (
-            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[source, ...(source.more || [])].map((m, i) => (
-                <div key={i} dir="auto" style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5, background: 'var(--surface2)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', overflowWrap: 'anywhere' }}>
-                  {i > 0 && <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>{t('Also from {sender}', { sender: m.sender })}</div>}
-                  {m.body}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      {isTransfer && (
-        <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('From')}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-            {accounts.map((a) => (
-              <div role="button" tabIndex={0} aria-pressed={accId === a.id} key={a.id} onClick={() => pickFrom(a.id)} style={{ ...chip(accId === a.id, `var(--${a.color})`), minHeight: 44, display: 'flex', alignItems: 'center' }}>{tData(a.name)}</div>
-            ))}
-          </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('To')}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-            {accounts.filter((a) => a.id !== accId).map((a) => (
-              <div role="button" tabIndex={0} aria-pressed={toAccId === a.id} key={a.id} onClick={() => pickTo(a.id)} style={{ ...chip(toAccId === a.id, `var(--${a.color})`), minHeight: 44, display: 'flex', alignItems: 'center' }}>{tData(a.name)}</div>
-            ))}
-          </div>
-          {/* The one thing worth saying about transfers, said once, where the
-              question actually arises. */}
-          <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5, marginBottom: 24 }}>
-            {accounts.length < 2
-              ? t('Add a second account first. A transfer needs somewhere to go.')
-              : t('Moves money between your own accounts. It won\'t count as spending or income.')}
-          </div>
-        </>
-      )}
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Date')}</div>
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 24 }} />
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Note')}</div>
-      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional note')} style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginBottom: 24 }} />
-      {!isTransfer && (
-        <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Receipt')}</div>
-          <div style={{ marginBottom: 24 }}>
-            {edit ? <ReceiptField txn={edit} /> : <ReceiptPicker value={newPhoto} onChange={setNewPhoto} />}
-          </div>
-        </>
-      )}
-      {/* 92 clears the tab bar, which overlays the bottom of the scroll area. */}
-      <StickySave
-        label={isTransfer ? t('Save transfer') : t('Save transaction')}
-        onClick={save}
-        enabled={transferOk}
-        bottom={92}
-      />
-      {edit && (
-        <div role="button" tabIndex={0} onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
-          <IconTrash />{t('Delete transaction')}
-        </div>
-      )}
+      <TxnComposer edit={screenData?.edit} back={screenData?.back ?? null} header={(title) => <Header title={title} />} />
     </div>
   );
 }
@@ -675,7 +352,8 @@ export function FBudgets() {
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{money(d.spentThisMonth)}</span>
         </div>
         <div style={{ height: 10, borderRadius: 999, background: 'var(--bg)', overflow: 'hidden' }}>
-          <div style={{ height: '100%', borderRadius: 999, background: 'var(--indigo)', width: `${totalPct}%` }} />
+          {/* Red once over: Money's colour can be the success green. */}
+          <div style={{ height: '100%', borderRadius: 999, background: d.budgetSpent > d.budgetTotal ? 'var(--danger)' : 'var(--area-money)', width: `${totalPct}%` }} />
         </div>
         {/* The same "spent this month" as Insights, split so the parts add up:
             what the budgets cover, and what falls outside them (rent, say). */}
@@ -724,8 +402,8 @@ export function FBudgets() {
 function EmptyList({ icon, title, body, cta, onClick }: { icon: string; title: string; body: string; cta: string; onClick: () => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '48px 16px', gap: 16 }}>
-      <div style={{ width: 96, height: 96, borderRadius: '50%', border: '2px dashed color-mix(in srgb,var(--indigo) 38%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'color-mix(in srgb,var(--indigo) 7%,transparent)' }}>
-        <svg width="40" height="40" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+      <div style={{ width: 96, height: 96, borderRadius: '50%', border: '2px dashed color-mix(in srgb,var(--area-money) 38%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'color-mix(in srgb,var(--area-money) 7%,transparent)' }}>
+        <svg width="40" height="40" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--area-money)', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
           <path d={icon} />
         </svg>
       </div>
@@ -970,7 +648,7 @@ export function FInsights() {
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('So far vs the same days last month')}</div>
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', height: 120 }}>
-          {([[t('Last month'), d.spentPrevMonthToDate, 'var(--border)'], [t('This month'), d.spentThisMonthToDate, 'var(--indigo)']] as const).map(([lab, val, col]) => (
+          {([[t('Last month'), d.spentPrevMonthToDate, 'var(--border)'], [t('This month'), d.spentThisMonthToDate, 'var(--area-money)']] as const).map(([lab, val, col]) => (
             <div key={lab} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, height: '100%', justifyContent: 'flex-end' }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{money(val)}</div>
               <div style={{ width: '100%', maxWidth: 64, height: (val / mx) * 84, minHeight: 4, borderRadius: 'calc(10px * var(--sq)) calc(10px * var(--sq)) 0 0', background: col }} />

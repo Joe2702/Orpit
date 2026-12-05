@@ -5,38 +5,34 @@ import { enabled } from '../lib/modules';
 import { t } from '../i18n';
 
 export function Chooser() {
-  const { open, go, closeSheet, state } = useStore();
-  // Transactions deliberately go to the full add-transaction *screen* rather
-  // than a cut-down sheet, so logging money is the same experience wherever it
-  // starts from — keypad, categories, account, date, note and receipt.
-  const addTxn = () => {
-    closeSheet();
-    go('faddtx');
-  };
+  const { open, state } = useStore();
+  // Money opens the transaction composer as a sheet: the same one the full
+  // Add transaction screen shows (TxnComposer), so it looks the same from
+  // here, and saving drops you back where you were.
   const allItems = [
-    { mod: 'workouts', label: t('Workout'), desc: t('A run, a lift, a match'), icon: <IconWorkout c="var(--text)" size={22} />, sheet: 'workout' as const },
-    { mod: 'sleep', label: t('Sleep'), desc: t('When you went to bed and woke up'), icon: <IconSleep c="var(--text)" size={22} />, sheet: 'sleep' as const },
-    { mod: 'finances', label: t('Money'), desc: t('Something you spent or earned'), icon: <IconExpense c="var(--text)" size={22} />, sheet: null, action: addTxn },
+    { mod: 'workouts', label: t('Workout'), desc: t('A run, a lift, a match'), icon: <IconWorkout c="var(--area-workouts)" size={22} />, sheet: 'workout' as const },
+    { mod: 'sleep', label: t('Sleep'), desc: t('When you went to bed and woke up'), icon: <IconSleep c="var(--area-sleep)" size={22} />, sheet: 'sleep' as const },
+    { mod: 'finances', label: t('Money'), desc: t('Something you spent or earned'), icon: <IconExpense c="var(--area-money)" size={22} />, sheet: 'expense' as const },
     {
       mod: 'todos',
       label: t('To-do'),
       desc: t('Something to get done, in one of your lists'),
       sheet: 'todo' as const,
       icon: (
-        <svg width="22" height="22" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--area-todo)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
           <rect x="4" y="4" width="16" height="16" rx="4.5" />
           <path d="M8.5 12.2l2.4 2.4 4.6-5" />
         </svg>
       ),
     },
-    { mod: 'habits', label: t('Habit'), desc: t('Something to do regularly'), icon: <IconHabit c="var(--text)" size={22} />, sheet: 'habit' as const },
+    { mod: 'habits', label: t('Habit'), desc: t('Something to do regularly'), icon: <IconHabit c="var(--area-habits)" size={22} />, sheet: 'habit' as const },
     {
       mod: 'counters',
       label: t('Counter'),
       desc: t('Reps, pages, glasses of water'),
       sheet: 'countpick' as const,
       icon: (
-        <svg width="22" height="22" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--area-counters)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
           <path d="M8 4l-1.2 16M15.2 4L14 20M5 9h14M4 15h14" />
         </svg>
       ),
@@ -49,12 +45,13 @@ export function Chooser() {
     <div style={{ padding: '8px 20px 32px' }}>
       <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 16px' }}>{t('Log something')}</div>
       {/* A list rather than a grid of tinted tiles: five rows are quicker to
-          scan, and the choice is the label, not the colour. */}
+          scan, and the choice is the label, not the colour. Each glyph wears
+          its area's colour, the one its charts use. */}
       <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', overflow: 'hidden' }}>
         {items.map((it, i) => (
           <div tabIndex={0}
             key={it.label}
-            onClick={() => (it.action ? it.action() : it.sheet && open(it.sheet))}
+            onClick={() => open(it.sheet)}
             className="pressRow"
             role="button"
             style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: i === items.length - 1 ? 'none' : '1px solid var(--hairline)', cursor: 'pointer' }}

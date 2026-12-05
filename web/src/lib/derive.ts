@@ -6,6 +6,7 @@ import type { AppState, Range } from '../types';
 import { dayKey, fmtDate } from './format';
 import { addDays, bucketOf, daysBetween, monthShort, period, startOfDay, startOfMonth, startOfWeek, type Bucket, type Period } from './period';
 import { t } from '../i18n';
+import { comparisonWindow, pctChange } from './chartMath';
 
 const shades = [100, 72, 50, 33, 22, 15];
 
@@ -255,6 +256,29 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
     weekPlanned += statsOf(h, weekStart, weekEnd).scheduled;
   });
   const rangePct = rangeTotal ? Math.round((rangeDone / rangeTotal) * 100) : 0;
+  // The same share for the period before, on the charts' comparison rule
+  // (chartMath comparisonWindow), as a change in points: 62% to 70% is
+  // "+8 pts", where "+13%" would read as a different thing.
+  let rangeVsPts: number | null = null;
+  const cmpWin = comparisonWindow(P, now);
+  if (cmpWin && rangeTotal) {
+    // Both sides over the window's whole days, so a habit not ticked yet this
+    // morning doesn't count against today. statsOf starts each habit when it
+    // began, so days before it don't count either.
+    const share = (from: number, until: number) => {
+      let done = 0,
+        sched = 0;
+      counted.forEach((h) => {
+        const r = statsOf(h, from, until);
+        done += r.done;
+        sched += r.scheduled;
+      });
+      return sched ? Math.round((done / sched) * 100) : null;
+    };
+    const cur = share(cmpWin.start, cmpWin.end),
+      prev = share(cmpWin.prevStart, cmpWin.prevEnd);
+    if (cur != null && prev != null) rangeVsPts = cur - prev;
+  }
   const habitPct = weekTotal ? Math.round((weekDone / weekTotal) * 100) : 0;
   // Each day of this week as a share of what was scheduled; null for days ahead.
   const weekDaily: (number | null)[] = [];
@@ -312,6 +336,8 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
     longestStreak,
     totalCompleted,
     grid,
+    // The first check-in's day, for the heatmap's summary; null before any.
+    firstCheckin: state.checkins.length ? earliestMs : null,
     habitPct,
     weekDone,
     weekTotal,
@@ -323,6 +349,7 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
     rangeDone,
     rangeTotal,
     rangePct,
+    rangeVsPts,
     rangeByHabit,
     weekDaily,
     period: P,
@@ -379,12 +406,12 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
   Wr.forEach((w) => {
     if (w.catId) cc[w.catId] = (cc[w.catId] || 0) + 1;
   });
-  // Shades of the accent, largest first, like the spending split: a donut in
+  // Shades of Workouts' colour, largest first, like the spending split: a donut in
   // four unrelated hues is a legend you have to decode.
   const wTypeSegs = wCats
     .filter((c) => cc[c.id])
     .sort((a, b) => cc[b.id] - cc[a.id])
-    .map((c, i) => ({ label: c.name, value: cc[c.id], color: i === 0 ? 'var(--indigo)' : `color-mix(in srgb,var(--indigo) ${shades[Math.min(i, shades.length - 1)]}%,var(--surface))` }));
+    .map((c, i) => ({ label: c.name, value: cc[c.id], color: i === 0 ? 'var(--area-workouts)' : `color-mix(in srgb,var(--area-workouts) ${shades[Math.min(i, shades.length - 1)]}%,var(--surface))` }));
   const wMinBuckets = aggSeries(Wr, buckets, (w) => w.dur || 0, 'sum');
   const wMinSeries = nums(wMinBuckets);
   const wAvg = wCount ? Math.round(wTotalMin / wCount) : 0;
@@ -441,7 +468,7 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
   const fCatSegs = catArr.slice(0, 4).map((c, i) => ({
     label: c.cat,
     value: c.val,
-    color: i === 0 ? 'var(--indigo)' : `color-mix(in srgb,var(--indigo) ${shades[i]}%,var(--surface))`,
+    color: i === 0 ? 'var(--area-money)' : `color-mix(in srgb,var(--area-money) ${shades[i]}%,var(--surface))`,
   }));
   // Running cash flow at the end of each bucket that has started — one point
   // per bar, not one per transaction. Per transaction, every payday drew a
@@ -483,6 +510,45 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
   const incArr = Object.keys(incSums)
     .map((k) => ({ cat: k, val: incSums[k] }))
     .sort((a, b) => b.val - a.val);
+
+  // ---- Against the period before ----
+  // Each chart's header compares like with like (lib/chartMath.ts): a period
+  // still running against the same days of the last one, a finished one whole.
+  const cmpWin = comparisonWindow(P, now);
+  const compare = { workouts: null as number | null, sleepMin: null as number | null, spend: null as number | null };
+  // Each area from its first entry: someone who started logging money on
+  // 8 November has no 1–7 November to compare 1–7 December with, so a window
+  // reaching back before that says nothing rather than "+40%".
+  const since = (xs: { ts: number }[]) => (xs.length ? startOfDay(xs.reduce((m, x) => Math.min(m, x.ts), Infinity)) : Infinity);
+  if (cmpWin) {
+    const inCur = (ts: number) => ts >= cmpWin.start && ts < cmpWin.end;
+    const inPrev = (ts: number) => ts >= cmpWin.prevStart && ts < cmpWin.prevEnd;
+    const durIn = (f: (ts: number) => boolean) => W.filter((w) => f(w.ts)).reduce((s, w) => s + (w.dur || 0), 0);
+    if (cmpWin.prevStart >= since(W)) compare.workouts = pctChange(durIn(inCur), durIn(inPrev));
+    const avgIn = (f: (ts: number) => boolean) => {
+      const ns = N.filter((n) => f(n.ts));
+      return ns.length ? ns.reduce((s, n) => s + n.hours, 0) / ns.length : null;
+    };
+    const sc = avgIn(inCur), sp = avgIn(inPrev);
+    // Sleep moves in minutes, not percent: "+24 min" says more than "+6%".
+    compare.sleepMin = sc != null && sp != null ? Math.round((sc - sp) * 60) : null;
+    // A refund bigger than the period's spending leaves it below zero; that
+    // reads as "−130%", so it compares as nothing spent.
+    if (cmpWin.prevStart >= since(T)) compare.spend = pctChange(Math.max(0, spendBetween(T, cmpWin.start, cmpWin.end).total), spendBetween(T, cmpWin.prevStart, cmpWin.prevEnd).total);
+  }
+  // The period before, bucket for bucket, for the faint bars behind a week or
+  // a month (audit DAT-06): the 4th of last month behind the 4th of this one.
+  // Totals only: nights sit near 7 h every day, so last week's sleep behind
+  // this week's reads as nights that were logged.
+  const PP = range === 'Week' || range === 'Month' ? period(range, offset + 1, { now, earliest: allMin }) : null;
+  const ghostOf = (xs: (number | null)[]) => buckets.map((_, i) => xs[i] ?? null);
+  const ghost = PP
+    ? {
+        label: PP.title,
+        wMin: ghostOf(aggSeries(W, PP.buckets, (w) => w.dur || 0, 'sum')),
+        spend: ghostOf(aggSeries(T.filter((t) => isSpend(t)), PP.buckets, (t) => -t.amount, 'sum')),
+      }
+    : null;
 
   // ---- Full finance module (month-based, independent of the range control) ----
   // Every month is closed at both ends: an entry dated next month (a bill
@@ -672,6 +738,8 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     range,
     period: P,
     buckets,
+    compare,
+    ghost,
     currentIdx,
     xLabels,
     weekBuckets: wkB,

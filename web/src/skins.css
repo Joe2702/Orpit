@@ -43,6 +43,13 @@
   --success: #7ee787;
   --warning: #f2b84b;
   --danger: #ff6b6b;
+  /* The areas take this theme's own hues; none of them the accent's green. */
+  --area-habits: var(--cyan);
+  --area-workouts: var(--coral);
+  --area-sleep: var(--purple);
+  --area-money: var(--amber);
+  --area-todo: var(--blue);
+  --area-counters: var(--pink);
   --bg: #0a100c;
   --surface: #0b130e;
   --surface2: #0f1a12;
@@ -103,6 +110,8 @@
   --indigo: #e2508b;
   /* Dark ink: white on this pink is 3.6:1, this is 4.8:1. */
   --on-accent: #2b0f1f;
+  /* To-do's pink would be the accent here; it takes blue. */
+  --area-todo: #3b72e0;
   --coral: #ff8a7a;
   --teal: #3fbf9f;
   --blue: #6aa8ff;
@@ -172,6 +181,8 @@
   --indigo: #4c8a6c;
   /* Dark ink: white on this green is 4.1:1, this is 4.6:1. */
   --on-accent: #08140e;
+  /* Money's green would be the accent here; it takes blue. */
+  --area-money: #3b72e0;
   --success: #4c8a6c;
   --warning: #b07c32;
   --danger: #c0564a;
@@ -212,6 +223,14 @@
   --success: #a8e6b0;
   --warning: #f7c86a;
   --danger: #f4a6b8;
+  /* The areas in this theme's chalk pastels, a little stronger so six of
+     them and the yellow accent stay apart. */
+  --area-habits: #7ae2c0;
+  --area-workouts: #f58b84;
+  --area-sleep: #c9a6ff;
+  --area-money: #f89dc9;
+  --area-todo: #86c5fa;
+  --area-counters: #eeb154;
   --bg: #22352a;
   --surface: #2a3f32;
   --surface2: #2f4637;

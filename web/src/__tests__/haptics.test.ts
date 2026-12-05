@@ -21,4 +21,8 @@ describe('haptic patterns', () => {
   it('turns other patterns into a medium impact', () => {
     expect(feelOf([8, 40, 8])).toBe('medium');
   });
+
+  it('keeps a chart scrub to the selection tick', () => {
+    expect(feelOf('selection')).toBe('selection');
+  });
 });

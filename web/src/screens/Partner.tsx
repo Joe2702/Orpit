@@ -28,11 +28,11 @@ import { date, t, tn } from '../i18n';
 // toggle and worth every pixel.
 
 const MODULE_META: Record<string, { label: string; icon: any; color: string }> = {
-  habits: { label: t('Habits'), icon: 'sprout', color: 'teal' },
-  workouts: { label: t('Workouts'), icon: 'dumbbell', color: 'coral' },
-  sleep: { label: t('Sleep'), icon: 'bed', color: 'blue' },
-  counters: { label: t('Counters'), icon: 'tally', color: 'indigo' },
-  finances: { label: t('Money'), icon: 'wallet', color: 'emerald' },
+  habits: { label: t('Habits'), icon: 'sprout', color: 'area-habits' },
+  workouts: { label: t('Workouts'), icon: 'dumbbell', color: 'area-workouts' },
+  sleep: { label: t('Sleep'), icon: 'bed', color: 'area-sleep' },
+  counters: { label: t('Counters'), icon: 'tally', color: 'area-counters' },
+  finances: { label: t('Money'), icon: 'wallet', color: 'area-money' },
 };
 
 const card: React.CSSProperties = {
