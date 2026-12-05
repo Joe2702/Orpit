@@ -208,9 +208,13 @@ export function HelloVisual() {
 // ---------------------------------------------------------------------------
 // 2. + logs anything
 
-// The tab bar's own icons: Home, Analytics, Profile.
+// The tab bar's own icons: Today, Money, Trends, You.
 const TAB_PATHS = [
-  <path key="h" d="M4 11l8-7 8 7M6 9.5V19h4.5v-5h3v5H18V9.5" />,
+  <g key="h">
+    <rect x="3.5" y="5" width="17" height="16" rx="2.5" />
+    <path d="M3.5 10h17M8 2.5v4M16 2.5v4" />
+  </g>,
+  <path key="m" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3M3 7.5V17a2 2 0 0 0 2 2h14v-4M3 7.5V9h16v2h-4a2 2 0 0 0 0 4h4" />,
   <path key="a" d="M4 20V11M10 20V5M16 20v-6M4 20h16" />,
   <g key="p">
     <circle cx="12" cy="8" r="3.4" />
@@ -550,7 +554,7 @@ export function DragVisual() {
       })}
       {!touched && <Finger x={handleX} y={(k >= 3 ? 0 : 2) * STEP + CARD_H / 2} on={k >= 1 && k < 4} pressing={k === 2 || k === 3} />}
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontSize: 13, fontWeight: 600, color: moved ? 'var(--ink)' : 'var(--ink3)', animation: moved ? 'popIn .5s cubic-bezier(.3,1.5,.5,1) both' : 'hintPulse 1.8s ease-in-out infinite' }}>
-        {moved ? t('That’s it. Your Home, your order.') : t('Grab a ⋮⋮ handle and drag')}
+        {moved ? t('That’s it. Today, in your order.') : t('Grab a ⋮⋮ handle and drag')}
       </div>
     </div>
   );

@@ -115,7 +115,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Night of sleep": "ليلة نوم",
   "{n} to check": "{n} للمراجعة",
   "New": "جديد",
-  "Settings": "الإعدادات",
   "Light theme": "المظهر الفاتح",
   "Dark theme": "المظهر الداكن",
   "Anywhere": "من أي مكان",
@@ -426,4 +425,7 @@ export const AR_SITE: Record<string, string | Plural> = {
   "The table shows the last 13 months. Export CSV, with no filters on, saves your whole history.": "يعرض الجدول آخر 13 شهرًا. التصدير بصيغة CSV دون عوامل تصفية يحفظ سجلك كاملًا.",
   "You’re offline. Nothing was saved.": "أنت غير متصل. لم يُحفظ شيء.",
   "That didn’t save.": "لم يُحفظ ذلك.",
+  // The phone's + chooser now says "Bedtime and wake-up"; the website's
+  // list of trackers still says this.
+  "When you went to bed and woke up": "متى نمت ومتى استيقظت",
 };

@@ -631,7 +631,7 @@ export function Home() {
             <path d="M13 13l3 3" />
           </svg>
         </div>
-        <Avatar name={profile.name} src={profile.avatar} size={38} onClick={() => go('settings')} />
+        <Avatar name={profile.name} src={profile.avatar} size={38} onClick={() => go('you')} />
       </div>
       <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginBottom: 24 }}>
         {greeting()}

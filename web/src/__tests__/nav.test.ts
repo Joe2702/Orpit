@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { navKind, nextHistory, owningTab, type NavEntry } from '../lib/nav';
+import { ROOTS, deepStack, homeTab, navKind, nextHistory, owningTab, type NavEntry } from '../lib/nav';
 
 // Walk a path of screens the way go() does, returning the stack at the end.
 const walk = (path: string[]) => {
@@ -12,19 +12,28 @@ const walk = (path: string[]) => {
   return hist.map((h) => h.s);
 };
 
+describe('the tabs', () => {
+  it('are Today, Money, Trends and You, in that order', () => {
+    expect(ROOTS).toEqual(['home', 'finances', 'analytics', 'you']);
+  });
+});
+
 describe('going back', () => {
-  it('returns to Analytics after opening a tracker from it', () => {
-    expect(walk(['home', 'analytics', 'finances'])).toEqual(['analytics']);
+  it('returns to Trends after opening a tracker from it', () => {
+    expect(walk(['home', 'analytics', 'workouts'])).toEqual(['analytics']);
   });
 
   it('steps back rather than looping when a back arrow names the parent', () => {
-    expect(walk(['analytics', 'finances', 'ftxns', 'finances'])).toEqual(['analytics']);
+    expect(walk(['analytics', 'workouts', 'habits', 'workouts'])).toEqual(['analytics']);
     expect(walk(['home', 'todos', 'todolist', 'todos'])).toEqual(['home']);
+    expect(walk(['finances', 'ftxns', 'finances'])).toEqual([]);
   });
 
   it('starts afresh at a tab', () => {
     expect(walk(['home', 'workouts', 'analytics'])).toEqual([]);
-    expect(walk(['home', 'todos', 'todolist', 'settings', 'partner'])).toEqual(['settings']);
+    expect(walk(['home', 'todos', 'todolist', 'you', 'settings'])).toEqual(['you']);
+    // Money is a tab now: a card on Trends that opens it switches to it.
+    expect(walk(['analytics', 'workouts', 'finances'])).toEqual([]);
   });
 });
 
@@ -37,19 +46,45 @@ describe('the lit tab', () => {
 
   it('is the tab itself on a tab', () => {
     expect(stack(['home', 'analytics'])).toBe('analytics');
-    expect(stack(['analytics', 'settings'])).toBe('settings');
+    expect(stack(['analytics', 'you'])).toBe('you');
+    expect(stack(['home', 'finances'])).toBe('finances');
   });
 
   it('is the tab a screen was opened from, however deep', () => {
-    expect(stack(['home', 'finances'])).toBe('home');
-    expect(stack(['home', 'analytics', 'finances', 'ftxns'])).toBe('analytics');
-    expect(stack(['home', 'settings', 'counters'])).toBe('settings');
+    expect(stack(['home', 'finances', 'ftxns'])).toBe('finances');
+    expect(stack(['home', 'analytics', 'workouts', 'sleep'])).toBe('analytics');
+    expect(stack(['home', 'you', 'settings', 'privacy'])).toBe('you');
+    expect(stack(['analytics', 'home', 'todos', 'todolist'])).toBe('home');
   });
 
   it('falls back to the usual parent when the stack has no tab', () => {
-    expect(owningTab([{ s: 'welcome', data: null }], 'achievements')).toBe('settings');
+    expect(owningTab([{ s: 'welcome', data: null }], 'achievements')).toBe('analytics');
     expect(owningTab([], 'insights')).toBe('analytics');
-    expect(owningTab([], 'finances')).toBe('home');
+    expect(owningTab([], 'ftxns')).toBe('finances');
+    expect(owningTab([], 'frecurring')).toBe('finances');
+    expect(owningTab([], 'settings')).toBe('you');
+    expect(owningTab([], 'partner')).toBe('you');
+    expect(owningTab([], 'workouts')).toBe('home');
+  });
+});
+
+describe('opening a screen from outside the app', () => {
+  it('puts its usual tab under it', () => {
+    expect(deepStack('frecurring')).toEqual([{ s: 'finances', data: null }]);
+    expect(deepStack('fbudgets')).toEqual([{ s: 'finances', data: null }]);
+    expect(deepStack('weekreview')).toEqual([{ s: 'you', data: null }]);
+    expect(deepStack('brief')).toEqual([{ s: 'home', data: null }]);
+  });
+
+  it('opens a tab with nothing under it', () => {
+    for (const tab of ROOTS) {
+      expect(deepStack(tab)).toEqual([]);
+      expect(homeTab(tab)).toBe(tab);
+    }
+  });
+
+  it('lights the tab it put underneath', () => {
+    expect(owningTab(deepStack('faddtx'), 'faddtx')).toBe('finances');
   });
 });
 
@@ -63,27 +98,39 @@ describe('how the screen changed', () => {
   const pop = (hist: NavEntry[], from: string) => navKind(hist, from, hist.slice(0, -1), hist[hist.length - 1].s);
 
   it('is a push going deeper, from a tab or a pushed screen', () => {
-    const a = step([], 'home', 'finances');
+    const a = step([], 'home', 'workouts');
     expect(a.kind).toBe('push');
-    expect(step(a.next, 'finances', 'ftxns').kind).toBe('push');
+    expect(step(a.next, 'workouts', 'habits').kind).toBe('push');
+    expect(step([], 'finances', 'ftxns').kind).toBe('push');
+    expect(step([], 'you', 'settings').kind).toBe('push');
   });
 
   it('is a pop on Back, and on a back arrow naming the parent', () => {
-    const a = step([], 'analytics', 'finances');
-    const b = step(a.next, 'finances', 'ftxns');
-    expect(pop(b.next, 'ftxns')).toBe('pop');
-    expect(step(b.next, 'ftxns', 'finances').kind).toBe('pop');
+    const a = step([], 'analytics', 'workouts');
+    const b = step(a.next, 'workouts', 'habits');
+    expect(pop(b.next, 'habits')).toBe('pop');
+    expect(step(b.next, 'habits', 'workouts').kind).toBe('pop');
     // Back to the tab it was opened from.
-    expect(step(a.next, 'finances', 'analytics').kind).toBe('pop');
+    expect(step(a.next, 'workouts', 'analytics').kind).toBe('pop');
+    expect(step(step([], 'finances', 'ftxns').next, 'ftxns', 'finances').kind).toBe('pop');
   });
 
-  it('is a switch between tabs, or to another tab from deep in one', () => {
-    expect(step([], 'home', 'analytics').kind).toBe('switch');
-    const a = step([], 'home', 'finances');
-    expect(step(a.next, 'finances', 'settings').kind).toBe('switch');
-    const b = step(a.next, 'finances', 'ftxns');
+  it('is a switch between any two of the four tabs', () => {
+    for (const from of ROOTS) for (const to of ROOTS) if (from !== to) expect(step([], from, to).kind).toBe('switch');
+  });
+
+  it('is a switch to another tab from deep in one', () => {
+    const a = step([], 'home', 'workouts');
+    expect(step(a.next, 'workouts', 'finances').kind).toBe('switch');
+    expect(step(a.next, 'workouts', 'you').kind).toBe('switch');
+    const b = step(a.next, 'workouts', 'habits');
     // Two levels up at once is a fresh start, not a pop.
-    expect(step(b.next, 'ftxns', 'home').kind).toBe('switch');
+    expect(step(b.next, 'habits', 'home').kind).toBe('switch');
+  });
+
+  it('is a push when a notification opens a screen under the tab already showing, else a switch', () => {
+    expect(navKind([], 'finances', deepStack('frecurring'), 'frecurring')).toBe('push');
+    expect(navKind([], 'home', deepStack('frecurring'), 'frecurring')).toBe('switch');
   });
 
   it('is nothing when the screen stays the same', () => {
@@ -109,8 +156,8 @@ describe('how the screen changed', () => {
   });
 
   it('tells entries apart by identity, not by name', () => {
-    const h: NavEntry[] = [{ s: 'home', data: null }, { s: 'finances', data: null }];
+    const h: NavEntry[] = [{ s: 'home', data: null }, { s: 'workouts', data: null }];
     // Same names, different entries: not a pop of this stack.
-    expect(navKind(h, 'ftxns', [{ s: 'home', data: null }], 'finances')).toBe('switch');
+    expect(navKind(h, 'habits', [{ s: 'home', data: null }], 'workouts')).toBe('switch');
   });
 });

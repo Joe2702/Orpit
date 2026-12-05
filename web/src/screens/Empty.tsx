@@ -65,6 +65,7 @@ function DetailEmpty({
   cta,
   sheet,
   icon,
+  root,
 }: {
   title: string;
   colorKey: string;
@@ -75,13 +76,15 @@ function DetailEmpty({
   cta: string;
   sheet: 'workout' | 'sleep' | 'expense' | 'habit';
   icon: React.ReactNode;
+  /** A tab (Money): a large title and no back arrow. */
+  root?: boolean;
 }) {
   const { go, open, back } = useStore();
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <BackButton onClick={back} />
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{title}</div>
+        {!root && <BackButton onClick={back} />}
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: root ? 40 : 34, lineHeight: root ? 1.05 : 1.1, color: 'var(--text)' }}>{title}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '56px 16px', gap: 16 }}>
         <div style={{ width: 104, height: 104, borderRadius: '50%', border: `2px dashed color-mix(in srgb,var(--${area}) 38%,var(--border))`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `color-mix(in srgb,var(--${area}) 7%,transparent)` }}>
@@ -159,6 +162,7 @@ export const SleepEmpty = () => (
 export const FinancesEmpty = () => (
   <DetailEmpty
     title={t('Money')}
+    root
     colorKey="indigo"
     area="area-money"
     heading={t('No transactions yet')}

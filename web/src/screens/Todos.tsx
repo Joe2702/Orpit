@@ -80,12 +80,8 @@ export function Todos() {
     <div style={{ padding: '8px 20px 32px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
         <BackButton onClick={back} />
+        {/* No + of its own: the tab bar's + adds a task here (lib/plus). */}
         <div className="display" style={{ flex: 1, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('To-do')}</div>
-        {lists.length > 0 && (
-          <div role="button" tabIndex={0} aria-label={t('Add a task')} onClick={() => open('todo')} className="press96" style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
-            <svg width="18" height="18" aria-hidden style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M9 3.5v11M3.5 9h11" /></svg>
-          </div>
-        )}
       </div>
       <div style={{ fontSize: 13, color: 'var(--text2)', margin: '0 2px 24px' }}>
         {lists.length ? tn(totalOpen, 'One thing to do across your lists', '{n} things to do across your lists') : t('A list for each part of your life.')}

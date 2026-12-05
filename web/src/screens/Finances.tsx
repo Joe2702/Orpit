@@ -5,7 +5,7 @@ import { BarChart, Donut } from '../lib/charts';
 import { areaKey } from '../lib/areas';
 import { signedPct, vsPrevious } from '../lib/chartMath';
 import { ago, listSep, money0, moneyShort } from '../lib/format';
-import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
+import { Card, ChartCard, RangeSeg, SectionLabel, Stat, StatRow } from '../ui';
 import { TxnRow } from './TxnRow';
 import { NetWorthCard } from './NetWorthCard';
 import { smsEnabled, smsSupported } from '../lib/smsSync';
@@ -37,7 +37,7 @@ const Chevron = () => (
 export function Finances() {
   const { state, go, open } = useStore();
   const startTracking = useStartBankTracking();
-  // Offered here until it's on or turned down: Finances is where someone
+  // Offered here until it's on or turned down: Money is where someone
   // typing in every coffee would most want to hear they don't have to.
   const [offer, setOffer] = React.useState(() => {
     try {
@@ -63,8 +63,9 @@ export function Finances() {
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <DetailHeader title={t('Money')} />
-      <TrackerAction label={t('Add transaction')} onClick={() => go('faddtx')} />
+      {/* A tab now, so a large title and no back arrow. Adding is the tab
+          bar's +, which opens the money composer here (lib/plus). */}
+      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('Money')}</div>
 
       {offer && (
         <Card style={{ padding: '16px 16px', marginBottom: 16 }}>

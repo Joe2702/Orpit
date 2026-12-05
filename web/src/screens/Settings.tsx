@@ -6,15 +6,12 @@ import { currencyFlag, currencyName, currencySymbol } from '../lib/currencies';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { setUsageSharing } from '../lib/usage';
 import { lockAvailable, lockEnabled, setLockEnabled, unlock } from '../lib/appLock';
-import { computeBadges } from '../lib/badges';
-import { Avatar, SectionLabel, toggleTrack, toggleKnob, chip } from '../ui';
+import { BackButton, SectionLabel, toggleTrack, toggleKnob, chip } from '../ui';
 import { IconChevron } from '../icons';
 import { useSkin } from '../HabitCheck';
 import { deviceTimezone } from '../lib/push';
 import { enableReminders, disableReminders, updateReminderTime, sendTestNotification, diagnose, requestExactAlarms, isNative, notificationsAllowed, ensureNotificationPermission, scheduleBriefs, type NotifyDiagnostics } from '../lib/notify';
 import { briefPrefs, briefSchedule, setBriefPrefs, type BriefPrefs } from '../lib/brief';
-import { healthPrefs, healthSupported } from '../lib/health';
-import { assistantSetUp } from '../lib/assistant';
 import { Glyph } from '../lib/appIcons';
 import { buzz } from '../lib/haptics';
 import {
@@ -40,14 +37,10 @@ export const MODULE_OPTS = [
 ];
 
 
+/** Every preference, one row down from You. */
 export function Settings() {
-  const { state, go, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState, claimedBadges } = useStore();
+  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState } = useStore();
   const skin = useSkin();
-  const badgeInfo = React.useMemo(() => {
-    const all = computeBadges(state!);
-    const earned = all.filter((b) => b.unlocked);
-    return { total: all.length, earned: earned.length, toReveal: earned.filter((b) => !claimedBadges.includes(b.id)).length };
-  }, [state, claimedBadges]);
   const profile = state!.profile;
 
   // Long-press (1.2s) on the version string opens the feedback inbox.
@@ -59,33 +52,6 @@ export function Settings() {
     }, 1200);
   };
   const cancelHold = () => clearTimeout(holdTimer.current);
-
-  // The earliest entry may predate the state window, so prefer the archive's
-  // all-time minimum and fall back to what's loaded.
-  const dataTs = [...state!.workouts, ...state!.nights, ...state!.txns].map((x) => x.ts);
-  const windowEarliest = dataTs.length ? Math.min(...dataTs) : profile.createdAt;
-  const earliest = state!.archive?.earliestTs ?? windowEarliest;
-  const daysTracked = Math.max(1, Math.round((Date.now() - earliest) / 86400000));
-  const a = state!.archive;
-  const entries =
-    state!.workouts.length +
-    state!.nights.length +
-    state!.txns.length +
-    state!.habits.length +
-    state!.countLogs.length +
-    (a ? a.workouts + a.nights + a.txns + a.countLogs : 0);
-  // Account age — time elapsed since the account was created, counting up.
-  const ageDays = Math.max(0, Math.floor((Date.now() - profile.createdAt) / 86400000));
-  const accountAge =
-    ageDays < 1
-      ? t('Today')
-      : ageDays < 7
-      ? t('{n}d', { n: ageDays })
-      : ageDays < 30
-      ? t('{n}w', { n: Math.floor(ageDays / 7) })
-      : ageDays < 365
-      ? t('{n}mo', { n: Math.floor(ageDays / 30) })
-      : t('{n}y', { n: Number((ageDays / 365).toFixed(1)) });
 
   // Theme applies instantly (optimistic), then persists in the background.
   const setTheme = (val: 'light' | 'dark' | 'system') => {
@@ -185,36 +151,6 @@ export function Settings() {
       }
     });
   }, [smsOn]);
-
-  // A one-line summary on the row. Fetched rather than derived: none of this is
-  // part of the app state, because it is another person's information and must
-  // never come out of the offline cache.
-  const [partnerHint, setPartnerHint] = React.useState(t('Someone to keep you honest'));
-  const [partnerUnread, setPartnerUnread] = React.useState(0);
-  React.useEffect(() => {
-    let alive = true;
-    api
-      .partner()
-      .then((r) => {
-        if (!alive) return;
-        setPartnerUnread(r.partner?.unread || 0);
-        setPartnerHint(
-          r.partner
-            ? t('Partnered with {name}', { name: r.partner.name.split(' ')[0] })
-            : r.queued
-              ? t('Looking for a match…')
-              : r.eligible
-                ? t('Not matched yet')
-                : t('For members aged 18 and over')
-        );
-      })
-      .catch(() => {
-        /* offline or asleep: the row still opens, and the screen says why */
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // App lock, offered only on a phone with a screen lock to ask for. Turning it
   // on asks once first, so it's known to work before it can lock anyone out.
@@ -514,74 +450,14 @@ export function Settings() {
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('Profile')}</div>
-
-      <div role="button" tabIndex={0}
-        onClick={() => open('profile')}
-        className="press99"
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16, cursor: 'pointer' }}
-      >
-        <Avatar name={profile.name} src={profile.avatar} size={54} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, color: profile.name ? 'var(--text)' : 'var(--text2)' }}>{profile.name || t('Add your name')}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{profile.email}</div>
-        </div>
-        <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-          <path className="flip-rtl" d="M8 4l5 6-5 6" />
-        </svg>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <BackButton onClick={back} />
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Settings')}</div>
       </div>
 
-      <div style={{ display: 'flex', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 24 }}>
-        {[
-          [String(daysTracked), t('Days tracked')],
-          [String(entries), t('Entries')],
-          [accountAge, t('Account age')],
-        ].map(([v, l], i) => (
-          <React.Fragment key={l}>
-            {i > 0 && <div style={{ width: 1, background: 'var(--border)' }} />}
-            <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{v}</div>
-              <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4 }}>{l}</div>
-            </div>
-          </React.Fragment>
-        ))}
-      </div>
-
-      {/* Unverified email. A nudge, never a wall — the account works either
-          way; this only makes password recovery possible. */}
-      {!profile.emailVerified && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--warning) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--warning) 32%,var(--border))', borderRadius: 'calc(18px * var(--sq))', padding: '16px 16px', marginBottom: 24 }}>
-          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--warning)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
-              <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
-              <path d="M2 5l7.5 5.5L17 5" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>
-              {t('So you can reset your password if you ever lose it.')}
-            </div>
-          </div>
-          <div tabIndex={0}
-            onClick={async () => {
-              haptic();
-              try {
-                const r = await api.sendVerifyEmail();
-                showToast(r.already ? t('Already confirmed') : t('Link sent. Check your inbox.'));
-              } catch (e) {
-                showToast(e instanceof Error ? e.message : t('Could not send the link'));
-              }
-            }}
-            className="press92"
-            role="button"
-            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 999, background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
-          >
-            {t('Send link')}
-          </div>
-        </div>
-      )}
-
+      {/* Grouped the way iOS Settings groups them: how it looks, language and
+          region, notifications, then what you track, security, your data and
+          help. The profile and the personal parts live on You (screens/You). */}
       <SectionLabel>{t('Theme')}</SectionLabel>
       {/* The whole look; the cards in the sheet are drawn in each theme. */}
       <div role="button" tabIndex={0} onClick={() => open('theme')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
@@ -629,6 +505,23 @@ export function Settings() {
       </div>
       )}
 
+      <SectionLabel>{t('Text size')}</SectionLabel>
+      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 24 }}>
+        {([[tk('Small'), 0.9], [tk('Default'), 1], [tk('Large'), 1.1], [tk('Largest'), 1.2]] as const).map(([lbl, v]) => {
+          const active = Math.abs((profile.textScale || 1) - v) < 0.01;
+          return (
+            <div tabIndex={0}
+              key={lbl}
+              onClick={() => mutateOpt((st) => ({ ...st, profile: { ...st.profile, textScale: v } }), () => api.updateMe({ textScale: v }))}
+              role="button"
+              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(active ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
+            >
+              {t(lbl)}
+            </div>
+          );
+        })}
+      </div>
+
       <SectionLabel>{t('Language')}</SectionLabel>
       {segmented(
         [
@@ -652,100 +545,12 @@ export function Settings() {
         </>
       )}
 
-      <SectionLabel>{t('What you track')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 8 }}>
-        {MODULE_OPTS.map((m, i) => {
-          const on = !profile.modules || profile.modules.includes(m.key);
-          return (
-            <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: i === MODULE_OPTS.length - 1 ? 'none' : '1px solid var(--border)' }}>
-              <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                <Glyph name={m.icon} size={19} color="var(--text2)" />
-              </span>
-              <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{m.label}</div>
-              <div tabIndex={0}
-                onClick={() => {
-                  const cur = profile.modules || MODULE_OPTS.map((x) => x.key);
-                  const next = on ? cur.filter((k) => k !== m.key) : [...cur, m.key];
-                  if (!next.length) {
-                    showToast(t('You need at least one'));
-                    return;
-                  }
-                  mutateOpt((st) => ({ ...st, profile: { ...st.profile, modules: next } }), () => api.updateMe({ modules: next }));
-                }}
-                role="switch"
-                aria-checked={on}
-                aria-label={m.label}
-                style={toggleTrack(on)}
-              >
-                <div style={toggleKnob(on)} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
-        {t('Hides what you don\'t use. Nothing is deleted.')}
-      </div>
-
-      <SectionLabel>{t('Text size')}</SectionLabel>
-      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 24 }}>
-        {([[tk('Small'), 0.9], [tk('Default'), 1], [tk('Large'), 1.1], [tk('Largest'), 1.2]] as const).map(([lbl, v]) => {
-          const active = Math.abs((profile.textScale || 1) - v) < 0.01;
-          return (
-            <div tabIndex={0}
-              key={lbl}
-              onClick={() => mutateOpt((st) => ({ ...st, profile: { ...st.profile, textScale: v } }), () => api.updateMe({ textScale: v }))}
-              role="button"
-              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(active ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
-            >
-              {t(lbl)}
-            </div>
-          );
-        })}
-      </div>
-
       {/* Currency is a setting, so it lives with the settings; it used to sit
           at the bottom of the Finances screen, under the transactions. */}
       <SectionLabel>{t('Currency')}</SectionLabel>
       <CurrencyButton code={profile.currency || 'EGP'} onClick={() => open('currency')} />
 
-      {/* Steps, sleep and workouts from the person's health app, by way of
-          Health Connect (Android),
-          and the morning brief Claude writes (everywhere). */}
-      <SectionLabel>{t('Connected apps')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
-        <div role="button" tabIndex={0} onClick={() => open('assistant')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
-          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-            <svg width="19" height="19" viewBox="0 0 22 22" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-              <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Claude')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{assistantSetUp() ? t('Sends your morning brief here') : t('Get Claude’s morning brief in Orpit')}</div>
-          </div>
-          <IconChevron />
-        </div>
-        {healthSupported() && (
-          <>
-            <div style={{ height: 1, background: 'var(--hairline)', marginInlineStart: 52 }} />
-            <div role="button" tabIndex={0} onClick={() => open('health')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
-              <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-                <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-                  <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
-                </svg>
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Health app')}</div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{healthPrefs().on ? t('Syncing your steps, sleep and workouts') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}</div>
-              </div>
-              <IconChevron />
-            </div>
-          </>
-        )}
-      </div>
-
-      <SectionLabel>{t('Preferences')}</SectionLabel>
+      <SectionLabel>{t('Notifications and haptics')}</SectionLabel>
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         <PrefRow
           iconKey="indigo"
@@ -1079,57 +884,39 @@ export function Settings() {
         </>
       )}
 
-      {/* Its own section rather than a row under Manage: it is the only part
-          of the app that involves another person, and burying it among the
-          tracker settings would understate what turning it on does. */}
-      {/* Achievements live here now rather than as a trophy with a red dot in
-          the Home header, where it asked for attention on every launch. */}
-      <SectionLabel>{t('Progress')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
-        <div tabIndex={0}
-          onClick={() => go('achievements')}
-          className="pressRow"
-          role="button"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: '1px solid var(--hairline)' }}
-        >
-          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-            <Glyph name="trophy" size={19} color="var(--text2)" />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Achievements')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>
-              {t('{earned} of {total} earned', { earned: badgeInfo.earned, total: badgeInfo.total })}
-              {badgeInfo.toReveal ? ' · ' + t('{n} to reveal', { n: badgeInfo.toReveal }) : ''}
+      <SectionLabel>{t('What you track')}</SectionLabel>
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 8 }}>
+        {MODULE_OPTS.map((m, i) => {
+          const on = !profile.modules || profile.modules.includes(m.key);
+          return (
+            <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: i === MODULE_OPTS.length - 1 ? 'none' : '1px solid var(--border)' }}>
+              <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                <Glyph name={m.icon} size={19} color="var(--text2)" />
+              </span>
+              <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{m.label}</div>
+              <div tabIndex={0}
+                onClick={() => {
+                  const cur = profile.modules || MODULE_OPTS.map((x) => x.key);
+                  const next = on ? cur.filter((k) => k !== m.key) : [...cur, m.key];
+                  if (!next.length) {
+                    showToast(t('You need at least one'));
+                    return;
+                  }
+                  mutateOpt((st) => ({ ...st, profile: { ...st.profile, modules: next } }), () => api.updateMe({ modules: next }));
+                }}
+                role="switch"
+                aria-checked={on}
+                aria-label={m.label}
+                style={toggleTrack(on)}
+              >
+                <div style={toggleKnob(on)} />
+              </div>
             </div>
-          </div>
-          <IconChevron />
-        </div>
-        <div role="button" tabIndex={0}
-          onClick={() => go('partner')}
-          className="pressRow"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}
-        >
-          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-            <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-              <circle cx="7.2" cy="7" r="2.8" />
-              <path d="M2.4 16a4.8 4.8 0 0 1 9.6 0" />
-              <circle cx="14.5" cy="8.4" r="2.2" />
-              <path d="M12.4 15.4a4 4 0 0 1 5.6-2.9" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Accountability partner')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>
-              {partnerHint}
-            </div>
-          </div>
-          {partnerUnread > 0 && (
-            <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
-              {partnerUnread}
-            </span>
-          )}
-          <IconChevron />
-        </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
+        {t('Hides what you don\'t use. Nothing is deleted.')}
       </div>
 
       <SectionLabel>{t('Manage')}</SectionLabel>
@@ -1168,6 +955,51 @@ export function Settings() {
           () => go('finances'),
           true
         )}
+      </div>
+
+      <SectionLabel>{t('Security')}</SectionLabel>
+      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
+        {lockOffer && (
+          <PrefRow
+            iconKey="indigo"
+            title={t('App lock')}
+            sub={t('Fingerprint, face or your phone\'s PIN to open Orpit')}
+            on={lockOn}
+            onToggle={toggleLock}
+            icon={
+              <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+                <path d="M5.5 9h9v7.5h-9zM7.5 9V6.5a2.5 2.5 0 0 1 5 0V9" />
+              </svg>
+            }
+            border
+          />
+        )}
+        <div role="button" tabIndex={0} onClick={changePassword} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
+          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+              <rect x="4" y="8.5" width="12" height="8" rx="2" />
+              <path d="M7 8.5V6a3 3 0 0 1 6 0v2.5" />
+            </svg>
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Change password')}</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Without the email round-trip')}</div>
+          </div>
+          <IconChevron />
+        </div>
+        <div role="button" tabIndex={0} onClick={signOutOthers} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+              <rect x="3" y="4" width="9" height="12" rx="2" />
+              <path d="M14 7l3 3-3 3M17 10h-5" />
+            </svg>
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Sign out other devices')}</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Keeps you signed in here')}</div>
+          </div>
+          <IconChevron />
+        </div>
       </div>
 
       <SectionLabel>{t('Data')}</SectionLabel>
@@ -1219,51 +1051,6 @@ export function Settings() {
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--danger)' }}>{t('Reset all data')}</div>
             <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Erase every entry and start fresh')}</div>
           </div>
-        </div>
-      </div>
-
-      <SectionLabel>{t('Security')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
-        {lockOffer && (
-          <PrefRow
-            iconKey="indigo"
-            title={t('App lock')}
-            sub={t('Fingerprint, face or your phone\'s PIN to open Orpit')}
-            on={lockOn}
-            onToggle={toggleLock}
-            icon={
-              <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-                <path d="M5.5 9h9v7.5h-9zM7.5 9V6.5a2.5 2.5 0 0 1 5 0V9" />
-              </svg>
-            }
-            border
-          />
-        )}
-        <div role="button" tabIndex={0} onClick={changePassword} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
-          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-              <rect x="4" y="8.5" width="12" height="8" rx="2" />
-              <path d="M7 8.5V6a3 3 0 0 1 6 0v2.5" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Change password')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Without the email round-trip')}</div>
-          </div>
-          <IconChevron />
-        </div>
-        <div role="button" tabIndex={0} onClick={signOutOthers} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
-          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-              <rect x="3" y="4" width="9" height="12" rx="2" />
-              <path d="M14 7l3 3-3 3M17 10h-5" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Sign out other devices')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Keeps you signed in here')}</div>
-          </div>
-          <IconChevron />
         </div>
       </div>
 

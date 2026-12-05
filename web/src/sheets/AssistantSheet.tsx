@@ -102,7 +102,7 @@ export function AssistantSheet() {
   return (
     <div style={{ padding: '8px 20px 32px' }}>
       <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 12px' }}>{t('Claude’s morning brief')}</div>
-      <div style={p}>{t('If Claude writes you a morning brief on a schedule, it can send it here too. It shows at the top of your morning brief in Orpit, and you can open it from Home any time.')}</div>
+      <div style={p}>{t('If Claude writes you a morning brief on a schedule, it can send it here too. It shows at the top of your morning brief in Orpit, and you can open it from Today any time.')}</div>
 
       {failed && <div style={{ ...p, color: 'var(--danger)' }}>{t('Couldn’t reach Orpit. Check your connection and open this again.')}</div>}
 
