@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { BarChart, Donut } from '../lib/charts';
-import { minutes, relLabel } from '../lib/format';
+import { listSep, minutes, relLabel } from '../lib/format';
 import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
 import { SwipeRow } from '../SwipeRow';
 import { volume } from '../SetsEditor';
 import { useEntryActions } from '../lib/entryActions';
 import { UnsyncedDot } from '../UnsyncedDot';
+import { areaKey } from '../lib/areas';
+import { signedPct, vsPrevious } from '../lib/chartMath';
 import { t, tData, tn } from '../i18n';
 
 export function Workouts() {
@@ -39,8 +41,12 @@ export function Workouts() {
         {d.wStreak >= 2 ? <Stat value={tn(d.wStreak, '{n} day', '{n} days')} label={t('In a row')} /> : <Stat value={d.wLongest ? minutes(d.wLongest) : '—'} label={t('Longest')} />}
       </StatRow>
 
-      <ChartCard title={t('Workout time')} value={d.wTotalMin ? minutes(d.wTotalMin) : '0 min'} note={P.caption}>
-        <BarChart buckets={d.buckets} values={d.wMinBuckets} color="indigo" format={(v) => minutes(v)} />
+      <ChartCard
+        title={t('Workout time')}
+        value={d.wTotalMin ? minutes(d.wTotalMin) : '0 min'}
+        note={d.compare.workouts == null ? P.caption : `${P.caption} · ${vsPrevious(P.range, P.offset, signedPct(d.compare.workouts))}`}
+      >
+        <BarChart buckets={d.buckets} values={d.wMinBuckets} color={areaKey('workouts')} avg ghost={d.ghost?.wMin} ghostLabel={d.ghost?.label} format={(v) => minutes(v)} />
       </ChartCard>
 
       {d.wTypeSegs.length > 0 && (
@@ -49,7 +55,7 @@ export function Workouts() {
               instead of being squeezed to a sliver beside it. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
             <div style={{ position: 'relative', width: 128, height: 128, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Donut segs={d.wTypeSegs} size={128} stroke={16} />
+              <Donut segs={d.wTypeSegs} size={128} stroke={16} label={d.wTypeSegs.map((s) => `${tData(s.label)} ${tn(s.value, '{n} session', '{n} sessions')}`).join(listSep())} />
               <div style={{ position: 'absolute', textAlign: 'center' }}>
                 <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)' }}>{d.wCount}</div>
                 <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: -1 }}>{t('sessions')}</div>

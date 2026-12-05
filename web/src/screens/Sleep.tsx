@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { BarChart, Legend, SleepClock, sleepColor } from '../lib/charts';
-import { hm, fmtClock, relLabel } from '../lib/format';
+import { hm, fmtClock, minutes, relLabel } from '../lib/format';
 import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
 import { IconSleep } from '../icons';
 import { SwipeRow } from '../SwipeRow';
 import { useEntryActions } from '../lib/entryActions';
 import { UnsyncedDot } from '../UnsyncedDot';
+import { areaKey } from '../lib/areas';
+import { vsPrevious } from '../lib/chartMath';
 import { t, tn } from '../i18n';
 
 export function Sleep() {
@@ -22,6 +24,9 @@ export function Sleep() {
     [state, P.start, P.end]
   );
   const none = d.slNights === 0;
+  const m = d.compare.sleepMin;
+  // "+24 min vs last week", where there is a fair comparison.
+  const vs = m == null ? '' : ` · ${vsPrevious(P.range, P.offset, `${m > 0 ? '+' : m < 0 ? '−' : ''}${minutes(Math.abs(m))}`)}`;
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
@@ -36,14 +41,14 @@ export function Sleep() {
       </StatRow>
 
       {d.sleepByDay ? (
-        <ChartCard title={t('When you slept')} note={none ? P.caption : t('{caption} · quality {v}/10', { caption: P.caption, v: d.slAvgQ.toFixed(1) })}>
+        <ChartCard title={t('When you slept')} note={none ? P.caption : t('{caption} · quality {v}/10', { caption: P.caption, v: d.slAvgQ.toFixed(1) }) + vs}>
           <SleepClock buckets={d.buckets} slots={d.sleepSlots} />
           <Legend items={[{ color: sleepColor(8), label: t('7 to 9 hours') }, { color: sleepColor(6), label: t('Shorter or longer') }]} />
         </ChartCard>
       ) : (
-        <ChartCard title={t('Average night')} value={none ? '—' : hm(d.slAvg)} note={P.caption}>
-          <BarChart buckets={d.buckets} values={d.slSeries} color="indigo" max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} format={(v) => hm(v)} />
-          <Legend items={[{ color: 'color-mix(in srgb, var(--indigo) 30%, transparent)', label: t('7 to 9 hours, the healthy range') }]} />
+        <ChartCard title={t('Average night')} value={none ? '—' : hm(d.slAvg)} note={P.caption + vs}>
+          <BarChart buckets={d.buckets} values={d.slSeries} color={areaKey('sleep')} max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} avg summary="average" summaryValue={d.slNights ? d.slAvg : null} format={(v) => hm(v)} />
+          <Legend items={[{ color: 'color-mix(in srgb, var(--area-sleep) 12%, transparent)', label: t('7 to 9 hours, the healthy range') }]} />
         </ChartCard>
       )}
 
@@ -80,7 +85,7 @@ export function Sleep() {
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}
             >
               <span style={{ width: 38, height: 38, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <IconSleep c="var(--indigo)" size={20} />
+                <IconSleep c="var(--area-sleep)" size={20} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

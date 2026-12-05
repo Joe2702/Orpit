@@ -80,8 +80,9 @@ body {
 }
 
 /* ---- Design tokens ----
-   Ink, paper and one accent. Every chart, control and highlight uses the
-   accent (--indigo, which the user can change in Settings); red is kept for
+   Ink, paper and one accent. Every control and highlight uses the accent
+   (--indigo, which the user can change in Settings), and each area's data
+   wears that area's colour (--area-*); red is kept for
    things that are actually wrong — over budget, money going backwards — and
    amber for "getting close". The other hues exist only for the small colour
    dot a person can give their own habits and counters.
@@ -106,6 +107,19 @@ body {
   --success: #23926a;
   --warning: #b97a14;
   --danger: #cc3f37;
+  /* One colour per area, for its charts, icons and progress marks (audit
+     VIS-07); the accent above stays for controls, links and selection. Each
+     is 3:1 or better on the card and the page in every theme
+     (__tests__/areaColors.test.ts), and none of them colours text. They are
+     also kept apart from each other and from the accent, so a chart never
+     reads as a button: Habits is cyan, not a second green beside Money, and
+     To-do pink, not a second blue beside the accent. */
+  --area-habits: #1a8fab;
+  --area-workouts: #d65f47;
+  --area-sleep: #7c55d6;
+  --area-money: #23926a;
+  --area-todo: #c9488a;
+  --area-counters: #ad6c12;
   --bg: #f3f3f5;
   --surface: #ffffff;
   --surface2: #f6f6f8;
@@ -171,6 +185,13 @@ body {
   --success: #4dbb8f;
   --warning: #e0ac55;
   --danger: #f2685e;
+  --area-habits: #56bfd8;
+  --area-workouts: #ea8a76;
+  /* Redder than --purple, which sits too near the periwinkle accent. */
+  --area-sleep: #c58af0;
+  --area-money: #4dbb8f;
+  --area-todo: #e57fb4;
+  --area-counters: #e5a94e;
   --bg: #0c0c0f;
   --surface: #161619;
   --surface2: #1d1d21;

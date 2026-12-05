@@ -1,8 +1,10 @@
 import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
-import { BarChart, Donut, Spark } from '../lib/charts';
-import { ago, money0, moneyShort } from '../lib/format';
+import { BarChart, Donut } from '../lib/charts';
+import { areaKey } from '../lib/areas';
+import { signedPct, vsPrevious } from '../lib/chartMath';
+import { ago, listSep, money0, moneyShort } from '../lib/format';
 import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
 import { TxnRow } from './TxnRow';
 import { NetWorthCard } from './NetWorthCard';
@@ -186,11 +188,21 @@ export function Finances() {
         <Stat value={(d.net >= 0 ? '+' : '−') + money0(d.net)} label={d.income > 0 && d.net >= 0 ? t('Net · {savingsRate}% kept', { savingsRate: d.savingsRate }) : t('Net')} color={d.net < 0 ? 'var(--danger)' : 'var(--text)'} />
       </StatRow>
 
-      <ChartCard title={t('Spending')} value={money0(d.spent)} note={t('{caption} · {amount} a day', { caption: P.caption, amount: money0(d.avgDay) })}>
+      <ChartCard
+        title={t('Spending')}
+        value={money0(d.spent)}
+        note={
+          t('{caption} · {amount} a day', { caption: P.caption, amount: money0(d.avgDay) }) +
+          (d.compare.spend == null ? '' : ` · ${vsPrevious(P.range, P.offset, signedPct(d.compare.spend))}`)
+        }
+      >
         <BarChart
           buckets={d.buckets}
           values={d.spendBuckets}
-          color="indigo"
+          color={areaKey('money')}
+          avg
+          ghost={d.ghost?.spend}
+          ghostLabel={d.ghost?.label}
           format={(v) => moneyShort(v)}
           onOpen={(i) => openSpending({ title: d.buckets[i].name, start: d.buckets[i].start, end: d.buckets[i].end })}
         />
@@ -202,7 +214,7 @@ export function Finances() {
               instead of being squeezed to a sliver beside it. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
             <div style={{ position: 'relative', width: 128, height: 128, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Donut segs={d.fCatSegs} size={128} stroke={16} />
+              <Donut segs={d.fCatSegs} size={128} stroke={16} label={d.fCatSegs.map((s) => `${tData(s.label)} ${money0(s.value)}`).join(listSep())} />
               <div style={{ position: 'absolute', textAlign: 'center', maxWidth: 92 }}>
                 <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{d.spent >= 1e6 ? moneyShort(d.spent) : money0(d.spent)}</div>
                 <div style={{ fontSize: 11, color: 'var(--text2)' }}>{t('spent')}</div>
@@ -253,7 +265,7 @@ export function Finances() {
                     <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{money0(p.total)}</span>
                   </div>
                   <div style={{ height: 5, borderRadius: 999, background: 'var(--surface2)', marginTop: 8, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: i === 0 ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 45%,var(--surface))' }} />
+                    <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: i === 0 ? 'var(--area-money)' : 'color-mix(in srgb,var(--area-money) 45%,var(--surface))' }} />
                   </div>
                 </div>
               );

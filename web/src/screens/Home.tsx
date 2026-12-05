@@ -17,6 +17,7 @@ import { freshStart } from '../lib/freshStart';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
 import { BarChart } from '../lib/charts';
+import { areaKey } from '../lib/areas';
 import { Avatar, SectionLabel } from '../ui';
 import { enabled } from '../lib/modules';
 import { CIcon } from '../lib/iconPaths';
@@ -299,7 +300,7 @@ export function Home() {
             {/* Progress across the day's list. Effort rises as a goal gets
                 close (the goal-gradient effect), so the bar is the nudge. */}
             <div style={{ height: 3, background: 'var(--hairline)' }}>
-              <div style={{ height: '100%', width: `${(doneCount / todaysHabits.length) * 100}%`, background: 'var(--indigo)', transition: 'width .45s cubic-bezier(.2,.8,.2,1)' }} />
+              <div style={{ height: '100%', width: `${(doneCount / todaysHabits.length) * 100}%`, background: 'var(--area-habits)', transition: 'width .45s cubic-bezier(.2,.8,.2,1)' }} />
             </div>
             {allDone && (
               // The high point of the day in the app. Finishing the list right
@@ -385,7 +386,7 @@ export function Home() {
               <Delta pct={d.deltas.workouts} />
             </div>
             <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={d.homeWorkoutBuckets} color="indigo" height={34} grid={false} interactive={false} format={(v) => minutes(v)} />
+              <BarChart buckets={d.weekBuckets} values={d.homeWorkoutBuckets} color={areaKey('workouts')} height={34} grid={false} interactive={false} format={(v) => minutes(v)} />
             </div>
           </StatCard>
 
@@ -406,7 +407,7 @@ export function Home() {
               <Delta pct={d.deltas.sleep} />
             </div>
             <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={d.homeSleepBuckets} color="indigo" height={34} grid={false} interactive={false} max={10} format={(v) => hm(v)} />
+              <BarChart buckets={d.weekBuckets} values={d.homeSleepBuckets} color={areaKey('sleep')} height={34} grid={false} interactive={false} max={10} summary="average" format={(v) => hm(v)} />
             </div>
           </StatCard>
 
@@ -419,7 +420,7 @@ export function Home() {
               <span>{t('{weekDone} of {weekTotal} so far', { weekDone: h.weekDone, weekTotal: h.weekTotal })}</span>
             </div>
             <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={h.weekDaily} color="indigo" height={34} grid={false} interactive={false} max={100} format={(v) => `${v}%`} />
+              <BarChart buckets={d.weekBuckets} values={h.weekDaily} color={areaKey('habits')} height={34} grid={false} interactive={false} max={100} summary="average" format={(v) => `${v}%`} />
             </div>
           </StatCard>
 
@@ -430,7 +431,7 @@ export function Home() {
               <Delta pct={d.deltas.spend} lowerIsBetter />
             </div>
             <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={d.homeSpendBuckets} color="indigo" height={34} grid={false} interactive={false} format={(v) => moneyShort(v)} />
+              <BarChart buckets={d.weekBuckets} values={d.homeSpendBuckets} color={areaKey('money')} height={34} grid={false} interactive={false} format={(v) => moneyShort(v)} />
             </div>
             {d.safe && d.safe.left > 0 && (
               <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 8 }}>{t('{amount} a day safe to spend', { amount: money0(d.safe.perDay) })}</div>

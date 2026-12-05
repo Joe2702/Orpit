@@ -17,7 +17,7 @@ import {
 } from './lib/offline';
 import { setCurrency } from './lib/format';
 import { reportError } from './lib/crash';
-import { buzz } from './lib/haptics';
+import { buzz, type Pattern } from './lib/haptics';
 import type { AppState, Range } from './types';
 import { t, tn } from './i18n';
 
@@ -171,7 +171,7 @@ interface StoreCtx {
   openReport: (k: 'week' | 'month' | 'year', offset?: number) => void;
   closeReport: () => void;
   // fire device vibration when the user has haptics enabled (no-op otherwise)
-  haptic: (pattern?: number | number[]) => void;
+  haptic: (pattern?: Pattern) => void;
 }
 
 const CLAIMED_KEY = 'orbit_claimed_badges';
@@ -766,7 +766,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const haptic = useCallback(
-    (pattern: number | number[] = 12) => {
+    (pattern: Pattern = 12) => {
       // Native haptics in the app, navigator.vibrate in a browser (lib/haptics).
       if (state?.profile.haptics) buzz(pattern);
     },

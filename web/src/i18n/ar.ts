@@ -191,7 +191,22 @@ export const AR: Dict = {
   // lib/charts.tsx
   "See payments ›": "عرض المدفوعات ‹",
   "not yet": "ليس بعد",
-  "no sleep logged": "لم يُسجَّل نوم",
+  "avg": "المتوسط",
+  "Check-ins on {n} of {total} days in the last 12 weeks.": "إنجازات في {n} من {total} يومًا خلال آخر 12 أسبوعًا.",
+  "Busiest: the week of {best}. Quietest: the week of {worst}.": "الأكثر نشاطًا: أسبوع {best}. الأهدأ: أسبوع {worst}.",
+  // lib/chartMath.ts
+  "{delta} vs last week": "{delta} مقارنة بالأسبوع الماضي",
+  "{delta} vs the week before": "{delta} مقارنة بالأسبوع السابق",
+  "{delta} vs last month": "{delta} مقارنة بالشهر الماضي",
+  "{delta} vs the month before": "{delta} مقارنة بالشهر السابق",
+  "{delta} vs last year": "{delta} مقارنة بالعام الماضي",
+  "{delta} vs the year before": "{delta} مقارنة بالعام السابق",
+  "Total {v}.": "الإجمالي {v}.",
+  "Average {v}.": "المتوسط {v}.",
+  "Day {n} of {total}": "اليوم {n} من {total}",
+  "{delta} pts": { one: "{delta} نقطة", two: "{delta} نقطة", few: "{delta} نقاط", many: "{delta} نقطة", other: "{delta} نقطة" },
+  // screens (charts)
+  "Net worth {change} {over}: from {from} to {to}.": "صافي الثروة {change} {over}: من {from} إلى {to}.",
   // lib/derive.ts
   "Over budget": "تجاوزت الميزانية",
   "Close to limit": "قريب من الحد",
@@ -1474,10 +1489,6 @@ export const AR: Dict = {
   "Sets & reps": "المجموعات والتكرارات",
   "Duplicate to today": "نسخ إلى اليوم",
   "Delete entry": "حذف التسجيل",
-  // sheets/ExpenseSheet.tsx
-  "Income logged": "تم تسجيل الدخل",
-  "Expense logged": "تم تسجيل المصروف",
-  "Log transaction": "تسجيل معاملة",
   // sheets/FeedbackSheet.tsx
   "Thanks, it’s sent": "شكرًا، تم الإرسال",
   "Ideas, bugs, or anything on your mind. It goes straight to the person who builds Orpit.": "أفكار أو أخطاء أو أي شيء في بالك. تصل مباشرة إلى من يبني Orpit.",
