@@ -231,7 +231,7 @@ export function HabitSheet() {
         })}
       </div>
       <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>
-        {state?.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Home with the others due then.')}
+        {state?.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Today with the others due then.')}
       </div>
 
       {/* The plan, before the reason: saying when and where you'll do it is

@@ -2,21 +2,22 @@ import React from 'react';
 import { useStore } from '../store';
 import { IconWorkout, IconSleep, IconExpense, IconHabit } from '../icons';
 import { enabled } from '../lib/modules';
+import { chooserOrder } from '../lib/plus';
 import { t } from '../i18n';
 
 export function Chooser() {
-  const { open, state } = useStore();
+  const { open, state, sheetData } = useStore();
   // Money opens the transaction composer as a sheet: the same one the full
   // Add transaction screen shows (TxnComposer), so it looks the same from
   // here, and saving drops you back where you were.
   const allItems = [
     { mod: 'workouts', label: t('Workout'), desc: t('A run, a lift, a match'), icon: <IconWorkout c="var(--area-workouts)" size={22} />, sheet: 'workout' as const },
-    { mod: 'sleep', label: t('Sleep'), desc: t('When you went to bed and woke up'), icon: <IconSleep c="var(--area-sleep)" size={22} />, sheet: 'sleep' as const },
-    { mod: 'finances', label: t('Money'), desc: t('Something you spent or earned'), icon: <IconExpense c="var(--area-money)" size={22} />, sheet: 'expense' as const },
+    { mod: 'sleep', label: t('Sleep'), desc: t('Bedtime and wake-up'), icon: <IconSleep c="var(--area-sleep)" size={22} />, sheet: 'sleep' as const },
+    { mod: 'finances', label: t('Money'), desc: t('Spent or earned'), icon: <IconExpense c="var(--area-money)" size={22} />, sheet: 'expense' as const },
     {
       mod: 'todos',
       label: t('To-do'),
-      desc: t('Something to get done, in one of your lists'),
+      desc: t('A task in one of your lists'),
       sheet: 'todo' as const,
       icon: (
         <svg width="22" height="22" viewBox="0 0 24 24" style={{ fill: 'none', stroke: 'var(--area-todo)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
@@ -40,13 +41,15 @@ export function Chooser() {
   ];
   // Only offer what the user chose to track. Keyed by module, not by label:
   // the labels are translated, and matching English ones hid everything in Arabic.
-  const items = allItems.filter((it) => enabled(state!, it.mod));
+  // On Today, habits and to-dos come first (lib/plus).
+  const items = chooserOrder(allItems.filter((it) => enabled(state!, it.mod)), sheetData?.first);
   return (
     <div style={{ padding: '8px 20px 32px' }}>
       <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 16px' }}>{t('Log something')}</div>
       {/* A list rather than a grid of tinted tiles: five rows are quicker to
           scan, and the choice is the label, not the colour. Each glyph wears
-          its area's colour, the one its charts use. */}
+          its area's colour, the one its charts use. No chevrons: a row logs
+          here, it doesn't go somewhere (audit IA-06). */}
       <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', overflow: 'hidden' }}>
         {items.map((it, i) => (
           <div tabIndex={0}
@@ -61,9 +64,6 @@ export function Chooser() {
               <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{it.label}</div>
               <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{it.desc}</div>
             </div>
-            <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-              <path className="flip-rtl" d="M7 4l5 5-5 5" />
-            </svg>
           </div>
         ))}
       </div>

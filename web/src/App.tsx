@@ -32,13 +32,15 @@ import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, 
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { startLiquid } from './lib/liquid';
 import { ROOTS } from './lib/nav';
+import { plusAction, type PlusSheet } from './lib/plus';
+import { enabled } from './lib/modules';
 import { reducedMotion } from './Motion';
 import { connectivity, subscribe as subscribeConnectivity } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
 import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
 import { syncSms, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
-import { num, t, tn } from './i18n';
+import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
 
@@ -62,6 +64,7 @@ const LOAD = {
   Privacy: () => import('./screens/Privacy'),
   Search: () => import('./screens/Search'),
   Settings: () => import('./screens/Settings'),
+  You: () => import('./screens/You'),
   Signin: () => import('./screens/Signin'),
   StoryReport: () => import('./screens/StoryReport'),
   VerifyEmail: () => import('./screens/VerifyEmail'),
@@ -106,6 +109,7 @@ const Forgot = lazy(loadFresh(() => LOAD.ForgotReset().then((m) => ({ default: m
 const Reset = lazy(loadFresh(() => LOAD.ForgotReset().then((m) => ({ default: m.Reset }))));
 const Analytics = lazy(loadFresh(() => LOAD.Analytics().then((m) => ({ default: m.Analytics }))));
 const Settings = lazy(loadFresh(() => LOAD.Settings().then((m) => ({ default: m.Settings }))));
+const You = lazy(loadFresh(() => LOAD.You().then((m) => ({ default: m.You }))));
 const Counters = lazy(loadFresh(() => LOAD.Counters().then((m) => ({ default: m.Counters }))));
 const Achievements = lazy(loadFresh(() => LOAD.Achievements().then((m) => ({ default: m.Achievements }))));
 const FeedbackInbox = lazy(loadFresh(() => LOAD.FeedbackInbox().then((m) => ({ default: m.FeedbackInbox }))));
@@ -150,7 +154,7 @@ const PartnerReportSheet = lazy(loadFresh(() => LOAD.PartnerReportSheet().then((
 
 // Screens that keep the tab bar: the tabs and what's pushed under them. The
 // rest (forms, sign-in, the intro) take the whole screen.
-const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'brief', 'insights', 'weekreview', 'partner', 'search'];
+const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'brief', 'insights', 'weekreview', 'partner', 'search'];
 
 function CurrentScreen() {
   const { screen, emptyMode } = useStore();
@@ -177,6 +181,8 @@ function CurrentScreen() {
       return emptyMode ? <FinancesEmpty /> : <Finances />;
     case 'analytics':
       return <Analytics />;
+    case 'you':
+      return <You />;
     case 'settings':
       return <Settings />;
     case 'counters':
@@ -340,17 +346,66 @@ function StatusBar() {
   );
 }
 
+// The tabs: Today, Money, Trends and You (lib/nav ROOTS, in the same order).
+const TABS: { s: Screen; label: string; path: React.ReactNode }[] = [
+  {
+    s: 'home',
+    label: tk('Today'),
+    path: (
+      <>
+        <rect x="3.5" y="5" width="17" height="16" rx="2.5" />
+        <path d="M3.5 10h17M8 2.5v4M16 2.5v4" />
+      </>
+    ),
+  },
+  { s: 'finances', label: tk('Money'), path: <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3M3 7.5V17a2 2 0 0 0 2 2h14v-4M3 7.5V9h16v2h-4a2 2 0 0 0 0 4h4" /> },
+  { s: 'analytics', label: tk('Trends'), path: <path d="M4 20V11M10 20V5M16 20v-6M4 20h16" /> },
+  {
+    s: 'you',
+    label: tk('You'),
+    path: (
+      <>
+        <circle cx="12" cy="8" r="3.4" />
+        <path d="M5.5 19a6.5 6.5 0 0 1 13 0" />
+      </>
+    ),
+  },
+];
+
+/** What + is called where it opens one thing, for screen readers. */
+function plusLabel(sheet: PlusSheet): string {
+  switch (sheet) {
+    case 'expense':
+      return t('Add transaction');
+    case 'todo':
+      return t('Add a task');
+    case 'workout':
+      return t('Log a workout');
+    case 'sleep':
+      return t('Log sleep');
+    case 'habit':
+      return t('Add a habit');
+    default:
+      return t('Add an entry');
+  }
+}
+
 /**
- * The tab bar, in liquid glass: the three places in one floating capsule and
+ * The tab bar, in liquid glass: the four tabs in one floating capsule and
  * + in a bubble of its own. A glass droplet sits behind the current tab and
  * stretches as it slides to the next. Scrolling down folds the capsule into a
  * single bubble showing where you are, so more of the screen shows; scrolling
  * up, or tapping the bubble, opens it again.
  */
 function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null> }) {
-  const { screen, tab: litTab, go, open } = useStore();
+  const { screen, screenData, state, tab: litTab, go, open } = useStore();
+  // Money's tab goes with the Money tracker: switched off in What you track,
+  // it leaves the bar, as the tracker leaves everything else.
+  const tabs = TABS.filter((x) => x.s !== 'finances' || !state || enabled(state, 'finances'));
   // A screen pushed under a tab keeps that tab lit.
-  const slot = ROOTS.indexOf(litTab);
+  const slot = tabs.findIndex((x) => x.s === litTab);
+  // + knows where it is (lib/plus): Money's composer on Money, a task on To-do.
+  const plus = state ? plusAction(state, screen, litTab, screenData) : { sheet: 'chooser' as const, data: null };
   // Folded, the bubble shows the lit tab.
   const shownWhenFolded = slot < 0 ? 0 : slot;
   const [folded, setFolded] = useState(false);
@@ -506,26 +561,16 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
             style={{ position: 'absolute', inset: 0, borderRadius: 31, pointerEvents: 'none', background: 'radial-gradient(110px 70px at var(--mx, 30%) 10%, var(--glass-shine), transparent 70%)' }}
           />
           <div style={{ position: 'relative', display: 'flex', height: '100%', borderRadius: 31, overflow: 'hidden' }}>
-            {tab(0, t('Home'), <path d="M4 11l8-7 8 7M6 9.5V19h4.5v-5h3v5H18V9.5" />, pick('home'))}
-            {tab(1, t('Analytics'), <path d="M4 20V11M10 20V5M16 20v-6M4 20h16" />, pick('analytics'))}
-            {tab(
-              2,
-              t('Profile'),
-              <>
-                <circle cx="12" cy="8" r="3.4" />
-                <path d="M5.5 19a6.5 6.5 0 0 1 13 0" />
-              </>,
-              pick('settings')
-            )}
+            {tabs.map((x, i) => tab(i, t(x.label), x.path, pick(x.s)))}
           </div>
         </div>
         {/* Add: the primary action, in its own bubble. */}
         <div
           tabIndex={0}
-          onClick={() => open('chooser')}
+          onClick={() => open(plus.sheet, plus.data)}
           className="press92"
           role="button"
-          aria-label={t('Add an entry')}
+          aria-label={plusLabel(plus.sheet)}
           style={{ position: 'relative', pointerEvents: 'auto', width: 62, height: 62, flex: 'none', borderRadius: '50%', boxShadow: 'var(--glass-shadow)', marginInlineStart: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
           <div className="glass" data-lens="fab" aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: '50%' }} />
@@ -657,7 +702,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 
 export function App() {
   const store = useStore();
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -981,7 +1026,8 @@ export function App() {
   useEffect(() => {
     return listenForNotificationActions({
       onSnooze: () => snoozeDaily(),
-      onOpen: (screen) => go(screen as Parameters<typeof go>[0]),
+      // Under its own tab: the bill reminder opens Recurring with Money behind it.
+      onOpen: (screen) => jump(screen as Parameters<typeof jump>[0]),
       onDone: (habitId) => {
         const cur = liveState.current;
         if (!cur) return;
@@ -1002,7 +1048,7 @@ export function App() {
         ).catch(() => {});
       },
     });
-  }, [mutateOpt, showToast]);
+  }, [mutateOpt, showToast, jump]);
 
   // ---- Home-screen shortcuts ----
   // A cold start arrives before the session is restored, so the action waits
@@ -1020,14 +1066,14 @@ export function App() {
       return;
     }
     if (shortcut.kind === 'screen') {
-      // Tapping an analytics widget lands on the screen it summarises.
-      go(shortcut.screen);
+      // Tapping a widget lands on the screen it summarises, under its tab.
+      jump(shortcut.screen);
       return;
     }
     if (shortcut.action === 'workout') open('workout');
     else if (shortcut.action === 'sleep') open('sleep');
-    else go('faddtx'); // expenses use the full add-transaction screen
-  }, [shortcut, ready, authed, open, go]);
+    else jump('faddtx'); // expenses use the full add-transaction screen, over Money
+  }, [shortcut, ready, authed, open, go, jump]);
 
   // ---- The sheet: springs up, follows a pull, springs away ----
   // A closed sheet stays on screen while it slides away, showing the store as
@@ -1081,6 +1127,13 @@ export function App() {
       }
       if (sh) {
         closeSheet();
+        window.history.pushState({ orbit: true }, ''); // re-arm
+        return;
+      }
+      // At another tab, Back goes to Today first, as Android's bottom bar
+      // does; only Today asks to leave.
+      if (ROOTS.includes(sc) && sc !== 'home') {
+        go('home');
         window.history.pushState({ orbit: true }, ''); // re-arm
         return;
       }

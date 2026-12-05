@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { nextHistory, owningTab } from './lib/nav';
+import { deepStack, nextHistory, owningTab } from './lib/nav';
 import { api, flushQueue, getToken, setToken, clearToken, ApiError, probeServer } from './api';
 import {
   OfflineQueuedError,
@@ -32,6 +32,7 @@ export type Screen =
   | 'sleep'
   | 'finances'
   | 'analytics'
+  | 'you'
   | 'settings'
   | 'counters'
   | 'achievements'
@@ -117,8 +118,10 @@ interface StoreCtx {
   setAuthMode: (m: 'signup' | 'signin') => void;
   // setters
   go: (s: Screen, data?: any) => void;
-  /** Back to the screen this one was opened from (Home if none). */
+  /** Back to the screen this one was opened from (Today if none). */
   back: () => void;
+  /** Open a screen from outside the app (a notification, a widget, a shortcut), under its usual tab. */
+  jump: (s: Screen, data?: any) => void;
   open: (s: SheetKind, data?: any) => void;
   closeSheet: () => void;
   setRange: (r: Range) => void;
@@ -773,8 +776,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [state]
   );
 
-  // Where each screen was opened from, so Back returns there: Analytics →
-  // Finances → Back is Analytics again, not Home. The tabs are roots and
+  // Where each screen was opened from, so Back returns there: Trends →
+  // Workouts → Back is Trends again, not Today. The tabs are roots and
   // start afresh; going to the screen just below on the stack (a list's back
   // arrow naming its parent) steps back rather than piling up a loop.
   const hist = useRef<{ s: Screen; data: any }[]>([]);
@@ -782,6 +785,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   cur.current = { s: screen, data: screenData };
   const go = useCallback((s: Screen, data: any = null) => {
     hist.current = nextHistory(hist.current, cur.current, s) as { s: Screen; data: any }[];
+    setScreenData(data);
+    setScreen(s);
+    setSheet(null);
+  }, []);
+  const jump = useCallback((s: Screen, data: any = null) => {
+    hist.current = deepStack(s) as { s: Screen; data: any }[];
     setScreenData(data);
     setScreen(s);
     setSheet(null);
@@ -828,6 +837,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setAuthMode,
     go,
     back,
+    jump,
     open,
     closeSheet,
     setRange,

@@ -272,7 +272,7 @@ function Shell({ go, children }: { go: (s: any) => void; children: React.ReactNo
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '2px 0 20px' }}>
-        <BackButton onClick={() => go('settings')} />
+        <BackButton onClick={() => go('you')} />
         <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)' }}>
           {t('Accountability partner')}
         </div>

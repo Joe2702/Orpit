@@ -121,7 +121,7 @@ export function Intro() {
     },
     plus: { title: t('Log anything with +'), body: t('Tap + at the bottom for a workout, a night’s sleep, a payment, a task or a habit. A couple of taps and it’s saved.') },
     habits: { title: t('Tick it off'), body: t('Tap a habit when it’s done. Say when and where you’ll do each one, and you’re far more likely to.') },
-    drag: { title: t('Put what matters first'), body: t('Tap Edit, then drag a card by its ⋮⋮ handle to reorder Home, Analytics, your habits and your to-do lists.') },
+    drag: { title: t('Put what matters first'), body: t('Tap Edit, then drag a card by its ⋮⋮ handle to reorder Today, Trends, your habits and your to-do lists.') },
     counters: { title: t('Count anything'), body: t('Counters keep a running tally of whatever you choose, with a daily goal if you want one. One tap adds one.') },
     money: {
       title: t('Money, sorted'),
@@ -129,8 +129,8 @@ export function Intro() {
         ? t('Orpit can read your bank’s payment alerts and log spending by itself, leaving out declined payments. Turn it on in Money when you’re ready. The messages never leave your phone.')
         : t('Log a payment in seconds. Budgets and what’s safe to spend today keep up by themselves.'),
     },
-    insights: { title: t('Watch it add up'), body: t('Trends in Analytics, a story of every week, month and year, and a one-minute brief each morning.') },
-    yours: { title: t('Make it yours'), body: t('Pick what you want to track. You can change it any time in Profile.') },
+    insights: { title: t('Watch it add up'), body: t('Charts in Trends, a story of every week, month and year, and a one-minute brief each morning.') },
+    yours: { title: t('Make it yours'), body: t('Pick what you want to track. You can change it any time in Settings.') },
   };
 
   const visual = (k: SceneKey) =>

@@ -452,7 +452,7 @@ export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; d
             full
             hint={
               <>
-                {s.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Home with the others due then.')}{' '}
+                {s.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Today with the others due then.')}{' '}
                 <button type="button" className="link" style={{ fontSize: 'inherit' }} onClick={() => onTimes({ name, days, color, cue, why, paused, slot })}>
                   {t('Edit times')}
                 </button>

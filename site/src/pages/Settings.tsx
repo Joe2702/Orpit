@@ -5,7 +5,7 @@ import { SKINS, loadSkinFonts } from '@core/lib/skins';
 import { api, setToken } from '../api';
 import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
 import { getDigits, setDigits } from '@core/i18n';
-import { t, tn, getLang, setLangPref } from '../i18n';
+import { t, tk, tn, getLang, setLangPref } from '../i18n';
 import { Avatar, Button, Dialog, Field, FormFoot, Seg, Switch } from '../ui/kit';
 import { Icon, type IconName } from '../ui/Icon';
 import { saveCsv, type ExportKind } from '../lib/exports';
@@ -17,7 +17,8 @@ import { switchToPhone } from '../layout/nav';
 const MODULES: [string, string, string, IconName][] = [
   ['habits', 'Habits', 'Things you want to do most days', 'habits'],
   ['workouts', 'Workouts', 'Runs, gym sessions, matches', 'fitness'],
-  ['sleep', 'Sleep', 'When you went to bed and woke up', 'sleep'],
+  // tk puts this one under the Arabic check: the phone app no longer says it, so its Arabic is the website's own.
+  ['sleep', 'Sleep', tk('When you went to bed and woke up'), 'sleep'],
   ['finances', 'Money', 'Spending, accounts, budgets and bills', 'money'],
   ['todos', 'Tasks', 'To-do lists with due dates', 'tasks'],
   ['counters', 'Counters', 'Pages read, glasses of water, reps', 'counter'],

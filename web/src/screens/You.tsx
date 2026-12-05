@@ -1,0 +1,253 @@
+import React from 'react';
+import { useStore } from '../store';
+import { api } from '../api';
+import { computeBadges } from '../lib/badges';
+import { assistantSetUp } from '../lib/assistant';
+import { healthPrefs, healthSupported } from '../lib/health';
+import { Glyph } from '../lib/appIcons';
+import { Avatar, SectionLabel } from '../ui';
+import { IconChevron } from '../icons';
+import { t } from '../i18n';
+
+const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 };
+const iconBox: React.CSSProperties = { width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
+const line = (color: string): React.CSSProperties => ({ fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' });
+
+/** A row that opens something: icon, title, an optional line under it, a chevron. */
+function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode; title: string; note?: string; onClick: () => void; end?: React.ReactNode; last?: boolean }) {
+  return (
+    <div role="button" tabIndex={0} onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
+      <span style={iconBox}>{icon}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{title}</div>
+        {note && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{note}</div>}
+      </div>
+      {end}
+      <IconChevron />
+    </div>
+  );
+}
+
+/**
+ * The You tab (audit IA-03): who you are and the personal parts of Orpit,
+ * the week review, achievements, your partner and the apps you've connected,
+ * with every preference one row down in Settings, grouped the way iOS
+ * Settings groups them. It used to be a fifteen-section settings page called
+ * Profile with achievements and the partner under all of it.
+ */
+export function You() {
+  const { state, go, open, haptic, showToast, claimedBadges } = useStore();
+  const profile = state!.profile;
+  const badgeInfo = React.useMemo(() => {
+    const all = computeBadges(state!);
+    const earned = all.filter((b) => b.unlocked);
+    return { total: all.length, earned: earned.length, toReveal: earned.filter((b) => !claimedBadges.includes(b.id)).length };
+  }, [state, claimedBadges]);
+
+  // The earliest entry may predate the state window, so prefer the archive's
+  // all-time minimum and fall back to what's loaded.
+  const dataTs = [...state!.workouts, ...state!.nights, ...state!.txns].map((x) => x.ts);
+  const windowEarliest = dataTs.length ? Math.min(...dataTs) : profile.createdAt;
+  const earliest = state!.archive?.earliestTs ?? windowEarliest;
+  const daysTracked = Math.max(1, Math.round((Date.now() - earliest) / 86400000));
+  const a = state!.archive;
+  const entries =
+    state!.workouts.length +
+    state!.nights.length +
+    state!.txns.length +
+    state!.habits.length +
+    state!.countLogs.length +
+    (a ? a.workouts + a.nights + a.txns + a.countLogs : 0);
+  // Account age — time elapsed since the account was created, counting up.
+  const ageDays = Math.max(0, Math.floor((Date.now() - profile.createdAt) / 86400000));
+  const accountAge =
+    ageDays < 1
+      ? t('Today')
+      : ageDays < 7
+      ? t('{n}d', { n: ageDays })
+      : ageDays < 30
+      ? t('{n}w', { n: Math.floor(ageDays / 7) })
+      : ageDays < 365
+      ? t('{n}mo', { n: Math.floor(ageDays / 30) })
+      : t('{n}y', { n: Number((ageDays / 365).toFixed(1)) });
+
+  // A one-line summary on the row. Fetched rather than derived: none of this is
+  // part of the app state, because it is another person's information and must
+  // never come out of the offline cache.
+  const [partnerHint, setPartnerHint] = React.useState(t('Someone to keep you honest'));
+  const [partnerUnread, setPartnerUnread] = React.useState(0);
+  React.useEffect(() => {
+    let alive = true;
+    api
+      .partner()
+      .then((r) => {
+        if (!alive) return;
+        setPartnerUnread(r.partner?.unread || 0);
+        setPartnerHint(
+          r.partner
+            ? t('Partnered with {name}', { name: r.partner.name.split(' ')[0] })
+            : r.queued
+              ? t('Looking for a match…')
+              : r.eligible
+                ? t('Not matched yet')
+                : t('For members aged 18 and over')
+        );
+      })
+      .catch(() => {
+        /* offline or asleep: the row still opens, and the screen says why */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
+      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('You')}</div>
+
+      <div role="button" tabIndex={0}
+        onClick={() => open('profile')}
+        aria-label={`${t('Profile')}, ${profile.name || profile.email}`}
+        className="press99"
+        style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16, cursor: 'pointer' }}
+      >
+        <Avatar name={profile.name} src={profile.avatar} size={54} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: profile.name ? 'var(--text)' : 'var(--text2)' }}>{profile.name || t('Add your name')}</div>
+          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{profile.email}</div>
+        </div>
+        <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+          <path className="flip-rtl" d="M8 4l5 6-5 6" />
+        </svg>
+      </div>
+
+      <div style={{ display: 'flex', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 24 }}>
+        {[
+          [String(daysTracked), t('Days tracked')],
+          [String(entries), t('Entries')],
+          [accountAge, t('Account age')],
+        ].map(([v, l], i) => (
+          <React.Fragment key={l}>
+            {i > 0 && <div style={{ width: 1, background: 'var(--border)' }} />}
+            <div style={{ flex: 1, textAlign: 'center' }}>
+              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{v}</div>
+              <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4 }}>{l}</div>
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+
+      {/* Unverified email. A nudge, never a wall — the account works either
+          way; this only makes password recovery possible. */}
+      {!profile.emailVerified && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--warning) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--warning) 32%,var(--border))', borderRadius: 'calc(18px * var(--sq))', padding: '16px 16px', marginBottom: 24 }}>
+          <span style={iconBox}>
+            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--warning)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
+              <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
+              <path d="M2 5l7.5 5.5L17 5" />
+            </svg>
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>
+              {t('So you can reset your password if you ever lose it.')}
+            </div>
+          </div>
+          <div tabIndex={0}
+            onClick={async () => {
+              haptic();
+              try {
+                const r = await api.sendVerifyEmail();
+                showToast(r.already ? t('Already confirmed') : t('Link sent. Check your inbox.'));
+              } catch (e) {
+                showToast(e instanceof Error ? e.message : t('Could not send the link'));
+              }
+            }}
+            className="press92"
+            role="button"
+            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 999, background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+          >
+            {t('Send link')}
+          </div>
+        </div>
+      )}
+
+      {/* The personal parts of Orpit. The partner is the only one that
+          involves another person, so it says plainly where things stand. */}
+      <div style={card}>
+        <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
+        <Row
+          icon={<Glyph name="trophy" size={19} color="var(--text2)" />}
+          title={t('Achievements')}
+          note={t('{earned} of {total} earned', { earned: badgeInfo.earned, total: badgeInfo.total }) + (badgeInfo.toReveal ? ' · ' + t('{n} to reveal', { n: badgeInfo.toReveal }) : '')}
+          onClick={() => go('achievements')}
+        />
+        <Row
+          icon={
+            <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+              <circle cx="7.2" cy="7" r="2.8" />
+              <path d="M2.4 16a4.8 4.8 0 0 1 9.6 0" />
+              <circle cx="14.5" cy="8.4" r="2.2" />
+              <path d="M12.4 15.4a4 4 0 0 1 5.6-2.9" />
+            </svg>
+          }
+          title={t('Accountability partner')}
+          note={partnerHint}
+          onClick={() => go('partner')}
+          end={
+            partnerUnread > 0 && (
+              <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
+                {partnerUnread}
+              </span>
+            )
+          }
+          last
+        />
+      </div>
+
+      {/* Steps, sleep and workouts from the person's health app, by way of
+          Health Connect (Android), and the morning brief Claude writes. */}
+      <SectionLabel>{t('Connected apps')}</SectionLabel>
+      <div style={card}>
+        <Row
+          icon={
+            <svg width="19" height="19" viewBox="0 0 22 22" style={line('var(--text2)')} aria-hidden>
+              <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
+            </svg>
+          }
+          title={t('Claude')}
+          note={assistantSetUp() ? t('Sends your morning brief here') : t('Get Claude’s morning brief in Orpit')}
+          onClick={() => open('assistant')}
+          last={!healthSupported()}
+        />
+        {healthSupported() && (
+          <Row
+            icon={
+              <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+                <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
+              </svg>
+            }
+            title={t('Health app')}
+            note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
+            onClick={() => open('health')}
+            last
+          />
+        )}
+      </div>
+
+      <div style={card}>
+        <Row
+          icon={
+            <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+              <circle cx="10" cy="10" r="2.6" />
+              <path d="M8.6 2.5h2.8l.5 2.1 1.6.9 2-.7 1.4 2.4-1.6 1.5v1.8l1.6 1.5-1.4 2.4-2-.7-1.6.9-.5 2.1H8.6l-.5-2.1-1.6-.9-2 .7-1.4-2.4 1.6-1.5V9.1L3.1 7.6l1.4-2.4 2 .7 1.6-.9.5-2.1Z" />
+            </svg>
+          }
+          title={t('Settings')}
+          onClick={() => go('settings')}
+          last
+        />
+      </div>
+    </div>
+  );
+}

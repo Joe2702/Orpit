@@ -12,7 +12,7 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: t('Bank messages (optional)'),
-    body: t('If you turn on Import from SMS, Orpit reads messages from banks and wallets on your phone, never from phone numbers, and ignores one-time passcodes. The text stays on your phone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. Turn it off any time in Profile.'),
+    body: t('If you turn on Import from SMS, Orpit reads messages from banks and wallets on your phone, never from phone numbers, and ignores one-time passcodes. The text stays on your phone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. Turn it off any time in Settings.'),
   },
   {
     title: t('Why'),
@@ -28,7 +28,7 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: t('Usage counts'),
-    body: t('How many times a day features are used, like "opened the app" or "checked a habit", so we can see whether Orpit helps people keep going. Never what you entered. Turn it off in Profile → Data, which also deletes what was counted.'),
+    body: t('How many times a day features are used, like "opened the app" or "checked a habit", so we can see whether Orpit helps people keep going. Never what you entered. Turn it off in Settings → Data, which also deletes what was counted.'),
   },
   {
     title: t('Who processes it'),
@@ -36,7 +36,7 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: t('Your control'),
-    body: t('Export everything as JSON, erase all your entries, or permanently delete your account, all from the Profile screen. Deleting your account removes your data from the live database immediately.'),
+    body: t('Export everything as JSON, erase all your entries, or permanently delete your account, all from Settings. Deleting your account removes your data from the live database immediately.'),
   },
   {
     title: t('Security'),

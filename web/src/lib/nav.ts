@@ -1,15 +1,18 @@
 // Where each screen was opened from, so Back returns there.
 //
-// The tabs (Home, Analytics, Profile) are roots: going to one starts afresh.
+// The tabs (Today, Money, Trends, You) are roots: going to one starts afresh.
 // Going to the screen just below on the stack is a step back, not a new
 // level, so a list's back arrow that names its parent can't pile up a loop.
+// The screens keep their old names inside the app ('home' is Today,
+// 'finances' is Money, 'analytics' is Trends); only 'you' is new.
 
 export interface NavEntry {
   s: string;
   data: unknown;
 }
 
-export const ROOTS = ['home', 'analytics', 'settings'];
+/** The tabs, in tab bar order. */
+export const ROOTS = ['home', 'finances', 'analytics', 'you'];
 
 export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEntry[] {
   if (ROOTS.includes(to)) return [];
@@ -20,24 +23,50 @@ export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEn
 }
 
 // The tab a screen usually sits under, for when its stack doesn't say.
+// Anything not listed sits under Today.
 const PARENT: Record<string, string> = {
+  ftxns: 'finances',
+  faddtx: 'finances',
+  faccounts: 'finances',
+  fcats: 'finances',
+  fbudgets: 'finances',
+  fgoals: 'finances',
+  frecurring: 'finances',
+  finsights: 'finances',
+  freview: 'finances',
   insights: 'analytics',
-  achievements: 'settings',
-  privacy: 'settings',
-  feedbackInbox: 'settings',
-  partner: 'settings',
-  partnerThread: 'settings',
+  achievements: 'analytics',
+  settings: 'you',
+  privacy: 'you',
+  feedbackInbox: 'you',
+  partner: 'you',
+  partnerThread: 'you',
+  weekreview: 'you',
 };
+
+/** The tab a screen belongs to by default: itself for a tab, else its usual parent. */
+export function homeTab(screen: string): string {
+  return ROOTS.includes(screen) ? screen : PARENT[screen] ?? 'home';
+}
 
 /**
  * The tab that stays lit on the tab bar: the tab itself, else the tab this
- * stack was opened from (Finances opened from Analytics stays under
- * Analytics, as a pushed screen does on iOS), else its usual parent.
+ * stack was opened from (Workouts opened from Trends stays under Trends, as
+ * a pushed screen does on iOS), else its usual parent.
  */
 export function owningTab(hist: NavEntry[], screen: string): string {
   if (ROOTS.includes(screen)) return screen;
   const from = hist.find((h) => ROOTS.includes(h.s));
-  return from ? from.s : PARENT[screen] ?? 'home';
+  return from ? from.s : homeTab(screen);
+}
+
+/**
+ * The stack under a screen opened from outside the app (a notification, a
+ * widget, a home-screen shortcut): its usual tab, so Back and the lit tab are
+ * what they'd be had you walked there.
+ */
+export function deepStack(screen: string): NavEntry[] {
+  return ROOTS.includes(screen) ? [] : [{ s: homeTab(screen), data: null }];
 }
 
 export type NavKind = 'push' | 'pop' | 'switch' | 'none';
@@ -50,7 +79,9 @@ export type NavKind = 'push' | 'pop' | 'switch' | 'none';
  * A pop leaves the stack one shorter, everything below untouched, and lands
  * on the entry it dropped (Back, or a back arrow naming its parent). A push
  * adds the screen being left on top (the oldest may have fallen off the
- * bottom at the cap). Stacks are compared by entry, not by screen name.
+ * bottom at the cap). Going to any tab is never a push: from another tab,
+ * or from deep in one, it's a switch. Stacks are compared by entry, not by
+ * screen name.
  */
 export function navKind(prev: NavEntry[], from: string, next: NavEntry[], to: string): NavKind {
   if (from === to) return 'none';

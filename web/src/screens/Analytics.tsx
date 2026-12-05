@@ -12,6 +12,7 @@ import { enabled } from '../lib/modules';
 import { areaKey } from '../lib/areas';
 import { dayOf, signedPct, signedPts, vsPrevious } from '../lib/chartMath';
 import { Glyph, type GlyphName } from '../lib/appIcons';
+import { computeBadges } from '../lib/badges';
 import { date, t, tData, tn, yearStr } from '../i18n';
 
 function Arrow() {
@@ -35,8 +36,9 @@ function Head({ title, value, note, onClick }: { title: string; value?: React.Re
   );
 }
 
+/** The Trends tab: every tracker over time, then insights, achievements and the reports. */
 export function Analytics() {
-  const { state, go, mutate, open, openReport } = useStore();
+  const { state, go, mutate, open, openReport, claimedBadges } = useStore();
   const { d, h } = useData();
   const profile = state!.profile;
   const P = d.period;
@@ -176,6 +178,12 @@ export function Analytics() {
     mutate(() => api.updateMe({ layout: JSON.stringify(next) }));
   };
 
+  const badges = React.useMemo(() => {
+    const all = computeBadges(state!);
+    const earned = all.filter((b) => b.unlocked);
+    return { total: all.length, earned: earned.length, toReveal: earned.filter((b) => !claimedBadges.includes(b.id)).length };
+  }, [state, claimedBadges]);
+
   // Reports name the period they cover, so "Last month" says which month.
   const now = new Date();
   const lastMonthName = date(new Date(now.getFullYear(), now.getMonth() - 1, 1), { month: 'long' });
@@ -190,7 +198,7 @@ export function Analytics() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 40, lineHeight: 1.05, color: 'var(--text)' }}>{t('Analytics')}</div>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 40, lineHeight: 1.05, color: 'var(--text)' }}>{t('Trends')}</div>
         {items.length > 1 && (
           <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid var(--border)', fontSize: 13, fontWeight: 600, cursor: 'pointer', flex: 'none', ...(editing ? { background: 'var(--indigo)', borderColor: 'var(--indigo)', color: 'var(--on-accent)' } : { background: 'var(--surface)', color: 'var(--text)' }) }}>
             {editing ? t('Done') : t('Edit')}
@@ -212,6 +220,20 @@ export function Analytics() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={rowTitle}>{t('Insights')}</div>
             <div style={{ ...rowNote, whiteSpace: 'normal' }}>{t('How your trackers affect each other')}</div>
+          </div>
+          <Arrow />
+        </div>
+        {/* Achievements sit here as well as on You: what you've done adds up here. */}
+        <div tabIndex={0} onClick={() => go('achievements')} className="pressRow" role="button" style={rowS}>
+          <span style={iconBox}>
+            <Glyph name="trophy" size={19} color="var(--text2)" />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={rowTitle}>{t('Achievements')}</div>
+            <div style={rowNote}>
+              {t('{earned} of {total} earned', { earned: badges.earned, total: badges.total })}
+              {badges.toReveal ? ' · ' + t('{n} to reveal', { n: badges.toReveal }) : ''}
+            </div>
           </div>
           <Arrow />
         </div>

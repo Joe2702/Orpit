@@ -19,10 +19,14 @@ import { inFocus, type TxnFocus } from '../lib/txnFocus';
 import { t, tData, tn } from '../i18n';
 
 function Header({ title, action }: { title: string; action?: React.ReactNode }) {
-  const { go } = useStore();
+  const { go, back, history } = useStore();
+  // Up to Money when it's under this screen (from the add screen that turns
+  // into the list on save, a plain Back would land on the form again);
+  // opened from elsewhere (a chart on Trends), back to where it came from.
+  const up = () => (history.some((h) => h.s === 'finances') ? go('finances') : back());
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-      <BackButton onClick={() => go('finances')} />
+      <BackButton onClick={up} />
       <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{title}</div>
       {action}
     </div>
