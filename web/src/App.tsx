@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { useSheetDrag } from './lib/sheetDrag';
+import { useScreenMotion } from './lib/screenMotion';
+import { usePullToRefresh, RING_R } from './lib/pullRefresh';
 import { track, flushUsage, setUsageSharing } from './lib/usage';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { StoreSnapshot, useStore, type Screen, type SheetKind } from './store';
@@ -384,7 +386,9 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
     let lastY = sc.scrollTop;
     const onScroll = () => {
       const y = sc.scrollTop;
-      if (y > 80 && y > lastY + 6) setFolded(true);
+      // Back restoring where a screen was scrolled to isn't a scroll down.
+      if (sc.dataset.navScroll !== undefined) delete sc.dataset.navScroll;
+      else if (y > 80 && y > lastY + 6) setFolded(true);
       else if (y < lastY - 6 || y < 24) setFolded(false);
       lastY = y;
       // The light along the rim moves as the page moves under it.
@@ -653,7 +657,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 
 export function App() {
   const store = useStore();
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon } = store;
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -781,37 +785,23 @@ export function App() {
   const showTabs = APP_SCREENS.includes(screen);
 
   // ---- Pull to refresh ----
-  // Only engages at the very top of the list, so it never fights normal scrolling.
+  // Only engages at the very top of the list, so it never fights normal
+  // scrolling. The pull itself is written straight to the page (lib/pullRefresh).
   const scrollRef = useRef<HTMLDivElement>(null);
-  const pullStart = useRef<number | null>(null);
-  const [pull, setPull] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
-  const onPullStart = (e: React.TouchEvent) => {
-    if ((scrollRef.current?.scrollTop ?? 1) <= 0) pullStart.current = e.touches[0].clientY;
-    else pullStart.current = null;
-  };
-  const onPullMove = (e: React.TouchEvent) => {
-    if (pullStart.current == null || refreshing) return;
-    const dy = e.touches[0].clientY - pullStart.current;
-    if (dy > 0) setPull(Math.min(90, dy * 0.5));
-  };
-  const onPullEnd = async () => {
-    const shouldRefresh = pull > 64 && !refreshing && authed;
-    pullStart.current = null;
-    if (!shouldRefresh) {
-      setPull(0);
-      return;
-    }
-    setRefreshing(true);
-    setPull(48);
-    try {
-      applyState(await api.getState());
-    } catch {
-      /* offline or asleep — keep what we have */
-    }
-    setRefreshing(false);
-    setPull(0);
-  };
+  const pullRing = useRef<HTMLDivElement>(null);
+  const pullArc = useRef<SVGCircleElement>(null);
+  // The listeners go on the page's elements, which only exist once booting is
+  // over, and are new ones when the layout switches between phone and mockup.
+  const pageKey = `${booting}:${mobile}`;
+  const refreshing = usePullToRefresh({
+    scroller: scrollRef,
+    ring: pullRing,
+    arc: pullArc,
+    enabled: () => authed,
+    refresh: async () => applyState(await api.getState()),
+    haptic: () => haptic(10),
+    key: pageKey,
+  });
 
   // Keep the home-screen widget's summary current. Writing on every state
   // change is cheap (one small string) and means the value is already correct
@@ -1107,6 +1097,30 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ---- Screens slide in and out like a navigation stack (lib/screenMotion) ----
+  const stage = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  const paneBg = useRef<HTMLDivElement>(null);
+  const belowPane = useRef<HTMLDivElement>(null);
+  const abovePane = useRef<HTMLDivElement>(null);
+  const screenRef = useScreenMotion({
+    stage,
+    pane,
+    paneBg,
+    below: belowPane,
+    above: abovePane,
+    scroller: scrollRef,
+    screen,
+    history,
+    // A pushed screen with nothing over it. Not where Android's Back asks to
+    // leave the app (Sign in over Welcome), so the two never disagree.
+    canSwipe: () =>
+      history.length > 0 && !ROOTS.includes(screen) && !rootScreens.includes(screen) && !sheet && !shownSheet && !report && !exitPrompt && !confirmState && !passwordState && !(locked && authed) && !introShowing,
+    back,
+    haptic: () => haptic(10),
+    key: pageKey,
+  });
+
   const cancelExit = () => {
     setExitPrompt(false);
     window.history.pushState({ orbit: true }, ''); // re-arm so Back keeps being caught
@@ -1142,26 +1156,44 @@ export function App() {
 
       {!mobile && <StatusBar />}
 
-      <div
-        ref={scrollRef}
-        onTouchStart={onPullStart}
-        onTouchMove={onPullMove}
-        onTouchEnd={onPullEnd}
-        style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingBottom: showTabs ? 110 : 0 }}
-      >
-        {pull > 0 && (
-          <div style={{ height: pull, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text2)', fontSize: 13, fontWeight: 600 }}>
-            {refreshing ? t('Refreshing…') : pull > 64 ? t('Release to refresh') : t('Pull to refresh')}
+      {/* The stage clips screens sliding in and out. The pane is the live
+          screen and moves as one; the screen it covers or uncovers is a still
+          held below or above it (lib/screenMotion). */}
+      <div ref={stage} style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div ref={belowPane} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
+        <div ref={pane} style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
+          <div ref={paneBg} aria-hidden style={{ position: 'absolute', display: 'none', background: 'var(--app-bg)', pointerEvents: 'none' }} />
+          <div
+            ref={scrollRef}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingBottom: showTabs ? 110 : 0 }}
+          >
+            {ready && <SyncStatus />}
+            <div key={screen} ref={screenRef}>
+              {ready ? (
+                <Suspense fallback={null}>
+                  <CurrentScreen />
+                </Suspense>
+              ) : null}
+            </div>
           </div>
-        )}
-        {ready && <SyncStatus />}
-        <div key={screen}>
-          {ready ? (
-            <Suspense fallback={null}>
-              <CurrentScreen />
-            </Suspense>
-          ) : null}
+          {/* Pull to refresh: a ring that fills as the page is pulled, then spins. */}
+          <div ref={pullRing} aria-hidden style={{ position: 'absolute', top: 0, insetInline: 0, marginInline: 'auto', width: 28, height: 28, opacity: 0, pointerEvents: 'none' }}>
+            <svg width="28" height="28" viewBox="0 0 28 28" style={{ display: 'block', animation: refreshing ? 'orbitSpin .8s linear infinite' : undefined }}>
+              <circle
+                ref={pullArc}
+                cx="14"
+                cy="14"
+                r={RING_R}
+                transform="rotate(-90 14 14)"
+                style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2.5, strokeLinecap: 'round', strokeDasharray: 2 * Math.PI * RING_R, strokeDashoffset: 2 * Math.PI * RING_R }}
+              />
+            </svg>
+          </div>
         </div>
+        <div ref={abovePane} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
+      </div>
+      <div aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>
+        {refreshing ? t('Refreshing…') : ''}
       </div>
 
       {/* Messages rise from the bottom, just above the tab bar where there is

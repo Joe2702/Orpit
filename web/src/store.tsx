@@ -103,6 +103,8 @@ interface StoreCtx {
   screenData: any;
   /** The tab lit on the tab bar: the one this screen's stack belongs to. */
   tab: string;
+  /** The screens Back returns through, newest last. A new array whenever it changes. */
+  history: { s: Screen; data: any }[];
   sheet: SheetKind;
   sheetData: any;
   range: Range;
@@ -314,6 +316,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           clearToken();
           clearCache();
           setState(null);
+          // A fresh stack: nothing to go (or swipe) back to from Welcome.
+          hist.current = [];
           setScreen('welcome');
           return;
         }
@@ -471,6 +475,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.login(email, password);
     setToken(token);
     setState(s);
+    hist.current = [];
     setScreen('home');
   }, []);
 
@@ -478,6 +483,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.signup(email, password, name, dob);
     setToken(token);
     setState(s);
+    hist.current = [];
     setScreen('home');
   }, []);
 
@@ -485,6 +491,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.google(credential);
     setToken(token);
     setState(s);
+    hist.current = [];
     setScreen('home');
   }, []);
 
@@ -492,6 +499,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.resetPassword(resetToken, password);
     setToken(token);
     setState(s);
+    hist.current = [];
     setScreen('home');
     if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
   }, []);
@@ -503,6 +511,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     clearCache();
     setState(null);
     setSheet(null);
+    // Nothing of the last account's to go (or swipe) back to.
+    hist.current = [];
     setScreen('welcome');
     setEmptyMode(false);
     setRangeState('Week');
@@ -777,7 +787,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSheet(null);
   }, []);
   const back = useCallback(() => {
-    const prev = hist.current.pop();
+    // A new array rather than pop(): the screen transitions compare the stack
+    // before and after to tell a pop from a push.
+    const prev = hist.current[hist.current.length - 1];
+    hist.current = hist.current.slice(0, -1);
     setScreenData(prev ? prev.data : null);
     setScreen(prev ? prev.s : 'home');
     setSheet(null);
@@ -805,6 +818,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     screen,
     screenData,
     tab: owningTab(hist.current, screen),
+    history: hist.current,
     sheet,
     sheetData,
     range,

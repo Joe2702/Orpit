@@ -43,8 +43,6 @@ export const AR: Dict = {
   "{n} payments added from your messages": { one: "أُضيفت دفعة واحدة من رسائلك", two: "أُضيفت دفعتان من رسائلك", few: "أُضيفت {n} دفعات من رسائلك", many: "أُضيفت {n} دفعة من رسائلك", other: "أُضيفت {n} دفعة من رسائلك" },
   "Checked off": "تم",
   "Refreshing…": "جارٍ التحديث…",
-  "Release to refresh": "اترك للتحديث",
-  "Pull to refresh": "اسحب للتحديث",
   "Undo": "تراجع",
   "Exit Orpit?": "الخروج من Orpit؟",
   "Are you sure you want to close the app?": "هل تريد إغلاق التطبيق؟",

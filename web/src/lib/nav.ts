@@ -39,3 +39,23 @@ export function owningTab(hist: NavEntry[], screen: string): string {
   const from = hist.find((h) => ROOTS.includes(h.s));
   return from ? from.s : PARENT[screen] ?? 'home';
 }
+
+export type NavKind = 'push' | 'pop' | 'switch' | 'none';
+
+/**
+ * How the screen changed, from the stacks before and after, so it can move
+ * the way it does on a phone: a push slides the new screen in, a pop slides
+ * it back out, and anything else (a tab, signing in) swaps at once.
+ *
+ * A pop leaves the stack one shorter, everything below untouched, and lands
+ * on the entry it dropped (Back, or a back arrow naming its parent). A push
+ * adds the screen being left on top (the oldest may have fallen off the
+ * bottom at the cap). Stacks are compared by entry, not by screen name.
+ */
+export function navKind(prev: NavEntry[], from: string, next: NavEntry[], to: string): NavKind {
+  if (from === to) return 'none';
+  if (next.length === prev.length - 1 && prev[next.length].s === to && next.every((e, i) => e === prev[i])) return 'pop';
+  const top = next[next.length - 1];
+  if (top && top.s === from && !prev.includes(top) && !ROOTS.includes(to)) return 'push';
+  return 'switch';
+}
