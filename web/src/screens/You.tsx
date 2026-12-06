@@ -3,14 +3,32 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { computeBadges } from '../lib/badges';
 import { assistantSetUp } from '../lib/assistant';
+import { briefPrefs } from '../lib/brief';
+import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
-import { Glyph } from '../lib/appIcons';
+import { BriefIcon, Glyph } from '../lib/appIcons';
 import { Avatar, SectionLabel } from '../ui';
 import { IconChevron } from '../icons';
 import { t } from '../i18n';
 
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 };
 const iconBox: React.CSSProperties = { width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
+// The last answer to "does this person have a partner row?", per account, as
+// a bare yes or no. Nothing about the partner is kept on the phone.
+const readPartnerRow = (account: string) => {
+  try {
+    return localStorage.getItem(PARTNER_ROW_KEY + account) === '1';
+  } catch {
+    return false;
+  }
+};
+const savePartnerRow = (account: string, on: boolean) => {
+  try {
+    localStorage.setItem(PARTNER_ROW_KEY + account, on ? '1' : '0');
+  } catch {
+    /* private mode: the row waits for the answer each time */
+  }
+};
 const line = (color: string): React.CSSProperties => ({ fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' });
 
 /** A row that opens something: icon, title, an optional line under it, a chevron. */
@@ -30,19 +48,19 @@ function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode;
 
 /**
  * The You tab (audit IA-03): who you are and the personal parts of Orpit,
- * the week review, achievements, your partner and the apps you've connected,
- * with every preference one row down in Settings, grouped the way iOS
- * Settings groups them. It used to be a fifteen-section settings page called
- * Profile with achievements and the partner under all of it.
+ * the morning brief, the week review, achievements, a partner for someone
+ * who already has one, and the apps you've connected, with every preference
+ * one row down in Settings, grouped the way iOS Settings groups them. It
+ * used to be a fifteen-section settings page called Profile with
+ * achievements and the partner under all of it.
  */
 export function You() {
-  const { state, go, open, haptic, showToast, claimedBadges } = useStore();
+  const { state, go, open, haptic, showToast } = useStore();
   const profile = state!.profile;
   const badgeInfo = React.useMemo(() => {
     const all = computeBadges(state!);
-    const earned = all.filter((b) => b.unlocked);
-    return { total: all.length, earned: earned.length, toReveal: earned.filter((b) => !claimedBadges.includes(b.id)).length };
-  }, [state, claimedBadges]);
+    return { total: all.length, earned: all.filter((b) => b.unlocked).length };
+  }, [state]);
 
   // The earliest entry may predate the state window, so prefer the archive's
   // all-time minimum and fall back to what's loaded.
@@ -74,32 +92,44 @@ export function You() {
   // A one-line summary on the row. Fetched rather than derived: none of this is
   // part of the app state, because it is another person's information and must
   // never come out of the offline cache.
-  const [partnerHint, setPartnerHint] = React.useState(t('Someone to keep you honest'));
+  // With matching off, no pitch for it while the answer is on its way.
+  const [partnerHint, setPartnerHint] = React.useState(FLAGS.strangerMatching ? t('Someone to keep you honest') : '');
   const [partnerUnread, setPartnerUnread] = React.useState(0);
+  // Stranger matching is switched off (lib/flags.ts): the row shows only to
+  // someone already partnered, still waiting for a match, or whose partner
+  // just left. The last answer is kept as a yes or no (nothing about the
+  // partner), so the row is there offline and doesn't pop in.
+  const [partnerRow, setPartnerRow] = React.useState<boolean>(() => FLAGS.strangerMatching || readPartnerRow(profile.email));
   React.useEffect(() => {
     let alive = true;
     api
       .partner()
       .then((r) => {
         if (!alive) return;
+        const shown = partnerRowShown(FLAGS.strangerMatching, r);
+        setPartnerRow(shown);
+        savePartnerRow(profile.email, shown);
         setPartnerUnread(r.partner?.unread || 0);
         setPartnerHint(
           r.partner
             ? t('Partnered with {name}', { name: r.partner.name.split(' ')[0] })
             : r.queued
               ? t('Looking for a match…')
-              : r.eligible
-                ? t('Not matched yet')
-                : t('For members aged 18 and over')
+              : !FLAGS.strangerMatching && r.recent
+                ? // Matching is off: the only thing left to do is report them.
+                  t('Report {v}, your last partner', { v: r.recent.name.split(' ')[0] })
+                : r.eligible
+                  ? t('Not matched yet')
+                  : t('For members aged 18 and over')
         );
       })
       .catch(() => {
-        /* offline or asleep: the row still opens, and the screen says why */
+        /* offline or asleep: the row shows as it did last time, and the screen says why */
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [profile.email]);
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
@@ -172,37 +202,52 @@ export function You() {
         </div>
       )}
 
-      {/* The personal parts of Orpit. The partner is the only one that
-          involves another person, so it says plainly where things stand. */}
+      {/* The personal parts of Orpit. The partner, when there is one, is the
+          only one that involves another person, so it says plainly where
+          things stand. */}
       <div style={card}>
+        {/* The brief's home now that it has left Today (IA-05): Orpit's own,
+            so it sits here rather than beside Claude, while it's switched on
+            or Claude has sent one. */}
+        {(briefPrefs().on || !!state!.assistantBrief) && (
+          <Row
+            icon={<BriefIcon size={19} color="var(--text2)" />}
+            title={t('Your morning brief')}
+            note={t('Last night, today’s plan and your money, in a minute.')}
+            onClick={() => go('brief')}
+          />
+        )}
         <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
         <Row
           icon={<Glyph name="trophy" size={19} color="var(--text2)" />}
           title={t('Achievements')}
-          note={t('{earned} of {total} earned', { earned: badgeInfo.earned, total: badgeInfo.total }) + (badgeInfo.toReveal ? ' · ' + t('{n} to reveal', { n: badgeInfo.toReveal }) : '')}
+          note={t('{earned} of {total} earned', { earned: badgeInfo.earned, total: badgeInfo.total })}
           onClick={() => go('achievements')}
+          last={!partnerRow}
         />
-        <Row
-          icon={
-            <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
-              <circle cx="7.2" cy="7" r="2.8" />
-              <path d="M2.4 16a4.8 4.8 0 0 1 9.6 0" />
-              <circle cx="14.5" cy="8.4" r="2.2" />
-              <path d="M12.4 15.4a4 4 0 0 1 5.6-2.9" />
-            </svg>
-          }
-          title={t('Accountability partner')}
-          note={partnerHint}
-          onClick={() => go('partner')}
-          end={
-            partnerUnread > 0 && (
-              <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
-                {partnerUnread}
-              </span>
-            )
-          }
-          last
-        />
+        {partnerRow && (
+          <Row
+            icon={
+              <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+                <circle cx="7.2" cy="7" r="2.8" />
+                <path d="M2.4 16a4.8 4.8 0 0 1 9.6 0" />
+                <circle cx="14.5" cy="8.4" r="2.2" />
+                <path d="M12.4 15.4a4 4 0 0 1 5.6-2.9" />
+              </svg>
+            }
+            title={t('Accountability partner')}
+            note={partnerHint}
+            onClick={() => go('partner')}
+            end={
+              partnerUnread > 0 && (
+                <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
+                  {partnerUnread}
+                </span>
+              )
+            }
+            last
+          />
+        )}
       </div>
 
       {/* Steps, sleep and workouts from the person's health app, by way of
@@ -210,11 +255,7 @@ export function You() {
       <SectionLabel>{t('Connected apps')}</SectionLabel>
       <div style={card}>
         <Row
-          icon={
-            <svg width="19" height="19" viewBox="0 0 22 22" style={line('var(--text2)')} aria-hidden>
-              <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
-            </svg>
-          }
+          icon={<Glyph name="sparkle" size={19} color="var(--text2)" />}
           title={t('Claude')}
           note={assistantSetUp() ? t('Sends your morning brief here') : t('Get Claude’s morning brief in Orpit')}
           onClick={() => open('assistant')}

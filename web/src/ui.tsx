@@ -75,6 +75,26 @@ export function BackButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/**
+ * The Edit / Done capsule in a tab's header (Today, Trends): 44 points tall,
+ * the accent fill while editing. One style so the two tabs match.
+ */
+export function editBtn(editing: boolean): CSSProperties {
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    height: 44,
+    padding: '0 16px',
+    borderRadius: 999,
+    border: '1px solid var(--border)',
+    fontSize: 15,
+    fontWeight: 600,
+    cursor: 'pointer',
+    flex: 'none',
+    ...(editing ? { background: 'var(--indigo)', borderColor: 'var(--indigo)', color: 'var(--on-accent)' } : { background: 'var(--surface)', color: 'var(--indigo)' }),
+  };
+}
+
 export function SectionLabel({
   children,
   style,

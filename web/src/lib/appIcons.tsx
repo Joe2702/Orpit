@@ -80,3 +80,16 @@ export function Glyph({
     </svg>
   );
 }
+
+/**
+ * The morning brief's sunrise, drawn on its own 22-unit grid. One mark for
+ * the brief wherever it's offered (Today's header, its row on You), so it
+ * never looks like Claude's row or anything else.
+ */
+export function BriefIcon({ size = 20, color = 'currentColor' }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden style={{ display: 'block', flex: 'none', fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+      <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
+    </svg>
+  );
+}

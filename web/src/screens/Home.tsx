@@ -2,75 +2,45 @@ import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { greeting, minutes, hm, money0, moneyShort, cNum, counterTotals, dayKey, relLabel, listSep } from '../lib/format';
+import { money0, moneyShort, cNum, counterTotals, dayKey, relLabel } from '../lib/format';
 import { missedRun } from '../lib/comeback';
 import { dayCompleteLine } from '../lib/dayComplete';
-import { reviewDue, currentIntention } from '../lib/weekReview';
-import { briefDue, hasBriefData } from '../lib/brief';
-import { assistantUnread } from '../lib/assistant';
-import { dueNow, listCounts } from '../lib/todos';
+import { currentIntention, reviewDue } from '../lib/weekReview';
+import { briefPrefs } from '../lib/brief';
 import { TodoRow } from '../TodoRow';
 import { useReminderSlide } from '../ReminderOnboarding';
 import { ForYou, SlideButton, SlideDismiss, SlideIcon, type Slide } from '../ForYou';
-import { period } from '../lib/period';
 import { freshStart } from '../lib/freshStart';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
-import { BarChart } from '../lib/charts';
-import { areaKey } from '../lib/areas';
-import { Avatar, SectionLabel } from '../ui';
+import { Ring } from '../lib/charts';
+import { SectionLabel, editBtn } from '../ui';
 import { enabled } from '../lib/modules';
 import { CIcon } from '../lib/iconPaths';
+import { BriefIcon, Glyph } from '../lib/appIcons';
 import { elapsed, formatElapsed } from '../lib/since';
-import { date, getLang, t, tData, tn } from '../i18n';
+import { date, t, tData, tn } from '../i18n';
 import { StepsHabitRow } from '../StepsHabitRow';
 import { HabitCheck, LikePop, useSkin } from '../HabitCheck';
 import { groupByTime, isLocked, nextChange, sectionsOf, windowLabel, type TimeGroup } from '../lib/sections';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
+import { briefWaiting, habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
+import { FLAGS } from '../lib/flags';
 
-
-/** ↑/↓ vs the previous week. `lowerIsBetter` flips the colour (e.g. spending). */
-/**
- * The caption under a stat, with its week-on-week delta beside it.
- *
- * Wrapping matters more than it looks: the caption and the delta used to be
- * adjacent inline text with no break opportunity, so "this week↑1550%" behaved
- * as one unbreakable word and set a floor on how narrow the card could get.
- * On a small phone — or any phone with the in-app text size raised, which
- * shrinks the layout viewport — that floor pushed the right-hand column clean
- * off the screen. As a wrapping flex row the delta drops to its own line
- * instead.
- */
-const subLabel: React.CSSProperties = {
-  fontSize: 13,
-  color: 'var(--text2)',
-  marginTop: 0,
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'baseline',
-  columnGap: 8,
-  minWidth: 0,
-};
-
-function Delta({ pct, lowerIsBetter }: { pct: number | null; lowerIsBetter?: boolean }) {
-  if (pct == null || pct === 0) return null;
-  const up = pct > 0;
-  const good = lowerIsBetter ? !up : up;
-  return (
-    <span
-      style={{ fontSize: 11, fontWeight: 700, color: good ? 'var(--text2)' : 'var(--danger)', whiteSpace: 'nowrap' }}
-      aria-label={up ? t('Up {n} percent vs last week', { n: Math.abs(pct) }) : t('Down {n} percent vs last week', { n: Math.abs(pct) })}
-    >
-      {up ? '↑' : '↓'}{Math.abs(pct)}%
-    </span>
-  );
-}
-
-const bigNum: React.CSSProperties = { fontSize: 28, fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
+const bigNum: React.CSSProperties = { fontSize: 'clamp(22px, 7vw, 28px)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
 const unit: React.CSSProperties = { fontSize: 17, fontWeight: 600, color: 'var(--text2)', marginInlineStart: 1 };
 const listCard: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
 const iconCell: React.CSSProperties = { width: 24, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };
-const headBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer', flex: 'none' };
+// Header controls are 44 points, Apple's smallest comfortable target (IA-11).
+const headBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer', flex: 'none' };
+/** The two tiles under the tasks: one figure each, in its area's colour. */
+const tile: React.CSSProperties = { ...listCard, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 };
+// The label is the area colour taken a quarter toward the text colour: the
+// light theme's money green alone is under 4.5:1 on white at 13px.
+const tileHead = (color: string): React.CSSProperties => ({ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: `color-mix(in srgb, ${color} 75%, var(--text))`, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' });
+/** A figure for a tile: in full while it fits, shortened ("E£12k") from ten thousand. */
+const tileMoney = (n: number) => (Math.abs(n) >= 1e4 ? moneyShort(n) : money0(n));
+const tileNote: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', lineHeight: 1.35 };
 
 const FRESH_KEY = 'orbit_fresh_dismissed';
 /** Directions of the little sparks thrown off when the day's list is finished. */
@@ -146,12 +116,9 @@ export function Home() {
   const skin = useSkin();
   const { d, h } = useData();
   const profile = state!.profile;
-  const firstName = (profile.name || '').trim().split(/\s+/)[0] || '';
-  const weekCaption = period('Week', 0).caption;
   const monthName = date(Date.now(), { month: 'long' });
-  // Only show habits scheduled for today's weekday (Sun=0 … Sat=6).
-  const dow = new Date().getDay();
-  const todaysHabits = h.habits.filter((hb) => !hb.paused && (hb.days || '1111111')[dow] === '1');
+  // Only habits scheduled for today's weekday (lib/today.ts).
+  const todaysHabits = habitsDueToday(h.habits);
   const doneCount = todaysHabits.filter((x) => x.done).length;
   // Times of day: today's habits under Wake up, Morning… with the one under
   // way marked, and, if the person locks them, a habit greyed out once its
@@ -175,7 +142,9 @@ export function Home() {
   // Milkman & Riis, "The Fresh Start Effect", 2014). Those are the days to look
   // back once and set the next stretch up, so the card appears then, and only
   // then, and stays dismissed for that period.
-  const fresh = useFreshStart(openReport);
+  // The card opens a story report, so it goes with them (lib/flags.ts).
+  const freshCard = useFreshStart(openReport);
+  const fresh = FLAGS.storyReports ? freshCard : null;
   const dismissFresh = () => fresh && fresh.dismiss();
 
   // Flip the checkbox instantly, then sync with the server in the background.
@@ -209,13 +178,14 @@ export function Home() {
     }, () => api.toggleHabit(id, key)).catch(() => {});
   };
 
-  // ---- The weekly review, and the one thing chosen in it ----
+  // ---- The weekly review ----
   const weekDue = reviewDue() && (state!.txns.length > 0 || state!.checkins.length > 0);
-  // The morning brief, offered until it's read or the morning is over.
-  // Claude's brief is offered whenever a new one has come in, morning or not.
-  const claudeNew = assistantUnread(state!.assistantBrief) ? state!.assistantBrief! : null;
-  const briefOpen = !!claudeNew || (briefDue() && hasBriefData(state!));
+  // The one thing chosen in it: the review promises it for next week, and the
+  // brief that also shows it is off by default.
   const intention = currentIntention();
+  // The morning brief left Today's body (IA-05): it lives in You, under
+  // Connected apps, and the header offers it only while today's is unread.
+  const briefNew = briefWaiting(state!, briefPrefs(), now);
 
   // ---- Never miss twice, and coming back ----
   // After one missed day, a gentle nudge (with the user's own reason) so a slip
@@ -237,45 +207,44 @@ export function Home() {
   // A brand-new account has empty charts everywhere, which feels like a void.
   // This gives immediate, visible progress (the first step is already done just
   // by signing up) and disappears for good once every step is complete.
+  // Only steps for the areas the person turned on, or someone who doesn't
+  // track money would keep the card for good.
   const steps = [
     { label: t('Create your account'), done: true },
-    { label: t('Check off a habit'), done: state!.checkins.length > 0 },
-    { label: t('Log a workout or a night of sleep'), done: state!.workouts.length > 0 || state!.nights.length > 0 },
-    { label: t('Add your first transaction'), done: state!.txns.length > 0 },
-  ];
+    enabled(state!, 'habits') && { label: t('Check off a habit'), done: state!.checkins.length > 0 },
+    (enabled(state!, 'workouts') || enabled(state!, 'sleep')) && { label: t('Log a workout or a night of sleep'), done: state!.workouts.length > 0 || state!.nights.length > 0 },
+    enabled(state!, 'finances') && { label: t('Add your first transaction'), done: state!.txns.length > 0 },
+  ].filter((x): x is { label: string; done: boolean } => !!x);
   const stepsDone = steps.filter((s) => s.done).length;
   const showChecklist = stepsDone < steps.length;
 
   // ---- Movable dashboard blocks ----
-  // ---- To-do: what's due today, and every list one tap away ----
-  const due = dueNow(state!).slice(0, 5);
+  // ---- To-do: late and due tasks, a few, and every list behind "All tasks" ----
+  const { shown: due, more: moreDue } = tasksForToday(state!);
   const lists = state!.todoLists;
   const openTotal = state!.todos.filter((x) => x.doneTs == null).length;
+  const night = lastNight(state!);
+  const tiles = todayTiles(state!);
 
   const blocks: Record<string, React.ReactNode> = {
     todos: (
       <>
-        <SectionLabel action={lists.length ? { label: t('All lists'), onClick: () => go('todos') } : undefined}>{t('To-do')}</SectionLabel>
+        <SectionLabel action={lists.length ? { label: t('All tasks'), onClick: () => go('todos') } : undefined}>{t('To-do')}</SectionLabel>
         <div style={listCard}>
           {due.map((x) => {
             const l = lists.find((y) => y.id === x.listId)!;
             return <TodoRow key={x.id} x={x} color={l.color} list={{ name: l.name, color: l.color }} onOpen={() => open('todo', { id: x.id })} />;
           })}
+          {/* Today lists a few; say how many more are due rather than hide them. */}
+          {moreDue > 0 && (
+            <div role="button" tabIndex={0} onClick={() => go('todos')} className="pressRow" style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 13, fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+              {tn(moreDue, 'One more task due', '{n} more tasks due')}
+            </div>
+          )}
           {lists.length > 0 && due.length === 0 && (
             <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
               <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Nothing due today')}</div>
               <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{tn(openTotal, 'One thing to do across your lists', '{n} things to do across your lists')}</div>
-            </div>
-          )}
-          {lists.length > 0 && (
-            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
-              {lists.map((l) => (
-                <div key={l.id} role="button" tabIndex={0} onClick={() => go('todolist', { id: l.id })} className="press96 hit" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 34, padding: '0 12px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--bg)', flex: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: `var(--${l.color})` }} />
-                  {l.name}
-                  <span style={{ color: 'var(--text2)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{listCounts(state!, l.id).open}</span>
-                </div>
-              ))}
             </div>
           )}
           <div role="button" tabIndex={0} onClick={() => (lists.length ? open('todo') : go('todos'))} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
@@ -292,9 +261,33 @@ export function Home() {
     ),
     habits: (
       <>
-        <SectionLabel action={todaysHabits.length ? { label: t('{doneCount} of {n}', { doneCount, n: todaysHabits.length }), onClick: () => go('habits') } : undefined}>{t('Today')}</SectionLabel>
+        {/* The header carries the week, the habit's real unit: a week counts
+            once enough of its check-ins are done (lib/derive.ts). */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 2px 8px' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' }}>{t('Habits')}</div>
+          {h.weekPlanned > 0 && (
+            <div role="button" tabIndex={0} onClick={() => go('habits')} className="press96 hit" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
+              <span aria-hidden style={{ display: 'inline-flex' }}>
+                <Ring pct={Math.min(100, (h.weekDone / h.weekPlanned) * 100)} colorKey="area-habits" size={20} stroke={3} />
+              </span>
+              {t('{done} of {total} this week', { done: h.weekDone, total: h.weekPlanned })}
+            </div>
+          )}
+        </div>
         {todaysHabits.length === 0 ? (
-          <div style={{ ...listCard, padding: '16px 16px', fontSize: 15, color: 'var(--text2)', textAlign: 'center' }}>{t('Nothing scheduled today')}</div>
+          h.habits.length === 0 ? (
+            <div role="button" tabIndex={0} onClick={() => open('habit')} className="pressRow" style={{ ...listCard, display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+              <span style={iconCell}>
+                <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Add a habit')}</div>
+                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Something small you want to do most days')}</div>
+              </div>
+            </div>
+          ) : (
+            <div style={{ ...listCard, padding: '16px 16px', fontSize: 15, color: 'var(--text2)', textAlign: 'center' }}>{t('Nothing scheduled today')}</div>
+          )
         ) : (
           <div style={listCard}>
             {/* Progress across the day's list. Effort rises as a goal gets
@@ -357,88 +350,64 @@ export function Home() {
                 ))}
               </React.Fragment>
             ))}
-            <div style={{ padding: '12px 16px', fontSize: 13, color: 'var(--text2)' }}>
-              {h.weekPlanned === 0
-                ? t('Nothing else planned this week.')
-                : h.weekSecured
-                ? t('This week already counts. Anything more is extra.')
-                : tn(h.weekToGo, '{n} more check-in and this week counts.', '{n} more check-ins and this week counts.')}
-            </div>
           </div>
         )}
       </>
     ),
 
-    week: (
-      <>
-        <SectionLabel action={{ label: weekCaption, onClick: () => go('analytics') }}>{t('This week')}</SectionLabel>
-        {/* auto-fit rather than a hard 1fr 1fr: below ~310px of usable width —
-            a small phone, or any phone with the in-app text size turned up,
-            which shrinks the layout viewport — two columns cannot hold their
-            content and the right-hand cards used to run off the screen. This
-            folds to a single column instead, with no media query, so it also
-            reacts to `zoom` the way a media query would not. */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(148px, 1fr))', gap: 8 }}>
-          <StatCard onClick={() => go('workouts')} label={t('Workouts')}>
-            <div style={bigNum}>{d.homeWorkoutCount}</div>
-            <div style={subLabel}>
-              <span>{tn(d.homeWorkoutCount, 'session', 'sessions')}</span>
-              <Delta pct={d.deltas.workouts} />
+    // Two figures a day turns on: what's safe to spend and how last night
+    // went. Each tile opens its area, or, before there's a figure, says how
+    // to get one.
+    glance: (
+      // Two side by side even on a 320px phone; one alone takes the row.
+      <div style={{ display: 'grid', gridTemplateColumns: tiles.length > 1 ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
+        {tiles.includes('safe') && (
+          <div role="button" tabIndex={0} onClick={() => go('finances')} className="press" style={tile}>
+            <div style={tileHead('var(--area-money)')}>
+              <Glyph name="wallet" size={16} color="var(--area-money)" />
+              {t('Safe to spend')}
             </div>
-            <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={d.homeWorkoutBuckets} color={areaKey('workouts')} height={34} grid={false} interactive={false} format={(v) => minutes(v)} />
-            </div>
-          </StatCard>
-
-          <StatCard onClick={() => go('sleep')} label={t('Sleep')}>
-            <div style={bigNum}>
-              {d.homeSleepData.length ? (
-                <>
-                  {Math.floor(d.homeSlAvg)}
-                  <span style={unit}>{t('h')}</span> {String(Math.round((d.homeSlAvg % 1) * 60)).padStart(2, '0')}
-                  <span style={unit}>{t('m')}</span>
-                </>
-              ) : (
-                '—'
-              )}
-            </div>
-            <div style={subLabel}>
-              <span>{t('a night')}</span>
-              <Delta pct={d.deltas.sleep} />
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={d.homeSleepBuckets} color={areaKey('sleep')} height={34} grid={false} interactive={false} max={10} summary="average" format={(v) => hm(v)} />
-            </div>
-          </StatCard>
-
-          <StatCard onClick={() => go('habits')} label={t('Habits')}>
-            <div style={bigNum}>
-              {h.habitPct}
-              <span style={unit}>%</span>
-            </div>
-            <div style={subLabel}>
-              <span>{t('{weekDone} of {weekTotal} so far', { weekDone: h.weekDone, weekTotal: h.weekTotal })}</span>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={h.weekDaily} color={areaKey('habits')} height={34} grid={false} interactive={false} max={100} summary="average" format={(v) => `${v}%`} />
-            </div>
-          </StatCard>
-
-          <StatCard onClick={() => go('finances')} label={t('Spent')}>
-            <div style={{ ...bigNum, fontSize: d.homeWeekSpend >= 100000 ? 22 : 28 }}>{money0(d.homeWeekSpend)}</div>
-            <div style={subLabel}>
-              <span>{t('this week')}</span>
-              <Delta pct={d.deltas.spend} lowerIsBetter />
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <BarChart buckets={d.weekBuckets} values={d.homeSpendBuckets} color={areaKey('money')} height={34} grid={false} interactive={false} format={(v) => moneyShort(v)} />
-            </div>
-            {d.safe && d.safe.left > 0 && (
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 8 }}>{t('{amount} a day safe to spend', { amount: money0(d.safe.perDay) })}</div>
+            {d.safe ? (
+              <>
+                <div style={{ ...bigNum, color: d.safe.left < 0 ? 'var(--danger)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                  {d.safe.left < 0 ? '−' + tileMoney(-d.safe.left) : tileMoney(d.safe.daysLeft === 1 ? d.safe.left : d.safe.perDay)}
+                </div>
+                <div style={tileNote}>
+                  {d.safe.left < 0 ? t('Over what this month allows.') : d.safe.daysLeft === 1 ? t('left for today') : d.safe.basis === 'income' ? t('today, after bills') : t('today, within your budgets')}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ ...bigNum, color: 'var(--text3)' }}>—</div>
+                <div style={tileNote}>{t('Add your income or a budget to see it')}</div>
+              </>
             )}
-          </StatCard>
-        </div>
-      </>
+          </div>
+        )}
+        {tiles.includes('sleep') && (
+          <div role="button" tabIndex={0} onClick={() => (night ? go('sleep') : open('sleep'))} className="press" style={tile}>
+            <div style={tileHead('var(--area-sleep)')}>
+              <Glyph name="moon" size={16} color="var(--area-sleep)" />
+              {t('Sleep')}
+            </div>
+            {night ? (
+              <>
+                <div style={bigNum}>
+                  {Math.floor(Math.round(night.hours * 60) / 60)}
+                  <span style={unit}>{t('h')}</span> {String(Math.round(night.hours * 60) % 60).padStart(2, '0')}
+                  <span style={unit}>{t('m')}</span>
+                </div>
+                <div style={tileNote}>{night.source ? t('last night, from {source}', { source: night.source }) : t('last night')}</div>
+              </>
+            ) : (
+              <>
+                <div style={{ ...bigNum, color: 'var(--text3)' }}>—</div>
+                <div style={tileNote}>{t('Log last night')}</div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     ),
 
     milestones: (
@@ -487,38 +456,49 @@ export function Home() {
         </div>
       </>
     ),
+    // Counters and "Counting since" share one card until a date is added, so
+    // two empty sections don't lengthen Today.
     counters: (
       <>
         <SectionLabel>{state!.counters.length ? t('Counters in {monthName}', { monthName }) : t('Counters')}</SectionLabel>
-        <div role="button" tabIndex={0}
-          onClick={() => go('counters')}
-          className="press99"
-          style={{ ...listCard, cursor: 'pointer' }}
-        >
-          {state!.counters.length ? (
-            state!.counters.slice(0, 4).map((c) => {
-              const t = counterTotals(state!.countLogs, c.id);
-              return (
-                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
-                  <span style={iconCell}>
-                    <CIcon icon={c.icon} color="var(--text2)" size={18} />
-                  </span>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
-                    {cNum(t.month)} <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
-                  </span>
+        <div style={listCard}>
+          <div role="button" tabIndex={0} onClick={() => go('counters')} className="pressRow" style={{ cursor: 'pointer' }}>
+            {state!.counters.length ? (
+              state!.counters.slice(0, 4).map((c) => {
+                const t = counterTotals(state!.countLogs, c.id);
+                return (
+                  <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
+                    <span style={iconCell}>
+                      <CIcon icon={c.icon} color="var(--text2)" size={18} />
+                    </span>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
+                      {cNum(t.month)} <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              // Empty state: nudge people to create their first counter.
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: state!.milestones.length ? 'none' : '1px solid var(--hairline)' }}>
+                <span style={iconCell}>
+                  <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Start a counter')}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Water, pages, pull-ups: anything you count')}</div>
                 </div>
-              );
-            })
-          ) : (
-            // Empty state: nudge people to create their first counter.
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px' }}>
+              </div>
+            )}
+          </div>
+          {!state!.milestones.length && (
+            <div role="button" tabIndex={0} onClick={() => open('milestone')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
               <span style={iconCell}>
                 <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Start a counter')}</div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Water, pages, pull-ups: anything you count')}</div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Count from a date')}</div>
+                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('A quit date, an anniversary, a birthday')}</div>
               </div>
             </div>
           )}
@@ -531,11 +511,12 @@ export function Home() {
   const blockList = [
     ...(enabled(state!, 'habits') ? ['habits'] : []),
     ...(enabled(state!, 'todos') ? ['todos'] : []),
-    'week',
+    ...(tiles.length ? ['glance'] : []),
     ...(enabled(state!, 'counters') ? ['counters'] : []),
-    // Always offered: a milestone belongs to no tracker, and the empty state is
-    // the invitation to make the first one.
-    'milestones',
+    // Once there's a date to count from it has its own section, whichever
+    // trackers are on: a milestone belongs to none of them. With Counters off
+    // it shows empty too, since the counters card is where it starts.
+    ...(state!.milestones.length || !enabled(state!, 'counters') ? ['milestones'] : []),
   ];
   const order = reconcile(parseLayout(profile.layout).home, blockList);
   const items = order.map((id) => ({ id, node: <div style={{ marginBottom: 24 }}>{blocks[id]}</div> }));
@@ -544,22 +525,13 @@ export function Home() {
     mutate(() => api.updateMe({ layout: JSON.stringify(next) }));
   };
 
-  // ---- For you: the day's prompts, one card you swipe through ----
-  // Ordered by what can't wait: the brief belongs to the morning, a habit at
-  // risk has to be done today, the rest keeps for the week.
+  // ---- Nudges: at most two short rows above Habits ----
+  // Only when there's something to do now, the most urgent first: a habit at
+  // risk has to be done today, the rest keeps for the week. They stack rather
+  // than swipe, so none hides behind another (IA-08).
   const reminder = useReminderSlide();
-  const slides: Slide[] = [];
-  if (briefOpen)
-    slides.push({
-      key: 'brief',
-      icon: SlideIcon.brief,
-      title: t('Your morning brief'),
-      text: claudeNew ? claudeNew.sections.map((s) => s.heading).join(listSep()) : t('Last night, today’s plan and your money, in a minute.'),
-      oneLine: !!claudeNew,
-      onOpen: () => go('brief'),
-    });
-  if (nudge)
-    slides.push({
+  const slides = topNudges<Slide>([
+    enabled(state!, 'habits') && nudge && {
       key: 'nudge-' + nudge.id,
       icon: SlideIcon.habit,
       title: tn(nudge.missed, 'Don’t miss {name} twice', 'Back to {name}?', { name: nudge.name }),
@@ -576,9 +548,15 @@ export function Home() {
           {t('Done')}
         </SlideButton>
       ),
-    });
-  if (fresh)
-    slides.push({
+    },
+    weekDue && {
+      key: 'review',
+      icon: SlideIcon.review,
+      title: t('Last 7 days'),
+      text: t('A minute to look back, and one thing to aim for next week.'),
+      onOpen: () => go('weekreview'),
+    },
+    fresh && {
       key: 'fresh',
       icon: SlideIcon.fresh,
       title: fresh.title,
@@ -586,60 +564,54 @@ export function Home() {
       label: fresh.cta,
       onOpen: fresh.run,
       end: <SlideDismiss onClick={dismissFresh} />,
-    });
-  if (weekDue)
-    slides.push({
-      key: 'review',
-      icon: SlideIcon.review,
-      title: t('Last 7 days'),
-      text: t('A minute to look back, and one thing to aim for next week.'),
-      onOpen: () => go('weekreview'),
-    });
-  if (reminder) slides.push(reminder);
-  if (intention && !weekDue)
-    slides.push({
+    },
+    reminder,
+    !weekDue && !!intention && {
       key: 'aim',
       icon: SlideIcon.aim,
       title: intention,
       text: t('The one thing you chose in your weekly review.'),
-    });
+    },
+  ]);
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .4s ease' }}>
-      {/* Date and controls on one row, the greeting on its own beneath them.
-          Achievements moved to the profile: a trophy with a red dot in the
-          header asked for attention every time the app opened. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}
-        </div>
-        {items.length > 1 && (
-          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={{ ...headBtn, width: 'auto', padding: '0 16px', fontSize: 13, fontWeight: 600, ...(editing ? { background: 'var(--indigo)', borderColor: 'var(--indigo)', color: 'var(--on-accent)' } : { color: 'var(--text)' }) }}>
-            {editing ? t('Done') : t('Edit')}
+      {/* The date on its own line, then the title with the controls beside
+          it, so the date never shares its width with three buttons.
+          Achievements and You have their own tab; the avatar that led there
+          is gone. */}
+      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 4 }}>
+        {date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
+        {/* A touch smaller on the narrowest phones, where wider skin fonts would run under the buttons. */}
+        <h1 className="display" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(32px, 10vw, 40px)', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>
+          {t('Today')}
+        </h1>
+        {briefNew && (
+          <div tabIndex={0} onClick={() => go('brief')} className="press96 hit" role="button" aria-label={t('Morning brief')} style={headBtn}>
+            <BriefIcon size={20} color="var(--indigo)" />
           </div>
         )}
-        {/* The brief is always a tap away, not only while the morning card shows. */}
-        <div tabIndex={0} onClick={() => go('brief')} className="press96 hit" role="button" aria-label={t('Morning brief')} style={{ ...headBtn, position: 'relative' }}>
-          <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-            <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
-          </svg>
-          {claudeNew && <span aria-hidden style={{ position: 'absolute', top: 6, insetInlineEnd: 6, width: 8, height: 8, borderRadius: 9, background: 'var(--indigo)', boxShadow: '0 0 0 2px var(--surface)' }} />}
-        </div>
         <div tabIndex={0} onClick={() => go('search')} className="press96 hit" role="button" aria-label={t('Search')} style={headBtn}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
             <circle cx="8.5" cy="8.5" r="5.5" />
             <path d="M13 13l3 3" />
           </svg>
         </div>
-        <Avatar name={profile.name} src={profile.avatar} size={38} onClick={() => go('you')} />
-      </div>
-      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginBottom: 24 }}>
-        {greeting()}
-        {firstName ? `${getLang() === 'ar' ? '،' : ','} ${firstName}` : ''}
+        {items.length > 1 && (
+          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} aria-label={editing ? t('Done') : t('Edit Today')} style={editBtn(editing)}>
+            {editing ? t('Done') : t('Edit')}
+          </div>
+        )}
       </div>
 
       <ForYou slides={slides} />
 
+      <Reorderable items={items} onReorder={saveOrder} handleTop={4} editing={editing} />
+
+      {/* Getting started sits under the sections, not above Habits: only one
+          or two short nudges go up there. */}
       {showChecklist && (
         <div style={{ ...listCard, padding: '16px 16px', marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
@@ -667,17 +639,6 @@ export function Home() {
           </div>
         </div>
       )}
-
-      <Reorderable items={items} onReorder={saveOrder} handleTop={4} editing={editing} />
-    </div>
-  );
-}
-
-function StatCard({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
-  return (
-    <div role="button" tabIndex={0} onClick={onClick} className="press" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0, overflow: 'hidden' }}>
-      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-      {children}
     </div>
   );
 }

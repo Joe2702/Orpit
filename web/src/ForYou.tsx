@@ -2,16 +2,15 @@ import React from 'react';
 import { t } from './i18n';
 
 /**
- * "For you" on Home: the day's prompts in one compact card you swipe through.
+ * Today's nudges: at most two short rows stacked above Habits (Home.tsx
+ * picks them, lib/today.ts caps them).
  *
- * The brief, a fresh start, a habit to pick back up, the weekly review and the
- * reminder offer used to be separate cards stacked above Today. On a busy
- * Monday that was four cards, and the habits people open the app to tick sat
- * below the fold. Now they share the height of one short row and Today
- * follows it, however many there are.
+ * They used to share one card you swiped through, which hid the second
+ * nudge behind a swipe (audit IA-08). Now each sits in plain view, and there
+ * are never more than two, so Habits stays near the top.
  *
- * Every card has the same shape (an icon, a title, a line or two, and one
- * action at the end), so swiping between them reads as one family.
+ * Every row has the same shape (an icon, a title, a line or two, and one
+ * action at the end), so they read as one family.
  */
 export type Slide = {
   key: string;
@@ -31,79 +30,56 @@ export type Slide = {
 };
 
 export function ForYou({ slides }: { slides: Slide[] }) {
-  const track = React.useRef<HTMLDivElement>(null);
-  const [at, setAt] = React.useState(0);
-  const n = slides.length;
-  // A card that goes away (read, done, dismissed) mustn't leave the dot past the end.
-  const active = Math.min(at, Math.max(0, n - 1));
-  if (!n) return null;
-
-  const onScroll = () => {
-    const el = track.current;
-    const first = el?.firstElementChild as HTMLElement | null;
-    if (!el || !first) return;
-    // scrollLeft runs negative in a right-to-left layout.
-    setAt(Math.round(Math.abs(el.scrollLeft) / (first.offsetWidth + 8)));
-  };
-
+  if (!slides.length) return null;
   return (
-    <div style={{ marginBottom: 24 }}>
-      <div ref={track} className="foryou-track" data-single={n === 1 ? '' : undefined} data-own-swipe="" onScroll={onScroll} role="region" aria-label={t('For you')}>
-        {slides.map((s) => {
-          // With a control at the end, only the text part opens the card, so
-          // the two buttons sit side by side rather than one inside the other.
-          const whole = s.onOpen && !s.end;
-          const body = (
-            <>
-              <span aria-hidden className="foryou-icon">
-                {s.icon}
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="foryou-title">{s.title}</div>
-                {s.text != null && (
-                  <div className={s.oneLine ? 'foryou-text one' : 'foryou-text'} dir={s.oneLine ? 'auto' : undefined}>
-                    {s.text}
-                  </div>
-                )}
-              </div>
-              {s.onOpen && (
-                <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-                  <path className="flip-rtl" d="M7 4l5 5-5 5" />
-                </svg>
+    <div className="foryou-stack" role="region" aria-label={t('For you')}>
+      {slides.map((s) => {
+        // With a control at the end, only the text part opens the row, so
+        // the two buttons sit side by side rather than one inside the other.
+        const whole = s.onOpen && !s.end;
+        const body = (
+          <>
+            <span aria-hidden className="foryou-icon">
+              {s.icon}
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="foryou-title">{s.title}</div>
+              {s.text != null && (
+                <div className={s.oneLine ? 'foryou-text one' : 'foryou-text'} dir={s.oneLine ? 'auto' : undefined}>
+                  {s.text}
+                </div>
               )}
-            </>
-          );
-          return (
-            <div
-              key={s.key}
-              className={whole ? 'foryou-slide press99' : 'foryou-slide'}
-              role={whole ? 'button' : 'group'}
-              tabIndex={whole ? 0 : undefined}
-              onClick={whole ? s.onOpen : undefined}
-              aria-label={whole ? s.label : undefined}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {whole || !s.onOpen ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>{body}</div>
-                ) : (
-                  <div role="button" tabIndex={0} onClick={s.onOpen} aria-label={s.label} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, minHeight: 44, cursor: 'pointer' }}>
-                    {body}
-                  </div>
-                )}
-                {s.end}
-              </div>
-              {s.below && <div style={{ marginTop: 12 }}>{s.below}</div>}
             </div>
-          );
-        })}
-      </div>
-      {n > 1 && (
-        <div className="foryou-dots" aria-hidden>
-          {slides.map((s, i) => (
-            <span key={s.key} data-on={i === active ? '' : undefined} />
-          ))}
-        </div>
-      )}
+            {s.onOpen && (
+              <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+                <path className="flip-rtl" d="M7 4l5 5-5 5" />
+              </svg>
+            )}
+          </>
+        );
+        return (
+          <div
+            key={s.key}
+            className={whole ? 'foryou-slide press99' : 'foryou-slide'}
+            role={whole ? 'button' : 'group'}
+            tabIndex={whole ? 0 : undefined}
+            onClick={whole ? s.onOpen : undefined}
+            aria-label={whole ? s.label : undefined}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {whole || !s.onOpen ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>{body}</div>
+              ) : (
+                <div role="button" tabIndex={0} onClick={s.onOpen} aria-label={s.label} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, minHeight: 44, cursor: 'pointer' }}>
+                  {body}
+                </div>
+              )}
+              {s.end}
+            </div>
+            {s.below && <div style={{ marginTop: 12 }}>{s.below}</div>}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -146,11 +122,6 @@ const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeL
 
 /** Line icons for the cards. */
 export const SlideIcon = {
-  brief: (
-    <svg width="20" height="20" viewBox="0 0 22 22" style={stroke}>
-      <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
-    </svg>
-  ),
   fresh: (
     <svg width="20" height="20" viewBox="0 0 22 22" style={stroke}>
       <rect x="3.5" y="5" width="15" height="13.5" rx="3" />

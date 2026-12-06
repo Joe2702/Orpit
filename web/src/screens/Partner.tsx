@@ -5,6 +5,7 @@ import { api } from '../api';
 import { Avatar, SectionLabel, chip, toggleTrack, toggleKnob } from '../ui';
 import { BackButton } from '../ui';
 import { Glyph } from '../lib/appIcons';
+import { FLAGS } from '../lib/flags';
 import {
   SHARE_LEVELS, PARTNER_MODULES, REPORT_REASONS,
   dobPlausible, isAdult, adultOn, ageOn, type ShareLevel,
@@ -91,6 +92,29 @@ export function Partner() {
     return (
       <Shell go={go}>
         <div style={{ ...card, padding: 24, textAlign: 'center', color: 'var(--text2)', fontSize: 15 }}>{t('Loading…')}</div>
+      </Shell>
+    );
+  }
+
+  // ---- Matching switched off (lib/flags.ts) ----
+  // Someone still in it keeps their partner or their search; anyone else is
+  // told plainly, and can still report a partner who just left.
+  if (!FLAGS.strangerMatching && !st.partner && !st.queued) {
+    return (
+      <Shell go={go}>
+        <div style={{ ...card, padding: 20, textAlign: 'center', color: 'var(--text2)', fontSize: 15, lineHeight: 1.5, marginBottom: 24 }}>
+          {t('We’re not taking new requests for accountability partners right now.')}
+        </div>
+        {st.recent && (
+          <div tabIndex={0}
+            onClick={() => open('partnerReport' as any, { name: st.recent!.name, reload: load })}
+            className="pressRow"
+            role="button"
+            style={{ ...card, padding: '16px 16px', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--danger)', textAlign: 'center', marginBottom: 24 }}
+          >
+            {t('Report {v}, your last partner', { v: st.recent.name.split(' ')[0] })}
+          </div>
+        )}
       </Shell>
     );
   }

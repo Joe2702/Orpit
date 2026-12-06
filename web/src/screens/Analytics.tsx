@@ -7,12 +7,13 @@ import { hm, minutes, money0, moneyShort, cNum } from '../lib/format';
 import { period } from '../lib/period';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
-import { RangeSeg, SectionLabel } from '../ui';
+import { RangeSeg, SectionLabel, editBtn } from '../ui';
 import { enabled } from '../lib/modules';
 import { areaKey } from '../lib/areas';
 import { dayOf, signedPct, signedPts, vsPrevious } from '../lib/chartMath';
 import { Glyph, type GlyphName } from '../lib/appIcons';
 import { computeBadges } from '../lib/badges';
+import { FLAGS } from '../lib/flags';
 import { date, t, tData, tn, yearStr } from '../i18n';
 
 function Arrow() {
@@ -38,7 +39,7 @@ function Head({ title, value, note, onClick }: { title: string; value?: React.Re
 
 /** The Trends tab: every tracker over time, then insights, achievements and the reports. */
 export function Analytics() {
-  const { state, go, mutate, open, openReport, claimedBadges } = useStore();
+  const { state, go, mutate, open, openReport } = useStore();
   const { d, h } = useData();
   const profile = state!.profile;
   const P = d.period;
@@ -180,27 +181,29 @@ export function Analytics() {
 
   const badges = React.useMemo(() => {
     const all = computeBadges(state!);
-    const earned = all.filter((b) => b.unlocked);
-    return { total: all.length, earned: earned.length, toReveal: earned.filter((b) => !claimedBadges.includes(b.id)).length };
-  }, [state, claimedBadges]);
+    return { total: all.length, earned: all.filter((b) => b.unlocked).length };
+  }, [state]);
 
   // Reports name the period they cover, so "Last month" says which month.
+  // The story reports are switched off (lib/flags.ts); their code stays.
   const now = new Date();
   const lastMonthName = date(new Date(now.getFullYear(), now.getMonth() - 1, 1), { month: 'long' });
   const lastWeek = period('Week', 1);
-  const reports: { label: string; note: string; icon: GlyphName; run: () => void }[] = [
-    { label: t('This week so far'), note: period('Week', 0).caption, icon: 'calendar', run: () => openReport('week', 0) },
-    { label: t('Last week'), note: lastWeek.caption, icon: 'calendar', run: () => openReport('week', 1) },
-    { label: t('Last month'), note: lastMonthName, icon: 'moon', run: () => openReport('month', 1) },
-    { label: t('Year in review'), note: t('{year} so far', { year: yearStr(now.getFullYear()) }), icon: 'star', run: () => openReport('year', 0) },
-  ];
+  const reports: { label: string; note: string; icon: GlyphName; run: () => void }[] = FLAGS.storyReports
+    ? [
+        { label: t('This week so far'), note: period('Week', 0).caption, icon: 'calendar', run: () => openReport('week', 0) },
+        { label: t('Last week'), note: lastWeek.caption, icon: 'calendar', run: () => openReport('week', 1) },
+        { label: t('Last month'), note: lastMonthName, icon: 'moon', run: () => openReport('month', 1) },
+        { label: t('Year in review'), note: t('{year} so far', { year: yearStr(now.getFullYear()) }), icon: 'star', run: () => openReport('year', 0) },
+      ]
+    : [];
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 40, lineHeight: 1.05, color: 'var(--text)' }}>{t('Trends')}</div>
         {items.length > 1 && (
-          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid var(--border)', fontSize: 13, fontWeight: 600, cursor: 'pointer', flex: 'none', ...(editing ? { background: 'var(--indigo)', borderColor: 'var(--indigo)', color: 'var(--on-accent)' } : { background: 'var(--surface)', color: 'var(--text)' }) }}>
+          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={editBtn(editing)}>
             {editing ? t('Done') : t('Edit')}
           </div>
         )}
@@ -230,13 +233,23 @@ export function Analytics() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={rowTitle}>{t('Achievements')}</div>
-            <div style={rowNote}>
-              {t('{earned} of {total} earned', { earned: badges.earned, total: badges.total })}
-              {badges.toReveal ? ' · ' + t('{n} to reveal', { n: badges.toReveal }) : ''}
-            </div>
+            <div style={rowNote}>{t('{earned} of {total} earned', { earned: badges.earned, total: badges.total })}</div>
           </div>
           <Arrow />
         </div>
+        {/* The one periodic summary while the story reports are off. */}
+        {!FLAGS.storyReports && (
+          <div tabIndex={0} onClick={() => go('weekreview')} className="pressRow" role="button" style={rowS}>
+            <span style={iconBox}>
+              <Glyph name="calendar" size={19} color="var(--text2)" />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={rowTitle}>{t('Last 7 days')}</div>
+              <div style={{ ...rowNote, whiteSpace: 'normal' }}>{t('A minute to look back, and one thing to aim for next week.')}</div>
+            </div>
+            <Arrow />
+          </div>
+        )}
         {reports.map((r) => (
           <div tabIndex={0} key={r.label} onClick={r.run} className="pressRow" role="button" aria-label={t('Open {label} report', { label: r.label })} style={rowS}>
             <span style={iconBox}>

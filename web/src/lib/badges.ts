@@ -1,7 +1,7 @@
 import type { GlyphName } from './appIcons';
 import type { AppState } from '../types';
 import { dayKey } from './format';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 
 export interface BadgeDef {
   id: string;
@@ -73,44 +73,47 @@ export function metrics(s: AppState): Metrics {
   };
 }
 
+// Names say what was done ("100 nights logged"), the way Apple Fitness names
+// its awards, rather than a title to decode ("Dream Keeper"). The line under
+// a badge not yet earned says how to earn it.
 export const BADGES: BadgeDef[] = [
   // Workouts
-  { id: 'w1', name: t('First Rep'), desc: t('Log your first workout'), icon: 'dumbbell', color: 'area-workouts', metric: 'workouts', goal: 1 },
-  { id: 'w2', name: t('Warmed Up'), desc: t('Log 10 workouts'), icon: 'flame', color: 'area-workouts', metric: 'workouts', goal: 10 },
-  { id: 'w3', name: t('Committed'), desc: t('Log 30 workouts'), icon: 'shield', color: 'area-workouts', metric: 'workouts', goal: 30 },
-  { id: 'w4', name: t('Iron Will'), desc: t('Log 75 workouts'), icon: 'medal', color: 'area-workouts', metric: 'workouts', goal: 75 },
-  { id: 'w5', name: t('Powerhouse'), desc: t('Log 150 workouts'), icon: 'bolt', color: 'area-workouts', metric: 'workouts', goal: 150 },
+  { id: 'w1', name: t('First workout logged'), desc: t('Log your first workout'), icon: 'dumbbell', color: 'area-workouts', metric: 'workouts', goal: 1 },
+  { id: 'w2', name: t('10 workouts logged'), desc: t('Log 10 workouts'), icon: 'flame', color: 'area-workouts', metric: 'workouts', goal: 10 },
+  { id: 'w3', name: t('30 workouts logged'), desc: t('Log 30 workouts'), icon: 'shield', color: 'area-workouts', metric: 'workouts', goal: 30 },
+  { id: 'w4', name: t('75 workouts logged'), desc: t('Log 75 workouts'), icon: 'medal', color: 'area-workouts', metric: 'workouts', goal: 75 },
+  { id: 'w5', name: t('150 workouts logged'), desc: t('Log 150 workouts'), icon: 'bolt', color: 'area-workouts', metric: 'workouts', goal: 150 },
   // Sleep
-  { id: 's1', name: t('Goodnight'), desc: t('Log your first night'), icon: 'moon', color: 'area-sleep', metric: 'nights', goal: 1 },
-  { id: 's2', name: t('Well Rested'), desc: t('Log 7 nights'), icon: 'bed', color: 'area-sleep', metric: 'nights', goal: 7 },
-  { id: 's3', name: t('Sleep Tracker'), desc: t('Log 30 nights'), icon: 'zen', color: 'area-sleep', metric: 'nights', goal: 30 },
-  { id: 's4', name: t('Dream Keeper'), desc: t('Log 100 nights'), icon: 'sparkle', color: 'area-sleep', metric: 'nights', goal: 100 },
+  { id: 's1', name: t('First night logged'), desc: t('Log your first night'), icon: 'moon', color: 'area-sleep', metric: 'nights', goal: 1 },
+  { id: 's2', name: t('7 nights logged'), desc: t('Log 7 nights'), icon: 'bed', color: 'area-sleep', metric: 'nights', goal: 7 },
+  { id: 's3', name: t('30 nights logged'), desc: t('Log 30 nights'), icon: 'zen', color: 'area-sleep', metric: 'nights', goal: 30 },
+  { id: 's4', name: t('100 nights logged'), desc: t('Log 100 nights'), icon: 'sparkle', color: 'area-sleep', metric: 'nights', goal: 100 },
   // Habits
-  { id: 'h1', name: t('First Check'), desc: t('Complete a habit once'), icon: 'check', color: 'area-habits', metric: 'checkins', goal: 1 },
-  { id: 'h2', name: t('Consistent'), desc: t('25 habit check-ins'), icon: 'sprout', color: 'area-habits', metric: 'checkins', goal: 25 },
-  { id: 'h3', name: t('Habitual'), desc: t('100 habit check-ins'), icon: 'tree', color: 'area-habits', metric: 'checkins', goal: 100 },
-  { id: 'h4', name: t('Year of Growth'), desc: t('365 habit check-ins'), icon: 'sun', color: 'area-habits', metric: 'checkins', goal: 365 },
-  // Finance
-  { id: 'f1', name: t('First Entry'), desc: t('Log your first transaction'), icon: 'coin', color: 'area-money', metric: 'txns', goal: 1 },
-  { id: 'f2', name: t('Money Minder'), desc: t('Log 25 transactions'), icon: 'wallet', color: 'area-money', metric: 'txns', goal: 25 },
-  { id: 'f3', name: t('Budget Boss'), desc: t('Log 100 transactions'), icon: 'chart', color: 'area-money', metric: 'txns', goal: 100 },
-  { id: 'f4', name: t('Wealth Watcher'), desc: t('Log 250 transactions'), icon: 'gem', color: 'area-money', metric: 'txns', goal: 250 },
+  { id: 'h1', name: t('First habit done'), desc: t('Complete a habit once'), icon: 'check', color: 'area-habits', metric: 'checkins', goal: 1 },
+  { id: 'h2', name: t('25 habit check-ins'), desc: t('25 habit check-ins'), icon: 'sprout', color: 'area-habits', metric: 'checkins', goal: 25 },
+  { id: 'h3', name: t('100 habit check-ins'), desc: t('100 habit check-ins'), icon: 'tree', color: 'area-habits', metric: 'checkins', goal: 100 },
+  { id: 'h4', name: t('365 habit check-ins'), desc: t('365 habit check-ins'), icon: 'sun', color: 'area-habits', metric: 'checkins', goal: 365 },
+  // Money
+  { id: 'f1', name: t('First transaction logged'), desc: t('Log your first transaction'), icon: 'coin', color: 'area-money', metric: 'txns', goal: 1 },
+  { id: 'f2', name: t('25 transactions logged'), desc: t('Log 25 transactions'), icon: 'wallet', color: 'area-money', metric: 'txns', goal: 25 },
+  { id: 'f3', name: t('100 transactions logged'), desc: t('Log 100 transactions'), icon: 'chart', color: 'area-money', metric: 'txns', goal: 100 },
+  { id: 'f4', name: t('250 transactions logged'), desc: t('Log 250 transactions'), icon: 'gem', color: 'area-money', metric: 'txns', goal: 250 },
   // Counters
-  { id: 'c1', name: t('Tally Starter'), desc: t('Log a counter once'), icon: 'tally', color: 'area-counters', metric: 'counts', goal: 1 },
-  { id: 'c2', name: t('Number Cruncher'), desc: t('50 counter logs'), icon: 'calculator', color: 'area-counters', metric: 'counts', goal: 50 },
+  { id: 'c1', name: t('First count logged'), desc: t('Log a counter once'), icon: 'tally', color: 'area-counters', metric: 'counts', goal: 1 },
+  { id: 'c2', name: t('50 counter logs'), desc: t('50 counter logs'), icon: 'calculator', color: 'area-counters', metric: 'counts', goal: 50 },
   // Goals
-  { id: 'g1', name: t('Dreamer'), desc: t('Create a savings goal'), icon: 'star', color: 'warning', metric: 'goals', goal: 1 },
-  { id: 'g2', name: t('Achiever'), desc: t('Complete a goal'), icon: 'trophy', color: 'warning', metric: 'goalsDone', goal: 1 },
+  { id: 'g1', name: t('First savings goal'), desc: t('Create a savings goal'), icon: 'star', color: 'warning', metric: 'goals', goal: 1 },
+  { id: 'g2', name: t('Savings goal reached'), desc: t('Complete a goal'), icon: 'trophy', color: 'warning', metric: 'goalsDone', goal: 1 },
   // General / milestones
-  { id: 'x1', name: t('Getting Started'), desc: t('Log your very first entry'), icon: 'rocket', color: 'indigo', metric: 'entries', goal: 1 },
-  { id: 'x2', name: t('All-Rounder'), desc: t('Use 3 different trackers'), icon: 'target', color: 'indigo', metric: 'trackers', goal: 3 },
-  { id: 'x3', name: t('Explorer'), desc: t('Use all 5 trackers'), icon: 'compass', color: 'indigo', metric: 'trackers', goal: 5 },
-  { id: 'x4', name: t('Century'), desc: t('100 total entries'), icon: 'trendUp', color: 'coral', metric: 'entries', goal: 100 },
-  { id: 'x5', name: t('Devotee'), desc: t('500 total entries'), icon: 'planet', color: 'indigo', metric: 'entries', goal: 500 },
-  { id: 'x6', name: t('Regular'), desc: t('Active on 30 different days'), icon: 'calendar', color: 'teal', metric: 'activeDays', goal: 30 },
-  { id: 'x7', name: t('Picture Perfect'), desc: t('Add a profile photo'), icon: 'camera', color: 'coral', metric: 'avatar', goal: 1 },
-  { id: 'x8', name: t('Loyal'), desc: t('30 days with Orpit'), icon: 'medal', color: 'warning', metric: 'memberDays', goal: 30 },
-  { id: 'x9', name: t('Veteran'), desc: t('180 days with Orpit'), icon: 'crown', color: 'warning', metric: 'memberDays', goal: 180 },
+  { id: 'x1', name: t('First entry'), desc: t('Log your very first entry'), icon: 'rocket', color: 'indigo', metric: 'entries', goal: 1 },
+  { id: 'x2', name: t('3 areas tracked'), desc: t('Use 3 different trackers'), icon: 'target', color: 'indigo', metric: 'trackers', goal: 3 },
+  { id: 'x3', name: t('All 5 areas tracked'), desc: t('Use all 5 trackers'), icon: 'compass', color: 'indigo', metric: 'trackers', goal: 5 },
+  { id: 'x4', name: t('100 total entries'), desc: t('100 total entries'), icon: 'trendUp', color: 'coral', metric: 'entries', goal: 100 },
+  { id: 'x5', name: t('500 total entries'), desc: t('500 total entries'), icon: 'planet', color: 'indigo', metric: 'entries', goal: 500 },
+  { id: 'x6', name: t('30 active days'), desc: t('Active on 30 different days'), icon: 'calendar', color: 'teal', metric: 'activeDays', goal: 30 },
+  { id: 'x7', name: t('Profile photo added'), desc: t('Add a profile photo'), icon: 'camera', color: 'coral', metric: 'avatar', goal: 1 },
+  { id: 'x8', name: t('30 days with Orpit'), desc: t('30 days with Orpit'), icon: 'medal', color: 'warning', metric: 'memberDays', goal: 30 },
+  { id: 'x9', name: t('180 days with Orpit'), desc: t('180 days with Orpit'), icon: 'crown', color: 'warning', metric: 'memberDays', goal: 180 },
 ];
 
 export function computeBadges(state: AppState): Badge[] {
@@ -120,4 +123,81 @@ export function computeBadges(state: AppState): Badge[] {
     const unlocked = value >= b.goal;
     return { ...b, value, unlocked, pct: Math.min(100, Math.round((value / b.goal) * 100)) };
   });
+}
+
+// ---- Revealing a badge ----
+//
+// A badge reveals itself when it's earned: the app marks it seen and says so
+// once (BadgeWatcher), rather than leaving a wall of "Tap to reveal" tiles to
+// unwrap by hand (audit IA-09, DAT-08). `seen` is the account's
+// claimedBadges list, which already records every badge shown.
+
+export interface BadgeReveal {
+  /** Earned and not yet shown: all of them are marked seen together. */
+  fresh: Badge[];
+  /** The one to celebrate, however many came at once: the hardest to earn. */
+  celebrate: Badge | null;
+}
+
+export function badgeReveal(badges: Badge[], seen: readonly string[]): BadgeReveal {
+  const done = new Set(seen);
+  const fresh = badges.filter((b) => b.unlocked && !done.has(b.id));
+  const celebrate = fresh.reduce<Badge | null>((best, b) => (!best || b.goal >= best.goal ? b : best), null);
+  return { fresh, celebrate };
+}
+
+/** The one line that celebrates it, or null when there's nothing new. */
+export function revealLine(r: BadgeReveal): string | null {
+  if (!r.celebrate) return null;
+  const others = r.fresh.length - 1;
+  return others > 0
+    ? tn(others, 'Badge earned: {name}, and one more', 'Badge earned: {name}, and {n} more', { name: r.celebrate.name })
+    : t('Badge earned: {name}', { name: r.celebrate.name });
+}
+
+export interface BadgeAnnounce {
+  /** Ids to celebrate: earned since this phone last looked (none before the baseline). */
+  fresh: string[];
+  /** Ids to mark seen on the account. */
+  claim: string[];
+  /** What this phone has announced, to remember for next time. */
+  announced: string[];
+}
+
+/** Where a phone remembers, per account, which badges it has announced. */
+export const BADGES_ANNOUNCED_KEY = 'orbit_badges_announced:';
+
+/**
+ * What BadgeWatcher does with the badges earned so far.
+ *
+ * `account` is the account's claimedBadges. `local` is what this phone has
+ * already announced: a save answer that left before the claim (a habit
+ * toggle, say) or an old offline copy can bring back a list without it, and
+ * the badge mustn't be celebrated twice. Anything announced here, still
+ * earned, but missing from the account is claimed again, quietly.
+ *
+ * Until `baselined`, the first run on a phone, every badge already earned is
+ * marked seen without a word: after an update, months-old badges aren't news.
+ */
+export function badgeAnnounce(badges: Badge[], account: readonly string[], local: readonly string[], baselined: boolean): BadgeAnnounce {
+  const r = badgeReveal(badges, [...account, ...local]);
+  const fresh = r.fresh.map((b) => b.id);
+  // Only what's earned now: a list left from an older account with the same
+  // email mustn't claim badges this one hasn't earned yet.
+  const earned = new Set(badges.filter((b) => b.unlocked).map((b) => b.id));
+  const unsynced = local.filter((id) => !account.includes(id) && earned.has(id));
+  return {
+    fresh: baselined ? fresh : [],
+    claim: [...unsynced, ...fresh],
+    announced: [...local, ...fresh],
+  };
+}
+
+/**
+ * The one line for badges collected while the toast waited its turn, which
+ * can span several entries: still one celebration, for the hardest of them.
+ */
+export function celebrationLine(badges: Badge[], ids: readonly string[]): string | null {
+  const want = new Set(ids);
+  return revealLine(badgeReveal(badges.filter((b) => want.has(b.id)), []));
 }

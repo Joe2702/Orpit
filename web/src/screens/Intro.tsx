@@ -6,6 +6,7 @@ import { RisingWords, reducedMotion } from '../Motion';
 import { CounterVisual, DragVisual, HabitsVisual, HelloVisual, InsightsVisual, MoneyVisual, PlusVisual, TRACKERS, YoursVisual } from './IntroScenes';
 import { Space } from '../Space';
 import { isRTL, t } from '../i18n';
+import { FLAGS } from '../lib/flags';
 import './intro.css';
 
 /**
@@ -59,7 +60,8 @@ export function Intro() {
     const modules = save && picked.length < TRACKERS.length ? picked : undefined;
     window.setTimeout(
       () => {
-        applyState({ ...state, profile: { ...state.profile, introDone: true, ...(modules ? { modules } : {}) } });
+        // A local edit, not the server's answer (store.tsx, applyState).
+        applyState({ ...state, profile: { ...state.profile, introDone: true, ...(modules ? { modules } : {}) } }, false);
         api.updateMe({ introDone: true, ...(modules ? { modules } : {}) }).catch(() => {});
       },
       still ? 0 : 560
@@ -129,7 +131,14 @@ export function Intro() {
         ? t('Orpit can read your bank’s payment alerts and log spending by itself, leaving out declined payments. Turn it on in Money when you’re ready. The messages never leave your phone.')
         : t('Log a payment in seconds. Budgets and what’s safe to spend today keep up by themselves.'),
     },
-    insights: { title: t('Watch it add up'), body: t('Charts in Trends, a story of every week, month and year, and a one-minute brief each morning.') },
+    insights: {
+      title: t('Watch it add up'),
+      // The week, month and year stories are switched off (lib/flags.ts), so
+      // the intro promises only what's there.
+      body: FLAGS.storyReports
+        ? t('Charts in Trends, a story of every week, month and year, and a one-minute brief each morning.')
+        : t('Charts in Trends, a look back at every week, and a one-minute brief each morning.'),
+    },
     yours: { title: t('Make it yours'), body: t('Pick what you want to track. You can change it any time in Settings.') },
   };
 

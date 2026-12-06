@@ -102,8 +102,9 @@ export function Reset() {
   const [error, setError] = useState('');
 
   const submit = async () => {
-    if (password.length < 6) {
-      setError(t('Password must be at least 6 characters'));
+    // The server's rule (MIN_PASSWORD in server/src/index.ts) is 8.
+    if (password.length < 8) {
+      setError(t('Password must be at least {n} characters', { n: 8 }));
       return;
     }
     setError('');
@@ -134,7 +135,7 @@ export function Reset() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
-                  placeholder={t('At least 6 characters')}
+                  placeholder={t('At least 8 characters')}
                   style={{ ...inputStyle, paddingInlineEnd: 48 }}
                 />
                 <div role="button" tabIndex={0} onClick={() => setShowPw((s) => !s)} style={{ position: 'absolute', insetInlineEnd: 6, top: 0, height: 52, width: 42, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>

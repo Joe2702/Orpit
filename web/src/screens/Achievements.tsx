@@ -1,33 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useStore } from '../store';
 import { Ring } from '../lib/charts';
 import { BackButton } from '../ui';
 import { computeBadges, type Badge } from '../lib/badges';
 import { Glyph } from '../lib/appIcons';
-import { t, tn } from '../i18n';
+import { t } from '../i18n';
 
+/**
+ * Achievements: earned badges in their area's colour, the rest quiet, each
+ * with how to earn it. A badge reveals itself the moment it's earned
+ * (BadgeWatcher), so there's nothing here to unwrap.
+ */
 export function Achievements() {
-  const { state, go, claimedBadges, claimBadge, haptic, back } = useStore();
-  const [justClaimed, setJustClaimed] = useState<string | null>(null);
-  const claimed = new Set(claimedBadges);
+  const { state, back } = useStore();
 
   const badges = computeBadges(state!);
   const unlocked = badges.filter((b) => b.unlocked);
   const total = badges.length;
   const pct = Math.round((unlocked.length / total) * 100);
-  const claimable = unlocked.filter((b) => !claimed.has(b.id));
 
-  const onClaim = (id: string) => {
-    haptic();
-    claimBadge(id);
-    setJustClaimed(id);
-  };
-
-  // Locked badges closest to being earned — a little nudge.
-  const almost = badges
-    .filter((b) => !b.unlocked && b.value > 0)
-    .sort((a, b) => b.pct - a.pct)
-    .slice(0, 3);
+  // Earned first, in their usual order, then the rest, closest to earned
+  // first, so colour and grey don't alternate down the page.
+  const notYet = badges.filter((b) => !b.unlocked).sort((a, b) => b.pct - a.pct);
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
@@ -51,114 +45,64 @@ export function Achievements() {
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
             {unlocked.length === 0 ? t('Start earning badges') : unlocked.length === total ? t('You collected them all') : t('Keep it going')}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
-            {t('{n} of {total} unlocked. Log your day to reveal more.', { n: unlocked.length, total })}</div>
+          {/* With all earned the title says it; with none, the first one to earn. */}
+          {unlocked.length < total && (
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
+              {unlocked.length === 0 ? t('Log your very first entry') : t('{n} of {total} earned. Keep logging to earn the rest.', { n: unlocked.length, total })}
+            </div>
+          )}
         </div>
       </div>
 
-      {claimable.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 24 }}>
-          <Glyph name="gift" size={22} color="var(--indigo)" />
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.4 }}>
-            {tn(claimable.length, '{n} new badge to reveal. Tap the outlined one below.', '{n} new badges to reveal. Tap the outlined ones below.')}
-          </div>
-        </div>
-      )}
-
-      {almost.length > 0 && (
+      {unlocked.length > 0 && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>
-            {t('Almost there')}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
-            {almost.map((b) => (
-              <div key={b.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', boxShadow: 'var(--shadow)', padding: '12px 16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{b.desc}</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                    {b.value} / {b.goal}
-                  </span>
-                </div>
-                <div style={{ height: 7, borderRadius: 999, background: 'color-mix(in srgb,var(--text2) 16%,transparent)', overflow: 'hidden' }}>
-                  <div style={{ width: `${b.pct}%`, height: '100%', borderRadius: 999, background: 'var(--indigo)', transition: 'width .4s' }} />
-                </div>
-              </div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Earned')}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+            {unlocked.map((b) => (
+              <BadgeTile key={b.id} b={b} />
             ))}
           </div>
         </>
       )}
-
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>
-        {t('All badges')}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        {badges.map((b) => (
-          <BadgeTile
-            key={b.id}
-            b={b}
-            claimed={claimed.has(b.id)}
-            justClaimed={justClaimed === b.id}
-            onClaim={onClaim}
-          />
-        ))}
-      </div>
+      {notYet.length > 0 && (
+        <>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Not yet')}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            {notYet.map((b) => (
+              <BadgeTile key={b.id} b={b} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-function BadgeTile({
-  b,
-  claimed,
-  justClaimed,
-  onClaim,
-}: {
-  b: Badge;
-  claimed: boolean;
-  justClaimed: boolean;
-  onClaim: (id: string) => void;
-}) {
-  // Earned but not yet claimed — a glowing mystery tile inviting a tap to reveal.
-  if (b.unlocked && !claimed) {
+function BadgeTile({ b }: { b: Badge }) {
+  const tileS: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, minHeight: 138, justifyContent: 'center' };
+  // Earned: in full colour, named for what was done.
+  if (b.unlocked) {
     return (
-      <div role="button" tabIndex={0}
-        onClick={() => onClaim(b.id)}
-        className="press"
-        style={{ position: 'relative', overflow: 'hidden', background: 'var(--surface)', border: '1.5px solid var(--indigo)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, minHeight: 138, justifyContent: 'center', cursor: 'pointer' }}
-      >
-        <div style={{ position: 'relative', width: 52, height: 52, borderRadius: '50%', background: 'color-mix(in srgb,var(--indigo) 12%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Glyph name="gift" size={24} color="var(--indigo)" />
-        </div>
-        <div style={{ position: 'relative', fontSize: 13, fontWeight: 600, color: 'var(--indigo)' }}>{t('Tap to reveal')}</div>
-      </div>
-    );
-  }
-  // Claimed — revealed with what was achieved.
-  if (b.unlocked && claimed) {
-    return (
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, minHeight: 138, justifyContent: 'center', animation: justClaimed ? 'badgePop .45s ease' : undefined }}>
-        <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Glyph name={b.icon} size={26} color="var(--on-accent)" />
+      <div style={tileS}>
+        <div style={{ width: 52, height: 52, borderRadius: '50%', background: `color-mix(in srgb, var(--${b.color}) 16%, var(--surface))`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Glyph name={b.icon} size={26} color={`var(--${b.color})`} />
         </div>
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>{b.name}</div>
-        <div style={{ fontSize: 11, color: 'var(--text2)', lineHeight: 1.3 }}>{b.desc}</div>
       </div>
     );
   }
-  // Locked — the badge stays a mystery, but the requirement + progress show.
+  // Not yet: the same badge, dimmed, with how to earn it and how far along it is.
   return (
-    <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, minHeight: 138, justifyContent: 'center', opacity: 0.92 }}>
-      <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'color-mix(in srgb,var(--text2) 12%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg width="24" height="24" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-          <rect x="5" y="10.5" width="14" height="10" rx="2" />
-          <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-        </svg>
+    <div style={tileS} aria-label={`${b.desc}, ${b.value} / ${b.goal}`}>
+      <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'color-mix(in srgb,var(--text2) 10%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.5 }}>
+        <Glyph name={b.icon} size={26} color="var(--text3)" />
       </div>
       <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', lineHeight: 1.3 }}>{b.desc}</div>
       <div style={{ width: '100%' }}>
-        <div style={{ height: 6, borderRadius: 999, background: 'color-mix(in srgb,var(--text2) 16%,transparent)', overflow: 'hidden' }}>
-          <div style={{ width: `${b.pct}%`, height: '100%', borderRadius: 999, background: 'var(--text2)' }} />
+        <div style={{ height: 4, borderRadius: 999, background: 'color-mix(in srgb,var(--text2) 16%,transparent)', overflow: 'hidden' }}>
+          <div style={{ width: `${b.pct}%`, height: '100%', borderRadius: 999, background: 'var(--text3)' }} />
         </div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text3)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
           {b.value} / {b.goal}
         </div>
       </div>

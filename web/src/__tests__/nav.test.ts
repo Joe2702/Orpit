@@ -73,7 +73,7 @@ describe('opening a screen from outside the app', () => {
     expect(deepStack('frecurring')).toEqual([{ s: 'finances', data: null }]);
     expect(deepStack('fbudgets')).toEqual([{ s: 'finances', data: null }]);
     expect(deepStack('weekreview')).toEqual([{ s: 'you', data: null }]);
-    expect(deepStack('brief')).toEqual([{ s: 'home', data: null }]);
+    expect(deepStack('brief')).toEqual([{ s: 'you', data: null }]);
   });
 
   it('opens a tab with nothing under it', () => {
