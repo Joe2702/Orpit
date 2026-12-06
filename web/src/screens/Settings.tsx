@@ -1081,7 +1081,7 @@ export function Settings() {
           <IconChevron />
         </div>
         {/* The first-run tour, again: shown on this phone only, nothing is reset. */}
-        <div role="button" tabIndex={0} onClick={() => applyState({ ...state!, profile: { ...state!.profile, introDone: false } })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderTop: '1px solid var(--hairline)' }}>
+        <div role="button" tabIndex={0} onClick={() => applyState({ ...state!, profile: { ...state!.profile, introDone: false } }, false)} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderTop: '1px solid var(--hairline)' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <circle cx="10" cy="10" r="7.5" />

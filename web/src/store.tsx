@@ -18,6 +18,8 @@ import {
 import { setCurrency } from './lib/format';
 import { reportError } from './lib/crash';
 import { buzz, type Pattern } from './lib/haptics';
+import { BADGES_ANNOUNCED_KEY } from './lib/badges';
+import { PARTNER_ROW_KEY } from './lib/flags';
 import type { AppState, Range } from './types';
 import { t, tn } from './i18n';
 
@@ -126,11 +128,12 @@ interface StoreCtx {
   closeSheet: () => void;
   setRange: (r: Range) => void;
   setEmptyMode: (b: boolean) => void;
-  // Pass `undo` to offer an Undo action in the toast, and 'lock' for a
-  // padlock instead of the tick when the message says something was refused.
-  showToast: (msg: string, undo?: () => void, icon?: 'tick' | 'lock') => void;
+  // Pass `undo` to offer an Undo action in the toast, 'lock' for a padlock
+  // instead of the tick when the message says something was refused, and
+  // 'trophy' for a badge just earned.
+  showToast: (msg: string, undo?: () => void, icon?: ToastIcon) => void;
   toastUndo?: () => void;
-  toastIcon: 'tick' | 'lock';
+  toastIcon: ToastIcon;
   runUndo: () => void;
   // auth
   login: (email: string, password: string) => Promise<void>;
@@ -149,11 +152,20 @@ interface StoreCtx {
     fn: () => Promise<AppState>,
     toast?: string
   ) => Promise<void>;
-  applyState: (s: AppState) => void;
+  /** `fromServer` false for a local edit of the state (the intro flag), which isn't the server's answer. */
+  applyState: (s: AppState, fromServer?: boolean) => void;
   // Achievement badges the user has "claimed" (revealed). Stored on the account
   // so reveals follow the user across devices and reinstalls.
   claimedBadges: string[];
-  claimBadge: (id: string) => void;
+  /** Marks badges seen (one id or several at once). */
+  claimBadge: (ids: string | string[]) => void;
+  /**
+   * True while the screen shows this phone's saved copy and the server hasn't
+   * answered yet this session (opening offline or while the host wakes).
+   * Anything that compares against the account, like a badge already
+   * celebrated on another phone, waits for this to clear.
+   */
+  cachedOnly: boolean;
   // Offline logging: how many writes are waiting, and whether we have a link.
   pendingCount: number;
   online: boolean;
@@ -178,6 +190,7 @@ interface StoreCtx {
 }
 
 const CLAIMED_KEY = 'orbit_claimed_badges';
+type ToastIcon = 'tick' | 'lock' | 'trophy';
 
 export interface ConfirmOpts {
   title: string;
@@ -249,7 +262,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [emptyMode, setEmptyMode] = useState(false);
   const [toast, setToast] = useState('');
   const [toastUndo, setToastUndo] = useState<(() => void) | undefined>(undefined);
-  const [toastIcon, setToastIcon] = useState<'tick' | 'lock'>('tick');
+  const [toastIcon, setToastIcon] = useState<ToastIcon>('tick');
+  const [cachedOnly, setCachedOnly] = useState(false);
   const toastUndoRef = useRef<(() => void) | undefined>(undefined);
   toastUndoRef.current = toastUndo;
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
@@ -268,10 +282,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+  const cachedOnlyRef = useRef(false);
+  useEffect(() => {
+    cachedOnlyRef.current = cachedOnly;
+  }, [cachedOnly]);
 
   const authed = !!state;
 
-  const showToast = useCallback((msg: string, undo?: () => void, icon: 'tick' | 'lock' = 'tick') => {
+  const showToast = useCallback((msg: string, undo?: () => void, icon: ToastIcon = 'tick') => {
     setToast(msg);
     setToastIcon(icon);
     setToastUndo(() => undo);
@@ -303,28 +321,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
    * an error: the user is already using the app. Only an explicit 401 acts, by
    * signing them out.
    */
+  // One refresh at a time: coming back online can ask again while one retries.
+  const refreshing = useRef(false);
   const refreshInBackground = useCallback(async () => {
-    const delays = [0, 2000, 5000, 10000, 20000];
-    for (const wait of delays) {
-      if (wait) await new Promise((r) => setTimeout(r, wait));
-      if (!getToken()) return; // signed out while we waited
-      try {
-        const s = await api.getState();
-        const mySeq = ++seqRef.current;
-        setState((cur) => (seqRef.current === mySeq ? s : cur));
-        cacheState(s);
-        return;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) {
-          clearToken();
-          clearCache();
-          setState(null);
-          // A fresh stack: nothing to go (or swipe) back to from Welcome.
-          hist.current = [];
-          setScreen('welcome');
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      const delays = [0, 2000, 5000, 10000, 20000];
+      for (const wait of delays) {
+        if (wait) await new Promise((r) => setTimeout(r, wait));
+        if (!getToken()) return; // signed out while we waited
+        try {
+          const s = await api.getState();
+          const mySeq = ++seqRef.current;
+          setState((cur) => (seqRef.current === mySeq ? s : cur));
+          cacheState(s);
+          setCachedOnly(false);
           return;
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 401) {
+            clearToken();
+            clearCache();
+            setState(null);
+            setCachedOnly(false);
+            // A fresh stack: nothing to go (or swipe) back to from Welcome.
+            hist.current = [];
+            setScreen('welcome');
+            return;
+          }
         }
       }
+    } finally {
+      refreshing.current = false;
     }
   }, []);
 
@@ -354,6 +382,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const cached = readCachedState();
     if (cached) {
       setState(cached);
+      setCachedOnly(true);
       setScreen('home');
       setBooting(false);
       setReady(true);
@@ -391,6 +420,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const fallback = readCachedState();
     if (fallback) {
       setState(fallback);
+      setCachedOnly(true);
       setScreen('home');
       setBooting(false);
       setReady(true);
@@ -404,9 +434,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     restore();
   }, [restore]);
 
-  const applyState = useCallback((s: AppState) => {
+  const applyState = useCallback((s: AppState, fromServer = true) => {
     setState(s);
     cacheState(s);
+    // A server answer ends the offline copy's reign (BadgeWatcher waits for it).
+    if (fromServer) setCachedOnly(false);
   }, []);
 
   const [report, setReport] = useState<{ kind: 'week' | 'month' | 'year'; offset: number } | null>(null);
@@ -441,11 +473,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // background, and migrate anything claimed before this synced (localStorage).
   const claimedBadges = state?.profile.claimedBadges ?? [];
   const claimBadge = useCallback(
-    (id: string) => {
+    (ids: string | string[]) => {
       const cur = stateRef.current?.profile.claimedBadges ?? [];
-      if (cur.includes(id)) return;
-      const next = [...cur, id];
-      setState((s) => (s ? { ...s, profile: { ...s.profile, claimedBadges: next } } : s));
+      const add = (Array.isArray(ids) ? ids : [ids]).filter((id) => !cur.includes(id));
+      if (!add.length) return;
+      const next = [...cur, ...add];
+      // Into the offline copy too, or reopening before the save lands would
+      // bring the badge back as unseen.
+      setState((s) => {
+        const n = s ? { ...s, profile: { ...s.profile, claimedBadges: next } } : s;
+        if (n) cacheState(n);
+        return n;
+      });
       api.updateMe({ claimedBadges: next }).catch(() => {});
     },
     []
@@ -478,6 +517,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.login(email, password);
     setToken(token);
     setState(s);
+    setCachedOnly(false);
     hist.current = [];
     setScreen('home');
   }, []);
@@ -486,6 +526,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.signup(email, password, name, dob);
     setToken(token);
     setState(s);
+    setCachedOnly(false);
     hist.current = [];
     setScreen('home');
   }, []);
@@ -494,6 +535,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.google(credential);
     setToken(token);
     setState(s);
+    setCachedOnly(false);
     hist.current = [];
     setScreen('home');
   }, []);
@@ -502,17 +544,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { token, state: s } = await api.resetPassword(resetToken, password);
     setToken(token);
     setState(s);
+    setCachedOnly(false);
     hist.current = [];
     setScreen('home');
     if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
   }, []);
 
   const signOut = useCallback(() => {
+    const email = stateRef.current?.profile.email;
     clearToken();
     // Never leave one account's cached data (or unsent writes) on a device
     // where someone else might sign in next.
     clearCache();
+    // The same for what this phone remembers per account, which names it.
+    try {
+      if (email) {
+        localStorage.removeItem(BADGES_ANNOUNCED_KEY + email);
+        localStorage.removeItem(PARTNER_ROW_KEY + email);
+      }
+    } catch {
+      /* private mode: nothing was kept */
+    }
     setState(null);
+    setCachedOnly(false);
     setSheet(null);
     // Nothing of the last account's to go (or swipe) back to.
     hist.current = [];
@@ -559,6 +613,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (r.state && seqRef.current === startSeq) {
         setState(r.state);
         cacheState(r.state);
+        setCachedOnly(false);
       }
       if (r.synced > 0) {
         showToast(r.failed ? t('Synced {synced} · {failed} couldn\'t be saved', { synced: r.synced, failed: r.failed }) : tn(r.synced, 'Synced {n} entry', 'Synced {n} entries'));
@@ -595,19 +650,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // the app is backgrounded. Without the resume hook, reopening the app can sit
   // on a full queue for half a minute.
   useEffect(() => {
+    // With nothing queued, sync has nothing to send. But an app still on its
+    // offline copy (the opening refresh gave up while offline) needs the
+    // account itself, or it stays on that copy until the next save.
+    const catchUp = () => {
+      sync();
+      if (cachedOnlyRef.current && pendingOps() === 0) refreshInBackground();
+    };
     const up = () => {
       noteBrowserOnline(true);
-      sync();
+      catchUp();
     };
     const down = () => noteBrowserOnline(false);
     const resumed = () => {
       // Re-ask rather than trust a verdict from before the phone slept.
       if (isOnline()) {
-        sync();
+        catchUp();
         return;
       }
       probeServer().then((ok) => {
-        if (ok) sync();
+        if (ok) catchUp();
       });
     };
     const onVisible = () => {
@@ -645,7 +707,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       removeNative?.();
       clearInterval(iv);
     };
-  }, [sync]);
+  }, [sync, refreshInBackground]);
 
   // While the phone is connected but Orpit isn't answering, keep asking — on a
   // short fuse at first, since the usual cause is a cold start measured in
@@ -705,6 +767,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // Keep the offline cache current on every accepted write, or reopening
         // without a network would show a stale snapshot.
         cacheState(s);
+        // Only an answer that's kept: one superseded leaves the screen as it was.
+        if (seqRef.current === mySeq) setCachedOnly(false);
         if (toastMsg) showToast(toastMsg);
       } catch (e) {
         // A queued op isn't a failure — it's a deferred success. There's no
@@ -738,6 +802,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // Reconcile with the server only if we're still the latest mutation.
         setState((cur) => (seqRef.current === mySeq ? s : cur));
         cacheState(s);
+        // Only an answer that's kept: one superseded leaves the screen as it was.
+        if (seqRef.current === mySeq) setCachedOnly(false);
         if (toastMsg) showToast(toastMsg);
       } catch (e) {
         // Queued offline: the prediction is what the server will eventually
@@ -848,6 +914,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toastUndo,
     toastIcon,
     runUndo,
+    cachedOnly,
     login,
     signup,
     googleAuth,

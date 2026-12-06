@@ -792,29 +792,17 @@ html[lang='ar'] .display {
   right: min(0px, calc(50% - 22px));
 }
 
-/* "For you": the day's prompts (the brief, a fresh start, a habit to pick
-   back up, the weekly review) share one short card you swipe through, so they
-   no longer stack up above Today. The next card peeks in from the edge to say
-   there is more. */
-.foryou-track {
+/* Today's nudges: at most two short rows, stacked so none hides behind a
+   swipe (IA-08). A one-line title and up to two lines under it: about 86px
+   a row (the reminder offer adds its time field). */
+.foryou-stack {
   display: flex;
+  flex-direction: column;
   gap: 8px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  margin: 0 -20px;
-  padding: 0 20px;
-  scroll-padding: 0 20px;
-  scrollbar-width: none;
-}
-.foryou-track::-webkit-scrollbar {
-  display: none;
+  margin-bottom: 24px;
 }
 .foryou-slide {
-  flex: 0 0 calc(100% - 24px);
   min-width: 0;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -826,9 +814,6 @@ html[lang='ar'] .display {
 }
 .foryou-slide[role='button'] {
   cursor: pointer;
-}
-.foryou-track[data-single] .foryou-slide {
-  flex-basis: 100%;
 }
 .foryou-icon {
   width: 40px;
@@ -847,7 +832,7 @@ html[lang='ar'] .display {
   line-height: 1.35;
   color: var(--text);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -866,26 +851,6 @@ html[lang='ar'] .display {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.foryou-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 12px;
-}
-.foryou-dots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--text3);
-  opacity: 0.5;
-  transition: width 0.25s, background 0.25s, opacity 0.25s;
-}
-.foryou-dots span[data-on] {
-  width: 18px;
-  background: var(--indigo);
-  opacity: 1;
-}
-
 /* The day's list, finished. The badge pops in, a ring spreads from it and a
    few sparks fly out; the line about the person rises in after. Reduced
    motion (above) cuts all of it to the final frame. */

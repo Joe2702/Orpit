@@ -17,6 +17,8 @@ import { SyncStatus } from './SyncStatus';
 
 import { Chooser } from './sheets/Chooser';
 import { MoneyWatcher } from './MoneyWatcher';
+import { BadgeWatcher } from './BadgeWatcher';
+import { Glyph } from './lib/appIcons';
 import { LockScreen } from './LockScreen';
 import { lockSupported, lockEnabled, RELOCK_AFTER } from './lib/appLock';
 import { WorkoutSheet } from './sheets/WorkoutSheet';
@@ -1256,7 +1258,9 @@ export function App() {
           open the bottom is the sheet's, so they show at the top instead. */}
       {toast && (
         <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 15, fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast">
-          {toastIcon === 'lock' ? (
+          {toastIcon === 'trophy' ? (
+            <Glyph name="trophy" size={18} color="var(--warning)" />
+          ) : toastIcon === 'lock' ? (
             <svg width="18" height="18" viewBox="0 0 18 18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
               <rect x="3.5" y="8" width="11" height="7.5" rx="1.8" />
               <path d="M6 8V6a3 3 0 0 1 6 0v2" />
@@ -1357,6 +1361,10 @@ export function App() {
         </Suspense>
       )}
       {authed && state && <MoneyWatcher />}
+      {/* Not over the intro or the lock screen: a badge waits until the app is
+          open. Nor from an old offline copy: a badge celebrated on another
+          phone would look new until the server answers. */}
+      {authed && state && state.profile.introDone && !locked && !store.cachedOnly && <BadgeWatcher />}
 
       {report && state && (
         <Suspense fallback={null}>

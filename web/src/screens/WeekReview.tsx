@@ -51,7 +51,8 @@ export function WeekReview() {
     finishReview(own.trim() || pick);
     track('week_review');
     showToast(own.trim() || pick ? t('Set for next week') : t('See you next week'));
-    go('home');
+    // Back where it was opened: Today, You or Trends.
+    back();
   };
 
   const section = (title: string) => <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{title}</div>;

@@ -10,7 +10,6 @@ export function Signin() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [dob, setDob] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +18,7 @@ export function Signin() {
     setError('');
     setBusy(true);
     try {
-      if (signUp) await signup(email.trim(), password, name.trim(), dob || undefined);
+      if (signUp) await signup(email.trim(), password, name.trim());
       else await login(email.trim(), password);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Something went wrong'));
@@ -69,28 +68,9 @@ export function Signin() {
           </div>
         )}
 
-        {/* Optional, and said so plainly.
-            Refusing to create an account over a field that gates one optional
-            section would cost real users for no gain — and a required birthday
-            field on a sign-up form is exactly the kind of thing people lie to.
-            Left blank, the accountability section simply stays locked until it
-            is filled in, which is a smaller, more honest cost. */}
-        {signUp && (
-          <div style={{ marginTop: 16 }}>
-            <div style={labelStyle}>{t('Date of birth · optional')}</div>
-            <input
-              type="date"
-              value={dob}
-              onChange={(e) => setDob(e.target.value)}
-              className="timeField"
-              style={inputStyle}
-            />
-            <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>
-              {t('Only used to unlock accountability partners, which is for members aged 18 and over. Never shown to anyone.')}
-            </div>
-          </div>
-        )}
-
+        {/* No date of birth: it existed only to unlock stranger matching,
+            which is switched off (lib/flags.ts), and the server never required
+            it. The partner screen still asks for it, should that come back. */}
         <div style={{ marginTop: signUp ? 16 : 32 }}>
           <div style={labelStyle}>{t('Email')}</div>
           <input
@@ -110,7 +90,7 @@ export function Signin() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && submit()}
-              placeholder={signUp ? t('At least 6 characters') : t('Your password')}
+              placeholder={signUp ? t('At least 8 characters') : t('Your password')}
               style={{ ...inputStyle, paddingInlineEnd: 48 }}
             />
             <div role="button" tabIndex={0}

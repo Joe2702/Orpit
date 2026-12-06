@@ -8,6 +8,7 @@ import { Glyph, type GlyphName } from '../lib/appIcons';
 import { buzz } from '../lib/haptics';
 import { RollingText, reducedMotion } from '../Motion';
 import { money0 } from '../lib/format';
+import { FLAGS } from '../lib/flags';
 import { isRTL, t, tk } from '../i18n';
 
 // One colour: the accent (which follows the person's choice in Profile), in a
@@ -776,22 +777,24 @@ export function InsightsVisual() {
           ))}
         </div>
       </div>
-      {/* A story of the month, flicking in. */}
-      <div style={{ position: 'absolute', insetInlineEnd: 0, top: 70, width: 112, height: 184, borderRadius: 18, background: `radial-gradient(circle at 50% 35%, ${glow(40)}, transparent 65%), #0e0e12`, border: '1px solid rgba(255,255,255,.16)', boxShadow: '0 24px 40px -16px rgba(0,0,0,.8)', padding: '9px 9px', transform: 'rotate(6deg)', animation: 'popIn .7s cubic-bezier(.3,1.4,.5,1) .7s both', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: 3, width: '100%' }}>
-          {[1, 1, 0.5, 0].map((f, i) => (
-            <div key={i} style={{ flex: 1, height: 2, borderRadius: 9, background: 'rgba(255,255,255,.25)', overflow: 'hidden' }}>
-              <div style={{ width: `${f * 100}%`, height: '100%', background: '#fff' }} />
-            </div>
-          ))}
+      {/* A story of the month, flicking in: only while story reports are on (lib/flags.ts). */}
+      {FLAGS.storyReports && (
+        <div style={{ position: 'absolute', insetInlineEnd: 0, top: 70, width: 112, height: 184, borderRadius: 18, background: `radial-gradient(circle at 50% 35%, ${glow(40)}, transparent 65%), #0e0e12`, border: '1px solid rgba(255,255,255,.16)', boxShadow: '0 24px 40px -16px rgba(0,0,0,.8)', padding: '9px 9px', transform: 'rotate(6deg)', animation: 'popIn .7s cubic-bezier(.3,1.4,.5,1) .7s both', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 3, width: '100%' }}>
+            {[1, 1, 0.5, 0].map((f, i) => (
+              <div key={i} style={{ flex: 1, height: 2, borderRadius: 9, background: 'rgba(255,255,255,.25)', overflow: 'hidden' }}>
+                <div style={{ width: `${f * 100}%`, height: '100%', background: '#fff' }} />
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 30, fontSize: 10.5, fontWeight: 600, color: 'var(--ink2)' }}>{t('Workouts')}</div>
+          <div className="display" style={{ fontSize: 44, lineHeight: 1, color: '#fff', marginTop: 4 }}>
+            <RollingText text="18" delay={1} />
+          </div>
+          <div style={{ width: 26, height: 2.5, borderRadius: 9, background: A, marginTop: 8 }} />
+          <div style={{ fontSize: 9.5, color: 'var(--ink3)', marginTop: 8, textAlign: 'center' }}>{t('this month')}</div>
         </div>
-        <div style={{ marginTop: 30, fontSize: 10.5, fontWeight: 600, color: 'var(--ink2)' }}>{t('Workouts')}</div>
-        <div className="display" style={{ fontSize: 44, lineHeight: 1, color: '#fff', marginTop: 4 }}>
-          <RollingText text="18" delay={1} />
-        </div>
-        <div style={{ width: 26, height: 2.5, borderRadius: 9, background: A, marginTop: 8 }} />
-        <div style={{ fontSize: 9.5, color: 'var(--ink3)', marginTop: 8, textAlign: 'center' }}>{t('this month')}</div>
-      </div>
+      )}
       {/* The morning brief: a sun coming up. */}
       <div style={{ position: 'absolute', insetInlineStart: 0, bottom: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 9px 10px', borderRadius: 999, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.14)', animation: 'rise .55s cubic-bezier(.2,.8,.2,1) 1.2s both' }}>
         <span style={{ position: 'relative', width: 26, height: 18, overflow: 'hidden', display: 'block' }}>
