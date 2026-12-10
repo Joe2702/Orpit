@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { Avatar } from '../ui';
+import { Avatar, Pressable } from '../ui';
 import { t } from '../i18n';
 
 // Shrink whatever the user picks down to a small square so it stores/loads fast.
@@ -74,7 +74,7 @@ export function ProfileSheet() {
     border: '1px solid var(--border)',
     background: 'var(--bg)',
     padding: '0 16px',
-    fontSize: 15,
+    fontSize: 'var(--t-sub)',
     color: 'var(--text)',
     outline: 'none',
     marginBottom: 16,
@@ -82,11 +82,11 @@ export function ProfileSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>{t('Edit profile')}</div>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>{t('Edit profile')}</div>
 
       <input ref={fileRef} type="file" accept="image/*" onChange={pickPhoto} style={{ display: 'none' }} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24 }}>
-        <div role="button" tabIndex={0} aria-label={t('Change photo')} style={{ position: 'relative' }} onClick={() => !busy && fileRef.current?.click()}>
+        <Pressable aria-label={t('Change photo')} style={{ position: 'relative' }} onClick={() => !busy && fileRef.current?.click()}>
           <Avatar name={name} src={avatar} size={84} />
           <div style={{ position: 'absolute', insetInlineEnd: -2, bottom: -2, width: 30, height: 30, borderRadius: '50%', background: 'var(--indigo)', border: '3px solid var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
@@ -94,30 +94,30 @@ export function ProfileSheet() {
               <circle cx="7.5" cy="8.3" r="2.1" />
             </svg>
           </div>
-        </div>
-        <div role="button" tabIndex={0}
+        </Pressable>
+        <Pressable
           onClick={() => !busy && fileRef.current?.click()}
-          style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', marginTop: 12, cursor: 'pointer' }}
+          style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', marginTop: 12, cursor: 'pointer' }}
         >
           {busy ? t('Processing…') : avatar ? t('Change photo') : t('Add a photo')}
-        </div>
+        </Pressable>
         {avatar && !busy && (
-          <div role="button" tabIndex={0} onClick={() => setAvatar(null)} style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginTop: 8, cursor: 'pointer' }}>
+          <Pressable onClick={() => setAvatar(null)} style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginTop: 8, cursor: 'pointer' }}>
             {t('Remove photo')}
-          </div>
+          </Pressable>
         )}
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Name')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Name')}</div>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name')} style={input} />
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Email')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Email')}</div>
       <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('you@example.com')} style={{ ...input, marginBottom: 24 }} />
-      <div role="button" tabIndex={0}
+      <Pressable block
         onClick={save}
-        style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, cursor: canSave ? 'pointer' : 'default', letterSpacing: '-.01em' }}
+        style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canSave ? 'pointer' : 'default', letterSpacing: '-.01em' }}
       >
         {t('Save profile')}
-      </div>
+      </Pressable>
     </div>
   );
 }

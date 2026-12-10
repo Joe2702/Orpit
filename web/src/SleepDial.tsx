@@ -135,6 +135,8 @@ export function SleepDial({
         y={p.y}
         textAnchor="middle"
         dominantBaseline="central"
+        // User units: the hour labels are part of the dial's drawing, which scales
+        // as a whole, so they keep their place between the ticks at any text size.
         style={{ fontSize: 13, fontWeight: 600, fill: 'var(--text2)' }}
       >
         {h}

@@ -10,14 +10,11 @@ import { fileURLToPath } from 'node:url';
 // app and fail on a size, weight or gap outside the scale, naming the file
 // and line so the fix is a lookup, not a hunt.
 //
-// Text: 11 (badges, axis labels, tab labels), 13 (secondary), 15 (body),
-// 17 (titles), 22 (headings). Display, mostly the serif: 28, 34, 40, 56, and
-// the wordmark and ornaments above that. Weights: 400, 500, 600, 700.
-// Spacing: multiples of 4. 1px and 2px stay allowed as optical nudges and
-// hairlines, and 100px and up are layout constants rather than spacing.
+// Text sizes are the type ramp's, checked in typeRamp.test.ts. Weights: 400,
+// 500, 600, 700. Spacing: multiples of 4. 1px and 2px stay allowed as optical
+// nudges and hairlines, and 100px and up are layout constants rather than
+// spacing.
 
-const TEXT = [11, 13, 15, 17, 22];
-const DISPLAY = [28, 34, 40, 56];
 const WEIGHTS = [400, 500, 600, 700];
 // Illustrated scenes (the onboarding animation, the story reports) draw
 // miniature phones and posters at their own sizes.
@@ -58,11 +55,6 @@ function offScale(prop: RegExp, ok: (v: number) => boolean) {
 }
 
 describe('Design scale', () => {
-  it('uses only the type scale', () => {
-    const bad = offScale(/\bfontSize\s*:\s*([^,}\n]+)/g, (v) => TEXT.includes(v) || DISPLAY.includes(v) || v >= 64);
-    expect(bad).toEqual([]);
-  });
-
   it('uses only the four weights', () => {
     const bad: string[] = [];
     for (const f of files)

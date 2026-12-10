@@ -137,14 +137,20 @@ export function plain(src: string): string {
 
 export function Markdown({ text, size = 15 }: { text: string; size?: number }) {
   const blocks = parseBlocks(text);
-  const base: React.CSSProperties = { fontSize: size, lineHeight: 1.55, color: 'var(--text)', overflowWrap: 'break-word' };
+  // In rem, so the text follows the phone's text size; `size` stays in px
+  // at the default 16px root (the website passes its own).
+  const rem = (px: number) => `${px / 16}rem`;
+  // A heading is a step up: the app's 15 (Subheadline) goes to 17
+  // (Headline); the website's own sizes keep their old +1.5.
+  const head = size === 15 ? 17 : size + 1.5;
+  const base: React.CSSProperties = { fontSize: rem(size), lineHeight: 1.55, color: 'var(--text)', overflowWrap: 'break-word' };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {blocks.map((b, i) => {
         const k = `b${i}`;
         if (b.k === 'h')
           return (
-            <div key={k} role="heading" aria-level={Math.min(6, b.level + 2)} style={{ ...base, fontSize: b.level <= 2 ? size + 1.5 : size, fontWeight: 700, marginTop: i ? 8 : 0 }}>
+            <div key={k} role="heading" aria-level={Math.min(6, b.level + 2)} style={{ ...base, fontSize: rem(b.level <= 2 ? head : size), fontWeight: 700, marginTop: i ? 8 : 0 }}>
               {inline(b.text, k)}
             </div>
           );

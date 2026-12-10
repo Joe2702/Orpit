@@ -5,6 +5,7 @@ import { isRefund } from '../lib/money';
 import { UnsyncedDot } from '../UnsyncedDot';
 import type { Txn } from '../types';
 import { isRTL, t, tData } from '../i18n';
+import { Pressable } from '../ui';
 
 // The ledger row and the category lookup it uses, on their own so the Finances
 // tab can show recent entries without loading every finance screen with it.
@@ -36,7 +37,7 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
       ? [t('Balance correction'), acc].filter(Boolean).join(' · ')
       : [refund ? t('Refund') : null, tData(tx.cat), acc].filter(Boolean).join(' · ');
   return (
-    <div role="button" tabIndex={0} onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: last ? 'none' : '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}>
+    <Pressable block onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: last ? 'none' : '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}>
       <span style={{ position: 'relative', width: 38, height: 38, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {xfer ? (
           <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-label={t('Transfer')}>
@@ -57,20 +58,13 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
         )}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tData(tx.name)}</span>
+        {/* The merchant reads at Body, regular; the amount carries the row's
+            weight (medium, tabular), as in Wallet and Copilot. */}
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          {/* dir="auto": a Latin name in the Arabic layout is cut at its end
+              ("El Nour Pharm…"), not its start. */}
+          <span dir="auto" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tData(tx.name)}</span>
           <UnsyncedDot id={tx.id} />
-          {tx.sms && (
-            // Read out of a bank message rather than entered. Worth a tag: a
-            // machine picked the name and the category, and the user should be
-            // able to see at a glance which figures came from that.
-            <span
-              style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', color: 'var(--indigo)', background: 'color-mix(in srgb,var(--indigo) 14%,transparent)', borderRadius: 5, padding: '2px 4px', flex: 'none' }}
-              aria-label={t('Imported from a bank message')}
-            >
-              {t('SMS')}
-            </span>
-          )}
           {tx.photo && (
             <svg width="13" height="13" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.8, strokeLinejoin: 'round', flex: 'none' }} aria-label={t('Has a receipt')}>
               <path d="M1.5 4h2.2l1-1.4h3.6L9.3 4h2.2v7h-10z" />
@@ -78,11 +72,26 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
             </svg>
           )}
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+        {/* The SMS tag sits after "Health · CIB" rather than beside the name,
+            so the merchant gets the row's full width at 320px. */}
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
+          {tx.sms && (
+            // Read out of a bank message rather than entered. Worth a tag: a
+            // machine picked the name and the category, and the user should be
+            // able to see at a glance which figures came from that.
+            <span
+              style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: 'var(--indigo)', background: 'color-mix(in srgb,var(--indigo) 14%,transparent)', borderRadius: 5, padding: '2px 4px', flex: 'none' }}
+              aria-label={t('Imported from a bank message')}
+            >
+              {t('SMS')}
+            </span>
+          )}
+        </div>
       </div>
-      <div style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums', flex: 'none', color: xfer || adj ? 'var(--text2)' : 'var(--text)' }}>
+      <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', flex: 'none', color: xfer || adj ? 'var(--text2)' : 'var(--text)' }}>
         {(xfer ? '' : tx.amount >= 0 ? '+' : '−') + money(tx.amount)}
       </div>
-    </div>
+    </Pressable>
   );
 }

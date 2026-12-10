@@ -42,11 +42,11 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
       }}
     >
       <OrbitMark size={60} />
-      <div className="display" style={{ fontSize: 34 }}>{t('Orpit is locked')}</div>
+      <div className="display" style={{ fontSize: 'var(--t-large)' }}>{t('Orpit is locked')}</div>
       <button
         onClick={ask}
         className="press"
-        style={{ marginTop: 8, background: '#f0f0f3', color: '#0c0c0f', border: 'none', height: 52, padding: '0 32px', borderRadius: 'calc(16px * var(--sq))', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+        style={{ marginTop: 8, background: '#f0f0f3', color: '#0c0c0f', border: 'none', height: 52, padding: '0 32px', borderRadius: 'calc(16px * var(--sq))', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
       >
         {t('Unlock')}
       </button>

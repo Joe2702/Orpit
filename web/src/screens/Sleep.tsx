@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { useData } from '../hooks';
 import { BarChart, Legend, SleepClock, sleepColor } from '../lib/charts';
 import { hm, fmtClock, minutes, relLabel } from '../lib/format';
-import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
+import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction, Pressable } from '../ui';
 import { IconSleep } from '../icons';
 import { SwipeRow } from '../SwipeRow';
 import { useEntryActions } from '../lib/entryActions';
@@ -59,10 +59,10 @@ export function Sleep() {
           </svg>
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>
             {d.bedDevMin == null ? t('Consistency') : d.slConsistGood ? t('Steady bedtime') : t('Bedtime moves around')}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.4 }}>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.4 }}>
             {d.bedDevMin == null
               ? t('Log three nights with bed and wake times to see how regular your sleep is')
               : d.slConsistGood
@@ -74,12 +74,12 @@ export function Sleep() {
 
       <SectionLabel>{list.length ? `${P.title} · ${tn(list.length, '{n} night', '{n} nights')}` : P.title}</SectionLabel>
       {list.length === 0 && (
-        <Card style={{ padding: '24px 16px', textAlign: 'center', fontSize: 15, color: 'var(--text2)' }}>{t('No nights logged {phrase}', { phrase: P.phrase })}</Card>
+        <Card style={{ padding: '24px 16px', textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)' }}>{t('No nights logged {phrase}', { phrase: P.phrase })}</Card>
       )}
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', display: list.length ? undefined : 'none' }}>
         {list.slice(0, shown).map((n) => (
           <SwipeRow key={n.id} onEdit={() => open('edit', { kind: 'sleep', item: n })} onDelete={() => remove('sleep', n)}>
-            <div role="button" tabIndex={0}
+            <Pressable block
               onClick={() => open('edit', { kind: 'sleep', item: n })}
               className="pressRow"
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}
@@ -89,23 +89,23 @@ export function Sleep() {
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{relLabel(n.ts)}</span>
-                  {n.source && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 999, padding: '1px 8px', flex: 'none' }}>{n.source}</span>}
+                  <span style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{relLabel(n.ts)}</span>
+                  {n.source && <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 999, padding: '1px 8px', flex: 'none' }}>{n.source}</span>}
                   <UnsyncedDot id={n.id} />
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
                   {n.bedH != null && n.wakeH != null ? `${fmtClock(n.bedH)} – ${fmtClock(n.wakeH)} · ` : ''}
                   {t('Quality {q}/10', { q: n.quality })}
                 </div>
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{hm(n.hours)}</div>
-            </div>
+              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{hm(n.hours)}</div>
+            </Pressable>
           </SwipeRow>
         ))}
       </div>
       {list.length > shown && (
-        <div tabIndex={0} onClick={() => setShown(shown + 50)} className="press99" role="button" style={{ marginTop: 12, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
-          {t('Show {v} more', { v: Math.min(50, list.length - shown) })}</div>
+        <Pressable block onClick={() => setShown(shown + 50)} className="press99" style={{ marginTop: 12, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+          {t('Show {v} more', { v: Math.min(50, list.length - shown) })}</Pressable>
       )}
     </div>
   );

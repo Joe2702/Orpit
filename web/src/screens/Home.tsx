@@ -14,7 +14,7 @@ import { freshStart } from '../lib/freshStart';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
 import { Ring } from '../lib/charts';
-import { SectionLabel, editBtn } from '../ui';
+import { SectionLabel, editBtn, Pressable } from '../ui';
 import { enabled } from '../lib/modules';
 import { CIcon } from '../lib/iconPaths';
 import { BriefIcon, Glyph } from '../lib/appIcons';
@@ -27,8 +27,8 @@ import { STEP_GOAL, stepsOn } from '../lib/steps';
 import { briefWaiting, habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
 import { FLAGS } from '../lib/flags';
 
-const bigNum: React.CSSProperties = { fontSize: 'clamp(22px, 7vw, 28px)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
-const unit: React.CSSProperties = { fontSize: 17, fontWeight: 600, color: 'var(--text2)', marginInlineStart: 1 };
+const bigNum: React.CSSProperties = { fontSize: 'clamp(var(--t-title2), 7vw, var(--t-title1))', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
+const unit: React.CSSProperties = { fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text2)', marginInlineStart: 1 };
 const listCard: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
 const iconCell: React.CSSProperties = { width: 24, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 // Header controls are 44 points, Apple's smallest comfortable target (IA-11).
@@ -37,10 +37,10 @@ const headBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', ju
 const tile: React.CSSProperties = { ...listCard, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 };
 // The label is the area colour taken a quarter toward the text colour: the
 // light theme's money green alone is under 4.5:1 on white at 13px.
-const tileHead = (color: string): React.CSSProperties => ({ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: `color-mix(in srgb, ${color} 75%, var(--text))`, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' });
+const tileHead = (color: string): React.CSSProperties => ({ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-foot)', fontWeight: 600, color: `color-mix(in srgb, ${color} 75%, var(--text))`, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' });
 /** A figure for a tile: in full while it fits, shortened ("E£12k") from ten thousand. */
 const tileMoney = (n: number) => (Math.abs(n) >= 1e4 ? moneyShort(n) : money0(n));
-const tileNote: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', lineHeight: 1.35 };
+const tileNote: React.CSSProperties = { fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.35 };
 
 const FRESH_KEY = 'orbit_fresh_dismissed';
 /** Directions of the little sparks thrown off when the day's list is finished. */
@@ -101,12 +101,12 @@ function TimeHeader({ group, label }: { group: TimeGroup<unknown>; label: string
   const past = group.state === 'past';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px 8px', borderBottom: '1px solid var(--hairline)' }}>
-      <span style={{ fontSize: 13, fontWeight: 600, color: past ? 'var(--text3)' : 'var(--text)' }}>{group.section ? tData(group.section.name) : t('All day')}</span>
+      <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: past ? 'var(--text3)' : 'var(--text)' }}>{group.section ? tData(group.section.name) : t('All day')}</span>
       {group.state === 'now' && (
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--on-accent)', background: 'var(--indigo)', borderRadius: 999, padding: '2px 8px' }}>{t('Now')}</span>
+        <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--on-accent)', background: 'var(--indigo)', borderRadius: 999, padding: '2px 8px' }}>{t('Now')}</span>
       )}
       <span style={{ flex: 1 }} />
-      {label && <span style={{ fontSize: 13, color: 'var(--text3)', fontVariantNumeric: 'tabular-nums' }}>{label}</span>}
+      {label && <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', fontVariantNumeric: 'tabular-nums' }}>{label}</span>}
     </div>
   );
 }
@@ -237,25 +237,25 @@ export function Home() {
           })}
           {/* Today lists a few; say how many more are due rather than hide them. */}
           {moreDue > 0 && (
-            <div role="button" tabIndex={0} onClick={() => go('todos')} className="pressRow" style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 13, fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+            <Pressable block onClick={() => go('todos')} className="pressRow" style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
               {tn(moreDue, 'One more task due', '{n} more tasks due')}
-            </div>
+            </Pressable>
           )}
           {lists.length > 0 && due.length === 0 && (
             <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)' }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Nothing due today')}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{tn(openTotal, 'One thing to do across your lists', '{n} things to do across your lists')}</div>
+              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Nothing due today')}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{tn(openTotal, 'One thing to do across your lists', '{n} things to do across your lists')}</div>
             </div>
           )}
-          <div role="button" tabIndex={0} onClick={() => (lists.length ? open('todo') : go('todos'))} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+          <Pressable block onClick={() => (lists.length ? open('todo') : go('todos'))} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
             <span style={iconCell}>
               <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{lists.length ? t('Add a task') : t('Make your first list')}</div>
-              {!lists.length && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Uni, work, gym: a list for each')}</div>}
+              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>{lists.length ? t('Add a task') : t('Make your first list')}</div>
+              {!lists.length && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('Uni, work, gym: a list for each')}</div>}
             </div>
-          </div>
+          </Pressable>
         </div>
       </>
     ),
@@ -264,29 +264,29 @@ export function Home() {
         {/* The header carries the week, the habit's real unit: a week counts
             once enough of its check-ins are done (lib/derive.ts). */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 2px 8px' }}>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' }}>{t('Habits')}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' }}>{t('Habits')}</div>
           {h.weekPlanned > 0 && (
-            <div role="button" tabIndex={0} onClick={() => go('habits')} className="press96 hit" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
+            <Pressable onClick={() => go('habits')} className="press96 hit" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-foot)', color: 'var(--text2)', cursor: 'pointer', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
               <span aria-hidden style={{ display: 'inline-flex' }}>
                 <Ring pct={Math.min(100, (h.weekDone / h.weekPlanned) * 100)} colorKey="area-habits" size={20} stroke={3} />
               </span>
               {t('{done} of {total} this week', { done: h.weekDone, total: h.weekPlanned })}
-            </div>
+            </Pressable>
           )}
         </div>
         {todaysHabits.length === 0 ? (
           h.habits.length === 0 ? (
-            <div role="button" tabIndex={0} onClick={() => open('habit')} className="pressRow" style={{ ...listCard, display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+            <Pressable block onClick={() => open('habit')} className="pressRow" style={{ ...listCard, display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
               <span style={iconCell}>
                 <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Add a habit')}</div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Something small you want to do most days')}</div>
+                <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Add a habit')}</div>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('Something small you want to do most days')}</div>
               </div>
-            </div>
+            </Pressable>
           ) : (
-            <div style={{ ...listCard, padding: '16px 16px', fontSize: 15, color: 'var(--text2)', textAlign: 'center' }}>{t('Nothing scheduled today')}</div>
+            <div style={{ ...listCard, padding: '16px 16px', fontSize: 'var(--t-sub)', color: 'var(--text2)', textAlign: 'center' }}>{t('Nothing scheduled today')}</div>
           )
         ) : (
           <div style={listCard}>
@@ -309,8 +309,8 @@ export function Home() {
                   ))}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Today’s list is done.')}</div>
-                  <div className="daydone-line" style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>{dayLine.text}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Today’s list is done.')}</div>
+                  <div className="daydone-line" style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{dayLine.text}</div>
                 </div>
               </div>
             )}
@@ -320,14 +320,14 @@ export function Home() {
                 {g.items.map((hb) => hb.auto === 'steps' ? (
                   <StepsHabitRow key={hb.id} done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} />
                 ) : (
-                  <div tabIndex={0} key={hb.id} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
+                  <Pressable block key={hb.id} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
                     <span style={{ display: 'inline-flex', opacity: locked(hb) ? 0.4 : 1 }}>
                       <HabitCheck done={hb.done} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 500, color: hb.done || locked(hb) ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
+                      <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: hb.done || locked(hb) ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
                       {locked(hb) ? (
-                        <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text3)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }}>
                             <rect x="2.5" y="5.5" width="7" height="5" rx="1.2" />
                             <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" />
@@ -338,15 +338,15 @@ export function Home() {
                         // The plan the user wrote ("after my morning coffee") is
                         // the most useful thing to read at the moment of doing it.
                         (hb.cue || hb.reminderTime) && !hb.done && (
-                          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {hb.cue || t('Reminder at {reminderTime}', { reminderTime: hb.reminderTime ?? '' })}
                           </div>
                         )
                       )}
                     </div>
-                    <div style={{ fontSize: 13, color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hb.total}</div>
+                    <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hb.total}</div>
                     <LikePop done={hb.done} />
-                  </div>
+                  </Pressable>
                 ))}
               </React.Fragment>
             ))}
@@ -362,7 +362,7 @@ export function Home() {
       // Two side by side even on a 320px phone; one alone takes the row.
       <div style={{ display: 'grid', gridTemplateColumns: tiles.length > 1 ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
         {tiles.includes('safe') && (
-          <div role="button" tabIndex={0} onClick={() => go('finances')} className="press" style={tile}>
+          <Pressable onClick={() => go('finances')} className="press" style={tile}>
             <div style={tileHead('var(--area-money)')}>
               <Glyph name="wallet" size={16} color="var(--area-money)" />
               {t('Safe to spend')}
@@ -382,10 +382,10 @@ export function Home() {
                 <div style={tileNote}>{t('Add your income or a budget to see it')}</div>
               </>
             )}
-          </div>
+          </Pressable>
         )}
         {tiles.includes('sleep') && (
-          <div role="button" tabIndex={0} onClick={() => (night ? go('sleep') : open('sleep'))} className="press" style={tile}>
+          <Pressable onClick={() => (night ? go('sleep') : open('sleep'))} className="press" style={tile}>
             <div style={tileHead('var(--area-sleep)')}>
               <Glyph name="moon" size={16} color="var(--area-sleep)" />
               {t('Sleep')}
@@ -405,7 +405,7 @@ export function Home() {
                 <div style={tileNote}>{t('Log last night')}</div>
               </>
             )}
-          </div>
+          </Pressable>
         )}
       </div>
     ),
@@ -417,7 +417,7 @@ export function Home() {
           {state!.milestones.map((m) => {
             const e = elapsed(new Date(`${m.since}T12:00:00`).getTime());
             return (
-              <div role="button" tabIndex={0}
+              <Pressable block
                 key={m.id}
                 onClick={() => open('milestone', m)}
                 className="pressRow"
@@ -427,16 +427,16 @@ export function Home() {
                   <CIcon icon={m.icon} color="var(--text2)" size={19} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-                  <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{formatElapsed(e)}</div>
+                  <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{formatElapsed(e)}</div>
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', flex: 'none', fontVariantNumeric: 'tabular-nums', textAlign: 'end' }}>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', flex: 'none', fontVariantNumeric: 'tabular-nums', textAlign: 'end' }}>
                   {tn(e.totalDays, '{n} day', '{n} days')}
                 </div>
-              </div>
+              </Pressable>
             );
           })}
-          <div role="button" tabIndex={0}
+          <Pressable block
             onClick={() => open('milestone')}
             className="pressRow"
             style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}
@@ -445,14 +445,14 @@ export function Home() {
               <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>
+              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>
                 {state!.milestones.length ? t('Add a date') : t('Count from a date')}
               </div>
               {!state!.milestones.length && (
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('A quit date, an anniversary, a birthday')}</div>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('A quit date, an anniversary, a birthday')}</div>
               )}
             </div>
-          </div>
+          </Pressable>
         </div>
       </>
     ),
@@ -462,7 +462,7 @@ export function Home() {
       <>
         <SectionLabel>{state!.counters.length ? t('Counters in {monthName}', { monthName }) : t('Counters')}</SectionLabel>
         <div style={listCard}>
-          <div role="button" tabIndex={0} onClick={() => go('counters')} className="pressRow" style={{ cursor: 'pointer' }}>
+          <Pressable block onClick={() => go('counters')} className="pressRow" style={{ cursor: 'pointer' }}>
             {state!.counters.length ? (
               state!.counters.slice(0, 4).map((c) => {
                 const t = counterTotals(state!.countLogs, c.id);
@@ -471,9 +471,11 @@ export function Home() {
                     <span style={iconCell}>
                       <CIcon icon={c.icon} color="var(--text2)" size={18} />
                     </span>
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
-                      {cNum(t.month)} <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
+                    {/* Named at Body, regular, like the habit rows above it;
+                        the figure keeps the weight. */}
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
+                    <span style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
+                      {cNum(t.month)} <span style={{ fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
                     </span>
                   </div>
                 );
@@ -485,22 +487,22 @@ export function Home() {
                   <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Start a counter')}</div>
-                  <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Water, pages, pull-ups: anything you count')}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Start a counter')}</div>
+                  <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('Water, pages, pull-ups: anything you count')}</div>
                 </div>
               </div>
             )}
-          </div>
+          </Pressable>
           {!state!.milestones.length && (
-            <div role="button" tabIndex={0} onClick={() => open('milestone')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+            <Pressable block onClick={() => open('milestone')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
               <span style={iconCell}>
                 <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Count from a date')}</div>
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('A quit date, an anniversary, a birthday')}</div>
+                <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Count from a date')}</div>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('A quit date, an anniversary, a birthday')}</div>
               </div>
-            </div>
+            </Pressable>
           )}
         </div>
       </>
@@ -580,29 +582,29 @@ export function Home() {
           it, so the date never shares its width with three buttons.
           Achievements and You have their own tab; the avatar that led there
           is gone. */}
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 4 }}>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 4 }}>
         {date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
         {/* A touch smaller on the narrowest phones, where wider skin fonts would run under the buttons. */}
-        <h1 className="display" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(32px, 10vw, 40px)', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>
+        <h1 className="display" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(var(--t-title1), 10vw, var(--t-large))', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>
           {t('Today')}
         </h1>
         {briefNew && (
-          <div tabIndex={0} onClick={() => go('brief')} className="press96 hit" role="button" aria-label={t('Morning brief')} style={headBtn}>
+          <Pressable onClick={() => go('brief')} className="press96 hit" aria-label={t('Morning brief')} style={headBtn}>
             <BriefIcon size={20} color="var(--indigo)" />
-          </div>
+          </Pressable>
         )}
-        <div tabIndex={0} onClick={() => go('search')} className="press96 hit" role="button" aria-label={t('Search')} style={headBtn}>
+        <Pressable onClick={() => go('search')} className="press96 hit" aria-label={t('Search')} style={headBtn}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
             <circle cx="8.5" cy="8.5" r="5.5" />
             <path d="M13 13l3 3" />
           </svg>
-        </div>
+        </Pressable>
         {items.length > 1 && (
-          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} aria-label={editing ? t('Done') : t('Edit Today')} style={editBtn(editing)}>
+          <Pressable onClick={() => setEditing((v) => !v)} className="press96 hit" aria-pressed={editing} aria-label={editing ? t('Done') : t('Edit Today')} style={editBtn(editing)}>
             {editing ? t('Done') : t('Edit')}
-          </div>
+          </Pressable>
         )}
       </div>
 
@@ -615,8 +617,8 @@ export function Home() {
       {showChecklist && (
         <div style={{ ...listCard, padding: '16px 16px', marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', flex: 1 }}>{t('Getting started')}</span>
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--indigo)' }}>{t('{stepsDone} of {n}', { stepsDone, n: steps.length })}</span>
+            <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', flex: 1 }}>{t('Getting started')}</span>
+            <span style={{ fontSize: 'var(--t-foot)', fontWeight: 700, color: 'var(--indigo)' }}>{t('{stepsDone} of {n}', { stepsDone, n: steps.length })}</span>
           </div>
           <div style={{ height: 4, borderRadius: 999, background: 'var(--hairline)', overflow: 'hidden', marginBottom: 16 }}>
             <div style={{ width: `${(stepsDone / steps.length) * 100}%`, height: '100%', borderRadius: 999, background: 'var(--indigo)', transition: 'width .4s' }} />
@@ -633,7 +635,7 @@ export function Home() {
                     </svg>
                   )}
                 </span>
-                <span style={{ fontSize: 13, color: s.done ? 'var(--text2)' : 'var(--text)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.label}</span>
+                <span style={{ fontSize: 'var(--t-foot)', color: s.done ? 'var(--text2)' : 'var(--text)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.label}</span>
               </div>
             ))}
           </div>

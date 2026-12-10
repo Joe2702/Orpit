@@ -4,6 +4,7 @@ import { api } from '../api';
 import { dayKey } from '../lib/format';
 import { date, t } from '../i18n';
 import { tickBlocked } from '../lib/sections';
+import { Pressable } from '../ui';
 
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -59,33 +60,33 @@ export function HabitCalendarSheet() {
     <div style={{ padding: '4px 20px 32px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0 16px' }}>
         <span style={{ width: 12, height: 12, borderRadius: '50%', background: col, flex: 'none' }} />
-        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{habit?.name || t('Habit')}</div>
+        <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{habit?.name || t('Habit')}</div>
       </div>
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
         <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px' }}>
-          <div style={{ fontSize: 22, fontWeight: 700, color: col }}>{count}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>{t('this month')}</div>
+          <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: col }}>{count}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('this month')}</div>
         </div>
         <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px' }}>
-          <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>{doneDays.size}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>{t('all time')}</div>
+          <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)' }}>{doneDays.size}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('all time')}</div>
         </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <div role="button" tabIndex={0} aria-label={t('Previous month')} onClick={() => setOffset(offset + 1)} className="press92" style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+        <Pressable aria-label={t('Previous month')} onClick={() => setOffset(offset + 1)} className="press92 hit" style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path className="flip-rtl" d="M11 4l-5 5 5 5" /></svg>
-        </div>
-        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{monthLabel}</div>
-        <div role="button" tabIndex={0} aria-label={t('Next month')} aria-disabled={offset === 0} onClick={() => offset > 0 && setOffset(offset - 1)} className="press92" style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: offset > 0 ? 'pointer' : 'default', opacity: offset > 0 ? 1 : 0.4 }}>
+        </Pressable>
+        <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{monthLabel}</div>
+        <Pressable aria-label={t('Next month')} aria-disabled={offset === 0} onClick={() => offset > 0 && setOffset(offset - 1)} className="press92 hit" style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: offset > 0 ? 'pointer' : 'default', opacity: offset > 0 ? 1 : 0.4 }}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path className="flip-rtl" d="M7 4l5 5-5 5" /></svg>
-        </div>
+        </Pressable>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 8, marginBottom: 8 }}>
         {WD.map((d, i) => (
-          <div key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--text2)' }}>{d}</div>
+          <div key={i} style={{ textAlign: 'center', fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)' }}>{d}</div>
         ))}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 8 }}>
@@ -98,7 +99,7 @@ export function HabitCalendarSheet() {
           const future = ds > todayStr;
           const locked = !future && tickBlocked(state!, habitId, ds);
           return (
-            <div role="button" tabIndex={future ? -1 : 0} aria-label={`${monthLabel.split(' ')[0]} ${day}`} aria-pressed={done} aria-disabled={future}
+            <Pressable tabIndex={future ? -1 : 0} aria-label={`${monthLabel.split(' ')[0]} ${day}`} aria-pressed={done} aria-disabled={future}
               key={i}
               onClick={() => toggle(ds)}
               className={future ? undefined : 'press92'}
@@ -108,7 +109,7 @@ export function HabitCalendarSheet() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 13,
+                fontSize: 'var(--t-foot)',
                 fontWeight: 600,
                 cursor: future ? 'default' : 'pointer',
                 background: done ? col : 'var(--bg)',
@@ -122,12 +123,12 @@ export function HabitCalendarSheet() {
               ) : (
                 day
               )}
-            </div>
+            </Pressable>
           );
         })}
       </div>
 
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 16, textAlign: 'center', lineHeight: 1.5 }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 16, textAlign: 'center', lineHeight: 1.5 }}>
         {t('Tap a day to check it off or clear it, including days you forgot to log.')}
       </div>
     </div>

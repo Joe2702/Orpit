@@ -4,6 +4,7 @@ import { Space } from '../Space';
 import { reducedMotion } from '../Motion';
 import { buzz } from '../lib/haptics';
 import { phoneLang, setLangPref } from '../i18n';
+import { Pressable } from '../ui';
 
 /**
  * The very first screen: which language Orpit should speak. Asked before
@@ -39,10 +40,10 @@ export function LanguagePick() {
         <div style={still ? undefined : { animation: 'popIn .8s cubic-bezier(.3,1.4,.5,1) both' }}>
           <OrbitMark size={56} spin={!still} />
         </div>
-        <div className="display" style={{ fontSize: 40, lineHeight: 1.05, marginTop: 24, ...rise(0.15) }}>
+        <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, marginTop: 24, ...rise(0.15) }}>
           Choose your language
         </div>
-        <div dir="rtl" lang="ar" className="display" style={{ fontSize: 34, lineHeight: 1.25, marginTop: 8, color: 'rgba(242,242,245,.72)', textAlign: 'left', ...rise(0.25) }}>
+        <div dir="rtl" lang="ar" className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.25, marginTop: 8, color: 'rgba(242,242,245,.72)', textAlign: 'left', ...rise(0.25) }}>
           اختر لغتك
         </div>
       </div>
@@ -51,14 +52,11 @@ export function LanguagePick() {
         {options.map((o, k) => {
           const on = chosen === o.lang;
           return (
-            <div
+            <Pressable
               key={o.lang}
-              role="button"
-              tabIndex={0}
               lang={o.lang}
               dir={o.lang === 'ar' ? 'rtl' : 'ltr'}
               onClick={() => choose(o.lang)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), choose(o.lang))}
               className="press99"
               style={{
                 display: 'flex',
@@ -76,12 +74,12 @@ export function LanguagePick() {
                 ...rise(0.4 + k * 0.1),
               }}
             >
-              <span style={{ width: 48, height: 48, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, background: on ? 'var(--indigo)' : 'rgba(255,255,255,.1)', color: on ? 'var(--on-accent)' : '#f2f2f5', transition: 'background .3s, color .3s' }}>
+              <span style={{ width: 48, height: 48, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-body)', fontWeight: 700, background: on ? 'var(--indigo)' : 'rgba(255,255,255,.1)', color: on ? 'var(--on-accent)' : '#f2f2f5', transition: 'background .3s, color .3s' }}>
                 {o.glyph}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 17, fontWeight: 700 }}>{o.name}</div>
-                <div style={{ fontSize: 13, color: 'rgba(242,242,245,.6)', marginTop: 2 }}>{o.line}</div>
+                <div style={{ fontSize: 'var(--t-body)', fontWeight: 700 }}>{o.name}</div>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'rgba(242,242,245,.6)', marginTop: 2 }}>{o.line}</div>
               </div>
               <span style={{ width: 24, height: 24, flex: 'none', borderRadius: '50%', border: `1.8px solid ${on ? 'var(--indigo)' : 'rgba(255,255,255,.3)'}`, background: on ? 'var(--indigo)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .25s', transform: on ? 'scale(1.1)' : 'none' }}>
                 {on && (
@@ -90,10 +88,10 @@ export function LanguagePick() {
                   </svg>
                 )}
               </span>
-            </div>
+            </Pressable>
           );
         })}
-        <div style={{ textAlign: 'center', fontSize: 13, color: 'rgba(242,242,245,.5)', marginTop: 8, lineHeight: 1.6, ...rise(0.65) }}>
+        <div style={{ textAlign: 'center', fontSize: 'var(--t-foot)', color: 'rgba(242,242,245,.5)', marginTop: 8, lineHeight: 1.6, ...rise(0.65) }}>
           You can change this later in Profile
           <br />
           <span dir="rtl" lang="ar">يمكنك تغييرها لاحقًا من حسابي</span>

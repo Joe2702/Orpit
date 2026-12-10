@@ -327,7 +327,7 @@ export function installDemo(): void {
     borderRadius: '999px',
     background: 'rgba(19,19,23,.88)',
     color: '#f0f0f3',
-    font: '600 12.5px/1.2 system-ui, sans-serif',
+    font: '600 var(--t-cap)/1.2 system-ui, sans-serif',
     whiteSpace: 'nowrap',
     pointerEvents: 'none',
     transition: 'opacity .4s',

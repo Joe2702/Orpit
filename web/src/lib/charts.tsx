@@ -237,7 +237,7 @@ export function Heat({ grid, colorKey, since, now = Date.now() }: { grid: number
     said += ' ' + t('Busiest: the week of {best}. Quietest: the week of {worst}.', { best: weekName(best), worst: weekName(worst) });
   }
 
-  const label: React.CSSProperties = { fontSize: 11, lineHeight: '13px', color: 'var(--text3)', whiteSpace: 'nowrap' };
+  const label: React.CSSProperties = { fontSize: 'var(--t-cap2)', lineHeight: 'var(--lh-cap2)', color: 'var(--text3)', whiteSpace: 'nowrap' };
   return (
     <div role="img" aria-label={said} style={{ display: 'grid', gridTemplateColumns: `auto repeat(${cols}, minmax(0, 1fr))`, columnGap: 4, rowGap: 4, alignItems: 'center' }}>
       <span />
@@ -420,9 +420,9 @@ function Bubble({ idx, n, title, value, top, onOpen }: { idx: number; n: number;
         animation: 'fadeIn .12s ease',
       }}
     >
-      <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '-.01em' }}>{value}</div>
-      <div style={{ fontSize: 11, opacity: 0.7, marginTop: 1 }}>{title}</div>
-      {onOpen && <div style={{ fontSize: 11, fontWeight: 600, marginTop: 4 }}>{t('See payments ›')}</div>}
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 700, letterSpacing: '-.01em' }}>{value}</div>
+      <div style={{ fontSize: 'var(--t-cap2)', opacity: 0.7, marginTop: 1 }}>{title}</div>
+      {onOpen && <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, marginTop: 4 }}>{t('See payments ›')}</div>}
     </div>
   );
 }
@@ -439,7 +439,7 @@ function XAxis({ buckets }: { buckets: Bucket[] }) {
               position: 'absolute',
               insetInlineStart: `${((i + 0.5) / n) * 100}%`,
               transform: `translateX(${isRTL() ? 50 : -50}%)`,
-              fontSize: 11,
+              fontSize: 'var(--t-cap2)',
               fontWeight: b.current ? 600 : 500,
               color: b.current ? 'var(--text)' : 'var(--text3)',
               whiteSpace: 'nowrap',
@@ -547,7 +547,7 @@ export function BarChart({
             [1, 0.5].map((f) => (
               <div key={f} style={{ position: 'absolute', left: 0, right: 0, bottom: `${f * 100}%`, borderTop: '1px dashed var(--hairline)' }}>
                 {hasData && (
-                  <span aria-hidden style={{ position: 'absolute', insetInlineEnd: 0, top: -15, fontSize: 11, color: 'var(--text3)', background: 'var(--surface)', paddingInlineStart: 4 }}>
+                  <span aria-hidden style={{ position: 'absolute', insetInlineEnd: 0, top: -15, fontSize: 'var(--t-cap2)', color: 'var(--text3)', background: 'var(--surface)', paddingInlineStart: 4 }}>
                     {format(floor + (max - floor) * f)}
                   </span>
                 )}
@@ -620,7 +620,7 @@ export function BarChart({
             <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: `${pct(mean)}%`, borderTop: '1px dashed var(--text2)', pointerEvents: 'none' }}>
               {/* A halo of the card's colour rather than a box, so the label
                   doesn't hide the top of the first bars. */}
-              <span style={{ position: 'absolute', insetInlineStart: 0, bottom: 2, fontSize: 11, fontWeight: 600, lineHeight: '13px', color: 'var(--text2)', textShadow: '0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 2px var(--surface)', padding: '0 4px' }}>
+              <span style={{ position: 'absolute', insetInlineStart: 0, bottom: 2, fontSize: 'var(--t-cap2)', fontWeight: 600, lineHeight: 'var(--lh-cap2)', color: 'var(--text2)', textShadow: '0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 2px var(--surface)', padding: '0 4px' }}>
                 {t('avg')}
               </span>
             </div>
@@ -672,9 +672,9 @@ export function BarChart({
               bottom: `calc(${pct(band[1])}% - 15px)`,
               zIndex: 1,
               pointerEvents: 'none',
-              fontSize: 11,
+              fontSize: 'var(--t-cap2)',
               fontWeight: 500,
-              lineHeight: '13px',
+              lineHeight: 'var(--lh-cap2)',
               color: 'var(--text3)',
               background: 'var(--surface)',
               borderRadius: 4,
@@ -698,7 +698,7 @@ export function BarChart({
       </div>
       {axis && <XAxis buckets={buckets} />}
       {ghosts && ghostLabel && ghosts.some((g) => g != null && g > 0) && (
-        <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 11, color: 'var(--text2)' }}>
+        <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 'var(--t-cap2)', color: 'var(--text2)' }}>
           <span style={{ width: 8, height: 8, borderRadius: 2, background: `color-mix(in srgb, ${col} 22%, var(--surface))` }} />
           {ghostLabel}
         </div>
@@ -823,7 +823,7 @@ export function SleepClock({
       </div>
       <div aria-hidden style={{ position: 'relative', width: 40, height, flex: 'none' }}>
         {ticks.map((t) => (
-          <span key={t} style={{ position: 'absolute', insetInlineEnd: 0, top: `calc(${y(t)}% - 7px)`, fontSize: 11, color: 'var(--text3)', whiteSpace: 'nowrap' }}>
+          <span key={t} style={{ position: 'absolute', insetInlineEnd: 0, top: `calc(${y(t)}% - 7px)`, fontSize: 'var(--t-cap2)', color: 'var(--text3)', whiteSpace: 'nowrap' }}>
             {label(t)}
           </span>
         ))}
@@ -837,7 +837,7 @@ export function Legend({ items }: { items: { color: string; label: string }[] })
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', marginTop: 16 }}>
       {items.map((it) => (
-        <span key={it.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)' }}>
+        <span key={it.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>
           <span style={{ width: 8, height: 8, borderRadius: 3, background: it.color }} />
           {it.label}
         </span>

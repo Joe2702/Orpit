@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbitSms.class);
         registerPlugin(OrbitLock.class);
         registerPlugin(OrbitSteps.class);
+        registerPlugin(OrbitText.class);
         super.onCreate(savedInstanceState);
     }
 

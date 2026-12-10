@@ -20,6 +20,83 @@ body {
   touch-action: manipulation;
 }
 
+/* ---- Type ramp ----
+   Every text size in the app is one of these styles (Apple's text styles,
+   with a serif display size on top), and __tests__/typeRamp.test.ts keeps it
+   that way. They are in rem so the root font size can carry the phone's text
+   size (lib/textScale.ts): at the default 1rem = 16px nothing moves. Each
+   size has a line height to go with it; a weight token names the four
+   weights. 600 and up is for section headers, screen titles and hero
+   figures; list rows read at Body, regular. */
+:root {
+  --t-hero2: 4.5rem; /* 72: the wordmark and story figures */
+  --t-hero: 3.5rem; /* 56: the amount being typed, a counter's value */
+  --t-large: 2.5rem; /* 40: screen titles (display serif), hero numbers */
+  --t-title1: 1.75rem; /* 28 */
+  --t-title2: 1.375rem; /* 22 */
+  --t-title3: 1.25rem; /* 20 */
+  --t-headline: 1.0625rem; /* 17, with --w-semibold */
+  --t-body: 1.0625rem; /* 17 */
+  --t-callout: 1rem; /* 16 */
+  --t-sub: 0.9375rem; /* 15: secondary lines, controls */
+  --t-foot: 0.8125rem; /* 13 */
+  --t-cap: 0.75rem; /* 12 */
+  --t-cap2: 0.6875rem; /* 11: tab labels, axis labels, badges */
+  --lh-hero2: 1;
+  --lh-hero: 1;
+  --lh-large: 1.05;
+  --lh-title1: 1.2;
+  --lh-title2: 1.27;
+  --lh-title3: 1.25;
+  --lh-headline: 1.3;
+  --lh-body: 1.3;
+  --lh-callout: 1.31;
+  --lh-sub: 1.33;
+  --lh-foot: 1.38;
+  --lh-cap: 1.33;
+  --lh-cap2: 1.2;
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-semibold: 600;
+  --w-bold: 700;
+}
+
+/* A real <button> that looks exactly like the <div> it replaced (Pressable
+   in ui.tsx): none of the browser's border, fill, padding, font or centred
+   text. A button shrink-wraps where a div would fill the line, so
+   ui.tsx gives it the full width when it sits in ordinary block flow. Like
+   the div, it keeps min-width: auto, so a flex item never shrinks below its
+   label; a row that must shrink (an ellipsis inside) sets minWidth: 0 itself. */
+.pressable {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  text-indent: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.pressable.block {
+  width: 100%;
+}
+.pressable.inline {
+  display: inline-block;
+}
+.pressable:disabled,
+.pressable[aria-disabled='true'] {
+  cursor: default;
+}
+
 /* Real text fields must still be selectable and editable. */
 .orbit input,
 .orbit textarea {
@@ -827,8 +904,8 @@ html[lang='ar'] .display {
   background: color-mix(in srgb, var(--indigo) 14%, transparent);
 }
 .foryou-title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--t-sub);
+  font-weight: var(--w-semibold);
   line-height: 1.35;
   color: var(--text);
   display: -webkit-box;
@@ -837,7 +914,7 @@ html[lang='ar'] .display {
   overflow: hidden;
 }
 .foryou-text {
-  font-size: 13px;
+  font-size: var(--t-foot);
   line-height: 1.45;
   color: var(--text2);
   margin-top: 2px;

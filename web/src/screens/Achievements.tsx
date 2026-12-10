@@ -26,7 +26,7 @@ export function Achievements() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <BackButton onClick={back} />
-      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', margin: '4px 0 16px' }}>
+      <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', margin: '4px 0 16px' }}>
         {t('Achievements')}
       </div>
 
@@ -35,19 +35,19 @@ export function Achievements() {
         <div style={{ position: 'relative', width: 104, height: 104, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Ring pct={pct} colorKey="indigo" size={104} stroke={12} />
           <div style={{ position: 'absolute', textAlign: 'center' }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--text)', letterSpacing: '-.02em' }}>
-              {unlocked.length}<span style={{ fontSize: 15, color: 'var(--text2)' }}>/{total}</span>
+            <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.02em' }}>
+              {unlocked.length}<span style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)' }}>/{total}</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: -1 }}>{t('badges')}</div>
+            <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: -1 }}>{t('badges')}</div>
           </div>
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
+          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>
             {unlocked.length === 0 ? t('Start earning badges') : unlocked.length === total ? t('You collected them all') : t('Keep it going')}
           </div>
           {/* With all earned the title says it; with none, the first one to earn. */}
           {unlocked.length < total && (
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
               {unlocked.length === 0 ? t('Log your very first entry') : t('{n} of {total} earned. Keep logging to earn the rest.', { n: unlocked.length, total })}
             </div>
           )}
@@ -56,7 +56,7 @@ export function Achievements() {
 
       {unlocked.length > 0 && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Earned')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Earned')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
             {unlocked.map((b) => (
               <BadgeTile key={b.id} b={b} />
@@ -66,7 +66,7 @@ export function Achievements() {
       )}
       {notYet.length > 0 && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Not yet')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Not yet')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {notYet.map((b) => (
               <BadgeTile key={b.id} b={b} />
@@ -87,7 +87,7 @@ function BadgeTile({ b }: { b: Badge }) {
         <div style={{ width: 52, height: 52, borderRadius: '50%', background: `color-mix(in srgb, var(--${b.color}) 16%, var(--surface))`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Glyph name={b.icon} size={26} color={`var(--${b.color})`} />
         </div>
-        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>{b.name}</div>
+        <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>{b.name}</div>
       </div>
     );
   }
@@ -97,12 +97,12 @@ function BadgeTile({ b }: { b: Badge }) {
       <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'color-mix(in srgb,var(--text2) 10%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.5 }}>
         <Glyph name={b.icon} size={26} color="var(--text3)" />
       </div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', lineHeight: 1.3 }}>{b.desc}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', lineHeight: 1.3 }}>{b.desc}</div>
       <div style={{ width: '100%' }}>
         <div style={{ height: 4, borderRadius: 999, background: 'color-mix(in srgb,var(--text2) 16%,transparent)', overflow: 'hidden' }}>
           <div style={{ width: `${b.pct}%`, height: '100%', borderRadius: 999, background: 'var(--text3)' }} />
         </div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text3)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text3)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
           {b.value} / {b.goal}
         </div>
       </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { chip } from '../ui';
+import { chip, Pressable } from '../ui';
 import { SetsEditor } from '../SetsEditor';
 import type { WorkoutSet } from '../types';
 import { StickySave } from '../StickySave';
@@ -72,14 +72,14 @@ export function WorkoutSheet() {
   };
 
   const label = (text: string) => (
-    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
+    <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
   );
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '8px 0 20px' }}>
-        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{t('Log workout')}</div>
-        <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+        <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{t('Log workout')}</div>
+        <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 12px', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
           <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <rect x="2" y="3" width="11" height="10" rx="2" />
             <path d="M2 6h11M5 1.5v3M10 1.5v3" />
@@ -96,10 +96,9 @@ export function WorkoutSheet() {
       </div>
 
       {last && (
-        <div tabIndex={0}
+        <Pressable block
           onClick={repeatLast}
           className="press99"
-          role="button"
           style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--indigo) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--indigo) 30%,var(--border))', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
         >
           <span style={{ width: 34, height: 34, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'color-mix(in srgb,var(--indigo) 16%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -108,47 +107,47 @@ export function WorkoutSheet() {
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{t('Repeat last workout')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Repeat last workout')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
               {tData(lastCatName)} · {t('{n} min', { n: last.dur })}
               {last.intensity ? ` · ${tData(last.intensity)}` : ''}
             </div>
           </div>
-        </div>
+        </Pressable>
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Category')}</span>
-        <span role="button" tabIndex={0} onClick={() => open('wcats')} style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>{t('Manage')}</span>
+        <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Category')}</span>
+        <Pressable inline onClick={() => open('wcats')} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>{t('Manage')}</Pressable>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
         {cats.map((c) => (
-          <div role="button" tabIndex={0} aria-pressed={catId === c.id} key={c.id} onClick={() => setCatId(c.id)} style={chip(catId === c.id, `var(--${c.color})`)}>
+          <Pressable aria-pressed={catId === c.id} key={c.id} onClick={() => setCatId(c.id)} style={chip(catId === c.id, `var(--${c.color})`)}>
             {tData(c.name)}
-          </div>
+          </Pressable>
         ))}
       </div>
 
       {label(t('Duration'))}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: 16, marginBottom: 24 }}>
-        <div role="button" tabIndex={0} aria-label={t('5 minutes less')} onClick={() => setDur(Math.max(5, dur - 5))} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+        <Pressable aria-label={t('5 minutes less')} onClick={() => setDur(Math.max(5, dur - 5))} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
           <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M5 10h10" /></svg>
-        </div>
+        </Pressable>
         <div style={{ textAlign: 'center', minWidth: 96 }}>
-          <span style={{ fontSize: 40, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{dur}</span>
-          <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text2)' }}>{' ' + t('min')}</span>
+          <span style={{ fontSize: 'var(--t-large)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{dur}</span>
+          <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)' }}>{' ' + t('min')}</span>
         </div>
-        <div role="button" tabIndex={0} aria-label={t('5 minutes more')} onClick={() => setDur(dur + 5)} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', boxShadow: '0 6px 12px -6px rgba(40,36,28,.20)' }}>
+        <Pressable aria-label={t('5 minutes more')} onClick={() => setDur(dur + 5)} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', boxShadow: '0 6px 12px -6px rgba(40,36,28,.20)' }}>
           <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 5v10M5 10h10" /></svg>
-        </div>
+        </Pressable>
       </div>
 
       {label(t('Intensity'))}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
         {['Easy', 'Moderate', 'Hard'].map((lvl) => (
-          <div role="button" tabIndex={0} aria-pressed={intensity === lvl} key={lvl} onClick={() => setIntensity(lvl)} style={{ ...chip(intensity === lvl, 'var(--indigo)'), flex: 1, textAlign: 'center' }}>
+          <Pressable aria-pressed={intensity === lvl} key={lvl} onClick={() => setIntensity(lvl)} style={{ ...chip(intensity === lvl, 'var(--indigo)'), flex: 1, textAlign: 'center' }}>
             {tData(lvl)}
-          </div>
+          </Pressable>
         ))}
       </div>
 
@@ -157,18 +156,17 @@ export function WorkoutSheet() {
           {label(t('Your presets'))}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
             {templates.map((t) => (
-              <div tabIndex={0}
+              <Pressable
                 key={t.id}
                 onClick={() => {
                   haptic();
                   log({ catId: t.catId || catId, dur: t.dur, intensity: t.intensity, ts: Date.now() });
                 }}
                 className="pressRow"
-                role="button"
-                style={{ padding: '8px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: '1.5px solid color-mix(in srgb,var(--indigo) 40%,var(--border))', background: 'color-mix(in srgb,var(--indigo) 9%,transparent)', color: 'var(--indigo)' }}
+                style={{ padding: '8px 16px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: '1.5px solid color-mix(in srgb,var(--indigo) 40%,var(--border))', background: 'color-mix(in srgb,var(--indigo) 9%,transparent)', color: 'var(--indigo)' }}
               >
                 {t.name}
-              </div>
+              </Pressable>
             ))}
           </div>
         </>
@@ -185,12 +183,12 @@ export function WorkoutSheet() {
         onChange={(e) => setNote(e.target.value)}
         placeholder={t('e.g. knee felt better today')}
         maxLength={200}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginBottom: 24 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
       />
 
-      <div tabIndex={0} onClick={saveTemplate} className="pressRow" role="button" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--text2)', padding: 8, marginBottom: 8, cursor: 'pointer' }}>
+      <Pressable block onClick={saveTemplate} className="pressRow" style={{ textAlign: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', padding: 8, marginBottom: 8, cursor: 'pointer' }}>
         {t('Save this as a preset')}
-      </div>
+      </Pressable>
 
       {/* A sheet has no tab bar under it, so this rests on the scrollport edge. */}
       <StickySave label={t('Save workout')} onClick={save} color="indigo" />

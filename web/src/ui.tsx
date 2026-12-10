@@ -1,15 +1,122 @@
-import React, { type CSSProperties } from 'react';
+import React, { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useStore } from './store';
 import type { Range } from './types';
 import { t, tk } from './i18n';
+import { STAT_STEPS, fitStep, rampVar, sharedStep } from './lib/typeRamp';
+import { rovingNext } from './lib/a11y';
 
 export const S = (s: CSSProperties) => s; // identity helper for readability
 
+/**
+ * A real <button> that looks exactly like the <div> it replaces (the reset is
+ * .pressable in theme.css). It answers Enter and Space itself and reads as a
+ * button without a role. A button shrink-wraps where a div fills its line:
+ * `block` gives it the full width, for one sitting in ordinary block flow;
+ * `inline` keeps a text link inline. A button can't hold another control
+ * (a button, a link, an input), so a row with one inside stays a div.
+ */
+export const Pressable = React.forwardRef<
+  HTMLButtonElement,
+  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & { block?: boolean; inline?: boolean }
+>(function Pressable({ block, inline, className, ...rest }, ref) {
+  const cls = ['pressable', block && 'block', inline && 'inline', className].filter(Boolean).join(' ');
+  return <button ref={ref} type="button" className={cls} {...rest} />;
+});
+
+/** The selected segment's look, shared by every segmented control. */
+export const segThumb = (on: boolean): CSSProperties =>
+  on ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' };
+
+/**
+ * A segmented control: one of a few options, as a radio group. Arrow keys
+ * move the choice (mirrored right to left), and only the chosen segment is in
+ * the tab order, as with native radio buttons. Segments are 36px on a 4px
+ * track, 46px in all, and each one's touch area is at least 44px tall.
+ */
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  style,
+  optionStyle,
+  keepDigits,
+}: {
+  options: { value: T; label: React.ReactNode; aria?: string }[];
+  value: T | null;
+  onChange: (v: T) => void;
+  /** What the choice is, for screen readers: "Text size". */
+  label: string;
+  style?: CSSProperties;
+  optionStyle?: CSSProperties;
+  /** Don't turn the labels' digits Arabic-Indic (i18n). */
+  keepDigits?: boolean;
+}) {
+  const at = options.findIndex((o) => o.value === value);
+  const focusable = at < 0 ? 0 : at;
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const next = rovingNext(e.key, focusable, options.length, getComputedStyle(e.currentTarget).direction === 'rtl');
+    if (next == null) return;
+    e.preventDefault();
+    onChange(options[next].value);
+    (e.currentTarget.children[next] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKey}
+      data-digits={keepDigits ? 'keep' : undefined}
+      // Segments share the width equally but never shrink below their label
+      // (min-width: auto); at the largest text sizes a row that no longer
+      // fits wraps onto a second line instead of clipping or spilling.
+      style={{ display: 'flex', flexWrap: 'wrap', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, ...style }}
+    >
+      {options.map((o, i) => {
+        const on = i === at;
+        return (
+          <Pressable
+            key={String(o.value)}
+            role="radio"
+            aria-checked={on}
+            aria-label={o.aria}
+            tabIndex={i === focusable ? 0 : -1}
+            onClick={() => !on && onChange(o.value)}
+            className="hit"
+            style={{
+              flex: 1,
+              minHeight: 36,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              borderRadius: 'calc(11px * var(--sq))',
+              fontSize: 'var(--t-foot)',
+              fontWeight: 600,
+              transition: 'background .2s, color .2s',
+              ...segThumb(on),
+              ...optionStyle,
+            }}
+          >
+            {o.label}
+          </Pressable>
+        );
+      })}
+    </div>
+  );
+}
+
 export function chip(active: boolean, col: string): CSSProperties {
   return {
+    // 44px tall, the smallest target a thumb hits reliably; the label sits
+    // in the middle however the row stretches it.
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     padding: '8px 16px',
     borderRadius: 'calc(12px * var(--sq))',
-    fontSize: 15,
+    fontSize: 'var(--t-sub)',
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all .15s',
@@ -48,7 +155,7 @@ export function toggleKnob(on: boolean): CSSProperties {
 
 export function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <div role="button" tabIndex={0} aria-label={t('Back')}
+    <Pressable aria-label={t('Back')}
       onClick={onClick}
       className="hit"
       style={{
@@ -71,7 +178,7 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       >
         <path className="flip-rtl" d="M12 5l-5 5 5 5" />
       </svg>
-    </div>
+    </Pressable>
   );
 }
 
@@ -87,7 +194,7 @@ export function editBtn(editing: boolean): CSSProperties {
     padding: '0 16px',
     borderRadius: 999,
     border: '1px solid var(--border)',
-    fontSize: 15,
+    fontSize: 'var(--t-sub)',
     fontWeight: 600,
     cursor: 'pointer',
     flex: 'none',
@@ -109,11 +216,11 @@ export function SectionLabel({
   // group is the most recognisable mark of a component-library screen.
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, margin: '8px 2px 8px', ...style }}>
-      <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' }}>{children}</div>
+      <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' }}>{children}</div>
       {action && (
-        <span tabIndex={0} onClick={action.onClick} role="button" className="hit" style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer', flex: 'none' }}>
+        <Pressable inline onClick={action.onClick} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer', flex: 'none' }}>
           {action.label}
-        </span>
+        </Pressable>
       )}
     </div>
   );
@@ -124,10 +231,10 @@ export function DetailHeader({ title, subtitle }: { title: string; subtitle?: st
   return (
     <div style={{ marginBottom: 16 }}>
       <BackButton onClick={back} />
-      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginTop: 16 }}>
+      <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', marginTop: 16 }}>
         {title}
       </div>
-      {subtitle && <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 4 }}>{subtitle}</div>}
+      {subtitle && <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 4 }}>{subtitle}</div>}
     </div>
   );
 }
@@ -152,9 +259,8 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
   const { range, setRange, rangeOffset, setRangeOffset, back } = useStore();
   const items: Range[] = ['Week', 'Month', 'Year', 'All'];
   const navBtn = (dir: 'l' | 'r', enabled: boolean, onClick: () => void, label: string) => (
-    <div tabIndex={0}
+    <Pressable
       onClick={enabled ? onClick : undefined}
-      role="button"
       aria-label={label}
       aria-disabled={!enabled}
       className={enabled ? 'press92 hit' : 'hit'}
@@ -172,55 +278,26 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
       }}
     >
       <Chevron dir={dir} />
-    </div>
+    </Pressable>
   );
   return (
     <div style={{ marginBottom: 16 }}>
-      <div
-        role="tablist"
-        style={{
-          display: 'flex',
-          gap: 2,
-          background: 'color-mix(in srgb, var(--text) 5%, transparent)',
-          borderRadius: 'calc(13px * var(--sq))',
-          padding: 4,
-        }}
-      >
-        {items.map((r) => (
-          <div tabIndex={0}
-            key={r}
-            role="tab"
-            aria-selected={range === r}
-            onClick={() => setRange(r)}
-            className="hit"
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              // 40px on screen; the .hit area takes the touch target to 44px.
-              // This is the control people reach for on every stats screen.
-              minHeight: 40,
-              borderRadius: 'calc(10px * var(--sq))',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'background .2s, color .2s',
-              ...(range === r
-                ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' }
-                : { color: 'var(--text2)' }),
-            }}
-          >
-            {t(RANGE_LABEL[r])}
-          </div>
-        ))}
-      </div>
+      <Segmented
+        label={t('Range')}
+        options={items.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))}
+        value={range}
+        onChange={setRange}
+        style={{ background: 'color-mix(in srgb, var(--text) 5%, transparent)', border: 'none', borderRadius: 'calc(13px * var(--sq))' }}
+        // 40px on screen: this is the control people reach for on every
+        // stats screen.
+        optionStyle={{ minHeight: 40, borderRadius: 'calc(10px * var(--sq))' }}
+      />
       {period && (
         <div style={{ display: 'flex', alignItems: 'center', marginTop: 8 }}>
           {range !== 'All' && navBtn('l', period.hasPrev, () => setRangeOffset(rangeOffset + 1), t('Previous period'))}
           <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }} aria-live="polite">
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', letterSpacing: '-.01em' }}>{period.title}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{period.caption}</div>
+            <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', letterSpacing: '-.01em' }}>{period.title}</div>
+            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{period.caption}</div>
           </div>
           {range !== 'All' && navBtn('r', !period.isCurrent, () => setRangeOffset(rangeOffset - 1), t('Next period'))}
         </div>
@@ -237,10 +314,9 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
  */
 export function TrackerAction({ label, onClick }: { color?: string; label: string; onClick: () => void }) {
   return (
-    <div tabIndex={0}
+    <Pressable block
       onClick={onClick}
       className="press99"
-      role="button"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -250,7 +326,7 @@ export function TrackerAction({ label, onClick }: { color?: string; label: strin
         borderRadius: 'calc(15px * var(--sq))',
         marginBottom: 16,
         cursor: 'pointer',
-        fontSize: 15,
+        fontSize: 'var(--t-sub)',
         fontWeight: 600,
         color: 'var(--indigo)',
         background: 'color-mix(in srgb, var(--indigo) 11%, var(--surface))',
@@ -261,7 +337,7 @@ export function TrackerAction({ label, onClick }: { color?: string; label: strin
         <path d="M10 4v12M4 10h12" />
       </svg>
       {label}
-    </div>
+    </Pressable>
   );
 }
 
@@ -279,18 +355,55 @@ export function Stat({
   size?: 'lg' | 'md' | 'sm';
   align?: 'left' | 'center';
 }) {
-  const fs = size === 'lg' ? 30 : size === 'md' ? 22 : 18;
-  // Long figures shrink to fit their column instead of ending in "…": a
-  // bold digit is about 0.6em wide, so `chars` of them fit when the size is at
-  // most 100cqi / (0.6 × chars). Older WebViews without container units drop
-  // the declaration and fall back to the inherited size, which still fits.
-  const chars = typeof value === 'string' || typeof value === 'number' ? String(value).length : 0;
-  const fit = chars > 4 ? `min(${fs}px, ${(100 / (0.6 * chars)).toFixed(1)}cqi)` : `${fs}px`;
+  // Long figures step down the ramp to fit their column instead of ending in
+  // "…": measured at the largest step, then set to the largest that fits
+  // (lib/typeRamp). Set on the element rather than through React, so a
+  // re-render doesn't undo it; re-measured when the column or the text size
+  // changes. Past the smallest step the figure shrinks to its column: a bold
+  // digit is about 0.6em wide, so `chars` fit at 100cqi / (0.6 × chars).
+  const steps = STAT_STEPS[size];
+  const box = useRef<HTMLDivElement>(null);
+  const fig = useRef<HTMLSpanElement>(null);
+  const text = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+  const chars = text.length;
+  useLayoutEffect(() => {
+    const b = box.current;
+    const f = fig.current;
+    if (!b || !f) return;
+    const fit = () => {
+      b.style.fontSize = rampVar(steps[0]);
+      const i = fitStep(steps, 0, f.offsetWidth, b.clientWidth);
+      b.dataset.step = String(i);
+      b.dataset.chars = String(chars);
+      // Figures in one StatRow share the smallest step any of them needs, so
+      // a row never mixes 20 and 17 side by side. Past the last step they
+      // shrink together, sized for the longest figure (the columns are equal).
+      const row = b.closest('[data-stat-cell]')?.parentElement;
+      const peers = row ? [...row.querySelectorAll<HTMLElement>(`[data-step][data-size="${size}"]`)] : [b];
+      const k = sharedStep(peers.map((p) => Number(p.dataset.step)));
+      const last = rampVar(steps[steps.length - 1]);
+      const longest = Math.max(...peers.filter((p) => Number(p.dataset.step) >= steps.length).map((p) => Number(p.dataset.chars)), 0);
+      const shared = k < steps.length ? rampVar(steps[k]) : longest > 4 ? `min(${last}, ${(100 / (0.6 * longest)).toFixed(1)}cqi)` : last;
+      for (const p of peers) {
+        p.style.fontSize = shared;
+        // Past the smallest step the figure is clipped by its box, and an
+        // ellipsis only applies to an inline run, not an inline-block.
+        (p.firstElementChild as HTMLElement | null)?.style.setProperty('display', k < steps.length ? 'inline-block' : 'inline');
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(b);
+    ro.observe(f);
+    return () => ro.disconnect();
+  }, [steps, chars, text, size]);
   return (
     <div style={{ flex: 1, minWidth: 0, textAlign: align, containerType: 'inline-size' }}>
       <div
+        ref={box}
+        data-size={size}
         style={{
-          fontSize: fit,
           fontWeight: 700,
           letterSpacing: '-.03em',
           color,
@@ -300,11 +413,13 @@ export function Stat({
           textOverflow: 'ellipsis',
         }}
       >
-        {value}
+        <span ref={fig} style={{ display: 'inline-block' }}>
+          {value}
+        </span>
       </div>
       {/* Labels wrap rather than truncate: at the largest text size a
           three-column row has about 60px per label. */}
-      <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4, lineHeight: 1.25, overflowWrap: 'break-word' }}>{label}</div>
+      <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.25, overflowWrap: 'break-word' }}>{label}</div>
     </div>
   );
 }
@@ -317,7 +432,7 @@ export function StatRow({ children, style }: { children: React.ReactNode; style?
       {kids.map((k, i) => (
         <React.Fragment key={i}>
           {i > 0 && <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--hairline)', margin: '2px 0' }} />}
-          <div style={{ flex: 1, minWidth: 0, padding: '0 12px' }}>{k}</div>
+          <div data-stat-cell style={{ flex: 1, minWidth: 0, padding: '0 12px' }}>{k}</div>
         </React.Fragment>
       ))}
     </Card>
@@ -360,17 +475,17 @@ export function ChartCard({
   return (
     <Card style={{ padding: '16px 16px 16px', marginBottom: 12, ...style }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{title}</div>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{title}</div>
         {action && (
-          <span tabIndex={0} onClick={action.onClick} role="button" className="hit" style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+          <Pressable inline onClick={action.onClick} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
             {action.label}
-          </span>
+          </Pressable>
         )}
       </div>
       {(value != null || note) && (
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-          {value != null && <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)' }}>{value}</div>}
-          {note && <div style={{ fontSize: 13, color: 'var(--text2)' }}>{note}</div>}
+          {value != null && <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)' }}>{value}</div>}
+          {note && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{note}</div>}
         </div>
       )}
       <div style={{ marginTop: 16 }}>{children}</div>
@@ -394,31 +509,28 @@ export function Avatar({
   size?: number;
   onClick?: () => void;
 }) {
-  return (
-    <div role="button" tabIndex={0}
-      onClick={onClick}
-      className={onClick ? 'press96 hit' : undefined}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: '50%',
-        background: 'var(--surface2)',
-        border: '1px solid var(--border)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--text)',
-        fontWeight: 600,
-        fontSize: size * 0.38,
-        flex: 'none',
-        cursor: onClick ? 'pointer' : 'default',
-      }}
-    >
-      {src ? (
-        <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
-      ) : (
-        avatarInitial(name)
-      )}
-    </div>
+  const style: CSSProperties = {
+    width: size,
+    height: size,
+    borderRadius: '50%',
+    background: 'var(--surface2)',
+    border: '1px solid var(--border)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'var(--text)',
+    fontWeight: 600,
+    fontSize: size * 0.38,
+    flex: 'none',
+  };
+  const face = src ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : avatarInitial(name);
+  // Only a button when it does something: it used to announce itself as one
+  // everywhere, tappable or not.
+  return onClick ? (
+    <Pressable onClick={onClick} className="press96 hit" style={style}>
+      {face}
+    </Pressable>
+  ) : (
+    <div style={style}>{face}</div>
   );
 }

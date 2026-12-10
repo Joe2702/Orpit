@@ -8,6 +8,7 @@ import { Space } from '../Space';
 import { isRTL, t } from '../i18n';
 import { FLAGS } from '../lib/flags';
 import './intro.css';
+import { Pressable } from '../ui';
 
 /**
  * The first-run tour: what Orpit is, and the handful of things worth knowing
@@ -182,20 +183,17 @@ export function Intro() {
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: 'calc(env(safe-area-inset-top) + 16px) 16px 0' }}>
         <div style={{ flex: 1, display: 'flex', gap: 4 }}>
           {ORDER.map((_, n) => (
-            <div key={n} role="button" tabIndex={-1} aria-label={t('Step {n}', { n: n + 1 })} onClick={() => goTo(n)} style={{ flex: 1, height: 3.5, borderRadius: 9, background: 'rgba(255,255,255,.16)', overflow: 'hidden', cursor: 'pointer' }}>
+            <Pressable key={n} tabIndex={-1} aria-label={t('Step {n}', { n: n + 1 })} onClick={() => goTo(n)} style={{ flex: 1, height: 3.5, borderRadius: 9, background: 'rgba(255,255,255,.16)', overflow: 'hidden', cursor: 'pointer' }}>
               <div style={{ height: '100%', borderRadius: 9, background: '#fff', width: n <= i ? '100%' : '0%', transition: 'width .5s cubic-bezier(.3,1.2,.5,1)', boxShadow: n === i ? '0 0 8px rgba(255,255,255,.8)' : 'none' }} />
-            </div>
+            </Pressable>
           ))}
         </div>
-        <div
-          role="button"
-          tabIndex={0}
+        <Pressable
           onClick={() => finish(false)}
-          onKeyDown={(e) => e.key === 'Enter' && finish(false)}
-          style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink2)', padding: '8px 4px', cursor: 'pointer', opacity: last ? 0 : 1, pointerEvents: last ? 'none' : 'auto', transition: 'opacity .3s' }}
+          style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--ink2)', padding: '8px 4px', cursor: 'pointer', opacity: last ? 0 : 1, pointerEvents: last ? 'none' : 'auto', transition: 'opacity .3s' }}
         >
           {t('Skip')}
-        </div>
+        </Pressable>
       </div>
 
       {/* The demonstration. */}
@@ -215,16 +213,15 @@ export function Intro() {
 
       {/* What it means. */}
       <div key={`t${i}`} style={{ position: 'relative', padding: '0 28px', minHeight: 150 }}>
-        <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--ink)', textWrap: 'balance' } as React.CSSProperties}>
+        <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--ink)', textWrap: 'balance' } as React.CSSProperties}>
           <RisingWords text={copy[key].title} delay={0.08} step={0.07} />
         </div>
-        <div style={{ fontSize: 15, lineHeight: 1.55, color: 'var(--ink2)', marginTop: 12, maxWidth: 380, animation: still ? undefined : 'rise .6s cubic-bezier(.2,.8,.2,1) .3s both' }}>{copy[key].body}</div>
+        <div style={{ fontSize: 'var(--t-sub)', lineHeight: 1.55, color: 'var(--ink2)', marginTop: 12, maxWidth: 380, animation: still ? undefined : 'rise .6s cubic-bezier(.2,.8,.2,1) .3s both' }}>{copy[key].body}</div>
       </div>
 
       {/* Back, and on. */}
       <div style={{ position: 'relative', display: 'flex', gap: 8, padding: '16px 24px calc(env(safe-area-inset-bottom) + 20px)' }}>
-        <div
-          role="button"
+        <Pressable
           tabIndex={i ? 0 : -1}
           aria-label={t('Back')}
           aria-hidden={!i}
@@ -235,14 +232,11 @@ export function Intro() {
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden className="flip-rtl" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <path d="M11 4L6 9l5 5" />
           </svg>
-        </div>
-        <div
-          role="button"
-          tabIndex={0}
+        </Pressable>
+        <Pressable
           onClick={next}
-          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), next())}
           className="press"
-          style={{ position: 'relative', overflow: 'hidden', flex: 1, height: 56, borderRadius: 999, background: '#f2f2f5', color: '#0c0c0f', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 14px 34px -12px color-mix(in srgb, var(--indigo) 70%, transparent)' }}
+          style={{ position: 'relative', overflow: 'hidden', flex: 1, height: 56, borderRadius: 999, background: '#f2f2f5', color: '#0c0c0f', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', boxShadow: '0 14px 34px -12px color-mix(in srgb, var(--indigo) 70%, transparent)' }}
         >
           <span key={`b${last ? 'l' : i === 0 ? 'f' : 'n'}`} style={{ animation: still ? undefined : 'rise .35s ease both' }}>
             {last ? t('Start using Orpit') : i === 0 ? t('Show me around') : t('Next')}
@@ -253,7 +247,7 @@ export function Intro() {
               <path d="M4 9h10M10 5l4 4-4 4" />
             </svg>
           </span>
-        </div>
+        </Pressable>
       </div>
     </div>
   );

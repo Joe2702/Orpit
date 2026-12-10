@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { CODES, POPULAR, currencyFlag, currencyName, currencySymbol, searchCurrencies } from '../lib/currencies';
 import { getLang, t } from '../i18n';
+import { Pressable } from '../ui';
 
 /**
  * Every currency in circulation: the usual few up top as tiles, then the
@@ -32,8 +33,8 @@ export function CurrencySheet() {
   return (
     <div style={{ padding: '8px 0 32px', minHeight: '72vh' }}>
       <div style={{ padding: '0 20px' }}>
-        <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 8px' }}>{t('Currency')}</div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5, margin: '0 2px 16px' }}>
+        <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 8px' }}>{t('Currency')}</div>
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, margin: '0 2px 16px' }}>
           {t('Amounts across Orpit show in it. Payments in other currencies are converted at the day’s rate; changing it relabels what you’ve logged rather than converting it.')}
         </div>
       </div>
@@ -52,7 +53,7 @@ export function CurrencySheet() {
             aria-label={t('Search currencies')}
             spellCheck={false}
             autoCorrect="off"
-            style={{ width: '100%', height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', paddingInlineStart: 40, paddingInlineEnd: 16, fontSize: 15, color: 'var(--text)', outline: 'none' }}
+            style={{ width: '100%', height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', paddingInlineStart: 40, paddingInlineEnd: 16, fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }}
           />
         </div>
       </div>
@@ -60,15 +61,13 @@ export function CurrencySheet() {
       <div style={{ padding: '0 20px' }}>
         {!q.trim() && (
           <>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '12px 2px 8px' }}>{t('Popular')}</div>
+            <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '12px 2px 8px' }}>{t('Popular')}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, marginBottom: 20 }}>
               {POPULAR.map((c, k) => {
                 const on = c === current;
                 return (
-                  <div
+                  <Pressable
                     key={c}
-                    role="button"
-                    tabIndex={0}
                     aria-pressed={on}
                     aria-label={currencyName(c, lang)}
                     onClick={() => choose(c)}
@@ -89,19 +88,19 @@ export function CurrencySheet() {
                       transition: 'background .2s, color .2s',
                     }}
                   >
-                    <span style={{ fontSize: 22, lineHeight: 1 }}>{currencyFlag(c)}</span>
-                    <span style={{ fontSize: 13, fontWeight: 700, marginTop: 2 }}>{c}</span>
-                    <span style={{ fontSize: 11, opacity: 0.7, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sym(c)}</span>
-                  </div>
+                    <span style={{ fontSize: 'var(--t-title2)', lineHeight: 1 }}>{currencyFlag(c)}</span>
+                    <span style={{ fontSize: 'var(--t-foot)', fontWeight: 700, marginTop: 2 }}>{c}</span>
+                    <span style={{ fontSize: 'var(--t-cap2)', opacity: 0.7, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sym(c)}</span>
+                  </Pressable>
                 );
               })}
             </div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{t('All currencies')}</div>
+            <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{t('All currencies')}</div>
           </>
         )}
 
         {found.length === 0 ? (
-          <div style={{ textAlign: 'center', fontSize: 15, color: 'var(--text2)', padding: '36px 0' }}>{t('No currency matches “{q}”', { q: q.trim() })}</div>
+          <div style={{ textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)', padding: '36px 0' }}>{t('No currency matches “{q}”', { q: q.trim() })}</div>
         ) : (
           <div role="listbox" aria-label={t('All currencies')} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', overflow: 'hidden', marginTop: q.trim() ? 12 : 0 }}>
             {found.map((c, k) => {
@@ -117,12 +116,12 @@ export function CurrencySheet() {
                   className="pressRow"
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: k ? '1px solid var(--hairline)' : 'none', cursor: 'pointer' }}
                 >
-                  <span aria-hidden style={{ fontSize: 22, lineHeight: 1, width: 30, textAlign: 'center', flex: 'none' }}>
+                  <span aria-hidden style={{ fontSize: 'var(--t-title2)', lineHeight: 1, width: 30, textAlign: 'center', flex: 'none' }}>
                     {currencyFlag(c)}
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: on ? 700 : 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currencyName(c, lang)}</div>
-                    <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>
+                    <div style={{ fontSize: 'var(--t-sub)', fontWeight: on ? 700 : 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currencyName(c, lang)}</div>
+                    <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>
                       <span style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{c}</span>
                       {sym(c) !== c && <span> · {sym(c)}</span>}
                     </div>

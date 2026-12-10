@@ -52,7 +52,7 @@ export function LikePop({ done }: { done: boolean }) {
   return (
     <span key={n} className="like-pop" aria-hidden>
       {skin.check === 'brackets' ? (
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 34, fontWeight: 700, color: 'var(--indigo)', direction: 'ltr' }}>[x]</span>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-large)', fontWeight: 700, color: 'var(--indigo)', direction: 'ltr' }}>[x]</span>
       ) : skin.check === 'heart' ? (
         <svg width="56" height="50" viewBox="0 0 20 18" style={{ display: 'block' }}>
           <path d={HEART} style={{ fill: 'var(--indigo)' }} />
@@ -79,7 +79,7 @@ function Mark({ done, skin }: { done: boolean; skin: Skin }) {
 
   if (skin.check === 'brackets')
     return (
-      <span aria-hidden style={{ flex: 'none', width: 30, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, color: done ? 'var(--indigo)' : 'var(--text3)', transition: 'color .2s', direction: 'ltr' }}>
+      <span aria-hidden style={{ flex: 'none', width: 30, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--t-sub)', fontWeight: 700, color: done ? 'var(--indigo)' : 'var(--text3)', transition: 'color .2s', direction: 'ltr' }}>
         {done ? '[x]' : '[ ]'}
       </span>
     );

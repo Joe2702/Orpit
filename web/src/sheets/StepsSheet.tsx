@@ -19,7 +19,7 @@ import {
   stepsOn,
   syncSteps,
 } from '../lib/steps';
-import { toggleKnob, toggleTrack } from '../ui';
+import { toggleKnob, toggleTrack, Pressable } from '../ui';
 import { StepsIcon } from '../StepsHabitRow';
 import { date, num, t, tn } from '../i18n';
 
@@ -31,7 +31,7 @@ const card: React.CSSProperties = {
   padding: 16,
   marginBottom: 12,
 };
-const label: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--text2)' };
+const label: React.CSSProperties = { fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' };
 const btn = (primary: boolean): React.CSSProperties => ({
   height: 52,
   borderRadius: 'calc(16px * var(--sq))',
@@ -39,7 +39,7 @@ const btn = (primary: boolean): React.CSSProperties => ({
   alignItems: 'center',
   justifyContent: 'center',
   gap: 8,
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 600,
   cursor: 'pointer',
   background: primary ? 'var(--indigo)' : 'var(--surface)',
@@ -196,8 +196,8 @@ export function StepsSheet() {
   return (
     <div style={{ padding: '8px 20px 32px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '8px 2px 16px' }}>
-        <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)' }}>{t('Steps')}</div>
-        <div style={{ fontSize: 13, color: 'var(--text2)' }}>{date(Date.now(), { weekday: 'long', day: 'numeric', month: 'short' })}</div>
+        <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Steps')}</div>
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{date(Date.now(), { weekday: 'long', day: 'numeric', month: 'short' })}</div>
       </div>
 
       {/* Not counting yet on this phone: say how to start. */}
@@ -206,28 +206,28 @@ export function StepsSheet() {
           <div style={{ width: 56, height: 56, borderRadius: '50%', margin: '0 auto 16px', background: 'color-mix(in srgb, var(--indigo) 12%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <StepsIcon size={28} />
           </div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{t('Count your steps automatically')}</div>
-          <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.55, margin: '8px 0 16px' }}>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{t('Count your steps automatically')}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55, margin: '8px 0 16px' }}>
             {t('Connect Samsung Health, Google Fit, Fitbit or another health app, and this habit ticks itself the day you reach your goal.')}
           </div>
-          <div role="button" tabIndex={0} onClick={() => open('health')} className="press99" style={btn(true)}>
+          <Pressable block onClick={() => open('health')} className="press99" style={btn(true)}>
             {t('Connect your health app')}
-          </div>
+          </Pressable>
         </div>
       )}
       {native && connected && stepsAllowed === false && (
         <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Steps aren’t allowed yet')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>{t('Health Connect needs your OK to share them with Orpit.')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Steps aren’t allowed yet')}</div>
+            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>{t('Health Connect needs your OK to share them with Orpit.')}</div>
           </div>
-          <div role="button" tabIndex={0} aria-disabled={busy} onClick={busy ? undefined : allowSteps} className="press" style={{ ...btn(true), height: 44, padding: '0 16px', flex: 'none' }}>
+          <Pressable aria-disabled={busy} onClick={busy ? undefined : allowSteps} className="press" style={{ ...btn(true), height: 44, padding: '0 16px', flex: 'none' }}>
             {t('Allow')}
-          </div>
+          </Pressable>
         </div>
       )}
       {!native && !hasData && (
-        <div style={{ ...card, fontSize: 15, color: 'var(--text2)', lineHeight: 1.55 }}>
+        <div style={{ ...card, fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55 }}>
           {t('Steps are counted by the Orpit app on Android, from your health app. Until then you can tick this habit yourself.')}
         </div>
       )}
@@ -253,15 +253,15 @@ export function StepsSheet() {
               })}
             </svg>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ fontSize: 40, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.03em', lineHeight: 1 }}>{num(count)}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 8 }}>{t('of {goal} steps', { goal: num(goal) })}</div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: reached ? 'var(--success)' : 'var(--indigo)', marginTop: 4 }}>{t('{n}%', { n: Math.round((count / goal) * 100) })}</div>
+              <div style={{ fontSize: 'var(--t-large)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.03em', lineHeight: 1 }}>{num(count)}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 8 }}>{t('of {goal} steps', { goal: num(goal) })}</div>
+              <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: reached ? 'var(--success)' : 'var(--indigo)', marginTop: 4 }}>{t('{n}%', { n: Math.round((count / goal) * 100) })}</div>
             </div>
           </div>
-          <div role="status" style={{ fontSize: 15, fontWeight: 600, color: reached ? 'var(--success)' : 'var(--text)', marginTop: 16, textAlign: 'center' }}>
+          <div role="status" style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: reached ? 'var(--success)' : 'var(--text)', marginTop: 16, textAlign: 'center' }}>
             {reached ? t('Goal reached 🎉') : count === 0 ? t('No steps counted yet today') : tn(left, '{n} step to go', '{n} steps to go')}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4, textAlign: 'center' }}>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, textAlign: 'center' }}>
             {reached
               ? habit
                 ? done
@@ -280,7 +280,7 @@ export function StepsSheet() {
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 }}>
             <span style={label}>{t('Last 7 days')}</span>
-            <span style={{ fontSize: 13, color: 'var(--text2)' }}>{tn(atGoal, '{n} day at goal', '{n} days at goal')}</span>
+            <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{tn(atGoal, '{n} day at goal', '{n} days at goal')}</span>
           </div>
           <div style={{ position: 'relative', height: H, display: 'flex', alignItems: 'flex-end', gap: 8 }}>
             <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: (goal / top) * H, borderTop: '1.5px dashed color-mix(in srgb, var(--indigo) 55%, transparent)' }} />
@@ -307,19 +307,19 @@ export function StepsSheet() {
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             {week.map((d) => (
-              <div key={d.day} style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: d.day === today ? 700 : 500, color: d.day === today ? 'var(--text)' : 'var(--text3)' }}>
+              <div key={d.day} style={{ flex: 1, textAlign: 'center', fontSize: 'var(--t-cap2)', fontWeight: d.day === today ? 700 : 500, color: d.day === today ? 'var(--text)' : 'var(--text3)' }}>
                 {date(d.ts, { weekday: 'narrow' })}
               </div>
             ))}
           </div>
           <div style={{ display: 'flex', borderTop: '1px solid var(--hairline)', marginTop: 16, paddingTop: 12 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{avg ? num(avg) : '—'}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)' }}>{t('a day on average')}</div>
+              <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{avg ? num(avg) : '—'}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{t('a day on average')}</div>
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{counted.length ? num(Math.max(...week.map((d) => d.count))) : '—'}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)' }}>{t('best day')}</div>
+              <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{counted.length ? num(Math.max(...week.map((d) => d.count))) : '—'}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{t('best day')}</div>
             </div>
           </div>
         </div>
@@ -333,11 +333,10 @@ export function StepsSheet() {
             {[...new Set([...GOAL_PRESETS, goal])].sort((a, b) => a - b).map((g) => {
               const on = g === goal;
               return (
-                <div
+                <Pressable
                   key={g}
                   role="radio"
                   aria-checked={on}
-                  tabIndex={0}
                   onClick={() => setGoal(g)}
                   className="press"
                   style={{
@@ -346,7 +345,7 @@ export function StepsSheet() {
                     display: 'flex',
                     alignItems: 'center',
                     borderRadius: 'calc(12px * var(--sq))',
-                    fontSize: 15,
+                    fontSize: 'var(--t-sub)',
                     fontWeight: 600,
                     fontVariantNumeric: 'tabular-nums',
                     cursor: 'pointer',
@@ -356,12 +355,10 @@ export function StepsSheet() {
                   }}
                 >
                   {num(g)}
-                </div>
+                </Pressable>
               );
             })}
-            <div
-              role="button"
-              tabIndex={0}
+            <Pressable
               aria-expanded={typing}
               onClick={() => {
                 haptic(8);
@@ -374,7 +371,7 @@ export function StepsSheet() {
                 display: 'flex',
                 alignItems: 'center',
                 borderRadius: 'calc(12px * var(--sq))',
-                fontSize: 15,
+                fontSize: 'var(--t-sub)',
                 fontWeight: 600,
                 cursor: 'pointer',
                 border: `1.5px ${typing ? 'solid var(--indigo)' : 'dashed var(--border)'}`,
@@ -383,7 +380,7 @@ export function StepsSheet() {
               }}
             >
               {t('Other…')}
-            </div>
+            </Pressable>
           </div>
           {typing && (
             <div style={{ marginTop: 12 }}>
@@ -406,22 +403,22 @@ export function StepsSheet() {
                     border: `1.5px solid ${typed && !typedOk ? 'var(--danger)' : 'var(--border)'}`,
                     background: 'var(--bg)',
                     color: 'var(--text)',
-                    fontSize: 17,
+                    fontSize: 'var(--t-body)',
                     fontWeight: 600,
                     fontVariantNumeric: 'tabular-nums',
                     outline: 'none',
                   }}
                 />
-                <div role="button" tabIndex={0} aria-disabled={!typedOk} onClick={saveTyped} className="press" style={{ ...btn(true), height: 48, padding: '0 20px', flex: 'none', opacity: typedOk ? 1 : 0.5 }}>
+                <Pressable aria-disabled={!typedOk} onClick={saveTyped} className="press" style={{ ...btn(true), height: 48, padding: '0 20px', flex: 'none', opacity: typedOk ? 1 : 0.5 }}>
                   {t('Save')}
-                </div>
+                </Pressable>
               </div>
-              <div style={{ fontSize: 13, color: typed && !typedOk ? 'var(--danger)' : 'var(--text3)', marginTop: 8 }}>
+              <div style={{ fontSize: 'var(--t-foot)', color: typed && !typedOk ? 'var(--danger)' : 'var(--text3)', marginTop: 8 }}>
                 {t('Any goal from {min} to {max} steps.', { min: num(GOAL_MIN), max: num(GOAL_MAX) })}
               </div>
             </div>
           )}
-          <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 12, lineHeight: 1.5 }}>{t('Reaching it ticks your Steps habit for the day.')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', marginTop: 12, lineHeight: 1.5 }}>{t('Reaching it ticks your Steps habit for the day.')}</div>
         </div>
       )}
 
@@ -430,22 +427,22 @@ export function StepsSheet() {
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Progress notifications')}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>{t('At 25%, 50% and 75% of your goal, and when you reach it.')}</div>
+              <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Progress notifications')}</div>
+              <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>{t('At 25%, 50% and 75% of your goal, and when you reach it.')}</div>
             </div>
-            <div role="switch" aria-checked={notify} aria-label={t('Progress notifications')} tabIndex={0} onClick={() => setNotifyOn(!notify)} style={toggleTrack(notify)}>
+            <Pressable className="hit" role="switch" aria-checked={notify} aria-label={t('Progress notifications')} onClick={() => setNotifyOn(!notify)} style={toggleTrack(notify)}>
               <div style={toggleKnob(notify)} />
-            </div>
+            </Pressable>
           </div>
           {notify && bg && !bg.granted && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--hairline)' }}>
-              <div style={{ flex: 1, fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>
+              <div style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5 }}>
                 {bg.available ? t('Allow Orpit to read steps in the background, so they come while it’s closed.') : t('This phone only lets Orpit check while it’s open.')}
               </div>
               {bg.available && (
-                <div role="button" tabIndex={0} onClick={allowBackground} className="press" style={{ ...btn(false), height: 44, padding: '0 16px', flex: 'none' }}>
+                <Pressable onClick={allowBackground} className="press" style={{ ...btn(false), height: 44, padding: '0 16px', flex: 'none' }}>
                   {t('Allow')}
-                </div>
+                </Pressable>
               )}
             </div>
           )}
@@ -454,28 +451,28 @@ export function StepsSheet() {
 
       {/* Where they come from */}
       {native && connected && (
-        <div role="button" tabIndex={0} onClick={() => open('health')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 4px', cursor: 'pointer' }}>
-          <span style={{ flex: 1, fontSize: 13, color: 'var(--text2)' }}>
+        <Pressable block onClick={() => open('health')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 4px', cursor: 'pointer' }}>
+          <span style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>
             {[source ? t('From {app}', { app: source }) : t('From Health Connect'), lastSync ? t('updated {when}', { when: ago(lastSync) }) : null].filter(Boolean).join(' · ')}
           </span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)' }}>{t('Health app')}</span>
-        </div>
+          <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Health app')}</span>
+        </Pressable>
       )}
 
       {/* By hand, and the habit itself */}
       {habit ? (
         <>
-          <div role="button" tabIndex={0} onClick={toggleToday} className="press99" style={{ ...btn(false), marginTop: 8 }}>
+          <Pressable block onClick={toggleToday} className="press99" style={{ ...btn(false), marginTop: 8 }}>
             {done ? t('Undo today’s check-in') : t('Mark today done')}
-          </div>
-          <div role="button" tabIndex={0} onClick={remove} style={{ textAlign: 'center', fontSize: 15, fontWeight: 600, color: 'var(--danger)', marginTop: 16, padding: 8, cursor: 'pointer' }}>
+          </Pressable>
+          <Pressable block onClick={remove} style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', marginTop: 16, padding: 8, cursor: 'pointer' }}>
             {t('Remove the Steps habit')}
-          </div>
+          </Pressable>
         </>
       ) : (
-        <div role="button" tabIndex={0} aria-disabled={busy} onClick={busy ? undefined : addBack} className="press99" style={{ ...btn(true), marginTop: 8 }}>
+        <Pressable block aria-disabled={busy} onClick={busy ? undefined : addBack} className="press99" style={{ ...btn(true), marginTop: 8 }}>
           {t('Add Steps to your habits')}
-        </div>
+        </Pressable>
       )}
     </div>
   );

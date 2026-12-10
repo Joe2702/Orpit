@@ -6,6 +6,7 @@ import { dueLabel } from './lib/todos';
 import type { Todo } from './types';
 import { t } from './i18n';
 import { OfflineQueuedError } from './lib/offline';
+import { Pressable } from './ui';
 
 /**
  * Ticking a task off and deleting one, the same everywhere a task appears:
@@ -97,11 +98,10 @@ export function TodoRow({
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4, borderBottom: border ? '1px solid var(--hairline)' : 'none', background: 'var(--surface)' }}>
-      <div
+      <Pressable
         role="checkbox"
         aria-checked={done}
         aria-label={x.title}
-        tabIndex={0}
         onClick={() => toggle(x)}
         className="press92"
         style={{ width: 52, alignSelf: 'stretch', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
@@ -130,7 +130,7 @@ export function TodoRow({
         ) : (
           <HabitCheck done={done} />
         )}
-      </div>
+      </Pressable>
       <div
         role={onOpen ? 'button' : undefined}
         tabIndex={onOpen ? 0 : undefined}
@@ -139,8 +139,8 @@ export function TodoRow({
       >
         <div
           style={{
-            fontSize: 15,
-            fontWeight: 500,
+            fontSize: 'var(--t-body)',
+            fontWeight: 400,
             color: done ? 'var(--text3)' : 'var(--text)',
             textDecoration: done ? 'line-through' : 'none',
             lineHeight: 1.35,
@@ -150,7 +150,7 @@ export function TodoRow({
           {x.title}
         </div>
         {meta.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', marginTop: 2, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, minWidth: 0 }}>
             {meta.map((m, i) => (
               <React.Fragment key={i}>
                 {i > 0 && <span aria-hidden>·</span>}

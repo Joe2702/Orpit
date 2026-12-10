@@ -10,6 +10,7 @@ import { RollingText, reducedMotion } from '../Motion';
 import { money0 } from '../lib/format';
 import { FLAGS } from '../lib/flags';
 import { isRTL, t, tk } from '../i18n';
+import { Pressable } from '../ui';
 
 // One colour: the accent (which follows the person's choice in Profile), in a
 // few strengths, and white. The tour is space, not a paint box.
@@ -409,12 +410,12 @@ export function HabitsVisual() {
       </div>
       <div style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 12 }}>
         {all ? (
-          <div style={{ position: 'relative', fontSize: 13.5, fontWeight: 700, color: tone(45), padding: '7px 14px', borderRadius: 999, background: glow(18), animation: 'popIn .6s cubic-bezier(.3,1.5,.5,1) both' }}>
+          <div style={{ position: 'relative', fontSize: 'var(--t-foot)', fontWeight: 700, color: tone(45), padding: '7px 14px', borderRadius: 999, background: glow(18), animation: 'popIn .6s cubic-bezier(.3,1.5,.5,1) both' }}>
             {t('Day complete')}
             <Burst key={burst} />
           </div>
         ) : (
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink3)', animation: 'hintPulse 1.8s ease-in-out infinite' }}>{touched ? t('Now the rest') : t('Tap one to try it')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--ink3)', animation: 'hintPulse 1.8s ease-in-out infinite' }}>{touched ? t('Now the rest') : t('Tap one to try it')}</div>
         )}
       </div>
     </div>
@@ -532,8 +533,7 @@ export function DragVisual() {
             }}
           >
             {/* The handle: the only place that moves a card. */}
-            <div
-              role="button"
+            <Pressable
               aria-label={t('Move')}
               onPointerDown={down(c.id)}
               onPointerMove={move}
@@ -542,7 +542,7 @@ export function DragVisual() {
               style={{ width: 40, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'grab', touchAction: 'none', flex: 'none' }}
             >
               <Grip />
-            </div>
+            </Pressable>
             <span style={{ width: 34, height: 34, borderRadius: 11, background: glow(20), display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
               <Glyph name={c.icon} size={17} color={tone(70)} sw={2} />
             </span>
@@ -554,7 +554,7 @@ export function DragVisual() {
         );
       })}
       {!touched && <Finger x={handleX} y={(k >= 3 ? 0 : 2) * STEP + CARD_H / 2} on={k >= 1 && k < 4} pressing={k === 2 || k === 3} />}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontSize: 13, fontWeight: 600, color: moved ? 'var(--ink)' : 'var(--ink3)', animation: moved ? 'popIn .5s cubic-bezier(.3,1.5,.5,1) both' : 'hintPulse 1.8s ease-in-out infinite' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: moved ? 'var(--ink)' : 'var(--ink3)', animation: moved ? 'popIn .5s cubic-bezier(.3,1.5,.5,1) both' : 'hintPulse 1.8s ease-in-out infinite' }}>
         {moved ? t('That’s it. Today, in your order.') : t('Grab a ⋮⋮ handle and drag')}
       </div>
     </div>
@@ -633,18 +633,15 @@ export function CounterVisual() {
           {t(EXAMPLES[ex])}
         </div>
       </div>
-      <div
-        role="button"
-        tabIndex={0}
+      <Pressable
         aria-label={t('Add one')}
         onClick={add}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), add())}
         className="press92"
         style={{ position: 'relative', width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.22)', boxShadow: 'inset 0 0 14px rgba(255,255,255,.12), 0 14px 30px -12px rgba(0,0,0,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', animation: touched ? undefined : 'glowRing 1.8s ease-in-out infinite' }}
       >
         <Glyph name="plus" size={26} color="#fff" sw={2.4} />
         {!touched && k >= 1 && k <= 2 && <span key={k} style={{ position: 'absolute', inset: -4, borderRadius: '50%', border: '2px solid rgba(255,255,255,.7)', animation: 'ripple .6s ease-out both' }} />}
-      </div>
+      </Pressable>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { api } from './api';
 import { isUnsynced, unsyncedMessage } from './lib/offline';
 import type { Txn } from './types';
 import { t } from './i18n';
+import { Pressable } from './ui';
 
 // Receipt photos.
 //
@@ -91,7 +92,7 @@ const pickerBox: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 8,
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 600,
   color: 'var(--text)',
   cursor: 'pointer',
@@ -154,18 +155,18 @@ export function ReceiptPicker({ value, onChange }: { value: string | null; onCha
             <img src={value} alt={t('Receipt')} style={{ display: 'block', width: '100%', maxHeight: 200, objectFit: 'cover' }} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <div tabIndex={0} onClick={choose} className="press99" role="button" style={{ ...pickerBox, flex: 1 }}>{t('Replace')}</div>
-            <div tabIndex={0} onClick={() => onChange(null)} className="press99" role="button" style={{ ...pickerBox, flex: 1, color: 'var(--danger)', borderColor: 'color-mix(in srgb,var(--danger) 35%,var(--border))' }}>{t('Remove')}</div>
+            <Pressable onClick={choose} className="press99" style={{ ...pickerBox, flex: 1 }}>{t('Replace')}</Pressable>
+            <Pressable onClick={() => onChange(null)} className="press99" style={{ ...pickerBox, flex: 1, color: 'var(--danger)', borderColor: 'color-mix(in srgb,var(--danger) 35%,var(--border))' }}>{t('Remove')}</Pressable>
           </div>
         </div>
       ) : (
-        <div tabIndex={0} onClick={choose} className="press99" role="button" style={{ ...pickerBox, opacity: busy ? 0.6 : 1 }}>
+        <Pressable block onClick={choose} className="press99" style={{ ...pickerBox, opacity: busy ? 0.6 : 1 }}>
           <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
             <path d="M2.5 6.5h3l1.5-2h5l1.5 2h3v9h-14z" />
             <circle cx="9.5" cy="11" r="3" />
           </svg>
           {busy ? t('Processing…') : t('Attach a receipt')}
-        </div>
+        </Pressable>
       )}
     </>
   );
@@ -264,7 +265,7 @@ export function ReceiptField({ txn }: { txn: Txn }) {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    fontSize: 15,
+    fontSize: 'var(--t-sub)',
     fontWeight: 600,
     color: 'var(--text)',
     cursor: 'pointer',
@@ -276,26 +277,26 @@ export function ReceiptField({ txn }: { txn: Txn }) {
 
       {photo ? (
         <div>
-          <div tabIndex={0} onClick={() => setFull(true)} className="press99" role="button" aria-label={t('View receipt full size')} style={{ borderRadius: 'calc(16px * var(--sq))', overflow: 'hidden', border: '1px solid var(--border)', cursor: 'pointer', marginBottom: 8, background: 'var(--bg)' }}>
+          <Pressable block onClick={() => setFull(true)} className="press99" aria-label={t('View receipt full size')} style={{ borderRadius: 'calc(16px * var(--sq))', overflow: 'hidden', border: '1px solid var(--border)', cursor: 'pointer', marginBottom: 8, background: 'var(--bg)' }}>
             <img src={photo} alt={t('Receipt')} style={{ display: 'block', width: '100%', maxHeight: 220, objectFit: 'cover' }} />
-          </div>
+          </Pressable>
           <div style={{ display: 'flex', gap: 8 }}>
-            <div tabIndex={0} onClick={choose} className="press99" role="button" style={{ ...box, flex: 1 }}>
+            <Pressable onClick={choose} className="press99" style={{ ...box, flex: 1 }}>
               {t('Replace')}
-            </div>
-            <div tabIndex={0} onClick={removePhoto} className="press99" role="button" style={{ ...box, flex: 1, color: 'var(--danger)', borderColor: 'color-mix(in srgb,var(--danger) 35%,var(--border))' }}>
+            </Pressable>
+            <Pressable onClick={removePhoto} className="press99" style={{ ...box, flex: 1, color: 'var(--danger)', borderColor: 'color-mix(in srgb,var(--danger) 35%,var(--border))' }}>
               {t('Remove')}
-            </div>
+            </Pressable>
           </div>
         </div>
       ) : (
-        <div tabIndex={0} onClick={choose} className="press99" role="button" style={{ ...box, opacity: loading ? 0.6 : 1 }}>
+        <Pressable block onClick={choose} className="press99" style={{ ...box, opacity: loading ? 0.6 : 1 }}>
           <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
             <path d="M2.5 6.5h3l1.5-2h5l1.5 2h3v9h-14z" />
             <circle cx="9.5" cy="11" r="3" />
           </svg>
           {loading ? t('Processing…') : t('Attach a receipt')}
-        </div>
+        </Pressable>
       )}
 
       {/* Full-screen view — receipts are only useful if you can read them. */}

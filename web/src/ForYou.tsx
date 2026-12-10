@@ -1,5 +1,6 @@
 import React from 'react';
 import { t } from './i18n';
+import { Pressable } from './ui';
 
 /**
  * Today's nudges: at most two short rows stacked above Habits (Home.tsx
@@ -70,9 +71,9 @@ export function ForYou({ slides }: { slides: Slide[] }) {
               {whole || !s.onOpen ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>{body}</div>
               ) : (
-                <div role="button" tabIndex={0} onClick={s.onOpen} aria-label={s.label} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, minHeight: 44, cursor: 'pointer' }}>
+                <Pressable onClick={s.onOpen} aria-label={s.label} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, minHeight: 44, cursor: 'pointer' }}>
                   {body}
-                </div>
+                </Pressable>
               )}
               {s.end}
             </div>
@@ -87,9 +88,7 @@ export function ForYou({ slides }: { slides: Slide[] }) {
 /** The close button at the end of a card. */
 export function SlideDismiss({ onClick }: { onClick: () => void }) {
   return (
-    <div
-      tabIndex={0}
-      role="button"
+    <Pressable
       aria-label={t('Dismiss')}
       onClick={onClick}
       className="press92 hit"
@@ -98,23 +97,21 @@ export function SlideDismiss({ onClick }: { onClick: () => void }) {
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }}>
         <path d="M3 3l8 8M11 3l-8 8" />
       </svg>
-    </div>
+    </Pressable>
   );
 }
 
 /** The filled accent button at the end of a card, for an action done right here. */
 export function SlideButton({ children, onClick, label, busy }: { children: React.ReactNode; onClick: () => void; label?: string; busy?: boolean }) {
   return (
-    <div
-      tabIndex={0}
-      role="button"
+    <Pressable
       aria-label={label}
       onClick={() => !busy && onClick()}
       className="press92 hit"
-      style={{ height: 40, padding: '0 16px', borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1, flex: 'none', whiteSpace: 'nowrap' }}
+      style={{ height: 40, padding: '0 16px', borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1, flex: 'none', whiteSpace: 'nowrap' }}
     >
       {children}
-    </div>
+    </Pressable>
   );
 }
 

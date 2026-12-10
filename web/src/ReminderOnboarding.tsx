@@ -71,7 +71,7 @@ export function useReminderSlide(): Slide | null {
           value={time}
           aria-label={t('Reminder time')}
           onChange={(e) => e.target.value && setTime(e.target.value)}
-          style={{ height: 44, flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '0 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
+          style={{ height: 44, flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '0 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
         />
         <SlideButton onClick={turnOn} busy={busy}>
           {busy ? t('Setting up…') : t('Turn on')}

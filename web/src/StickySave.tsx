@@ -1,4 +1,5 @@
 import React from 'react';
+import { Pressable } from './ui';
 
 /**
  * A save button that follows you up the form.
@@ -67,10 +68,9 @@ export function StickySave({
           pointerEvents: 'none',
         }}
       />
-      <div tabIndex={0}
+      <Pressable block
         onClick={enabled ? onClick : undefined}
         className={enabled ? 'press99' : undefined}
-        role="button"
         aria-disabled={!enabled}
         style={{
           position: 'relative',
@@ -81,7 +81,7 @@ export function StickySave({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 15,
+          fontSize: 'var(--t-sub)',
           fontWeight: 700,
           letterSpacing: '-.01em',
           cursor: enabled ? 'pointer' : 'default',
@@ -89,7 +89,7 @@ export function StickySave({
         }}
       >
         {label}
-      </div>
+      </Pressable>
     </div>
     <div aria-hidden style={{ height: reserve ?? bottom }} />
     </>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isRTL, t } from './i18n';
 import { animateSpring, stopSpring, velocityTracker } from './lib/spring';
+import { Pressable } from './ui';
 
 // Swipe a list row left to reveal Edit / Delete, the way native list apps work.
 //
@@ -126,17 +127,16 @@ export function SwipeRow({
   };
 
   const btn = (label: string, color: string, icon: React.ReactNode, fn: () => void) => (
-    <div
+    <Pressable
       data-swipe-action
       onClick={(e) => { e.stopPropagation(); close(); fn(); }}
       className="press92"
-      role="button"
       aria-label={label}
-      style={{ width: BTN_W, flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, background: color, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+      style={{ width: BTN_W, flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, background: color, color: '#fff', fontSize: 'var(--t-cap2)', fontWeight: 700, cursor: 'pointer' }}
     >
       {icon}
       {label}
-    </div>
+    </Pressable>
   );
 
   return (

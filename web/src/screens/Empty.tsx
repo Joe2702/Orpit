@@ -1,7 +1,7 @@
 import React from 'react';
 import { OrbitMark } from '../OrbitMark';
 import { useStore } from '../store';
-import { avatarInitial, BackButton } from '../ui';
+import { avatarInitial, BackButton, Pressable } from '../ui';
 import { IconWorkout, IconSleep, IconExpense, IconHabit, IconPlus } from '../icons';
 import { todayStr } from '../lib/format';
 import { t } from '../i18n';
@@ -18,10 +18,10 @@ export function HomeEmpty() {
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .4s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{todayStr()}</div>
-          <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.025em', marginTop: 4, color: 'var(--text)' }}>{t('Welcome to Orpit')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{todayStr()}</div>
+          <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.025em', marginTop: 4, color: 'var(--text)' }}>{t('Welcome to Orpit')}</div>
         </div>
-        <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-accent)', fontWeight: 700, fontSize: 17 }}>
+        <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-accent)', fontWeight: 700, fontSize: 'var(--t-body)' }}>
           {avatarInitial(state!.profile.name)}
         </div>
       </div>
@@ -30,24 +30,24 @@ export function HomeEmpty() {
           <OrbitMark size={50} tone="accent" />
         </div>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{t('Your day starts here')}</div>
-          <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 264 }}>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{t('Your day starts here')}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 264 }}>
             {t('Log something or add a habit, and this page fills in as you go.')}
           </div>
         </div>
       </div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Start tracking')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Start tracking')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         {quick.map((it) => (
-          <div role="button" tabIndex={0}
+          <Pressable
             key={it.label}
             onClick={() => open(it.sheet)}
             className="press96"
             style={{ flex: 1, background: `color-mix(in srgb,var(--${it.key}) 11%,var(--surface))`, border: `1px solid color-mix(in srgb,var(--${it.key}) 16%,var(--border))`, borderRadius: 'calc(18px * var(--sq))', padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer' }}
           >
             {it.icon}
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{it.label}</span>
-          </div>
+            <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)' }}>{it.label}</span>
+          </Pressable>
         ))}
       </div>
     </div>
@@ -84,24 +84,24 @@ function DetailEmpty({
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         {!root && <BackButton onClick={back} />}
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: root ? 40 : 34, lineHeight: root ? 1.05 : 1.1, color: 'var(--text)' }}>{title}</div>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: root ? 1.05 : 1.1, color: 'var(--text)' }}>{title}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '56px 16px', gap: 16 }}>
         <div style={{ width: 104, height: 104, borderRadius: '50%', border: `2px dashed color-mix(in srgb,var(--${area}) 38%,var(--border))`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `color-mix(in srgb,var(--${area}) 7%,transparent)` }}>
           {icon}
         </div>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{heading}</div>
-          <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 262 }}>{body}</div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{heading}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 262 }}>{body}</div>
         </div>
-        <div role="button" tabIndex={0}
+        <Pressable
           onClick={() => open(sheet)}
           className="press"
-          style={{ background: `var(--${colorKey})`, color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 12px 20px -10px rgba(40,36,28,.22)' }}
+          style={{ background: `var(--${colorKey})`, color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 12px 20px -10px rgba(40,36,28,.22)' }}
         >
           <IconPlus />
           {cta}
-        </div>
+        </Pressable>
       </div>
     </div>
   );

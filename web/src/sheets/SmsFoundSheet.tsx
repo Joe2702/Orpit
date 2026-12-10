@@ -2,6 +2,7 @@ import React from 'react';
 import { useStore } from '../store';
 import type { BankFound } from '../lib/bankTracking';
 import { t, tn } from '../i18n';
+import { Pressable } from '../ui';
 
 /**
  * What the first look through the inbox found. The moment bank tracking pays
@@ -15,10 +16,10 @@ export function SmsFoundSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div className="display" style={{ fontSize: 34, lineHeight: 1.1, color: 'var(--text)', margin: '8px 0 8px' }}>
+      <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 0 8px' }}>
         {nothing ? t('All set') : tn(f.added, '{n} payment found', '{n} payments found')}
       </div>
-      <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.55, marginBottom: 20 }}>
+      <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55, marginBottom: 20 }}>
         {nothing
           ? t('No bank messages from the last 90 days yet. New payments will appear here as your bank sends them.')
           : t('From the last 90 days of your bank messages, sorted into accounts and categories. New ones will come in as they arrive.')}
@@ -29,30 +30,29 @@ export function SmsFoundSheet() {
           {f.accounts.map((name, i) => (
             <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderTop: i ? '1px solid var(--border)' : 'none' }}>
               <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--indigo)', flex: 'none' }} />
-              <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{name}</span>
-              <span style={{ fontSize: 13, color: 'var(--text3)' }}>{t('balance from your bank')}</span>
+              <span style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{name}</span>
+              <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)' }}>{t('balance from your bank')}</span>
             </div>
           ))}
         </div>
       )}
 
       {f.review > 0 && (
-        <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>
           {tn(f.review, 'One needs a quick look: Orpit wasn’t sure what it was.', '{n} need a quick look: Orpit wasn’t sure what they were.')}
         </div>
       )}
 
-      <div tabIndex={0}
+      <Pressable block
         onClick={() => {
           closeSheet();
           go(f.review > 0 ? 'freview' : 'finances');
         }}
         className="press"
-        role="button"
-        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
       >
         {f.review > 0 ? t('Take a look') : t('See my money')}
-      </div>
+      </Pressable>
     </div>
   );
 }

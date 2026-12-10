@@ -5,8 +5,9 @@ import { IconTrash } from '../icons';
 import { useTodoActions } from '../TodoRow';
 import { dueChoices, lastList, rememberList, LIST_COLORS } from '../lib/todos';
 import { t, tn } from '../i18n';
+import { Pressable } from '../ui';
 
-const label = (text: string) => <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
+const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const input: React.CSSProperties = {
   width: '100%',
   minHeight: 52,
@@ -14,7 +15,7 @@ const input: React.CSSProperties = {
   border: '1px solid var(--border)',
   background: 'var(--bg)',
   padding: '0 16px',
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   color: 'var(--text)',
   outline: 'none',
 };
@@ -22,11 +23,12 @@ const pill = (active: boolean, color = 'indigo'): React.CSSProperties => ({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 8,
-  height: 38,
+  // 44 tall at least, and free to grow when the text is large.
+  minHeight: 44,
   padding: '0 16px',
   borderRadius: 999,
   flex: 'none',
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 600,
   cursor: 'pointer',
   border: `1px solid ${active ? `var(--${color})` : 'var(--border)'}`,
@@ -41,7 +43,7 @@ const primary = (on: boolean): React.CSSProperties => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 700,
   cursor: on ? 'pointer' : 'default',
 });
@@ -53,7 +55,7 @@ const dangerBtn: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 8,
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 600,
   color: 'var(--danger)',
   cursor: 'pointer',
@@ -77,11 +79,11 @@ export function TodoSheet() {
   if (!s.todoLists.length) {
     return (
       <div style={{ padding: '8px 20px 32px' }}>
-        <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 8px' }}>{t('Make a list first')}</div>
-        <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>{t('Tasks live in lists, like Uni or Gym. Make one, then add to it.')}</div>
-        <div role="button" tabIndex={0} onClick={() => open('todolistEdit')} className="press99" style={primary(true)}>
+        <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 8px' }}>{t('Make a list first')}</div>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>{t('Tasks live in lists, like Uni or Gym. Make one, then add to it.')}</div>
+        <Pressable block onClick={() => open('todolistEdit')} className="press99" style={primary(true)}>
           {t('New list')}
-        </div>
+        </Pressable>
       </div>
     );
   }
@@ -108,7 +110,7 @@ export function TodoSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{editing ? t('Edit task') : t('New task')}</div>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{editing ? t('Edit task') : t('New task')}</div>
 
       <textarea
         value={title}
@@ -130,26 +132,26 @@ export function TodoSheet() {
       {label(t('List'))}
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 20 }}>
         {s.todoLists.map((l) => (
-          <div key={l.id} role="button" tabIndex={0} aria-pressed={listId === l.id} onClick={() => setListId(l.id)} style={pill(listId === l.id, l.color)}>
+          <Pressable key={l.id} aria-pressed={listId === l.id} onClick={() => setListId(l.id)} style={pill(listId === l.id, l.color)}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: `var(--${l.color})` }} />
             {l.name}
-          </div>
+          </Pressable>
         ))}
       </div>
 
       {label(t('Due'))}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: picking || dueKey === 'pick' ? 8 : 20 }}>
-        <div role="button" tabIndex={0} aria-pressed={dueKey === 'none'} onClick={() => { setDue(null); setPicking(false); }} style={pill(dueKey === 'none')}>
+        <Pressable aria-pressed={dueKey === 'none'} onClick={() => { setDue(null); setPicking(false); }} style={pill(dueKey === 'none')}>
           {t('No date')}
-        </div>
+        </Pressable>
         {choices.map((c) => (
-          <div key={c.key} role="button" tabIndex={0} aria-pressed={dueKey === c.key} onClick={() => { setDue(c.due); setPicking(false); }} style={pill(dueKey === c.key)}>
+          <Pressable key={c.key} aria-pressed={dueKey === c.key} onClick={() => { setDue(c.due); setPicking(false); }} style={pill(dueKey === c.key)}>
             {c.label}
-          </div>
+          </Pressable>
         ))}
-        <div role="button" tabIndex={0} aria-pressed={dueKey === 'pick'} onClick={() => setPicking(true)} style={pill(dueKey === 'pick' || picking)}>
+        <Pressable aria-pressed={dueKey === 'pick'} onClick={() => setPicking(true)} style={pill(dueKey === 'pick' || picking)}>
           {t('Pick a date')}
-        </div>
+        </Pressable>
       </div>
       {(picking || dueKey === 'pick') && (
         <input type="date" value={due ?? ''} onChange={(e) => setDue(e.target.value || null)} aria-label={t('Due')} style={{ ...input, fontWeight: 600, marginBottom: 20 }} />
@@ -165,13 +167,11 @@ export function TodoSheet() {
         style={{ ...input, padding: '12px 16px', resize: 'vertical', lineHeight: 1.45, marginBottom: 24, fontFamily: 'inherit' }}
       />
 
-      <div role="button" tabIndex={0} onClick={save} className={canSave ? 'press99' : undefined} style={primary(canSave)}>
+      <Pressable block onClick={save} className={canSave ? 'press99' : undefined} style={primary(canSave)}>
         {editing ? t('Save changes') : t('Add task')}
-      </div>
+      </Pressable>
       {editing && (
-        <div
-          role="button"
-          tabIndex={0}
+        <Pressable block
           onClick={() => {
             remove(editing);
             closeSheet();
@@ -181,7 +181,7 @@ export function TodoSheet() {
         >
           <IconTrash />
           {t('Delete task')}
-        </div>
+        </Pressable>
       )}
     </div>
   );
@@ -236,7 +236,7 @@ export function TodoListSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{editing ? t('Edit list') : t('New list')}</div>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{editing ? t('Edit list') : t('New list')}</div>
       {label(t('Name'))}
       <input
         value={name}
@@ -250,10 +250,8 @@ export function TodoListSheet() {
       {label(t('Colour'))}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24, paddingInlineStart: 2 }}>
         {LIST_COLORS.map((c) => (
-          <div
+          <Pressable
             key={c}
-            role="button"
-            tabIndex={0}
             aria-label={c}
             aria-pressed={color === c}
             onClick={() => setColor(c)}
@@ -261,14 +259,14 @@ export function TodoListSheet() {
           />
         ))}
       </div>
-      <div role="button" tabIndex={0} onClick={save} className={canSave ? 'press99' : undefined} style={primary(canSave)}>
+      <Pressable block onClick={save} className={canSave ? 'press99' : undefined} style={primary(canSave)}>
         {editing ? t('Save changes') : t('Make list')}
-      </div>
+      </Pressable>
       {editing && (
-        <div role="button" tabIndex={0} onClick={del} className="press99" style={dangerBtn}>
+        <Pressable block onClick={del} className="press99" style={dangerBtn}>
           <IconTrash />
           {t('Delete list')}
-        </div>
+        </Pressable>
       )}
     </div>
   );

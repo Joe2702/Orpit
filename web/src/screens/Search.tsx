@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
-import { BackButton, SectionLabel } from '../ui';
+import { BackButton, SectionLabel, Pressable } from '../ui';
 import type { AppState } from '../types';
 import { money, relLabel, hm } from '../lib/format';
 import { t, tData, tn } from '../i18n';
@@ -184,7 +184,7 @@ export function Search() {
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <BackButton onClick={back} />
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Search')}</div>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Search')}</div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '0 16px', height: 50, marginBottom: 16 }}>
@@ -200,12 +200,12 @@ export function Search() {
           enterKeyHint="search"
           placeholder={t('Workouts, notes, transactions, habits…')}
           aria-label={t('Search everything')}
-          style={{ flex: 1, minWidth: 0, border: 'none', background: 'none', fontSize: 15, color: 'var(--text)', outline: 'none' }}
+          style={{ flex: 1, minWidth: 0, border: 'none', background: 'none', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }}
         />
         {q && (
-          <span tabIndex={0} onClick={() => setQ('')} role="button" aria-label={t('Clear')} className="hit" style={{ fontSize: 17, color: 'var(--text2)', cursor: 'pointer', padding: 4 }}>
+          <Pressable inline onClick={() => setQ('')} aria-label={t('Clear')} className="hit" style={{ fontSize: 'var(--t-body)', color: 'var(--text2)', cursor: 'pointer', padding: 4 }}>
             ×
-          </span>
+          </Pressable>
         )}
       </div>
 
@@ -217,13 +217,13 @@ export function Search() {
                 <SectionLabel action={{ label: t('Clear'), onClick: clearRecent }}>{t('Recent searches')}</SectionLabel>
                 <div style={{ ...listCard, marginBottom: 24 }}>
                   {recent.map((r, i) => (
-                    <div key={r} role="button" tabIndex={0} onClick={() => setQ(r)} className="pressRow" style={{ ...rowS, borderBottom: i === recent.length - 1 ? 'none' : '1px solid var(--border)' }}>
+                    <Pressable block key={r} onClick={() => setQ(r)} className="pressRow" style={{ ...rowS, borderBottom: i === recent.length - 1 ? 'none' : '1px solid var(--border)' }}>
                       <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text3)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
                         <circle cx="9" cy="9" r="6.5" />
                         <path d="M9 5.5V9l2.5 1.5" />
                       </svg>
-                      <span dir="auto" style={{ flex: 1, minWidth: 0, fontSize: 15, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r}</span>
-                    </div>
+                      <span dir="auto" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r}</span>
+                    </Pressable>
                   ))}
                 </div>
               </>
@@ -233,9 +233,9 @@ export function Search() {
                 <SectionLabel>{t('Quick searches')}</SectionLabel>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
                   {ideas.map((x) => (
-                    <div key={x} role="button" tabIndex={0} onClick={() => setQ(x)} className="press96" dir="auto" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 16px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <Pressable key={x} onClick={() => setQ(x)} className="press96" dir="auto" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 16px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {x}
-                    </div>
+                    </Pressable>
                   ))}
                 </div>
               </>
@@ -248,16 +248,16 @@ export function Search() {
             )}
           </>
         ) : (
-          <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text2)', fontSize: 15, lineHeight: 1.6 }}>
+          <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text2)', fontSize: 'var(--t-sub)', lineHeight: 1.6 }}>
             {t('Searches names, categories and your notes.')}
           </div>
         )
       ) : shown.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text2)', fontSize: 15 }}>
+        <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text2)', fontSize: 'var(--t-sub)' }}>
           {t('Nothing matches “{q}”.', { q })}</div>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 12, paddingInlineStart: 2 }}>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 12, paddingInlineStart: 2 }}>
             {tn(hits.length, '{n} result', '{n} results')}
           </div>
           <HitList hits={shown} onOpen={() => remember(q)} />
@@ -274,9 +274,7 @@ function HitList({ hits, onOpen }: { hits: Hit[]; onOpen?: () => void }) {
   return (
     <div style={listCard}>
       {hits.map((hit, i) => (
-        <div
-          role="button"
-          tabIndex={0}
+        <Pressable block
           key={hit.id}
           onClick={() => {
             onOpen?.();
@@ -287,11 +285,11 @@ function HitList({ hits, onOpen }: { hits: Hit[]; onOpen?: () => void }) {
         >
           <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: `var(--${hit.color})` }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.title}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.sub}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.title}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.sub}</div>
           </div>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hit.right}</div>
-        </div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hit.right}</div>
+        </Pressable>
       ))}
     </div>
   );

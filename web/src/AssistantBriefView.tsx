@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { AssistantBrief } from './types';
-import { Card } from './ui';
+import { Card, Pressable } from './ui';
 import { Markdown, plain } from './lib/md';
 import { fmtClock } from './lib/format';
 import { t } from './i18n';
@@ -30,12 +30,12 @@ export function AssistantBriefView({ brief }: { brief: AssistantBrief }) {
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '0 2px 8px' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('From Claude')}</div>
-        <div style={{ fontSize: 13, color: 'var(--text3)', flex: 1, minWidth: 0, textAlign: 'end', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{arrived(brief.ts)}</div>
+        <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('From Claude')}</div>
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', flex: 1, minWidth: 0, textAlign: 'end', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{arrived(brief.ts)}</div>
       </div>
       <Card style={{ padding: 0, marginBottom: 20, overflow: 'hidden' }}>
         {brief.title && brief.title !== 'Morning brief' && (
-          <div className="display" style={{ fontSize: 22, lineHeight: 1.2, color: 'var(--text)', padding: '16px 16px 4px' }}>
+          <div className="display" style={{ fontSize: 'var(--t-title2)', lineHeight: 1.2, color: 'var(--text)', padding: '16px 16px 4px' }}>
             {brief.title}
           </div>
         )}
@@ -43,23 +43,20 @@ export function AssistantBriefView({ brief }: { brief: AssistantBrief }) {
           const isOpen = openIdx.has(i);
           return (
             <div key={i} style={{ borderTop: i ? '1px solid var(--hairline)' : 'none' }}>
-              <div
-                role="button"
-                tabIndex={0}
+              <Pressable block
                 aria-expanded={isOpen}
                 onClick={() => toggle(i)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(i))}
                 className="pressRow"
                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', cursor: 'pointer' }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{s.heading}</div>
-                  {!isOpen && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{plain(s.body)}</div>}
+                  <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{s.heading}</div>
+                  {!isOpen && <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{plain(s.body)}</div>}
                 </div>
                 <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', transition: 'transform .3s cubic-bezier(.3,1.3,.5,1)', transform: isOpen ? 'rotate(180deg)' : 'none' }}>
                   <path d="M4.5 7l4.5 4.5L13.5 7" />
                 </svg>
-              </div>
+              </Pressable>
               {/* Opens to its own height: the grid row grows from nothing. */}
               <div style={{ display: 'grid', gridTemplateRows: isOpen ? '1fr' : '0fr', transition: 'grid-template-rows .32s cubic-bezier(.2,.8,.2,1)' }}>
                 <div style={{ overflow: 'hidden' }}>

@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { chip } from '../ui';
+import { chip, Pressable } from '../ui';
 import { IconTrash } from '../icons';
 import { CIcon, CTR_ICONS } from '../lib/iconPaths';
 import { elapsed, formatElapsed } from '../lib/since';
 import { t } from '../i18n';
 
 const label = (text: string) => (
-  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
+  <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
 );
 const input: React.CSSProperties = {
   width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)',
-  background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none',
+  background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none',
 };
 const swatch = (c: string, active: boolean): React.CSSProperties => ({
   width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none',
@@ -69,7 +69,7 @@ export function MilestoneSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>
         {editId ? t('Edit milestone') : t('Counting since')}
       </div>
 
@@ -78,13 +78,13 @@ export function MilestoneSheet() {
           {label(t('Suggestions'))}
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 20 }}>
             {SUGGESTIONS.map((s) => (
-              <div role="button" tabIndex={0}
+              <Pressable
                 key={s.name}
                 onClick={() => { setName(s.name); setIcon(s.icon); setColor(s.color); }}
                 style={{ ...chip(false, `var(--${s.color})`), flex: 'none' }}
               >
                 {s.name}
-              </div>
+              </Pressable>
             ))}
           </div>
         </>
@@ -108,21 +108,21 @@ export function MilestoneSheet() {
         onChange={(e) => e.target.value && setSince(e.target.value)}
         style={{ ...input, fontWeight: 600 }}
       />
-      <div style={{ fontSize: 13, color: preview ? 'var(--text)' : 'var(--text2)', fontWeight: 600, margin: '8px 2px 20px', minHeight: 18 }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: preview ? 'var(--text)' : 'var(--text2)', fontWeight: 600, margin: '8px 2px 20px', minHeight: 18 }}>
         {preview}
       </div>
 
       {label(t('Colour'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 20, paddingInlineStart: 2 }}>
         {['indigo', 'teal', 'coral', 'blue', 'emerald', 'warning'].map((c) => (
-          <div role="button" tabIndex={0} aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 34, height: 34 }} />
+          <Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 34, height: 34 }} />
         ))}
       </div>
 
       {label(t('Icon'))}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 8, marginBottom: 24 }}>
         {CTR_ICONS.map((ic) => (
-          <div role="button" tabIndex={0} aria-label={ic} aria-pressed={icon === ic}
+          <Pressable aria-label={ic} aria-pressed={icon === ic}
             key={ic}
             onClick={() => setIcon(ic)}
             style={{
@@ -133,33 +133,33 @@ export function MilestoneSheet() {
             }}
           >
             <CIcon icon={ic} color={icon === ic ? 'var(--indigo)' : 'var(--text2)'} size={20} />
-          </div>
+          </Pressable>
         ))}
       </div>
 
-      <div role="button" tabIndex={0}
+      <Pressable block
         onClick={save}
         className={canSave ? 'press99' : undefined}
         style={{
           background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
           color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 15, fontWeight: 700, cursor: canSave ? 'pointer' : 'default',
+          justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canSave ? 'pointer' : 'default',
         }}
       >
         {editId ? t('Save changes') : t('Start counting')}
-      </div>
+      </Pressable>
       {editId && (
-        <div role="button" tabIndex={0}
+        <Pressable block
           onClick={del}
           className="press99"
           style={{
             height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)',
             fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8,
           }}
         >
           <IconTrash />{t('Remove')}
-        </div>
+        </Pressable>
       )}
     </div>
   );

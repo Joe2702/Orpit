@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { useData } from '../hooks';
 import { BarChart, Donut } from '../lib/charts';
 import { listSep, minutes, relLabel } from '../lib/format';
-import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction } from '../ui';
+import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction, Pressable } from '../ui';
 import { SwipeRow } from '../SwipeRow';
 import { volume } from '../SetsEditor';
 import { useEntryActions } from '../lib/entryActions';
@@ -57,16 +57,16 @@ export function Workouts() {
             <div style={{ position: 'relative', width: 128, height: 128, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Donut segs={d.wTypeSegs} size={128} stroke={16} label={d.wTypeSegs.map((s) => `${tData(s.label)} ${tn(s.value, '{n} session', '{n} sessions')}`).join(listSep())} />
               <div style={{ position: 'absolute', textAlign: 'center' }}>
-                <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)' }}>{d.wCount}</div>
-                <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: -1 }}>{t('sessions')}</div>
+                <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)' }}>{d.wCount}</div>
+                <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: -1 }}>{t('sessions')}</div>
               </div>
             </div>
             <div style={{ flex: '1 1 150px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
               {d.wTypeSegs.map((s) => (
                 <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ width: 9, height: 9, borderRadius: 3, flex: 'none', background: s.color }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(s.label)}</span>
-                  <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text2)' }}>{s.value}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(s.label)}</span>
+                  <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)' }}>{s.value}</span>
                 </div>
               ))}
             </div>
@@ -74,14 +74,14 @@ export function Workouts() {
         </ChartCard>
       )}
       {d.wTypeSegs.length === 0 && d.wCount > 0 && (
-        <div tabIndex={0} onClick={() => open('wcats')} className="pressRow" role="button" style={{ fontSize: 13, color: 'var(--text2)', textAlign: 'center', padding: '8px 0 16px', cursor: 'pointer' }}>
+        <Pressable block onClick={() => open('wcats')} className="pressRow" style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', textAlign: 'center', padding: '8px 0 16px', cursor: 'pointer' }}>
           {t('Add workout types to see how your workouts split up')}
-        </div>
+        </Pressable>
       )}
 
       <SectionLabel style={{ marginTop: 16 }}>{list.length ? `${P.title} · ${tn(list.length, '{n} session', '{n} sessions')}` : P.title}</SectionLabel>
       {list.length === 0 && (
-        <Card style={{ padding: '24px 16px', textAlign: 'center', fontSize: 15, color: 'var(--text2)' }}>{t('No workouts {phrase}', { phrase: P.phrase })}</Card>
+        <Card style={{ padding: '24px 16px', textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)' }}>{t('No workouts {phrase}', { phrase: P.phrase })}</Card>
       )}
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', display: list.length ? undefined : 'none' }}>
         {list.slice(0, shown).map((w) => {
@@ -103,7 +103,7 @@ export function Workouts() {
               onEdit={() => open('edit', { kind: 'workout', item: w })}
               onDelete={() => remove('workout', w)}
             >
-              <div role="button" tabIndex={0}
+              <Pressable block
                 onClick={() => open('edit', { kind: 'workout', item: w })}
                 className="pressRow"
                 style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}
@@ -113,31 +113,31 @@ export function Workouts() {
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{tData(w.name)}</span>
-                    {w.source && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 999, padding: '1px 8px', flex: 'none' }}>{w.source}</span>}
+                    <span style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{tData(w.name)}</span>
+                    {w.source && <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 999, padding: '1px 8px', flex: 'none' }}>{w.source}</span>}
                     <UnsyncedDot id={w.id} />
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{meta}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{meta}</div>
                   {/* Strength sessions get their headline number: total volume. */}
                   {w.sets && w.sets.length > 0 && (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: `var(--${cc})`, marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: `var(--${cc})`, marginTop: 4 }}>
                       {tn(w.sets.length, '{n} set', '{n} sets')}
                       {volume(w.sets) > 0 && t(' · {n} total volume', { n: Math.round(volume(w.sets)) })}
                     </div>
                   )}
                 </div>
                 <div style={{ textAlign: 'end', flex: 'none' }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{minutes(w.dur)}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 1 }}>{relLabel(w.ts)}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{minutes(w.dur)}</div>
+                  <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 1 }}>{relLabel(w.ts)}</div>
                 </div>
-              </div>
+              </Pressable>
             </SwipeRow>
           );
         })}
       </div>
       {list.length > shown && (
-        <div tabIndex={0} onClick={() => setShown(shown + 50)} className="press99" role="button" style={{ marginTop: 12, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
-          {t('Show {v} more', { v: Math.min(50, list.length - shown) })}</div>
+        <Pressable block onClick={() => setShown(shown + 50)} className="press99" style={{ marginTop: 12, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+          {t('Show {v} more', { v: Math.min(50, list.length - shown) })}</Pressable>
       )}
     </div>
   );
