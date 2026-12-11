@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { ago, money, fmtDate, relLabel, listSep } from '../lib/format';
+import { ago, fmtDate, listSep, money, moneySign, relLabel } from '../lib/format';
 import { FinIcon } from '../lib/iconPaths';
 import { Ring } from '../lib/charts';
 import { BackButton, chip, Pressable } from '../ui';
@@ -36,7 +36,7 @@ function Header({ title, action }: { title: string; action?: React.ReactNode }) 
 
 function AddBtn({ onClick }: { onClick: () => void }) {
   return (
-    <Pressable onClick={onClick} className="press92 hit" aria-label={t('Add')} style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+    <Pressable onClick={onClick} className="press92 hit" aria-label={t('Add')} style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)' }}>
       <svg width="18" height="18" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2.2, strokeLinecap: 'round' }} aria-hidden><path d="M10 4v12M4 10h12" /></svg>
     </Pressable>
   );
@@ -97,12 +97,12 @@ export function FTxns() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Transactions')} action={<AddBtn onClick={() => go('faddtx')} />} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '0 16px', height: 48, marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '0 16px', height: 48, marginBottom: 16 }}>
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }}><circle cx="8.5" cy="8.5" r="5.5" /><path d="M13 13l3 3" /></svg>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search transactions')} style={{ flex: 1, border: 'none', background: 'none', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }} />
       </div>
       {focus && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', boxShadow: 'var(--shadow)', padding: '12px 8px 12px 16px', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', boxShadow: 'var(--shadow)', padding: '12px 8px 12px 16px', marginBottom: 16 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {fcat !== 'All' ? t('Spent on {cat}', { cat: tData(fcat) }) : t('Spent')} · {focus.title}
@@ -136,7 +136,7 @@ export function FTxns() {
         {groups.map((g, gi) => (
           <div key={gi}>
             <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8, paddingInlineStart: 2 }}>{g.label}</div>
-            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
+            <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
               {g.items.map((t) => {
                 return (
                   <SwipeRow key={t.id} onEdit={() => go('faddtx', { edit: t, back })} onDelete={() => remove('txn', t)}>
@@ -149,7 +149,7 @@ export function FTxns() {
         ))}
       </div>
       {matched.length > shown && (
-        <Pressable block onClick={() => setShown(shown + 80)} className="press99" style={{ marginTop: 16, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+        <Pressable block onClick={() => setShown(shown + 80)} className="press99" style={{ marginTop: 16, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
           {t('Show older · {n} more', { n: matched.length - shown })}</Pressable>
       )}
       {matched.length === 0 && (
@@ -250,34 +250,34 @@ export function FReview() {
                 .sort((a, b) => Number(b.name === tx.cat) - Number(a.name === tx.cat));
               const acc = state!.accounts.find((a) => a.id === tx.accId)?.name;
               return (
-                <div key={tx.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
+                <div key={tx.id} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.name}</div>
-                    <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{(tx.amount >= 0 ? '+' : '−') + money(tx.amount)}</div>
+                    <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{moneySign(tx.amount >= 0 ? '+' : '−') + money(tx.amount)}</div>
                   </div>
                   <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
                     {[relLabel(tx.ts), acc, tx.note].filter(Boolean).join(' · ')}
                   </div>
                   {text && (
-                    <div dir="auto" style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, background: 'var(--surface2)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', marginTop: 8, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    <div dir="auto" style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, background: 'var(--surface2)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 12px', marginTop: 8, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                       {text.body}
                     </div>
                   )}
                   {typed && (
                     // The bank's message and a hand-typed entry, same amount,
                     // same day. Only the user knows if that was one coffee or two.
-                    <div style={{ marginTop: 12, border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 12px' }}>
+                    <div style={{ marginTop: 12, border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 12px' }}>
                       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)' }}>{t('Did you also add this by hand?')}</div>
                       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.45 }}>
-                        {[typed.name !== typed.cat ? typed.name : null, typed.cat, accName(typed.accId), (typed.amount >= 0 ? '+' : '−') + money(typed.amount), relLabel(typed.ts), typed.note]
+                        {[typed.name !== typed.cat ? typed.name : null, typed.cat, accName(typed.accId), moneySign(typed.amount >= 0 ? '+' : '−') + money(typed.amount), relLabel(typed.ts), typed.note]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                        <Pressable onClick={() => answerSame(tx, true)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(11px * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
+                        <Pressable onClick={() => answerSame(tx, true)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
                           {t('Same payment')}
                         </Pressable>
-                        <Pressable onClick={() => answerSame(tx, false)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(11px * var(--sq))', border: '1px solid var(--border)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
+                        <Pressable onClick={() => answerSame(tx, false)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
                           {t('Two payments')}
                         </Pressable>
                       </div>
@@ -287,7 +287,7 @@ export function FReview() {
                     // Money out of one account and the same amount into
                     // another, close together, with nothing in either message
                     // to prove both accounts are the user's.
-                    <div style={{ marginTop: 12, border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 12px' }}>
+                    <div style={{ marginTop: 12, border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 12px' }}>
                       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)' }}>{t('Moving your own money?')}</div>
                       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.45 }}>
                         {tx.amount < 0 ? `${accName(tx.accId)} → ${accName(half.accId)}` : `${accName(half.accId)} → ${accName(tx.accId)}`}
@@ -297,10 +297,10 @@ export function FReview() {
                           : t('{amount} left {when}', { amount: money(Math.abs(half.amount)), when: relLabel(half.ts).toLowerCase() })}
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                        <Pressable onClick={() => pair(tx, half)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(11px * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
+                        <Pressable onClick={() => pair(tx, half)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
                           {t('Yes, a transfer')}
                         </Pressable>
-                        <Pressable onClick={() => looksRight([tx.id, half.id])} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(11px * var(--sq))', border: '1px solid var(--border)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
+                        <Pressable onClick={() => looksRight([tx.id, half.id])} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
                           {t('No, separate')}
                         </Pressable>
                       </div>
@@ -318,7 +318,7 @@ export function FReview() {
                   {/* A question above answers this card on its own; a third
                       button beside it would only ask which one to press. */}
                   {!typed && !(half && halfOpen) && (
-                    <Pressable block onClick={() => looksRight([tx.id])} className="press99 hit" style={{ marginTop: 12, height: 42, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+                    <Pressable block onClick={() => looksRight([tx.id])} className="press99 hit" style={{ marginTop: 12, height: 42, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
                       {t('{cat} is right', { cat: tData(tx.cat) })}</Pressable>
                   )}
                 </div>
@@ -350,14 +350,14 @@ export function FBudgets() {
           onClick={newBudget}
         />
       )}
-      {d.budgets.length > 0 && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
+      {d.budgets.length > 0 && <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
           <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Spent this month')}</span>
           <span style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{money(d.spentThisMonth)}</span>
         </div>
-        <div style={{ height: 10, borderRadius: 999, background: 'var(--bg)', overflow: 'hidden' }}>
+        <div style={{ height: 10, borderRadius: 'var(--r-pill)', background: 'var(--bg)', overflow: 'hidden' }}>
           {/* Red once over: Money's colour can be the success green. */}
-          <div style={{ height: '100%', borderRadius: 999, background: d.budgetSpent > d.budgetTotal ? 'var(--danger)' : 'var(--area-money)', width: `${totalPct}%` }} />
+          <div style={{ height: '100%', borderRadius: 'var(--r-pill)', background: d.budgetSpent > d.budgetTotal ? 'var(--danger)' : 'var(--area-money)', width: `${totalPct}%` }} />
         </div>
         {/* The same "spent this month" as Insights, split so the parts add up:
             what the budgets cover, and what falls outside them (rent, say). */}
@@ -370,9 +370,9 @@ export function FBudgets() {
         {d.budgets.map((b) => {
           const fc = fcatByName(state!.fcats, b.cat);
           return (
-            <Pressable key={b.id} onClick={() => open('budget', { id: b.id, cat: b.cat, limit: b.limit, rollover: b.rollover })} className="press99" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', cursor: 'pointer' }}>
+            <Pressable key={b.id} onClick={() => open('budget', { id: b.id, cat: b.cat, limit: b.limit, rollover: b.rollover })} className="press99" style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', cursor: 'pointer' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <span style={{ width: 34, height: 34, borderRadius: 'calc(10px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={fc.icon} color="var(--text2)" size={18} /></span>
+                <span style={{ width: 34, height: 34, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={fc.icon} color="var(--text2)" size={18} /></span>
                 <span style={{ flex: 1, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{tData(b.cat)}</span>
                 {/* Medium and tabular like every amount; kept at 15 because
                     "spent / limit" is two figures and has to fit at 320px. */}
@@ -382,8 +382,8 @@ export function FBudgets() {
                 <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', marginTop: -8, marginBottom: 8 }}>
                   {t('+{amount} rolled over from last month', { amount: money(b.carried) })}</div>
               )}
-              <div style={{ height: 9, borderRadius: 999, background: 'var(--bg)', overflow: 'hidden', marginBottom: 8 }}>
-                <div style={{ height: '100%', borderRadius: 999, width: `${Math.min(100, b.pct)}%`, background: b.color, transition: 'width .4s' }} />
+              <div style={{ height: 9, borderRadius: 'var(--r-pill)', background: 'var(--bg)', overflow: 'hidden', marginBottom: 8 }}>
+                <div style={{ height: '100%', borderRadius: 'var(--r-pill)', width: `${Math.min(100, b.pct)}%`, background: b.color, transition: 'width .4s' }} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>
@@ -417,7 +417,7 @@ function EmptyList({ icon, title, body, cta, onClick }: { icon: string; title: s
         <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{title}</div>
         <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 280 }}>{body}</div>
       </div>
-      <Pressable onClick={onClick} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
+      <Pressable onClick={onClick} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
         <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 4v11M4 9.5h11" /></svg>
         {cta}
       </Pressable>
@@ -443,7 +443,7 @@ export function FGoals() {
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {d.goals.map((g) => (
-          <Pressable key={g.id} onClick={() => open('goal', { id: g.id, name: g.name, target: g.target, current: g.current, color: g.color, dueTs: g.dueTs, accId: g.accId ?? null })} className="press99" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', cursor: 'pointer' }}>
+          <Pressable key={g.id} onClick={() => open('goal', { id: g.id, name: g.name, target: g.target, current: g.current, color: g.color, dueTs: g.dueTs, accId: g.accId ?? null })} className="press99" style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', cursor: 'pointer' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
               <div style={{ position: 'relative', width: 52, height: 52, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Ring pct={g.pct} colorKey={g.color} size={52} stroke={6} />
@@ -460,8 +460,8 @@ export function FGoals() {
                 <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{t('of {amount}', { amount: money(g.target) })}</div>
               </div>
             </div>
-            <div style={{ height: 9, borderRadius: 999, background: 'var(--bg)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', borderRadius: 999, width: `${g.pct}%`, background: `var(--${g.color})`, transition: 'width .4s' }} />
+            <div style={{ height: 9, borderRadius: 'var(--r-pill)', background: 'var(--bg)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', borderRadius: 'var(--r-pill)', width: `${g.pct}%`, background: `var(--${g.color})`, transition: 'width .4s' }} />
             </div>
           </Pressable>
         ))}
@@ -477,17 +477,17 @@ export function FAccounts() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Accounts')} action={<AddBtn onClick={() => open('account')} />} />
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', marginBottom: 16 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', marginBottom: 16 }}>
         <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Net worth')}</div>
-        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8 }}>{(d.netWorth < 0 ? '−' : '') + money(Math.round(d.netWorth))}</div>
+        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8 }}>{moneySign(d.netWorth < 0 ? '−' : '') + money(Math.round(d.netWorth))}</div>
         <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4 }}>
           {tn(d.accounts.length, 'Across {n} account', 'Across {n} accounts')}
         </div>
       </div>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
         {d.accounts.map((a) => (
           <Pressable block key={a.id} onClick={() => open('account', { id: a.id, name: a.name, type: a.type, color: a.color, opening: a.opening })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
-            <span style={{ width: 44, height: 44, borderRadius: 'calc(13px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: 44, height: 44, borderRadius: 'calc(var(--r-md) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="22" height="22" viewBox="0 0 20 20" style={{ fill: 'none', stroke: `var(--${a.color})`, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d="M3 6h14v9H3zM3 9.5h14M6 12.5h3" /></svg>
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -501,7 +501,7 @@ export function FAccounts() {
               </div>
             </div>
             {/* A credit card's balance is what's owed: negative, and said so. */}
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, color: a.balance < 0 ? 'var(--danger)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{(a.balance < 0 ? '−' : '') + money(a.balance)}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, color: a.balance < 0 ? 'var(--danger)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{moneySign(a.balance < 0 ? '−' : '') + money(a.balance)}</div>
           </Pressable>
         ))}
       </div>
@@ -525,7 +525,7 @@ export function FRecurring() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Recurring')} action={<AddBtn onClick={() => open('recurring')} />} />
-      {d.recurring.length > 0 && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {d.recurring.length > 0 && <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)' }}>{t('Bills a month')}</span>
         <span style={{ textAlign: 'end' }}>
           <span style={{ display: 'block', fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{money(Math.round(d.recurringMonthly))}</span>
@@ -537,7 +537,7 @@ export function FRecurring() {
       {found.length > 0 && (
         <>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{t('Found in your payments')}</div>
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 16 }}>
+          <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 16 }}>
             {found.map((f, i) => (
               <div key={f.name + f.income} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 12px 16px', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -546,7 +546,7 @@ export function FRecurring() {
                     {f.income ? t('Comes in') : tData(f.freq)} · {money(f.amount)} · {tn(f.seen, 'paid {n} time', 'paid {n} times')} · {t('next {date}', { date: fmtDate(f.nextTs) })}
                   </div>
                 </div>
-                <Pressable onClick={() => addFound(f)} className="press92" style={{ flex: 'none', padding: '8px 16px', borderRadius: 999, border: '1px solid var(--border)', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+                <Pressable onClick={() => addFound(f)} className="press92" style={{ flex: 'none', padding: '8px 16px', borderRadius: 'var(--r-pill)', border: '1px solid var(--border)', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
                   {t('Add')}
                 </Pressable>
               </div>
@@ -563,7 +563,7 @@ export function FRecurring() {
           onClick={() => open('recurring')}
         />
       )}
-      {d.recurring.length > 0 && <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
+      {d.recurring.length > 0 && <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
         {d.recurring.map((r) => {
           const fc = fcatByName(state!.fcats, r.cat);
           // What paid it last: the bank's own message, or the schedule. And
@@ -580,7 +580,7 @@ export function FRecurring() {
               : null;
           return (
             <Pressable block key={r.id} onClick={() => open('recurring', { id: r.id, name: r.name, cat: r.cat, amount: r.amount, freq: r.freq, accId: r.accId })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
-              <span style={{ width: 38, height: 38, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={fc.icon} color="var(--text2)" size={18} /></span>
+              <span style={{ width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={fc.icon} color="var(--text2)" size={18} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{r.name}</div>
                 <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{tData(r.freq)}{r.nextTs && !waiting ? ' · ' + t('next {date}', { date: fmtDate(r.nextTs) }) : ''}</div>
@@ -601,10 +601,10 @@ export function FCats() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Categories')} action={<AddBtn onClick={() => open('fcat')} />} />
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
         {state!.fcats.map((c) => (
           <Pressable block key={c.id} onClick={() => open('fcat', { id: c.id, name: c.name, icon: c.icon, color: c.color, kind: c.kind })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
-            <span style={{ width: 40, height: 40, borderRadius: 'calc(12px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={c.icon} color="var(--text2)" size={20} /></span>
+            <span style={{ width: 40, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={c.icon} color="var(--text2)" size={20} /></span>
             <span style={{ flex: 1, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{tData(c.name)}</span>
             <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{c.kind === 'income' ? t('Income') : t('Expense')}</span>
             <svg width="16" height="16" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', opacity: 0.7 }}><path d="M11 3l2.5 2.5L6 13l-3 .8.8-3L11 3Z" /></svg>
@@ -651,25 +651,25 @@ export function FInsights() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Insights')} />
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 }}>
         <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('So far vs the same days last month')}</div>
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', height: 120 }}>
           {([[t('Last month'), d.spentPrevMonthToDate, 'var(--border)'], [t('This month'), d.spentThisMonthToDate, 'var(--area-money)']] as const).map(([lab, val, col]) => (
             <div key={lab} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, height: '100%', justifyContent: 'flex-end' }}>
               <div style={{ fontSize: 'var(--t-foot)', fontWeight: 700, color: 'var(--text)' }}>{money(val)}</div>
-              <div style={{ width: '100%', maxWidth: 64, height: (val / mx) * 84, minHeight: 4, borderRadius: 'calc(10px * var(--sq)) calc(10px * var(--sq)) 0 0', background: col }} />
+              <div style={{ width: '100%', maxWidth: 64, height: (val / mx) * 84, minHeight: 4, borderRadius: 'calc(var(--r-sm) * var(--sq)) calc(var(--r-sm) * var(--sq)) 0 0', background: col }} />
               <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{lab}</div>
             </div>
           ))}
         </div>
       </div>
       <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-        <div style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
+        <div style={{ flex: 1, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{t('Income this month')}</div>
           <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--indigo)', marginTop: 4 }}>{money(d.incThisMonth)}</div>
           <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 2 }}>{t('Last month: {amount}', { amount: money(d.incPrevMonth) })}</div>
         </div>
-        <div style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
+        <div style={{ flex: 1, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{t('Spent this month')}</div>
           <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)', marginTop: 4 }}>{money(d.spentThisMonth)}</div>
           <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 2 }}>{t('Last month: {amount}', { amount: money(d.spentPrevMonth) })}</div>
@@ -677,7 +677,7 @@ export function FInsights() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {cards.map((c, i) => (
-          <div key={i} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', gap: 12 }}>
+          <div key={i} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', gap: 12 }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', marginTop: 8, background: c.good === true ? 'var(--indigo)' : c.good === false ? 'var(--danger)' : 'var(--text2)' }} />
             <span style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', lineHeight: 1.5 }}>{c.text}</span>
           </div>

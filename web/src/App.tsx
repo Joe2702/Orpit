@@ -542,7 +542,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
               bottom: 5,
               left: 0,
               width: drop?.w ?? 0,
-              borderRadius: 999,
+              borderRadius: 'var(--r-pill)',
               transform: `translateX(${drop?.x ?? 0}px)`,
               opacity: folded || !drop ? 0 : 1,
               backdropFilter: 'blur(12px) saturate(190%)',
@@ -601,7 +601,7 @@ function PasswordPrompt() {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
       <div onClick={() => closePassword(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-      <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(24px * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease' }}>
+      <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease' }}>
         <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em', textAlign: 'center' }}>{passwordState.title}</div>
         {passwordState.message && (
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, textAlign: 'center' }}>{passwordState.message}</div>
@@ -613,16 +613,16 @@ function PasswordPrompt() {
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && value && closePassword(value)}
           placeholder={t('Your password')}
-          style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginTop: 16 }}
+          style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginTop: 16 }}
         />
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <Pressable onClick={() => closePassword(null)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+          <Pressable onClick={() => closePassword(null)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
             {t('Cancel')}
           </Pressable>
           <Pressable
             onClick={() => value && closePassword(value)}
             className="press"
-            style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: value ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: value ? 'pointer' : 'default' }}
+            style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: value ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: value ? 'pointer' : 'default' }}
           >
             {passwordState.confirmLabel || t('Confirm')}
           </Pressable>
@@ -685,12 +685,12 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
             <div style={{ fontSize: 'var(--t-cap2)', color: 'rgba(255,255,255,.6)', marginBottom: 16, maxWidth: 280, wordBreak: 'break-all', lineHeight: 1.45 }}>
               {apiBase || t('no backend URL configured')}
             </div>
-            <Pressable onClick={onRetry} className="press" style={{ display: 'inline-flex', background: '#f0f0f3', color: '#0c0c0f', height: 46, padding: '0 24px', borderRadius: 'calc(14px * var(--sq))', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', boxShadow: '0 10px 24px -10px rgba(0,0,0,.4)' }}>{t('Try again')}</Pressable>
+            <Pressable onClick={onRetry} className="press" style={{ display: 'inline-flex', background: '#f0f0f3', color: '#0c0c0f', height: 46, padding: '0 24px', borderRadius: 'calc(var(--r-md) * var(--sq))', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', boxShadow: '0 10px 24px -10px rgba(0,0,0,.4)' }}>{t('Try again')}</Pressable>
           </div>
         ) : (
           <>
-            <div style={{ width: 120, height: 3, borderRadius: 999, overflow: 'hidden', marginTop: 24, background: 'rgba(255,255,255,.2)' }}>
-              <div style={{ width: '40%', height: '100%', borderRadius: 999, background: '#fff', animation: 'loadBar 1.3s ease-in-out infinite' }} />
+            <div style={{ width: 120, height: 3, borderRadius: 'var(--r-pill)', overflow: 'hidden', marginTop: 24, background: 'rgba(255,255,255,.2)' }}>
+              <div style={{ width: '40%', height: '100%', borderRadius: 'var(--r-pill)', background: '#fff', animation: 'loadBar 1.3s ease-in-out infinite' }} />
             </div>
             {slow && (
               <div style={{ fontSize: 'var(--t-foot)', color: 'rgba(255,255,255,.8)', marginTop: 16, maxWidth: 250, textAlign: 'center', lineHeight: 1.5, animation: 'fadeIn .4s ease' }}>
@@ -1231,7 +1231,7 @@ export function App() {
 
   const pill = (active: boolean): React.CSSProperties => ({
     padding: '8px 16px',
-    borderRadius: 999,
+    borderRadius: 'var(--r-pill)',
     fontSize: 'var(--t-foot)',
     fontWeight: 600,
     cursor: 'pointer',
@@ -1244,7 +1244,7 @@ export function App() {
   const appInner = (
     <>
       {!mobile && (
-        <div style={{ position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)', width: 118, height: 34, background: '#000', borderRadius: 'calc(20px * var(--sq))', zIndex: 80 }} />
+        <div style={{ position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)', width: 118, height: 34, background: '#000', borderRadius: 'calc(var(--r-lg) * var(--sq))', zIndex: 80 }} />
       )}
 
       {!mobile && <StatusBar />}
@@ -1295,7 +1295,7 @@ export function App() {
           underneath (a Save button, say) except on Undo itself. With a sheet
           open the bottom is the sheet's, so they show at the top instead. */}
       {toast && (
-        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast">
+        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast" role="status" aria-live="polite">
           {toastIcon === 'trophy' ? (
             <Glyph name="trophy" size={18} color="var(--warning)" />
           ) : toastIcon === 'lock' ? (
@@ -1334,12 +1334,12 @@ export function App() {
         // over the whole page costs mid-range phones every frame it moves.
         <div aria-hidden={leaving || undefined} style={{ position: 'absolute', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: mobile ? '0 8px calc(8px + env(safe-area-inset-bottom))' : '0 8px 8px', pointerEvents: leaving ? 'none' : undefined }}>
           <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', willChange: 'opacity' }} />
-          <div ref={sheetPanel} className="glass-strong" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(36px * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
+          <div ref={sheetPanel} className="glass-strong" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(var(--r-xl) * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
             {/* The handle: pull from here to close, whatever the content's scrolled to. */}
             <div data-sheet-handle="" aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px', flex: 'none', cursor: 'grab' }}>
-              <div style={{ width: 38, height: 4, borderRadius: 999, background: 'var(--border)' }} />
+              <div style={{ width: 38, height: 4, borderRadius: 'var(--r-pill)', background: 'var(--border)' }} />
             </div>
-            <div ref={sheetBody} style={{ overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(36px * var(--sq)) calc(36px * var(--sq))' }}>
+            <div ref={sheetBody} style={{ overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(var(--r-xl) * var(--sq)) calc(var(--r-xl) * var(--sq))' }}>
               <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
                 <Suspense fallback={null}>
                   <SheetBody />
@@ -1353,14 +1353,14 @@ export function App() {
       {exitPrompt && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 98, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
           <div onClick={cancelExit} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-          <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(24px * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
+          <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{t('Exit Orpit?')}</div>
             <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>{t('Are you sure you want to close the app?')}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
-              <Pressable onClick={cancelExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+              <Pressable onClick={cancelExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
                 {t('Stay')}
               </Pressable>
-              <Pressable onClick={confirmExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: 'pointer' }}>
+              <Pressable onClick={confirmExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: 'pointer' }}>
                 {t('Exit')}
               </Pressable>
             </div>
@@ -1371,16 +1371,16 @@ export function App() {
       {confirmState && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
           <div onClick={() => closeConfirm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-          <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(24px * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
+          <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{confirmState.title}</div>
             {confirmState.message && (
               <div dir="auto" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', maxHeight: '50vh', overflowY: 'auto' }}>{confirmState.message}</div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
-              <Pressable onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+              <Pressable onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
                 {t('Cancel')}
               </Pressable>
-              <Pressable onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
+              <Pressable onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
                 {confirmState.confirmLabel || t('Delete')}
               </Pressable>
             </div>
@@ -1438,7 +1438,7 @@ export function App() {
   // Desktop: pretty phone-mockup showcase.
   return (
     <div className="stage">
-      <div style={{ display: 'flex', gap: 4, alignItems: 'center', background: 'rgba(255,255,255,.7)', backdropFilter: 'blur(8px)', borderRadius: 999, padding: 4, boxShadow: '0 2px 12px rgba(20,21,30,.12)' }}>
+      <div style={{ display: 'flex', gap: 4, alignItems: 'center', background: 'rgba(255,255,255,.7)', backdropFilter: 'blur(8px)', borderRadius: 'var(--r-pill)', padding: 4, boxShadow: '0 2px 12px rgba(20,21,30,.12)' }}>
         {!skin.mode && (
           <>
             <Pressable aria-pressed={theme === 'light'} onClick={() => setTheme('light')} style={pill(theme === 'light')}>{t('Light')}</Pressable>

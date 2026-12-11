@@ -9,9 +9,9 @@
     <color name="w_text3">#FF868690</color>
     <color name="w_track">#FF2B2B32</color>
     <color name="w_on_accent">#FF0C0C0F</color>
-    <color name="w_accent">#FF8A94FF</color>
+    <color name="w_accent">#FF7D97FB</color>
     <color name="w_good">#FF4DBB8F</color>
-    <color name="w_sleep">#FF6F9DFF</color>
+    <color name="w_sleep">#FF91B7FF</color>
     <color name="w_train">#FFEA8A76</color>
     <color name="w_money">#FFE5A94E</color>
 </resources>

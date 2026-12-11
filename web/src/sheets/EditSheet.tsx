@@ -74,7 +74,7 @@ export function EditSheet() {
   const fieldInput: React.CSSProperties = {
     width: '100%',
     height: 50,
-    borderRadius: 'calc(14px * var(--sq))',
+    borderRadius: 'calc(var(--r-md) * var(--sq))',
     border: '1px solid var(--border)',
     background: 'var(--bg)',
     padding: '0 16px',
@@ -86,7 +86,7 @@ export function EditSheet() {
   return (
     <div style={{ padding: '4px 20px 32px' }}>
       <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{title}</div>
-      <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '16px 16px', marginBottom: 20, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{summary}</div>
+      <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 20, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{summary}</div>
 
       {kind === 'workout' && (
         <>
@@ -103,8 +103,8 @@ export function EditSheet() {
           </div>
 
           {label(t('Duration'))}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: 16, marginBottom: 24 }}>
-            <Pressable aria-label={t('5 minutes less')} onClick={() => setDur(Math.max(5, dur - 5))} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: 16, marginBottom: 24 }}>
+            <Pressable aria-label={t('5 minutes less')} onClick={() => setDur(Math.max(5, dur - 5))} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
               <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M5 10h10" /></svg>
             </Pressable>
             <div style={{ textAlign: 'center', minWidth: 96 }}>
@@ -132,7 +132,7 @@ export function EditSheet() {
             <SetsEditor sets={sets} onChange={setSets} />
           </div>
 
-          <Pressable block onClick={saveWorkout} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', marginBottom: 8 }}>
+          <Pressable block onClick={saveWorkout} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', marginBottom: 8 }}>
             {t('Save changes')}
           </Pressable>
         </>
@@ -145,7 +145,7 @@ export function EditSheet() {
         </div>
       )}
 
-      <Pressable block onClick={duplicate} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 8 }}>
+      <Pressable block onClick={duplicate} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 8 }}>
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
           <rect x="6" y="6" width="10" height="10" rx="2" />
           <path d="M12 4H4v8" />
@@ -153,7 +153,7 @@ export function EditSheet() {
         {t('Duplicate to today')}
       </Pressable>
 
-      <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer' }}>
+      <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer' }}>
         <IconTrash />
         {t('Delete entry')}
       </Pressable>

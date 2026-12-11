@@ -4,14 +4,13 @@ import { useData } from '../hooks';
 import { Ring, Heat, HEAT_OPS } from '../lib/charts';
 import { Card, DetailHeader, RangeSeg, SectionLabel, Pressable } from '../ui';
 import { dayLetter, dayName } from '../lib/period';
-import { dayKey, daysLabel } from '../lib/format';
-import { IconPencil } from '../icons';
+import { dayKey, habitSubtitle } from '../lib/format';
 import { Reorderable } from '../Reorderable';
 import { api } from '../api';
 import { Glyph } from '../lib/appIcons';
 import { num, t, tData, tn } from '../i18n';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
-import { StepsIcon } from '../StepsHabitRow';
+import { SwipeRow } from '../SwipeRow';
 import { FORMED } from '../lib/dayComplete';
 import { sectionsOf, slotOf } from '../lib/sections';
 import { areaKey } from '../lib/areas';
@@ -19,7 +18,7 @@ import { signedPts, vsPrevious } from '../lib/chartMath';
 
 
 export function Habits() {
-  const { open, mutate, state } = useStore();
+  const { open, mutate, state, showToast } = useStore();
   const { h } = useData();
   // Edit mode: the reorder handles show only after Edit is tapped.
   const [editing, setEditing] = React.useState(false);
@@ -39,36 +38,39 @@ export function Habits() {
     // progress is in Habits' colour, so a screen of habits isn't a rainbow.
     const col = 'var(--area-habits)';
     const strength = Math.min(1, hb.total / FORMED);
+    // One action per habit, on a tap and in the swipe alike: edit it, or for
+    // the permanent Daily check-in, say why it can't be.
+    const edit = () =>
+      hb.auto === 'steps' ? open('steps') : open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime, slot: hb.slot });
+    const whyLocked = () => showToast(t('This habit is permanent and can’t be edited'), undefined, 'lock');
     return (
+      // The theme's shadow sits on SwipeRow's frame: its overflow: hidden
+      // would clip one drawn by the row inside it (Kawaii's ledge, say).
+      <SwipeRow disabled={editing} onEdit={hb.locked ? undefined : edit} onLocked={hb.locked ? whyLocked : undefined} style={{ boxShadow: 'var(--shadow)' }}>
       <Pressable block
-        onClick={() => (hb.auto === 'steps' ? open('steps') : !hb.locked && open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime, slot: hb.slot }))}
+        onClick={hb.locked ? whyLocked : edit}
         className={hb.locked ? undefined : 'press99'}
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', cursor: hb.locked ? 'default' : 'pointer', opacity: hb.paused ? 0.6 : 1 }}
+        style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '16px 16px', cursor: hb.locked ? 'default' : 'pointer', opacity: hb.paused ? 0.6 : 1 }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: `var(--${hb.color})` }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>
               {tData(hb.name)}
-              {hb.paused && <span style={{ fontSize: 'var(--t-cap2)', color: 'var(--warning)', fontWeight: 600, marginInlineStart: 8, padding: '2px 8px', borderRadius: 'calc(6px * var(--sq))', background: 'color-mix(in srgb,var(--warning) 14%,transparent)' }}>{t('Paused')}</span>}
+              {/* The lock left the row for the swipe; a screen reader still hears it. */}
+              {hb.locked && <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('Locked')}</span>}
+              {hb.paused && <span style={{ fontSize: 'var(--t-cap2)', color: 'var(--warning)', fontWeight: 600, marginInlineStart: 8, padding: '2px 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'color-mix(in srgb,var(--warning) 14%,transparent)' }}>{t('Paused')}</span>}
             </div>
             <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 1, minWidth: 0 }}>
               <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontVariantNumeric: hb.auto === 'steps' ? 'tabular-nums' : undefined }}>
                 {/* The Steps habit says how today is going; it ticks itself. */}
-                {hb.auto === 'steps' ? t('{n} of {goal} steps today', { n: num(stepsOn(state!, dayKey())?.count ?? 0), goal: num(hb.goal || STEP_GOAL) }) : [slotName(hb), hb.cue || daysLabel(hb.days)].filter(Boolean).join(' · ')}
+                {/* A habit with its own reminder ends its line with the time
+                    ("In bed · 22:00"), so it's plain which habits will nudge
+                    you; it used to float in the middle of the row. */}
+                {hb.auto === 'steps'
+                  ? t('{n} of {goal} steps today', { n: num(stepsOn(state!, dayKey())?.count ?? 0), goal: num(hb.goal || STEP_GOAL) })
+                  : habitSubtitle(hb, slotName(hb))}
               </span>
-              {/* A habit with its own reminder says so here. The setting lived
-                  only at the bottom of the edit sheet, so there was no way to
-                  tell which habits would actually nudge you — and no reason to
-                  believe the one you set had stuck. */}
-              {hb.reminderTime && !hb.paused && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text2)', fontWeight: 600, flex: 'none' }}>
-                  <svg width="11" height="11" style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-                    <path d="M5.5 2.2a3 3 0 0 0-3 3v2l-1 1.6h8L8.5 7.2v-2a3 3 0 0 0-3-3ZM4 10.2a1.6 1.6 0 0 0 3 0" />
-                  </svg>
-                  {hb.reminderTime}
-                </span>
-              )}
             </div>
           </div>
           {/* Habit strength. Automaticity builds over roughly 66 repetitions on
@@ -84,20 +86,15 @@ export function Habits() {
               </div>
             )}
           </div>
-          {hb.auto === 'steps' ? (
-            <StepsIcon size={16} color="var(--text2)" />
-          ) : hb.locked ? (
-            <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-              <rect x="3" y="6.5" width="9" height="6.5" rx="1.5" />
-              <path d="M5 6.5V5a2.5 2.5 0 0 1 5 0v1.5" />
-            </svg>
-          ) : (
-            <IconPencil />
-          )}
+          {/* The status is the row's one trailing element: edit and the lock
+              are in the swipe (SwipeRow) and on a tap. */}
         </div>
-        {/* This week, one circle per scheduled day, each with its letter, so
-            it's plain which circle is today and which days are still ahead. */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {/* This week, one circle per scheduled day, each keeping its letter so
+            a good week still reads as days: done is filled (its letter in
+            --on-habits, 4.5:1 on the fill), today is ringed, days ahead are
+            dashed. A tick in place of the letter left a row of ticks. A gap of
+            4 keeps all seven on one line on a 320px phone (7 × 30 + 6 × 4). */}
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {hb.weekSlots.map((on, i) => {
             const wd = hb.weekDays[i];
             const isToday = wd === todayDow;
@@ -116,25 +113,24 @@ export function Habits() {
                   justifyContent: 'center',
                   background: on ? col : 'transparent',
                   border: `1.5px ${ahead ? 'dashed' : 'solid'} ${on ? col : isToday ? col : 'var(--border)'}`,
+                  // Done today is filled like any done day; a ring just outside
+                  // it still says which day is today.
+                  outline: isToday && on ? `1.5px solid ${col}` : undefined,
+                  outlineOffset: 1,
                   fontSize: 'var(--t-cap2)',
                   fontWeight: 600,
                   // Today's letter in the text colour: the ring around it says
                   // "today", and an area colour is only sure of 3:1, not text's 4.5.
-                  color: isToday ? 'var(--text)' : ahead ? 'var(--text3)' : 'var(--text2)',
+                  color: on ? 'var(--on-habits)' : isToday ? 'var(--text)' : ahead ? 'var(--text3)' : 'var(--text2)',
                 }}
               >
-                {on ? (
-                  <svg width="13" height="13" viewBox="0 0 12 12" style={{ fill: 'none', stroke: 'var(--surface)', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-                    <path d="M3 6.5l2 2 4-4.5" />
-                  </svg>
-                ) : (
-                  dayLetter(wd)
-                )}
+                {dayLetter(wd)}
               </span>
             );
           })}
         </div>
       </Pressable>
+      </SwipeRow>
     );
   };
 
@@ -181,7 +177,7 @@ export function Habits() {
       <Pressable block
         onClick={() => open('catchup')}
         className="press99"
-        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', minHeight: 46, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 8 }}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', minHeight: 46, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 8 }}
       >
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
           <rect x="2.5" y="3.5" width="13" height="12" rx="2" />
@@ -197,7 +193,7 @@ export function Habits() {
       <Pressable block
         onClick={() => open('times')}
         className="press99"
-        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', minHeight: 46, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 24 }}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', minHeight: 46, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 24 }}
       >
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
           <circle cx="9" cy="9" r="6.5" />
@@ -220,7 +216,7 @@ export function Habits() {
       <Pressable block
         onClick={() => open('habit')}
         className="press99"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 'calc(16px * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', color: 'var(--indigo)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)', marginBottom: 8 }}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', color: 'var(--indigo)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)', marginBottom: 8 }}
       >
         <svg width="18" height="18" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }} aria-hidden>
           <path d="M10 4v12M4 10h12" />

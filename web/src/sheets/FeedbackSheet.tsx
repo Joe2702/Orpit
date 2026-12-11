@@ -49,7 +49,7 @@ export function FeedbackSheet() {
               onClick={() => setKind(val)}
               style={{
                 padding: '8px 16px',
-                borderRadius: 'calc(12px * var(--sq))',
+                borderRadius: 'calc(var(--r-sm) * var(--sq))',
                 fontSize: 'var(--t-sub)',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -70,13 +70,13 @@ export function FeedbackSheet() {
         onChange={(e) => setMessage(e.target.value)}
         placeholder={t('Tell us what\'s on your mind…')}
         rows={5}
-        style={{ width: '100%', borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', resize: 'none', marginBottom: 24, lineHeight: 1.5 }}
+        style={{ width: '100%', borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', resize: 'none', marginBottom: 24, lineHeight: 1.5 }}
       />
 
       <Pressable block
         onClick={send}
         className="press"
-        style={{ background: canSend ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canSend ? 'pointer' : 'default' }}
+        style={{ background: canSend ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canSend ? 'pointer' : 'default' }}
       >
         {busy ? t('Sending…') : t('Send feedback')}
       </Pressable>

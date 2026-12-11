@@ -248,7 +248,7 @@ function MiniPhone({ children, style }: { children: React.ReactNode; style?: Rea
 }
 
 const Row = ({ color, title, sub, style }: { color: string; title: string; sub?: string; style?: React.CSSProperties }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 14, background: 'var(--card)', border: '1px solid var(--card-line)', ...style }}>
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 14, background: 'var(--card)', border: '1px solid var(--intro-line)', ...style }}>
     <span style={{ width: 10, height: 10, borderRadius: '50%', background: color, flex: 'none', boxShadow: color === A ? `0 0 10px ${glow(70)}` : 'none' }} />
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 12.5, fontWeight: 650, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
@@ -377,7 +377,7 @@ export function HabitsVisual() {
           position: 'relative',
           borderRadius: 24,
           background: 'var(--card)',
-          border: `1px solid ${all ? glow(60) : 'var(--card-line)'}`,
+          border: `1px solid ${all ? glow(60) : 'var(--intro-line)'}`,
           boxShadow: all ? `0 0 40px -6px ${glow(55)}` : '0 20px 40px -24px rgba(0,0,0,.6)',
           padding: '6px 0',
           transition: 'border-color .4s, box-shadow .6s',
@@ -524,7 +524,7 @@ export function DragVisual() {
               zIndex: isLifted ? 5 : 1,
               borderRadius: 18,
               background: isLifted ? '#24242c' : '#1a1a20',
-              border: `1px solid ${isLifted ? 'rgba(255,255,255,.22)' : 'var(--card-line)'}`,
+              border: `1px solid ${isLifted ? 'rgba(255,255,255,.22)' : 'var(--intro-line)'}`,
               boxShadow: isLifted ? '0 24px 40px -14px rgba(0,0,0,.8)' : '0 8px 20px -14px rgba(0,0,0,.6)',
               display: 'flex',
               alignItems: 'center',
@@ -688,7 +688,7 @@ export function MoneyVisual() {
         'Your card ending 1234 was charged EGP 245.00 at TALABAT.'
       )}
       {/* What Orpit made of it. */}
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 104, borderRadius: 20, background: 'var(--card)', border: '1px solid var(--card-line)', padding: '6px 0' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 104, borderRadius: 20, background: 'var(--card)', border: '1px solid var(--intro-line)', padding: '6px 0' }}>
         {k >= 2 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '10px 14px', animation: 'popIn .5s cubic-bezier(.3,1.4,.5,1) both' }}>
             <span style={{ width: 32, height: 32, borderRadius: 10, background: glow(22), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -751,7 +751,7 @@ export function InsightsVisual() {
   return (
     <div style={{ position: 'relative', width: 300, height: 290 }} aria-hidden>
       {/* A week of sleep, bars growing in and a line drawn through them. */}
-      <div style={{ position: 'absolute', left: 0, top: 0, width: 250, borderRadius: 22, background: 'var(--card)', border: '1px solid var(--card-line)', padding: '14px 14px 10px', animation: 'rise .55s cubic-bezier(.2,.8,.2,1) both' }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: 250, borderRadius: 22, background: 'var(--card)', border: '1px solid var(--intro-line)', padding: '14px 14px 10px', animation: 'rise .55s cubic-bezier(.2,.8,.2,1) both' }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink3)' }}>{t('Sleep this week')}</div>
         <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--ink)', marginTop: 2, letterSpacing: '-.02em' }}>
           <RollingText text={t('{h}h {m}m', { h: 7, m: '12' })} delay={0.3} />

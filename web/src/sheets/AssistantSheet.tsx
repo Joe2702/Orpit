@@ -8,7 +8,7 @@ import { Pressable } from '../ui';
 
 const btn = (primary: boolean): React.CSSProperties => ({
   height: 52,
-  borderRadius: 'calc(16px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -118,7 +118,7 @@ export function AssistantSheet() {
               color: 'var(--text)',
               background: 'var(--bg)',
               border: '1px solid var(--border)',
-              borderRadius: 'calc(14px * var(--sq))',
+              borderRadius: 'calc(var(--r-md) * var(--sq))',
               padding: '12px 16px',
               wordBreak: 'break-all',
               userSelect: 'all',
@@ -138,7 +138,7 @@ export function AssistantSheet() {
           </Pressable>
         </>
       ) : info?.exists ? (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', marginBottom: 4 }}>
+        <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 4 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('On')}</div>
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.45 }}>
             {info.createdAt ? t('Key made {date}', { date: date(info.createdAt, { month: 'short', day: 'numeric' }) }) : ''}

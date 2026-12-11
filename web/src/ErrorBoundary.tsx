@@ -53,7 +53,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         </div>
         <Pressable
           onClick={() => window.location.reload()}
-          style={{ background: '#fff', color: '#4a45a6', height: 50, padding: '0 32px', borderRadius: 'calc(15px * var(--sq))', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
+          style={{ background: '#fff', color: '#4a45a6', height: 50, padding: '0 32px', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
         >
           {t('Reload Orpit')}
         </Pressable>

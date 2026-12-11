@@ -85,7 +85,7 @@ export async function pickReceipt(): Promise<string | null> {
 
 const pickerBox: React.CSSProperties = {
   height: 52,
-  borderRadius: 'calc(14px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   border: '1px solid var(--border)',
   background: 'var(--bg)',
   display: 'flex',
@@ -151,7 +151,7 @@ export function ReceiptPicker({ value, onChange }: { value: string | null; onCha
       <input ref={fileRef} type="file" accept="image/*" onChange={pick} style={{ display: 'none' }} />
       {value ? (
         <div>
-          <div style={{ borderRadius: 'calc(16px * var(--sq))', overflow: 'hidden', border: '1px solid var(--border)', marginBottom: 8, background: 'var(--bg)' }}>
+          <div style={{ borderRadius: 'calc(var(--r-md) * var(--sq))', overflow: 'hidden', border: '1px solid var(--border)', marginBottom: 8, background: 'var(--bg)' }}>
             <img src={value} alt={t('Receipt')} style={{ display: 'block', width: '100%', maxHeight: 200, objectFit: 'cover' }} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -258,7 +258,7 @@ export function ReceiptField({ txn }: { txn: Txn }) {
 
   const box: React.CSSProperties = {
     height: 52,
-    borderRadius: 'calc(14px * var(--sq))',
+    borderRadius: 'calc(var(--r-md) * var(--sq))',
     border: '1px solid var(--border)',
     background: 'var(--bg)',
     display: 'flex',
@@ -277,7 +277,7 @@ export function ReceiptField({ txn }: { txn: Txn }) {
 
       {photo ? (
         <div>
-          <Pressable block onClick={() => setFull(true)} className="press99" aria-label={t('View receipt full size')} style={{ borderRadius: 'calc(16px * var(--sq))', overflow: 'hidden', border: '1px solid var(--border)', cursor: 'pointer', marginBottom: 8, background: 'var(--bg)' }}>
+          <Pressable block onClick={() => setFull(true)} className="press99" aria-label={t('View receipt full size')} style={{ borderRadius: 'calc(var(--r-md) * var(--sq))', overflow: 'hidden', border: '1px solid var(--border)', cursor: 'pointer', marginBottom: 8, background: 'var(--bg)' }}>
             <img src={photo} alt={t('Receipt')} style={{ display: 'block', width: '100%', maxHeight: 220, objectFit: 'cover' }} />
           </Pressable>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -307,7 +307,7 @@ export function ReceiptField({ txn }: { txn: Txn }) {
           onClick={() => setFull(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(8,9,14,.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, animation: 'fadeIn .2s ease' }}
         >
-          <img src={photo} alt={t('Receipt')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 'calc(12px * var(--sq))' }} />
+          <img src={photo} alt={t('Receipt')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 'calc(var(--r-sm) * var(--sq))' }} />
         </div>
       )}
     </>

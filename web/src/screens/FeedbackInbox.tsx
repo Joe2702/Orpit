@@ -86,13 +86,13 @@ export function FeedbackInbox() {
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submit()}
             placeholder={t('Password')}
-            style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: `1px solid ${error ? 'var(--danger)' : 'var(--border)'}`, background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 12 }}
+            style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: `1px solid ${error ? 'var(--danger)' : 'var(--border)'}`, background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 12 }}
           />
           {error && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--danger)', marginBottom: 12, textAlign: 'center' }}>{error}</div>}
           <Pressable block
             onClick={submit}
             className="press"
-            style={{ background: password ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 52, borderRadius: 'calc(14px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: password ? 'pointer' : 'default' }}
+            style={{ background: password ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: password ? 'pointer' : 'default' }}
           >
             {checking ? t('Checking…') : t('Unlock')}
           </Pressable>
@@ -115,7 +115,7 @@ export function FeedbackInbox() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {formats.map((f) => (
-                  <div key={f.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}>
+                  <div key={f.id} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginBottom: 8 }}>
                       <span style={{ fontSize: 'var(--t-foot)', fontWeight: 700, color: 'var(--text)' }}>{f.sender}</span>
                       <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{f.reason === 'no-verb' ? t('direction unclear') : t('no amount found')}</span>
@@ -137,15 +137,15 @@ export function FeedbackInbox() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {errors.map((e) => (
-                  <div key={e.id} style={{ background: 'var(--surface)', border: '1px solid color-mix(in srgb,var(--danger) 25%,var(--border))', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}>
+                  <div key={e.id} style={{ background: 'var(--surface)', border: '1px solid color-mix(in srgb,var(--danger) 25%,var(--border))', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                      <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, color: 'var(--danger)', background: 'color-mix(in srgb,var(--danger) 13%,transparent)', padding: '4px 8px', borderRadius: 999, textTransform: 'uppercase', letterSpacing: '.04em' }}>{t('Crash')}</span>
+                      <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, color: 'var(--danger)', background: 'color-mix(in srgb,var(--danger) 13%,transparent)', padding: '4px 8px', borderRadius: 'var(--r-pill)', textTransform: 'uppercase', letterSpacing: '.04em' }}>{t('Crash')}</span>
                       <span style={{ flex: 1 }} />
                       <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{timeAgo(e.createdAt)}</span>
                     </div>
                     <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text)', lineHeight: 1.5, wordBreak: 'break-word' }}>{e.message}</div>
                     {e.stack && (
-                      <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 8, fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap', maxHeight: 120, overflow: 'auto', background: 'var(--bg)', borderRadius: 'calc(10px * var(--sq))', padding: 8 }}>
+                      <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 8, fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap', maxHeight: 120, overflow: 'auto', background: 'var(--bg)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: 8 }}>
                         {e.stack}
                       </div>
                     )}
@@ -167,7 +167,7 @@ export function FeedbackInbox() {
             return (
               <div
                 key={f.id}
-                style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}
+                style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <span
@@ -177,7 +177,7 @@ export function FeedbackInbox() {
                       color: `var(--${k.color})`,
                       background: `color-mix(in srgb,var(--${k.color}) 13%,transparent)`,
                       padding: '4px 8px',
-                      borderRadius: 999,
+                      borderRadius: 'var(--r-pill)',
                       textTransform: 'uppercase',
                       letterSpacing: '.04em',
                     }}
@@ -224,7 +224,7 @@ const FEATURE: Record<string, string> = {
  */
 function UsagePanel({ m }: { m: AdminMetrics | null }) {
   if (!m) return <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text2)', fontSize: 'var(--t-sub)' }}>{t('Loading…')}</div>;
-  const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 };
+  const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 };
   const head = (t: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t}</div>;
   const pct = (v: number | null) => (v == null ? '·' : `${v}%`);
   return (

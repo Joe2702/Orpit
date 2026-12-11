@@ -57,7 +57,7 @@ export function Welcome() {
         <Pressable
           onClick={() => open('signup')}
           className="press"
-          style={{ background: '#f0f0f3', color: '#0c0c0f', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}
+          style={{ background: '#f0f0f3', color: '#0c0c0f', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}
         >
           {t('Create an account')}
         </Pressable>

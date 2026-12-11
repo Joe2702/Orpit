@@ -18,7 +18,7 @@ export function Counters() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <BackButton onClick={back} />
         <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Counters')}</div>
-        <span style={{ width: 40, height: 40, borderRadius: 'calc(13px * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+        <span style={{ width: 40, height: 40, borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <svg width="22" height="22" style={{ fill: 'none', stroke: 'var(--area-counters)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <path d="M6 4l-1.2 12M11.4 4l-1.2 12M3.6 8h13M2.9 12h13" />
           </svg>
@@ -45,7 +45,7 @@ export function Counters() {
         </div>
       ) : (
         <>
-          <div style={{ display: 'flex', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 16 }}>
+          <div style={{ display: 'flex', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 16 }}>
             {[
               [String(counters.length), t('Counters')],
               [String(logsMonth), t('Logs this month')],
@@ -69,7 +69,7 @@ export function Counters() {
                   key={c.id}
                   onClick={() => open('counter', { id: c.id, name: c.name, unit: c.unit, color: c.color, icon: c.icon, step: c.step })}
                   className="press99"
-                  style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, cursor: 'pointer' }}
+                  style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, cursor: 'pointer' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
                     <span style={{ width: 26, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -87,12 +87,12 @@ export function Counters() {
                         open('countlog', { counterId: c.id, amount: c.step });
                       }}
                       className="press92"
-                      style={{ width: 40, height: 40, borderRadius: 'calc(12px * var(--sq))', flex: 'none', background: 'color-mix(in srgb,var(--indigo) 12%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 6px 12px -6px rgba(40,36,28,.22)' }}
+                      style={{ width: 40, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'color-mix(in srgb,var(--indigo) 12%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 6px 12px -6px rgba(40,36,28,.22)' }}
                     >
                       <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.4, strokeLinecap: 'round' }} aria-hidden><path d="M10 5v10M5 10h10" /></svg>
                     </Pressable>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'stretch', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'stretch', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 8px' }}>
                     <TotCell value={cNum(tx.month)} label={t('This month')} />
                     <div style={{ width: 1, background: 'var(--border)' }} />
                     <TotCell value={cNum(tx.all)} label={t('All time')} />
@@ -126,7 +126,7 @@ const ctaBtn: React.CSSProperties = {
   color: 'var(--on-accent)',
   height: 52,
   padding: '0 24px',
-  borderRadius: 'calc(16px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -143,7 +143,7 @@ const dashBtn: React.CSSProperties = {
   justifyContent: 'center',
   gap: 8,
   height: 52,
-  borderRadius: 'calc(16px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))',
   color: 'var(--indigo)',
   fontSize: 'var(--t-sub)',

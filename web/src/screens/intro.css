@@ -5,7 +5,8 @@
   --ink2: rgba(242, 242, 245, 0.72);
   --ink3: rgba(242, 242, 245, 0.45);
   --card: rgba(255, 255, 255, 0.06);
-  --card-line: rgba(255, 255, 255, 0.1);
+  /* A colour, not the app's --card-line (a width), so the two never meet. */
+  --intro-line: rgba(255, 255, 255, 0.1);
   --mock: #141418;
   --mock2: #1c1c22;
 }

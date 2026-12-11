@@ -84,7 +84,7 @@ export function WeekReview() {
         {w.topPlaces.length > 0 && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {w.topPlaces.map((p, k) => (
-              <div key={p.name} style={{ position: 'relative', display: 'flex', fontSize: 'var(--t-sub)', padding: '8px 8px', borderRadius: 10, overflow: 'hidden' }}>
+              <div key={p.name} style={{ position: 'relative', display: 'flex', fontSize: 'var(--t-sub)', padding: '8px 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', overflow: 'hidden' }}>
                 {/* Each place's share of the biggest, filling in behind it. */}
                 <span
                   aria-hidden
@@ -95,7 +95,7 @@ export function WeekReview() {
                     width: `${(p.total / w.topPlaces[0].total) * 100}%`,
                     background: 'var(--indigo)',
                     opacity: 0.12,
-                    borderRadius: 10,
+                    borderRadius: 'calc(var(--r-sm) * var(--sq))',
                     transformOrigin: document.dir === 'rtl' ? 'right' : 'left',
                     animation: `storyBar .9s cubic-bezier(.2,.8,.2,1) ${0.5 + k * 0.12}s both`,
                   }}
@@ -112,7 +112,7 @@ export function WeekReview() {
       </Card>
 
       {d.reviewCount > 0 && (
-        <Pressable block onClick={() => go('freview')} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 16, cursor: 'pointer', animation: 'cardIn .55s cubic-bezier(.2,.8,.2,1) .12s both' }}>
+        <Pressable block onClick={() => go('freview')} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 16, cursor: 'pointer', animation: 'cardIn .55s cubic-bezier(.2,.8,.2,1) .12s both' }}>
           <span style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>
             {tn(d.reviewCount, 'One payment to check', '{n} payments to check')}
           </span>
@@ -156,7 +156,7 @@ export function WeekReview() {
         onChange={(e) => setOwn(e.target.value)}
         placeholder={t('Or write your own')}
         maxLength={120}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
       />
 
       {good && (
@@ -164,7 +164,7 @@ export function WeekReview() {
           <RisingWords text={good} delay={0.6} step={0.05} />
         </div>
       )}
-      <Pressable block onClick={done} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}>
+      <Pressable block onClick={done} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}>
         {t('Done')}
       </Pressable>
     </div>
@@ -183,7 +183,7 @@ function DayBars({ daily, from }: { daily: number[]; from: number }) {
               width: '100%',
               maxWidth: 30,
               height: `${Math.max(v > 0 ? 8 : 3, (v / max) * 62)}px`,
-              borderRadius: 7,
+              borderRadius: 4,
               background: v > 0 ? 'var(--indigo)' : 'var(--surface2)',
               opacity: v > 0 ? (k === 6 ? 1 : 0.42) : 1,
               transformOrigin: 'bottom',

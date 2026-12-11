@@ -53,7 +53,7 @@ export function CurrencySheet() {
             aria-label={t('Search currencies')}
             spellCheck={false}
             autoCorrect="off"
-            style={{ width: '100%', height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', paddingInlineStart: 40, paddingInlineEnd: 16, fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }}
+            style={{ width: '100%', height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', paddingInlineStart: 40, paddingInlineEnd: 16, fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }}
           />
         </div>
       </div>
@@ -78,7 +78,7 @@ export function CurrencySheet() {
                       alignItems: 'center',
                       gap: 4,
                       padding: '12px 4px 8px',
-                      borderRadius: 'calc(16px * var(--sq))',
+                      borderRadius: 'calc(var(--r-md) * var(--sq))',
                       cursor: 'pointer',
                       background: on ? 'var(--indigo)' : 'var(--surface)',
                       color: on ? 'var(--on-accent)' : 'var(--text)',
@@ -102,7 +102,7 @@ export function CurrencySheet() {
         {found.length === 0 ? (
           <div style={{ textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)', padding: '36px 0' }}>{t('No currency matches “{q}”', { q: q.trim() })}</div>
         ) : (
-          <div role="listbox" aria-label={t('All currencies')} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', overflow: 'hidden', marginTop: q.trim() ? 12 : 0 }}>
+          <div role="listbox" aria-label={t('All currencies')} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', overflow: 'hidden', marginTop: q.trim() ? 12 : 0 }}>
             {found.map((c, k) => {
               const on = c === current;
               return (

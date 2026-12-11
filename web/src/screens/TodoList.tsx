@@ -7,7 +7,7 @@ import { TodoRow, useTodoActions } from '../TodoRow';
 import { doneIn, listCounts, openIn, rememberList } from '../lib/todos';
 import { t, tn } from '../i18n';
 
-const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
+const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
 
 /**
  * One list. Typing at the top and pressing Enter adds a task and keeps the
@@ -62,7 +62,7 @@ export function TodoList() {
         <BackButton onClick={() => go('todos')} />
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: `var(--${list.color})`, flex: 'none' }} />
         <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</div>
-        <Pressable aria-label={t('Edit list')} onClick={() => open('todolistEdit', { id: list.id })} className="press96 hit" style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+        <Pressable aria-label={t('Edit list')} onClick={() => open('todolistEdit', { id: list.id })} className="press96 hit" style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ fill: 'var(--text)' }}>
             <circle cx="3" cy="8" r="1.6" />
             <circle cx="8" cy="8" r="1.6" />
@@ -97,7 +97,7 @@ export function TodoList() {
           style={{ flex: 1, minWidth: 0, height: 52, border: 'none', background: 'transparent', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }}
         />
         {text.trim() && (
-          <Pressable onClick={submit} className="press96 hit" style={{ height: 34, padding: '0 16px', marginInlineEnd: 8, borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
+          <Pressable onClick={submit} className="press96 hit" style={{ height: 34, padding: '0 16px', marginInlineEnd: 8, borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
             {t('Add')}
           </Pressable>
         )}

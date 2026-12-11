@@ -64,22 +64,22 @@ export function HabitCalendarSheet() {
       </div>
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
-        <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px' }}>
+        <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px' }}>
           <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: col }}>{count}</div>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('this month')}</div>
         </div>
-        <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px' }}>
+        <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px' }}>
           <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)' }}>{doneDays.size}</div>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('all time')}</div>
         </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <Pressable aria-label={t('Previous month')} onClick={() => setOffset(offset + 1)} className="press92 hit" style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+        <Pressable aria-label={t('Previous month')} onClick={() => setOffset(offset + 1)} className="press92 hit" style={{ width: 36, height: 36, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path className="flip-rtl" d="M11 4l-5 5 5 5" /></svg>
         </Pressable>
         <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{monthLabel}</div>
-        <Pressable aria-label={t('Next month')} aria-disabled={offset === 0} onClick={() => offset > 0 && setOffset(offset - 1)} className="press92 hit" style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: offset > 0 ? 'pointer' : 'default', opacity: offset > 0 ? 1 : 0.4 }}>
+        <Pressable aria-label={t('Next month')} aria-disabled={offset === 0} onClick={() => offset > 0 && setOffset(offset - 1)} className="press92 hit" style={{ width: 36, height: 36, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: offset > 0 ? 'pointer' : 'default', opacity: offset > 0 ? 1 : 0.4 }}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path className="flip-rtl" d="M7 4l5 5-5 5" /></svg>
         </Pressable>
       </div>
@@ -105,7 +105,7 @@ export function HabitCalendarSheet() {
               className={future ? undefined : 'press92'}
               style={{
                 aspectRatio: '1',
-                borderRadius: 'calc(10px * var(--sq))',
+                borderRadius: 'calc(var(--r-sm) * var(--sq))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

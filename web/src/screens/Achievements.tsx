@@ -31,7 +31,7 @@ export function Achievements() {
       </div>
 
       {/* Summary */}
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 20, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 20 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 20, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 20 }}>
         <div style={{ position: 'relative', width: 104, height: 104, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Ring pct={pct} colorKey="indigo" size={104} stroke={12} />
           <div style={{ position: 'absolute', textAlign: 'center' }}>
@@ -79,7 +79,7 @@ export function Achievements() {
 }
 
 function BadgeTile({ b }: { b: Badge }) {
-  const tileS: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, minHeight: 138, justifyContent: 'center' };
+  const tileS: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, minHeight: 138, justifyContent: 'center' };
   // Earned: in full colour, named for what was done.
   if (b.unlocked) {
     return (
@@ -99,8 +99,8 @@ function BadgeTile({ b }: { b: Badge }) {
       </div>
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', lineHeight: 1.3 }}>{b.desc}</div>
       <div style={{ width: '100%' }}>
-        <div style={{ height: 4, borderRadius: 999, background: 'color-mix(in srgb,var(--text2) 16%,transparent)', overflow: 'hidden' }}>
-          <div style={{ width: `${b.pct}%`, height: '100%', borderRadius: 999, background: 'var(--text3)' }} />
+        <div style={{ height: 4, borderRadius: 'var(--r-pill)', background: 'color-mix(in srgb,var(--text2) 16%,transparent)', overflow: 'hidden' }}>
+          <div style={{ width: `${b.pct}%`, height: '100%', borderRadius: 'var(--r-pill)', background: 'var(--text3)' }} />
         </div>
         <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text3)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
           {b.value} / {b.goal}

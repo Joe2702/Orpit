@@ -18,7 +18,7 @@ const OUT = process.argv[2] || 'android/app/src/main/res';
 
 const THEMES = {
   light: { bg: '#FFFFFF', stroke: 'rgba(19,19,32,.08)', tile: '#F3F3F6', text: '#131317', text2: '#5C5C66', text3: '#6E6E78', track: '#E6E6EC', onAccent: '#FFFFFF', accent: '#3D4ED8', good: '#23926A', sleep: '#3B72E0', train: '#D9654E', money: '#C98420', wall: '#cfd6e4' },
-  dark: { bg: '#161619', stroke: 'rgba(255,255,255,.08)', tile: '#1F1F24', text: '#F0F0F3', text2: '#A2A2AC', text3: '#868690', track: '#2B2B32', onAccent: '#0C0C0F', accent: '#8A94FF', good: '#4DBB8F', sleep: '#6F9DFF', train: '#EA8A76', money: '#E5A94E', wall: '#1b2233' },
+  dark: { bg: '#161619', stroke: 'rgba(255,255,255,.08)', tile: '#1F1F24', text: '#F0F0F3', text2: '#A2A2AC', text3: '#868690', track: '#2B2B32', onAccent: '#0C0C0F', accent: '#7D97FB', good: '#4DBB8F', sleep: '#91B7FF', train: '#EA8A76', money: '#E5A94E', wall: '#1b2233' },
 };
 const L = {
   en: {

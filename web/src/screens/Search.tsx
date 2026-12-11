@@ -187,7 +187,7 @@ export function Search() {
         <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Search')}</div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '0 16px', height: 50, marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '0 16px', height: 50, marginBottom: 16 }}>
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
           <circle cx="8.5" cy="8.5" r="5.5" />
           <path d="M13 13l3 3" />
@@ -233,7 +233,7 @@ export function Search() {
                 <SectionLabel>{t('Quick searches')}</SectionLabel>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
                   {ideas.map((x) => (
-                    <Pressable key={x} onClick={() => setQ(x)} className="press96" dir="auto" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 16px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <Pressable key={x} onClick={() => setQ(x)} className="press96" dir="auto" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {x}
                     </Pressable>
                   ))}
@@ -267,7 +267,7 @@ export function Search() {
   );
 }
 
-const listCard: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
+const listCard: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
 const rowS: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '12px 16px', cursor: 'pointer' };
 
 function HitList({ hits, onOpen }: { hits: Hit[]; onOpen?: () => void }) {

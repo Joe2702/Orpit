@@ -39,7 +39,7 @@ const MODULE_META: Record<string, { label: string; icon: any; color: string }> =
 const card: React.CSSProperties = {
   background: 'var(--surface)',
   border: '1px solid var(--border)',
-  borderRadius: 'calc(20px * var(--sq))',
+  borderRadius: 'calc(var(--r-lg) * var(--sq))',
   boxShadow: 'var(--shadow)',
   overflow: 'hidden',
 };
@@ -223,7 +223,7 @@ export function Partner() {
           className="pressRow"
           style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}
         >
-          <span style={{ width: 36, height: 36, borderRadius: 'calc(10px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ width: 36, height: 36, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M3 5.5h14v9H7l-4 3v-12Z" />
             </svg>
@@ -235,7 +235,7 @@ export function Partner() {
             </div>
           </div>
           {p.unread > 0 && (
-            <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+            <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
               {p.unread}
             </span>
           )}
@@ -324,7 +324,7 @@ function TrackerCard({ c, notes, onComment }: { c: PartnerCard; notes: number; o
   return (
     <div style={{ ...card, padding: '16px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <span style={{ width: 32, height: 32, borderRadius: 'calc(10px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ width: 32, height: 32, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Glyph name={meta.icon} size={17} color="var(--text2)" />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -338,7 +338,7 @@ function TrackerCard({ c, notes, onComment }: { c: PartnerCard; notes: number; o
           </div>
         </div>
         {c.today && (
-          <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: col, background: `color-mix(in srgb,${col} 14%,transparent)`, borderRadius: 'calc(6px * var(--sq))', padding: '4px 8px', flex: 'none' }}>
+          <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: col, background: `color-mix(in srgb,${col} 14%,transparent)`, borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '4px 8px', flex: 'none' }}>
             {t('TODAY')}
           </span>
         )}
@@ -383,7 +383,7 @@ function TrackerCard({ c, notes, onComment }: { c: PartnerCard; notes: number; o
       )}
 
       {c.level >= 3 && (
-        <Pressable block onClick={onComment} className="press99" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', fontSize: 'var(--t-foot)', fontWeight: 600, color: col, cursor: 'pointer' }}>
+        <Pressable block onClick={onComment} className="press99" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', fontSize: 'var(--t-foot)', fontWeight: 600, color: col, cursor: 'pointer' }}>
           {notes > 0 ? tn(notes, '{n} note', '{n} notes') : t('Leave a note')}
         </Pressable>
       )}
@@ -406,7 +406,7 @@ function ShareRow({
         className="pressRow"
         style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}
       >
-        <span style={{ width: 34, height: 34, borderRadius: 'calc(10px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ width: 34, height: 34, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Glyph name={meta.icon} size={17} color="var(--text2)" />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -432,7 +432,7 @@ function ShareRow({
                 style={{
                   border: `1.5px solid ${on ? col : 'var(--border)'}`,
                   background: on ? `color-mix(in srgb,${col} 10%,transparent)` : 'transparent',
-                  borderRadius: 'calc(12px * var(--sq))',
+                  borderRadius: 'calc(var(--r-sm) * var(--sq))',
                   padding: '8px 12px',
                   cursor: 'pointer',
                 }}
@@ -501,7 +501,7 @@ function AgeGate({
         value={dob}
         onChange={(e) => setDob(e.target.value)}
         className="timeField"
-        style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 8 }}
       />
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 16 }}>
         {t('You can only set this once, so please check it.')} {dob && !ok && <span style={{ color: 'var(--danger)' }}>{t('That date doesn’t look right.')}</span>}
@@ -512,7 +512,7 @@ function AgeGate({
         className={ok ? 'press99' : undefined}
         aria-disabled={!ok}
         style={{
-          height: 52, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 'var(--t-sub)', fontWeight: 700, cursor: ok ? 'pointer' : 'default', color: 'var(--on-accent)',
           background: ok ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
         }}
@@ -577,7 +577,7 @@ function Matchmaker({
         <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginBottom: 20 }}>
           {t('You’ll be matched as soon as somebody compatible is also looking. You can close the app — this keeps going without it.')}
         </div>
-        <Pressable block onClick={busy ? undefined : cancel} className="press99" style={{ height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+        <Pressable block onClick={busy ? undefined : cancel} className="press99" style={{ height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
           {t('Stop looking')}
         </Pressable>
       </div>
@@ -634,7 +634,7 @@ function Matchmaker({
         className={gender ? 'press99' : undefined}
         aria-disabled={!gender}
         style={{
-          height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--on-accent)', cursor: gender ? 'pointer' : 'default', marginBottom: 16,
           background: gender ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
         }}

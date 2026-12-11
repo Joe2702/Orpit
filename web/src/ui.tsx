@@ -70,7 +70,7 @@ export function Segmented<T extends string | number>({
       // Segments share the width equally but never shrink below their label
       // (min-width: auto); at the largest text sizes a row that no longer
       // fits wraps onto a second line instead of clipping or spilling.
-      style={{ display: 'flex', flexWrap: 'wrap', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, ...style }}
+      style={{ display: 'flex', flexWrap: 'wrap', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: 4, ...style }}
     >
       {options.map((o, i) => {
         const on = i === at;
@@ -90,7 +90,16 @@ export function Segmented<T extends string | number>({
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
-              borderRadius: 'calc(11px * var(--sq))',
+              // One line box for every script (audit TRU-12). At the inherited
+              // "normal" height, Noto Sans Arabic's tall ascent and deep
+              // descent made a box of its own, so "العربية" sat off the line
+              // "English" was on; at 1 both share the segment's centre.
+              lineHeight: 1,
+              // ...which only works on one line: a label that wrapped would
+              // overlap itself, so a long one widens its segment and the row
+              // wraps instead (above).
+              whiteSpace: 'nowrap',
+              borderRadius: 'calc(var(--r-sm) * var(--sq))',
               fontSize: 'var(--t-foot)',
               fontWeight: 600,
               transition: 'background .2s, color .2s',
@@ -115,7 +124,7 @@ export function chip(active: boolean, col: string): CSSProperties {
     justifyContent: 'center',
     minHeight: 44,
     padding: '8px 16px',
-    borderRadius: 'calc(12px * var(--sq))',
+    borderRadius: 'calc(var(--r-sm) * var(--sq))',
     fontSize: 'var(--t-sub)',
     fontWeight: 600,
     cursor: 'pointer',
@@ -131,7 +140,7 @@ export function toggleTrack(on: boolean): CSSProperties {
   return {
     width: 48,
     height: 28,
-    borderRadius: 999,
+    borderRadius: 'var(--r-pill)',
     flex: 'none',
     cursor: 'pointer',
     transition: 'all .2s',
@@ -192,7 +201,7 @@ export function editBtn(editing: boolean): CSSProperties {
     alignItems: 'center',
     height: 44,
     padding: '0 16px',
-    borderRadius: 999,
+    borderRadius: 'var(--r-pill)',
     border: '1px solid var(--border)',
     fontSize: 'var(--t-sub)',
     fontWeight: 600,
@@ -270,7 +279,7 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 'calc(10px * var(--sq))',
+        borderRadius: 'calc(var(--r-sm) * var(--sq))',
         color: enabled ? 'var(--text)' : 'var(--text3)',
         opacity: enabled ? 1 : 0.35,
         cursor: enabled ? 'pointer' : 'default',
@@ -287,10 +296,10 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
         options={items.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))}
         value={range}
         onChange={setRange}
-        style={{ background: 'color-mix(in srgb, var(--text) 5%, transparent)', border: 'none', borderRadius: 'calc(13px * var(--sq))' }}
+        style={{ background: 'color-mix(in srgb, var(--text) 5%, transparent)', border: 'none', borderRadius: 'calc(var(--r-md) * var(--sq))' }}
         // 40px on screen: this is the control people reach for on every
         // stats screen.
-        optionStyle={{ minHeight: 40, borderRadius: 'calc(10px * var(--sq))' }}
+        optionStyle={{ minHeight: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))' }}
       />
       {period && (
         <div style={{ display: 'flex', alignItems: 'center', marginTop: 8 }}>
@@ -323,7 +332,7 @@ export function TrackerAction({ label, onClick }: { color?: string; label: strin
         justifyContent: 'center',
         gap: 8,
         height: 50,
-        borderRadius: 'calc(15px * var(--sq))',
+        borderRadius: 'calc(var(--r-md) * var(--sq))',
         marginBottom: 16,
         cursor: 'pointer',
         fontSize: 'var(--t-sub)',
@@ -444,8 +453,9 @@ export function Card({ children, style }: { children: React.ReactNode; style?: C
     <div
       style={{
         background: 'var(--surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 'calc(20px * var(--sq))',
+        // A hairline in the light, none in the dark (--card-line, theme.css).
+        border: 'var(--card-line) solid var(--border)',
+        borderRadius: 'calc(var(--r-lg) * var(--sq))',
         boxShadow: 'var(--shadow)',
         ...style,
       }}

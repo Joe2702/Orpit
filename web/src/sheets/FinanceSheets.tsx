@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { ago, money } from '../lib/format';
+import { ago, money, moneySign } from '../lib/format';
 import { round2 } from '../lib/accounts';
 import { chip, Pressable } from '../ui';
 import { IconTrash } from '../icons';
@@ -10,10 +10,10 @@ import { FinIcon } from '../lib/iconPaths';
 import { t, tData } from '../i18n';
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
-const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
+const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
 const swatch = (c: string, active: boolean): React.CSSProperties => ({ width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none', background: `var(--${c})`, transition: 'all .15s', boxShadow: active ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : '0 0 0 0 transparent' });
-const cta = (enabled: boolean): React.CSSProperties => ({ background: enabled ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: enabled ? 'pointer' : 'default', letterSpacing: '-.01em' });
-const delBtn: React.CSSProperties = { height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 };
+const cta = (enabled: boolean): React.CSSProperties => ({ background: enabled ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: enabled ? 'pointer' : 'default', letterSpacing: '-.01em' });
+const delBtn: React.CSSProperties = { height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 };
 /** A number for a text input: no currency symbol, no trailing zeros. */
 const trim = (n: number): string => String(round2(n));
 
@@ -120,7 +120,7 @@ export function AccountSheet() {
           ? t('What\'s in this account right now.')
           : diff === 0
             ? t('What\'s in this account right now. Change it to match your bank and Orpit records the difference.')
-            : t('Adds a {v}{amount} correction dated today, so you can see what changed. It won\'t count as spending or income.', { v: diff > 0 ? '+' : '−', amount: money(Math.abs(diff)) })}
+            : t('Adds a {v}{amount} correction dated today, so you can see what changed. It won\'t count as spending or income.', { v: moneySign(diff > 0 ? '+' : '−'), amount: money(Math.abs(diff)) })}
         {editId && current?.smsBalanceTs != null && diff === 0 && (
           <> {' ' + t('Your bank last reported {amount}, {date}.', { amount: money(current.smsBalance || 0), date: ago(current.smsBalanceTs) })}</>
         )}
@@ -129,7 +129,7 @@ export function AccountSheet() {
       {links.length > 0 && (
         <>
           {label(t('Filled in from your bank messages'))}
-          <div style={{ border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', overflow: 'hidden', marginBottom: 20 }}>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', overflow: 'hidden', marginBottom: 20 }}>
             {links.map((l, i) => (
               <div key={`${l.sender}-${l.card}`} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                 <span style={{ flex: 1, fontSize: 'var(--t-sub)', color: 'var(--text)' }}>
@@ -210,7 +210,7 @@ export function FcatSheet() {
       {label(t('Icon'))}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 8, marginBottom: 24 }}>
         {ICONS.map((ic) => (
-          <Pressable aria-label={ic} aria-pressed={icon === ic} key={ic} onClick={() => setIcon(ic)} style={{ width: '100%', aspectRatio: '1', borderRadius: 'calc(14px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all .15s', border: `1px solid ${icon === ic ? `var(--${color})` : 'var(--border)'}`, background: icon === ic ? `color-mix(in srgb,var(--${color}) 12%,var(--surface))` : 'var(--surface)' }}>
+          <Pressable aria-label={ic} aria-pressed={icon === ic} key={ic} onClick={() => setIcon(ic)} style={{ width: '100%', aspectRatio: '1', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all .15s', border: `1px solid ${icon === ic ? `var(--${color})` : 'var(--border)'}`, background: icon === ic ? `color-mix(in srgb,var(--${color}) 12%,var(--surface))` : 'var(--surface)' }}>
             <FinIcon icon={ic} color={icon === ic ? `var(--${color})` : 'var(--text2)'} size={22} />
           </Pressable>
         ))}
@@ -256,7 +256,7 @@ export function BudgetSheet() {
         className="press99"
         role="switch"
         aria-checked={rollover}
-        style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '16px 16px', marginBottom: 24, cursor: 'pointer' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 24, cursor: 'pointer' }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Roll over what\'s left')}</div>
@@ -264,7 +264,7 @@ export function BudgetSheet() {
             {t('Unspent money from last month is added to this month\'s limit.')}
           </div>
         </div>
-        <span style={{ width: 46, height: 28, borderRadius: 999, flex: 'none', position: 'relative', transition: 'background .18s', background: rollover ? 'var(--indigo)' : 'color-mix(in srgb,var(--text2) 28%,transparent)' }}>
+        <span style={{ width: 46, height: 28, borderRadius: 'var(--r-pill)', flex: 'none', position: 'relative', transition: 'background .18s', background: rollover ? 'var(--indigo)' : 'color-mix(in srgb,var(--text2) 28%,transparent)' }}>
           <span style={{ position: 'absolute', top: 3, insetInlineStart: rollover ? 21 : 3, width: 22, height: 22, borderRadius: '50%', background: '#fff', transition: 'inset-inline-start .18s', boxShadow: '0 1px 3px rgba(20,21,26,.25)' }} />
         </span>
       </Pressable>
@@ -354,12 +354,12 @@ export function RecurringSheet() {
   return (
     <div style={{ padding: '4px 20px 32px' }}>
       <Title>{editId ? t('Edit recurring') : t('New recurring')}</Title>
-      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: 4, marginBottom: 16 }}>
         {([[false, t('Expense')], [true, t('Income')]] as const).map(([v, lbl]) => (
           <Pressable
             key={lbl}
             onClick={() => setIncome(v)}
-            style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(income === v ? { background: 'var(--surface)', color: v ? 'var(--indigo)' : 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) }}
+            style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(var(--r-sm) * var(--sq))', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(income === v ? { background: 'var(--surface)', color: v ? 'var(--indigo)' : 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) }}
           >
             {lbl}
           </Pressable>

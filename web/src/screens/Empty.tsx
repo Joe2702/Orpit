@@ -43,7 +43,7 @@ export function HomeEmpty() {
             key={it.label}
             onClick={() => open(it.sheet)}
             className="press96"
-            style={{ flex: 1, background: `color-mix(in srgb,var(--${it.key}) 11%,var(--surface))`, border: `1px solid color-mix(in srgb,var(--${it.key}) 16%,var(--border))`, borderRadius: 'calc(18px * var(--sq))', padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+            style={{ flex: 1, background: `color-mix(in srgb,var(--${it.key}) 11%,var(--surface))`, border: `1px solid color-mix(in srgb,var(--${it.key}) 16%,var(--border))`, borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer' }}
           >
             {it.icon}
             <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)' }}>{it.label}</span>
@@ -97,7 +97,7 @@ function DetailEmpty({
         <Pressable
           onClick={() => open(sheet)}
           className="press"
-          style={{ background: `var(--${colorKey})`, color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 12px 20px -10px rgba(40,36,28,.22)' }}
+          style={{ background: `var(--${colorKey})`, color: 'var(--on-accent)', height: 52, padding: '0 24px', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', boxShadow: '0 12px 20px -10px rgba(40,36,28,.22)' }}
         >
           <IconPlus />
           {cta}

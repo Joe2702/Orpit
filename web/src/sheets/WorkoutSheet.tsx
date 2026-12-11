@@ -79,7 +79,7 @@ export function WorkoutSheet() {
     <div style={{ padding: '4px 20px 32px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '8px 0 20px' }}>
         <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{t('Log workout')}</div>
-        <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 12px', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+        <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--r-pill)', padding: '8px 12px', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
           <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <rect x="2" y="3" width="11" height="10" rx="2" />
             <path d="M2 6h11M5 1.5v3M10 1.5v3" />
@@ -99,9 +99,9 @@ export function WorkoutSheet() {
         <Pressable block
           onClick={repeatLast}
           className="press99"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--indigo) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--indigo) 30%,var(--border))', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--indigo) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--indigo) 30%,var(--border))', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
         >
-          <span style={{ width: 34, height: 34, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'color-mix(in srgb,var(--indigo) 16%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ width: 34, height: 34, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'color-mix(in srgb,var(--indigo) 16%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <path d="M4 8a5 5 0 0 1 9-2M13 4v3h-3M14 10a5 5 0 0 1-9 2M4 15v-3h3" />
             </svg>
@@ -129,8 +129,8 @@ export function WorkoutSheet() {
       </div>
 
       {label(t('Duration'))}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: 16, marginBottom: 24 }}>
-        <Pressable aria-label={t('5 minutes less')} onClick={() => setDur(Math.max(5, dur - 5))} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: 16, marginBottom: 24 }}>
+        <Pressable aria-label={t('5 minutes less')} onClick={() => setDur(Math.max(5, dur - 5))} className="press92" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
           <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M5 10h10" /></svg>
         </Pressable>
         <div style={{ textAlign: 'center', minWidth: 96 }}>
@@ -163,7 +163,7 @@ export function WorkoutSheet() {
                   log({ catId: t.catId || catId, dur: t.dur, intensity: t.intensity, ts: Date.now() });
                 }}
                 className="pressRow"
-                style={{ padding: '8px 16px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: '1.5px solid color-mix(in srgb,var(--indigo) 40%,var(--border))', background: 'color-mix(in srgb,var(--indigo) 9%,transparent)', color: 'var(--indigo)' }}
+                style={{ padding: '8px 16px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: '1.5px solid color-mix(in srgb,var(--indigo) 40%,var(--border))', background: 'color-mix(in srgb,var(--indigo) 9%,transparent)', color: 'var(--indigo)' }}
               >
                 {t.name}
               </Pressable>
@@ -183,7 +183,7 @@ export function WorkoutSheet() {
         onChange={(e) => setNote(e.target.value)}
         placeholder={t('e.g. knee felt better today')}
         maxLength={200}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
       />
 
       <Pressable block onClick={saveTemplate} className="pressRow" style={{ textAlign: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', padding: 8, marginBottom: 8, cursor: 'pointer' }}>

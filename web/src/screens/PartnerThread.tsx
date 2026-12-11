@@ -87,7 +87,7 @@ export function PartnerThread({ module }: { module: string | null }) {
       </div>
 
       {notes.length === 0 ? (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', padding: '24px 16px', textAlign: 'center', color: 'var(--text2)', fontSize: 'var(--t-foot)', lineHeight: 1.6 }}>
+        <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 16px', textAlign: 'center', color: 'var(--text2)', fontSize: 'var(--t-foot)', lineHeight: 1.6 }}>
           {t('Nothing here yet. A short, specific note lands better than a general one — “you’ve missed two days of workouts” beats “keep going”.')}
         </div>
       ) : (
@@ -102,7 +102,7 @@ export function PartnerThread({ module }: { module: string | null }) {
       {/* Composer */}
       <div style={{ position: 'sticky', bottom: 0, paddingTop: 16, marginTop: 16 }}>
         {addressable.length === 0 ? (
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.55 }}>
+          <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.55 }}>
             {t('You can’t send anything yet. {name} needs to open a tracker for comments, or you both need to turn on free chat.', {
               name: p ? p.name.split(' ')[0] : t('Your partner'),
             })}
@@ -121,7 +121,7 @@ export function PartnerThread({ module }: { module: string | null }) {
                     onClick={() => setTo(a)}
                     className="press99"
                     style={{
-                      flex: 'none', fontSize: 'var(--t-foot)', fontWeight: 600, padding: '8px 12px', borderRadius: 999, cursor: 'pointer',
+                      flex: 'none', fontSize: 'var(--t-foot)', fontWeight: 600, padding: '8px 12px', borderRadius: 'var(--r-pill)', cursor: 'pointer',
                       border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`,
                       color: on ? 'var(--indigo)' : 'var(--text2)',
                       background: on ? 'color-mix(in srgb,var(--indigo) 10%,transparent)' : 'var(--surface)',
@@ -139,7 +139,7 @@ export function PartnerThread({ module }: { module: string | null }) {
                 placeholder={to === null ? t('Message…') : t('Note about {module}…', { module: (MODULE_LABEL[to] ? t(MODULE_LABEL[to]) : to).toLowerCase() })}
                 rows={1}
                 style={{
-                  flex: 1, minWidth: 0, minHeight: 48, maxHeight: 120, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)',
+                  flex: 1, minWidth: 0, minHeight: 48, maxHeight: 120, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)',
                   background: 'var(--surface)', padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none',
                   resize: 'none', fontFamily: 'inherit', lineHeight: 1.4,
                 }}
@@ -149,7 +149,7 @@ export function PartnerThread({ module }: { module: string | null }) {
                 className={text.trim() ? 'press92' : undefined}
                 aria-label={t('Send')}
                 style={{
-                  width: 48, height: 48, borderRadius: 'calc(16px * var(--sq))', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  width: 48, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   cursor: text.trim() ? 'pointer' : 'default',
                   background: text.trim() ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 35%,var(--surface))',
                 }}
@@ -175,9 +175,9 @@ function Bubble({ n, mine }: { n: PartnerNote; mine: boolean }) {
           background: mine ? 'var(--indigo)' : 'var(--surface)',
           border: mine ? 'none' : '1px solid var(--border)',
           color: mine ? '#fff' : 'var(--text)',
-          borderRadius: 'calc(18px * var(--sq))',
-          borderEndEndRadius: mine ? 6 : 18,
-          borderEndStartRadius: mine ? 18 : 6,
+          borderRadius: 'calc(var(--r-lg) * var(--sq))',
+          borderEndEndRadius: mine ? 'var(--r-sm)' : 'var(--r-lg)',
+          borderEndStartRadius: mine ? 'var(--r-lg)' : 'var(--r-sm)',
           padding: '8px 16px',
         }}
       >

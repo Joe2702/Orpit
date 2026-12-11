@@ -9,7 +9,7 @@ import { Pressable } from '../ui';
 
 const btn = (primary: boolean): React.CSSProperties => ({
   height: 52,
-  borderRadius: 'calc(16px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -142,7 +142,7 @@ export function HealthSheet() {
       <P>{t('Your health app saves your steps, sleep and workouts to Health Connect on this phone. Orpit reads them from there: steps tick your Steps habit, and nights and workouts come in without logging them twice. Orpit only reads; it changes nothing in your apps.')}</P>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
         {APPS.map((a) => (
-          <span key={a} style={{ fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--text2)', padding: '4px 12px', borderRadius: 999, background: 'var(--hairline)' }}>
+          <span key={a} style={{ fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--text2)', padding: '4px 12px', borderRadius: 'var(--r-pill)', background: 'var(--hairline)' }}>
             {a}
           </span>
         ))}
@@ -150,7 +150,7 @@ export function HealthSheet() {
 
       {avail && !avail.ok && (
         <>
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', marginBottom: 8 }}>
+          <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 8 }}>
             <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Health Connect isn’t ready on this phone')}</div>
             <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>{t('It’s built into Android 14 and later. On older phones, install or update it from the Play Store, then come back.')}</div>
           </div>
@@ -174,7 +174,7 @@ export function HealthSheet() {
 
       {avail?.ok && prefs.on && (
         <>
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', margin: '8px 0 8px' }}>
+          <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', margin: '8px 0 8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: none ? 'var(--danger)' : 'var(--success)' }} />
               <span style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{none ? t('Permission was taken away') : t('Connected')}</span>
@@ -195,7 +195,7 @@ export function HealthSheet() {
             </Pressable>
           )}
           {!habit && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', margin: '8px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', margin: '8px 0' }}>
               <div style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5 }}>{t('Make your steps a habit that ticks itself when you reach your goal.')}</div>
               <Pressable onClick={addStepsHabit} className="press" style={{ ...btn(false), height: 44, padding: '0 16px', marginTop: 0, flex: 'none' }}>
                 {t('Add')}

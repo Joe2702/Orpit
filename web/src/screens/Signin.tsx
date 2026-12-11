@@ -30,7 +30,7 @@ export function Signin() {
   const inputStyle: React.CSSProperties = {
     width: '100%',
     height: 52,
-    borderRadius: 'calc(14px * var(--sq))',
+    borderRadius: 'calc(var(--r-md) * var(--sq))',
     border: '1px solid var(--border)',
     background: 'var(--surface)',
     padding: '0 16px',
@@ -123,7 +123,7 @@ export function Signin() {
             background: 'var(--indigo)',
             color: 'var(--on-accent)',
             height: 54,
-            borderRadius: 'calc(16px * var(--sq))',
+            borderRadius: 'calc(var(--r-md) * var(--sq))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

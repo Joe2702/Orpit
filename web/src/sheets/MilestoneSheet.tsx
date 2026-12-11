@@ -11,7 +11,7 @@ const label = (text: string) => (
   <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
 );
 const input: React.CSSProperties = {
-  width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)',
+  width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)',
   background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none',
 };
 const swatch = (c: string, active: boolean): React.CSSProperties => ({
@@ -126,7 +126,7 @@ export function MilestoneSheet() {
             key={ic}
             onClick={() => setIcon(ic)}
             style={{
-              width: '100%', aspectRatio: '1', borderRadius: 'calc(14px * var(--sq))', display: 'flex', alignItems: 'center',
+              width: '100%', aspectRatio: '1', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center',
               justifyContent: 'center', cursor: 'pointer', transition: 'all .15s',
               border: `1px solid ${icon === ic ? 'var(--indigo)' : 'var(--border)'}`,
               background: icon === ic ? 'color-mix(in srgb,var(--indigo) 10%,var(--surface))' : 'var(--surface)',
@@ -142,7 +142,7 @@ export function MilestoneSheet() {
         className={canSave ? 'press99' : undefined}
         style={{
           background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
-          color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center',
+          color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center',
           justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canSave ? 'pointer' : 'default',
         }}
       >
@@ -153,7 +153,7 @@ export function MilestoneSheet() {
           onClick={del}
           className="press99"
           style={{
-            height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))',
+            height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)',
             fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8,
           }}

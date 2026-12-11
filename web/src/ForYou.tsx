@@ -92,7 +92,7 @@ export function SlideDismiss({ onClick }: { onClick: () => void }) {
       aria-label={t('Dismiss')}
       onClick={onClick}
       className="press92 hit"
-      style={{ width: 28, height: 28, flex: 'none', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 99, color: 'var(--text3)', cursor: 'pointer', marginInlineEnd: -4 }}
+      style={{ width: 28, height: 28, flex: 'none', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--r-pill)', color: 'var(--text3)', cursor: 'pointer', marginInlineEnd: -4 }}
     >
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }}>
         <path d="M3 3l8 8M11 3l-8 8" />
@@ -108,7 +108,7 @@ export function SlideButton({ children, onClick, label, busy }: { children: Reac
       aria-label={label}
       onClick={() => !busy && onClick()}
       className="press92 hit"
-      style={{ height: 40, padding: '0 16px', borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1, flex: 'none', whiteSpace: 'nowrap' }}
+      style={{ height: 40, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1, flex: 'none', whiteSpace: 'nowrap' }}
     >
       {children}
     </Pressable>

@@ -91,7 +91,7 @@ export function inline(text: string, key = 'i'): React.ReactNode[] {
     else if (m[3] !== undefined || m[4] !== undefined) out.push(<b key={k} style={{ fontWeight: 700 }}>{inline(m[3] ?? m[4], k)}</b>);
     else if (m[5] !== undefined)
       out.push(
-        <code key={k} style={{ fontFamily: 'var(--font-mono, ui-monospace, monospace)', fontSize: '.9em', background: 'var(--bg)', border: '1px solid var(--hairline)', borderRadius: 6, padding: '0 4px' }}>
+        <code key={k} style={{ fontFamily: 'var(--font-mono, ui-monospace, monospace)', fontSize: '.9em', background: 'var(--bg)', border: '1px solid var(--hairline)', borderRadius: 'calc(var(--r-sm) * var(--sq, 1))', padding: '0 4px' }}>
           {m[5]}
         </code>
       );
@@ -170,7 +170,7 @@ export function Markdown({ text, size = 15 }: { text: string; size?: number }) {
           return (
             <div key={k} style={{ ...base, display: 'flex', gap: 8, paddingInlineStart: b.depth * 18, marginTop: -4 }}>
               <span aria-hidden style={{ flex: 'none', minWidth: b.ordered ? 18 : 8, color: 'var(--text2)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                {b.ordered ? `${b.n}.` : <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: 9, background: 'var(--text3)', transform: 'translateY(-2px)' }} />}
+                {b.ordered ? `${b.n}.` : <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: '50%', background: 'var(--text3)', transform: 'translateY(-2px)' }} />}
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>{inline(b.text, k)}</span>
             </div>

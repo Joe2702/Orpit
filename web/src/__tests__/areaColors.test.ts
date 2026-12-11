@@ -110,11 +110,34 @@ describe('area colours', () => {
     expect(contrast(mix(colour, card, PAST_MIX / 100), card), `${area} past bar`).toBeGreaterThanOrEqual(3);
   });
 
+  // A done day on the Habits screen is a Habits-coloured circle with its
+  // weekday letter on it, so that letter needs text contrast.
+  it.each(themes)('$name: a letter on a filled Habits mark reads at 4.5:1', ({ vars }) => {
+    const fill = resolve(vars, vars['--area-habits'] ?? '');
+    const ink = resolve(vars, vars['--on-habits'] ?? '');
+    expect(ink, '--on-habits').toMatch(/^#[0-9a-f]{6}$/i);
+    expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(themes)('$name: the six areas and the accent look like seven colours', ({ vars }) => {
     const c = (k: string) => resolve(vars, vars[k] ?? '');
     const marks = [...AREAS.map((a) => [a, c(`--area-${a}`)]), ['accent', c('--indigo')]];
     for (let i = 0; i < marks.length; i++)
       for (let j = i + 1; j < marks.length; j++) expect(apart(marks[i][1], marks[j][1]), `${marks[i][0]} and ${marks[j][0]}`).toBeGreaterThanOrEqual(0.08);
+  });
+
+  // The colour pickers (HabitSheet, CategorySheets, CounterSheets, FinanceSheets…)
+  // offer indigo, which is the accent, beside blue and purple. Held to Classic,
+  // whose palette is a full one; Terminal and Chalk fold their colours together
+  // on purpose. Dark --blue once sat 0.02 from the accent and read as the same.
+  const PICKABLE = ['coral', 'teal', 'blue', 'emerald', 'purple', 'pink', 'amber', 'cyan', 'rose'];
+  it.each(themes.filter((th) => th.name.startsWith('classic')))('$name: every colour a person can pick looks unlike the accent', ({ vars }) => {
+    const accent = resolve(vars, vars['--indigo'] ?? '');
+    for (const k of PICKABLE) {
+      const c = resolve(vars, vars[`--${k}`] ?? '');
+      expect(c, `--${k}`).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(apart(accent, c), `accent and ${k}`).toBeGreaterThanOrEqual(0.06);
+    }
   });
 
   it('never writes text in an area colour', () => {

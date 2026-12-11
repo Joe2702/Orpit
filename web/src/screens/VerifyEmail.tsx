@@ -70,7 +70,7 @@ export function VerifyEmail() {
           : error || t('The link may have expired. Open Orpit and send yourself a fresh one.')}
       </div>
       {status !== 'working' && (
-        <Pressable onClick={done} className="press" style={{ display: 'inline-flex', alignItems: 'center', height: 52, padding: '0 32px', borderRadius: 'calc(16px * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}>
+        <Pressable onClick={done} className="press" style={{ display: 'inline-flex', alignItems: 'center', height: 52, padding: '0 32px', borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}>
           {t('Open Orpit')}
         </Pressable>
       )}

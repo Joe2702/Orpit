@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { money0, moneyShort, cNum, counterTotals, dayKey, relLabel } from '../lib/format';
+import { cNum, counterTotals, dayKey, money0, moneyShort, moneySign, relLabel } from '../lib/format';
 import { missedRun } from '../lib/comeback';
 import { dayCompleteLine } from '../lib/dayComplete';
 import { currentIntention, reviewDue } from '../lib/weekReview';
@@ -29,10 +29,10 @@ import { FLAGS } from '../lib/flags';
 
 const bigNum: React.CSSProperties = { fontSize: 'clamp(var(--t-title2), 7vw, var(--t-title1))', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
 const unit: React.CSSProperties = { fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text2)', marginInlineStart: 1 };
-const listCard: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
+const listCard: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
 const iconCell: React.CSSProperties = { width: 24, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 // Header controls are 44 points, Apple's smallest comfortable target (IA-11).
-const headBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer', flex: 'none' };
+const headBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 'var(--r-pill)', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', cursor: 'pointer', flex: 'none' };
 /** The two tiles under the tasks: one figure each, in its area's colour. */
 const tile: React.CSSProperties = { ...listCard, padding: 16, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 };
 // The label is the area colour taken a quarter toward the text colour: the
@@ -103,7 +103,7 @@ function TimeHeader({ group, label }: { group: TimeGroup<unknown>; label: string
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px 8px', borderBottom: '1px solid var(--hairline)' }}>
       <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: past ? 'var(--text3)' : 'var(--text)' }}>{group.section ? tData(group.section.name) : t('All day')}</span>
       {group.state === 'now' && (
-        <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--on-accent)', background: 'var(--indigo)', borderRadius: 999, padding: '2px 8px' }}>{t('Now')}</span>
+        <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--on-accent)', background: 'var(--indigo)', borderRadius: 'var(--r-pill)', padding: '2px 8px' }}>{t('Now')}</span>
       )}
       <span style={{ flex: 1 }} />
       {label && <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', fontVariantNumeric: 'tabular-nums' }}>{label}</span>}
@@ -336,10 +336,21 @@ export function Home() {
                         </div>
                       ) : (
                         // The plan the user wrote ("after my morning coffee") is
-                        // the most useful thing to read at the moment of doing it.
+                        // the most useful thing to read at the moment of doing it,
+                        // with the reminder's time after it ("In bed · 22:00").
+                        // The time is a box of its own, so a long cue is cut at
+                        // its own end and the time always shows; as one string,
+                        // an English cue in an Arabic row lost its start instead.
                         (hb.cue || hb.reminderTime) && !hb.done && (
-                          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {hb.cue || t('Reminder at {reminderTime}', { reminderTime: hb.reminderTime ?? '' })}
+                          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, display: 'flex', gap: 4, minWidth: 0, whiteSpace: 'nowrap' }}>
+                            {hb.cue ? (
+                              <>
+                                <span dir="auto" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{hb.cue}</span>
+                                {hb.reminderTime && <span style={{ flex: 'none' }}>· {hb.reminderTime}</span>}
+                              </>
+                            ) : (
+                              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('Reminder at {reminderTime}', { reminderTime: hb.reminderTime ?? '' })}</span>
+                            )}
                           </div>
                         )
                       )}
@@ -370,7 +381,7 @@ export function Home() {
             {d.safe ? (
               <>
                 <div style={{ ...bigNum, color: d.safe.left < 0 ? 'var(--danger)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
-                  {d.safe.left < 0 ? '−' + tileMoney(-d.safe.left) : tileMoney(d.safe.daysLeft === 1 ? d.safe.left : d.safe.perDay)}
+                  {d.safe.left < 0 ? moneySign('−') + tileMoney(-d.safe.left) : tileMoney(d.safe.daysLeft === 1 ? d.safe.left : d.safe.perDay)}
                 </div>
                 <div style={tileNote}>
                   {d.safe.left < 0 ? t('Over what this month allows.') : d.safe.daysLeft === 1 ? t('left for today') : d.safe.basis === 'income' ? t('today, after bills') : t('today, within your budgets')}
@@ -620,8 +631,8 @@ export function Home() {
             <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', flex: 1 }}>{t('Getting started')}</span>
             <span style={{ fontSize: 'var(--t-foot)', fontWeight: 700, color: 'var(--indigo)' }}>{t('{stepsDone} of {n}', { stepsDone, n: steps.length })}</span>
           </div>
-          <div style={{ height: 4, borderRadius: 999, background: 'var(--hairline)', overflow: 'hidden', marginBottom: 16 }}>
-            <div style={{ width: `${(stepsDone / steps.length) * 100}%`, height: '100%', borderRadius: 999, background: 'var(--indigo)', transition: 'width .4s' }} />
+          <div style={{ height: 4, borderRadius: 'var(--r-pill)', background: 'var(--hairline)', overflow: 'hidden', marginBottom: 16 }}>
+            <div style={{ width: `${(stepsDone / steps.length) * 100}%`, height: '100%', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', transition: 'width .4s' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {steps.map((s) => (
