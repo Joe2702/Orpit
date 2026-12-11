@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api, ApiError, type AdminMetrics, type FeedbackItem, type ClientErrorItem } from '../api';
-import { BackButton, Segmented, Pressable } from '../ui';
+import { BackButton, Segmented, Pressable, Skeleton } from '../ui';
 import { Glyph } from '../lib/appIcons';
 import { t } from '../i18n';
 
@@ -223,8 +223,34 @@ const FEATURE: Record<string, string> = {
  * the usage table: no one's entries are visible here.
  */
 function UsagePanel({ m }: { m: AdminMetrics | null }) {
-  if (!m) return <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text2)', fontSize: 'var(--t-sub)' }}>{t('Loading…')}</div>;
   const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 16 };
+  // While it loads, the first two cards in their real shape: four figures,
+  // then the cohort table's rows.
+  if (!m)
+    return (
+      <div role="status">
+        {/* Spoken: a live region reads its text, not its label, and the
+            blocks are hidden from screen readers. */}
+        <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('Loading…')}</span>
+        <div style={card}>
+          <Skeleton w="35%" h={12} style={{ marginBottom: 12 }} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} style={{ flex: 1 }}>
+                <Skeleton w="50%" h={24} r="calc(var(--r-sm) * var(--sq))" />
+                <Skeleton w="70%" h={10} style={{ marginTop: 8 }} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={card}>
+          <Skeleton w="50%" h={12} style={{ marginBottom: 12 }} />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} h={12} style={{ marginTop: i ? 12 : 0 }} />
+          ))}
+        </div>
+      </div>
+    );
   const head = (t: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t}</div>;
   const pct = (v: number | null) => (v == null ? '·' : `${v}%`);
   return (

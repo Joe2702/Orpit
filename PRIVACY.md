@@ -1,6 +1,6 @@
 # Orpit — Privacy Policy
 
-_Last updated: 31 October 2026_
+_Last updated: 11 December 2026_
 
 Orpit is a personal life-tracking app. This policy explains, in plain language,
 what the app stores, why, and what control you have over it.
@@ -25,9 +25,17 @@ contact: **youssif_mohammed@aucegypt.edu**
 - Your preferences: theme, currency, reminder time, timezone and dashboard layout.
 
 **Technical information**
-- If the app hits an unexpected error, it sends the error message, a stack
-  trace, the build number and your device's browser/OS string so the bug can be
-  fixed. This is not used to track you.
+- **Diagnostics**: if the app hits an unexpected error, it sends the error
+  message, a stack trace (where in the code it happened), the build number and
+  your device's browser/OS string so the bug can be fixed. If you are signed
+  in, the report is linked to your account so we can follow up. Before it
+  leaves your device (the app or the website), email addresses, numbers of 4
+  or more digits (in any script, with or without separators), quoted text,
+  sign-in tokens and the query strings of web addresses are removed from the
+  message and the trace. This is not used to track you. In the app it is on
+  unless you turn it off in Profile → Privacy → Diagnostics → Send crash
+  reports; the choice is kept on your phone, and while it is off nothing is
+  sent.
 - If you send feedback, we store your message alongside your name and email so
   we can reply.
 - **Usage counts**: how many times a day features are used (for example "opened
@@ -160,7 +168,13 @@ routine backups for a short period before being overwritten.
 
 ## Your choices
 
-- **Export**: Profile → Data → Export data gives you everything as a JSON file.
+- **Export**: Profile → Data → Export data (or Privacy → Your control) gives you
+  everything as a zip file named with the day's date: your full data as a JSON
+  file, which Import data can read back, and a spreadsheet (CSV) each for
+  habits, workouts, sleep, money transactions, to-dos and counters. On the
+  phone it opens the share sheet, so you choose where it goes; nothing is sent
+  anywhere until you do.
+- **Turn off crash reports**: Profile → Privacy → Diagnostics → Send crash reports.
 - **Erase your entries**: Profile → Data → Reset all data.
 - **Delete your account**: Profile → Delete my account. This permanently removes
   your account and all associated data. Without the app, request it at

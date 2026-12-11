@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { useStore } from '../store';
 import { track } from './usage';
 import { api } from '../api';
-import { enableSms, syncSms, smsSupported, SMS_DISCLOSURE } from './smsSync';
+import { enableSms, syncSms, smsSupported } from './smsSync';
 import { t } from '../i18n';
 
 // Turning on bank tracking, from wherever it's offered: onboarding, an empty
@@ -16,8 +17,33 @@ export interface BankFound {
   review: number;
 }
 
+// The disclosure sheet's answer (sheets/BankAskSheet). One ask at a time: a
+// new one turns down any that was left hanging.
+let pending: ((ok: boolean) => void) | null = null;
+export function answerBankAsk(ok: boolean): void {
+  const p = pending;
+  pending = null;
+  p?.(ok);
+}
+/** Open the sheet and wait for its answer. */
+export function askBank(openSheet: () => void): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    answerBankAsk(false);
+    pending = resolve;
+    openSheet();
+  });
+}
+
 export function useStartBankTracking() {
-  const { state, confirm, applyState, open, showToast } = useStore();
+  const { state, sheet, applyState, open, showToast } = useStore();
+
+  // Closing the sheet any other way (swiping it down, tapping outside, Back)
+  // is "Not now". After Allow, the answer is already in and this does nothing.
+  useEffect(() => {
+    if (sheet !== 'bankAsk') answerBankAsk(false);
+  }, [sheet]);
+
+  const ask = () => askBank(() => open('bankAsk'));
 
   /**
    * @param disclosed true when the screen calling this already showed, in full,
@@ -26,7 +52,8 @@ export function useStartBankTracking() {
    */
   return async (disclosed = false): Promise<boolean> => {
     if (!smsSupported() || !state) return false;
-    if (!disclosed && !(await confirm(SMS_DISCLOSURE))) return false;
+    // Android's permission prompt comes only after the sheet's Allow.
+    if (!disclosed && !(await ask())) return false;
     const st = await enableSms();
     if (!st.available) {
       showToast(t('This phone does not receive SMS'));

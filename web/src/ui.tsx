@@ -448,6 +448,17 @@ export function StatRow({ children, style }: { children: React.ReactNode; style?
   );
 }
 
+/**
+ * A grey block standing in for content that's on its way, in the shape of
+ * what will replace it (like SwiftUI's .redacted placeholder), so the screen
+ * doesn't jump when it arrives. It breathes slowly (.skeleton, theme.css) and
+ * holds still under Reduce Motion. Hidden from screen readers: the group it
+ * sits in says "Loading…" once.
+ */
+export function Skeleton({ w = '100%', h = 12, r = 'var(--r-pill)', style }: { w?: number | string; h?: number; r?: string; style?: CSSProperties }) {
+  return <div aria-hidden className="skeleton" style={{ width: w, height: h, borderRadius: r, flex: 'none', ...style }} />;
+}
+
 export function Card({ children, style }: { children: React.ReactNode; style?: CSSProperties }) {
   return (
     <div

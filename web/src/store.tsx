@@ -20,6 +20,8 @@ import { reportError } from './lib/crash';
 import { buzz, type Pattern } from './lib/haptics';
 import { BADGES_ANNOUNCED_KEY } from './lib/badges';
 import { PARTNER_ROW_KEY } from './lib/flags';
+import { forgetAssistantKey } from './lib/assistant';
+import { sweepExports } from './lib/exportCache';
 import type { AppState, Range } from './types';
 import { t, tn } from './i18n';
 
@@ -83,6 +85,7 @@ export type SheetKind =
   | 'catchup'
   | 'partnerReport'
   | 'smsFound'
+  | 'bankAsk'
   | 'todo'
   | 'todolistEdit'
   | 'health'
@@ -557,6 +560,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // where someone else might sign in next.
     clearCache();
     // The same for what this phone remembers per account, which names it.
+    forgetAssistantKey();
+    void sweepExports();
     try {
       if (email) {
         localStorage.removeItem(BADGES_ANNOUNCED_KEY + email);

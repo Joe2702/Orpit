@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { api, API_BASE } from '../api';
 import { ago } from '../lib/format';
-import { setAssistantSetUp } from '../lib/assistant';
+import { awaitFirstBrief, keyLast4, rememberKey, setAssistantSetUp } from '../lib/assistant';
 import { date, t } from '../i18n';
 import { Pressable } from '../ui';
 
@@ -39,7 +39,12 @@ export function claudeSetup(key: string, base: string = API_BASE || window.locat
 /**
  * Claude's morning brief, delivered into Orpit. A key the person makes here
  * lets their scheduled Claude task post the brief it wrote; it shows at the
- * top of Orpit's brief. The key is shown once, then only when it was made.
+ * top of Orpit's brief. The key is shown once; after that, its last four
+ * characters (when it was made on this phone), when it was made and when a
+ * brief last came in with it.
+ *
+ * No QR code or deep link: a QR needs a generator Orpit doesn't ship, and a
+ * link carrying the setup would put the secret key in a URL.
  */
 export function AssistantSheet() {
   const { confirm, showToast, haptic } = useStore();
@@ -76,6 +81,9 @@ export function AssistantSheet() {
       setFresh(r.key);
       setInfo({ exists: true, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt });
       setAssistantSetUp(true);
+      rememberKey(r.key, r.createdAt);
+      // App toasts when the first brief made with this key syncs in.
+      awaitFirstBrief(r.createdAt || Date.now());
     } catch {
       showToast(t('Couldn’t make a key. Try again in a moment.'));
     } finally {
@@ -91,6 +99,8 @@ export function AssistantSheet() {
       setFresh(null);
       setInfo({ exists: false });
       setAssistantSetUp(false);
+      rememberKey(null);
+      awaitFirstBrief(null);
     } catch {
       showToast(t('Couldn’t turn it off. Try again in a moment.'));
     } finally {
@@ -98,6 +108,9 @@ export function AssistantSheet() {
     }
   };
 
+  // Only a key made on this phone, and only while it's still the account's
+  // key; read on each render so a new key shows at once.
+  const last4 = info?.exists ? keyLast4(info.createdAt) : null;
   const p: React.CSSProperties = { fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.5, margin: '0 2px 12px' };
 
   return (
@@ -130,20 +143,27 @@ export function AssistantSheet() {
             {fresh}
           </div>
           <div style={{ ...p, fontSize: 'var(--t-foot)', marginTop: 8 }}>{t('This is the only time Orpit shows it. Copy it into your Claude task now; if it’s lost, make a new one.')}</div>
+          {/* One primary action: the whole setup, key included, ready to paste
+              into the Claude task. The bare key is for someone editing a task
+              that already has the rest. */}
           <Pressable block onClick={() => copy(claudeSetup(fresh), t('Copied. Paste it to Claude.'))} className="press" style={btn(true)}>
-            {t('Copy instructions for Claude')}
+            {t('Copy setup for Claude')}
           </Pressable>
           <Pressable block onClick={() => copy(fresh, t('Key copied'))} className="press" style={btn(false)}>
-            {t('Copy the key only')}
+            {t('Copy key only')}
           </Pressable>
         </>
       ) : info?.exists ? (
         <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 4 }}>
-          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('On')}</div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>
+            {/* Word order is the translation's; the isolate marks keep the
+                key's characters left to right inside Arabic. */}
+            {last4 ? t('Key ending {last4}', { last4: `\u2066${last4}\u2069` }) : t('On')}
+          </div>
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.45 }}>
             {info.createdAt ? t('Key made {date}', { date: date(info.createdAt, { month: 'short', day: 'numeric' }) }) : ''}
-            {' · '}
-            {info.lastUsedAt ? t('last brief {ago}', { ago: ago(info.lastUsedAt) }) : t('no brief received yet')}
+            {info.createdAt ? ' · ' : ''}
+            {info.lastUsedAt ? t('Last used {ago}', { ago: ago(info.lastUsedAt) }) : t('Not used yet')}
           </div>
         </div>
       ) : null}

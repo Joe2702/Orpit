@@ -4,6 +4,9 @@ import { api, setToken } from '../api';
 import { ago } from '../lib/format';
 import { currencyFlag, currencyName, currencySymbol } from '../lib/currencies';
 import { useStartBankTracking } from '../lib/bankTracking';
+import { exportStepLabel, useDeleteAccount, useExportData } from '../lib/dataActions';
+import { EXPORT_JSON } from '../lib/exportFiles';
+import { unzipStored } from '../lib/zip';
 import { setUsageSharing } from '../lib/usage';
 import { lockAvailable, lockEnabled, setLockEnabled, unlock } from '../lib/appLock';
 import { BackButton, Pressable, SectionLabel, Segmented, toggleTrack, toggleKnob, chip } from '../ui';
@@ -43,7 +46,7 @@ export const MODULE_OPTS = [
 const TEXT_LABELS = [tk('Smaller'), tk('Default'), tk('Larger'), tk('Largest')];
 
 export function Settings() {
-  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState } = useStore();
+  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, applyState } = useStore();
   const skin = useSkin();
   const profile = state!.profile;
   // The phone's own text size, said beside the picker when it isn't 100%.
@@ -309,48 +312,24 @@ export function Settings() {
     mutate(() => api.reset(), t('All data erased')).catch(() => {});
   };
 
-  // Permanently delete the account (app-store requirement, and the honest
-  // counterpart to "your data is yours"). Two confirmations, then sign out.
-  const deleteAccount = async () => {
-    const ok = await confirm({
-      title: t('Delete your account?'),
-      message: t('Your account and everything in it will be permanently removed. This cannot be undone.'),
-      confirmLabel: t('Delete account'),
-    });
-    if (!ok) return;
-    const sure = await confirm({
-      title: t('This is permanent'),
-      message: t('Export your data first if you want to keep a copy. Continue?'),
-      confirmLabel: t('Delete forever'),
-    });
-    if (!sure) return;
-    // Final gate: prove it's really you. A phone left unlocked on a table
-    // shouldn't be two taps away from erasing the account.
-    const password = await askPassword({
-      title: t('Enter your password'),
-      message: t('Confirm your password to permanently delete this account.'),
-      confirmLabel: t('Delete account'),
-    });
-    if (!password) return;
-    try {
-      await api.deleteMyAccount(password);
-      showToast(t('Account deleted'));
-      signOut();
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : t('Could not delete the account'));
-    }
-  };
+  // Both also offered on Privacy (lib/dataActions).
+  const deleteAccount = useDeleteAccount();
+  const exporter = useExportData();
 
   // Restore from a previously exported JSON file. Additive — never deletes.
   const importData = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'application/json,.json';
+    input.accept = 'application/json,.json,application/zip,.zip';
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
       try {
-        const parsed = JSON.parse(await file.text());
+        // The export zip as it is, or the JSON file inside it.
+        const isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip';
+        const json = isZip ? unzipStored(new Uint8Array(await file.arrayBuffer()), EXPORT_JSON) : null;
+        if (isZip && !json) throw new Error(t('That file couldn\'t be read'));
+        const parsed = JSON.parse(json ? new TextDecoder().decode(json) : await file.text());
         const r = await api.importData(parsed);
         applyState(r.state);
         const said = r.added ? t('Imported {added} items', { added: r.added }) : t('Nothing new to import');
@@ -388,27 +367,6 @@ export function Settings() {
       showToast(t('Other devices signed out'));
     } catch (e) {
       showToast(e instanceof Error ? e.message : t('That didn’t go through. Try again.'));
-    }
-  };
-
-  const exportData = async () => {
-    try {
-      // Fetched from the server rather than assembled from state: the client
-      // only holds a rolling window, so building the file locally would quietly
-      // drop everything older.
-      const data = await api.exportAll();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'orbit-data.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(t('Data exported'));
-    } catch {
-      showToast(t('Export unavailable here'));
     }
   };
 
@@ -1000,7 +958,7 @@ export function Settings() {
           }
           border
         />
-        <Pressable block onClick={exportData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+        <Pressable block onClick={exporter.run} aria-busy={!!exporter.step} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 14v2h12v-2" />
@@ -1008,7 +966,10 @@ export function Settings() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Export data')}</div>
-            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Download everything as JSON')}</div>
+            {/* Says where it is while the file is built, then a toast gives its size. */}
+            <div aria-live="polite" style={{ fontSize: 'var(--t-sub)', color: exporter.step ? 'var(--indigo)' : 'var(--text2)', marginTop: 1 }}>
+              {exporter.step ? exportStepLabel(exporter.step) : t('A zip with a spreadsheet for each area')}
+            </div>
           </div>
           <IconChevron />
         </Pressable>

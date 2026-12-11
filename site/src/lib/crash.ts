@@ -1,7 +1,9 @@
 // The website's crash reports go to the same inbox as the phone app's: only
-// the error text, the build and the browser string, never anything the person
-// typed. A few per visit at most, and never the same one twice.
+// the error text, the build and the browser string, scrubbed the same way as
+// the app's (emails, long numbers, quoted text, query strings). A few per
+// visit at most, and never the same one twice.
 
+import { scrub } from '@core/lib/scrub';
 import { getToken } from '../api';
 
 const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
@@ -20,8 +22,9 @@ function report(message: string, stack: string) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
-        message,
-        stack,
+        // Capped before scrubbing too: the scrubber slows down on very long runs.
+        message: scrub(message.slice(0, 2000)).slice(0, 500),
+        stack: scrub(stack.slice(0, 4000)).slice(0, 2000),
         build: `site-${__BUILD_ID__}`,
         platform: navigator.userAgent.slice(0, 120),
       }),

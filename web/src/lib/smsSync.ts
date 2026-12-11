@@ -68,7 +68,8 @@ const set = (k: string, v: string): void => {
   }
 };
 
-export const smsSupported = (): boolean => Capacitor.isNativePlatform();
+// Android only: iOS gives apps no way to read SMS.
+export const smsSupported = (): boolean => Capacitor.getPlatform() === 'android';
 export const smsEnabled = (): boolean => get(ON_KEY) === '1';
 
 /** Fired when the switch changes, so the app starts or stops listening without a restart. */
@@ -91,17 +92,34 @@ export async function smsStatus(): Promise<{ available: boolean; granted: boolea
 }
 
 /**
- * What turning this on means, shown before Android's own permission prompt.
- * Google Play requires it, and it is the honest order anyway: say what is read
- * and what leaves the phone, then ask. Every place that turns the feature on
- * shows this first.
+ * What turning this on means, shown before Android's own permission prompt
+ * (sheets/BankAskSheet). Google Play requires it, and it is the honest order
+ * anyway: say what is read and what leaves the phone, then ask. Every place
+ * that turns the feature on shows this first, and the system prompt comes
+ * only after its primary button. Three rows to take in at a glance, each with
+ * the detail Play's prominent disclosure needs underneath.
  */
 export const SMS_DISCLOSURE = {
   title: t('Track payments from bank messages?'),
-  message: t(
-    'Orpit will read text messages from banks and wallets on this phone (never messages from phone numbers) and turn payment alerts into transactions, including new ones as they arrive. The message text stays on your phone. Only what Orpit reads from it is saved to your account: the amount, the shop, the date, which bank, the last four digits of the card and the balance. You can turn this off any time.'
-  ),
-  confirmLabel: t('Continue'),
+  rows: [
+    {
+      icon: 'bank' as const,
+      title: t('Reads bank and wallet senders only'),
+      detail: t('Never messages from phone numbers, and never one-time passcodes. New payments are read as they arrive.'),
+    },
+    {
+      icon: 'phone' as const,
+      title: t('Message text stays on this phone'),
+      detail: t('Only what Orpit reads from a message is saved to your account.'),
+    },
+    {
+      icon: 'list' as const,
+      title: t('Saves amount, shop, date and last 4 digits'),
+      detail: t('Also which bank sent it and the balance it reported. Turn this off any time in Settings.'),
+    },
+  ],
+  confirmLabel: t('Allow bank messages'),
+  cancelLabel: t('Not now'),
 };
 
 /**
@@ -325,7 +343,9 @@ export async function syncSms(
     const a = analyseSms(m, home);
     const entry: SmsDiagEntry = {
       sender: m.sender,
-      snippet: m.body.replace(/\s+/g, ' ').trim().slice(0, 90),
+      // A passcode's text is never kept, so the disclosure's "never one-time
+      // passcodes" holds for this list too.
+      snippet: !a.ok && a.reason === 'otp' ? '' : m.body.replace(/\s+/g, ' ').trim().slice(0, 90),
       ts: m.ts,
       outcome: a.ok ? tk('Read as a payment') : SKIP_LABEL[a.reason],
       ok: a.ok,

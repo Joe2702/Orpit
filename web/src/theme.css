@@ -474,6 +474,27 @@ html[lang='ar'] .display {
   }
 }
 
+/* Skeleton placeholders (ui.tsx Skeleton): a fill one step off the card,
+   breathing in opacity only, so nothing moves. Still under Reduce Motion. */
+.skeleton {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  animation: skelPulse 1.6s ease-in-out infinite;
+}
+@keyframes skelPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 /* Splash: the mark's sun going round its orbit while the app loads. */
 @keyframes orbitSpin {
   to {
