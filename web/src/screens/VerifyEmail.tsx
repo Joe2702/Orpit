@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { api, getToken } from '../api';
 import { t } from '../i18n';
+import { Pressable } from '../ui';
 
 // Landing page for the /verify?token=… link from the confirmation email.
 //
@@ -58,10 +59,10 @@ export function VerifyEmail() {
       <div style={{ width: 66, height: 66, borderRadius: '50%', margin: '0 auto 24px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: status === 'ok' ? 'color-mix(in srgb,var(--success) 14%,transparent)' : status === 'bad' ? 'color-mix(in srgb,var(--danger) 12%,transparent)' : 'var(--bg)' }}>
         {icon}
       </div>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', marginBottom: 8 }}>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', marginBottom: 8 }}>
         {status === 'working' ? t('Confirming…') : status === 'ok' ? t('Email confirmed') : t('That link didn\'t work')}
       </div>
-      <div style={{ fontSize: 15, color: 'var(--text2)', lineHeight: 1.55, maxWidth: 300, margin: '0 auto 28px' }}>
+      <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55, maxWidth: 300, margin: '0 auto 28px' }}>
         {status === 'working'
           ? t('One moment.')
           : status === 'ok'
@@ -69,9 +70,9 @@ export function VerifyEmail() {
           : error || t('The link may have expired. Open Orpit and send yourself a fresh one.')}
       </div>
       {status !== 'working' && (
-        <div tabIndex={0} onClick={done} className="press" role="button" style={{ display: 'inline-flex', alignItems: 'center', height: 52, padding: '0 32px', borderRadius: 'calc(16px * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+        <Pressable onClick={done} className="press" style={{ display: 'inline-flex', alignItems: 'center', height: 52, padding: '0 32px', borderRadius: 'calc(16px * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}>
           {t('Open Orpit')}
-        </div>
+        </Pressable>
       )}
     </div>
   );

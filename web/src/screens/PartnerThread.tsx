@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { BackButton } from '../ui';
+import { BackButton, Pressable } from '../ui';
 import type { PartnerState, PartnerNote } from '../types';
 import { date, t, tk } from '../i18n';
 
@@ -81,13 +81,13 @@ export function PartnerThread({ module }: { module: string | null }) {
     <div style={{ padding: '8px 20px 20px', animation: 'fadeIn .35s ease', display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '2px 0 16px' }}>
         <BackButton onClick={() => go('partner')} />
-        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>
+        <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>
           {p ? p.name.split(' ')[0] : t('Messages')}
         </div>
       </div>
 
       {notes.length === 0 ? (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', padding: '24px 16px', textAlign: 'center', color: 'var(--text2)', fontSize: 13, lineHeight: 1.6 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', padding: '24px 16px', textAlign: 'center', color: 'var(--text2)', fontSize: 'var(--t-foot)', lineHeight: 1.6 }}>
           {t('Nothing here yet. A short, specific note lands better than a general one — “you’ve missed two days of workouts” beats “keep going”.')}
         </div>
       ) : (
@@ -102,7 +102,7 @@ export function PartnerThread({ module }: { module: string | null }) {
       {/* Composer */}
       <div style={{ position: 'sticky', bottom: 0, paddingTop: 16, marginTop: 16 }}>
         {addressable.length === 0 ? (
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', fontSize: 13, color: 'var(--text2)', lineHeight: 1.55 }}>
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.55 }}>
             {t('You can’t send anything yet. {name} needs to open a tracker for comments, or you both need to turn on free chat.', {
               name: p ? p.name.split(' ')[0] : t('Your partner'),
             })}
@@ -116,19 +116,19 @@ export function PartnerThread({ module }: { module: string | null }) {
               {addressable.map((a) => {
                 const on = a === to;
                 return (
-                  <div role="button" tabIndex={0}
+                  <Pressable
                     key={a ?? 'chat'}
                     onClick={() => setTo(a)}
                     className="press99"
                     style={{
-                      flex: 'none', fontSize: 13, fontWeight: 600, padding: '8px 12px', borderRadius: 999, cursor: 'pointer',
+                      flex: 'none', fontSize: 'var(--t-foot)', fontWeight: 600, padding: '8px 12px', borderRadius: 999, cursor: 'pointer',
                       border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`,
                       color: on ? 'var(--indigo)' : 'var(--text2)',
                       background: on ? 'color-mix(in srgb,var(--indigo) 10%,transparent)' : 'var(--surface)',
                     }}
                   >
                     {a === null ? t('Chat') : MODULE_LABEL[a] ? t(MODULE_LABEL[a]) : a}
-                  </div>
+                  </Pressable>
                 );
               })}
             </div>
@@ -140,14 +140,13 @@ export function PartnerThread({ module }: { module: string | null }) {
                 rows={1}
                 style={{
                   flex: 1, minWidth: 0, minHeight: 48, maxHeight: 120, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)',
-                  background: 'var(--surface)', padding: '12px 16px', fontSize: 15, color: 'var(--text)', outline: 'none',
+                  background: 'var(--surface)', padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none',
                   resize: 'none', fontFamily: 'inherit', lineHeight: 1.4,
                 }}
               />
-              <div tabIndex={0}
+              <Pressable
                 onClick={text.trim() && !sending ? send : undefined}
                 className={text.trim() ? 'press92' : undefined}
-                role="button"
                 aria-label={t('Send')}
                 style={{
                   width: 48, height: 48, borderRadius: 'calc(16px * var(--sq))', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -158,7 +157,7 @@ export function PartnerThread({ module }: { module: string | null }) {
                 <svg width="20" height="20" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
                   <path d="M3 10h13M11 5l5 5-5 5" />
                 </svg>
-              </div>
+              </Pressable>
             </div>
           </>
         )}
@@ -183,12 +182,12 @@ function Bubble({ n, mine }: { n: PartnerNote; mine: boolean }) {
         }}
       >
         {n.module && (
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', opacity: mine ? 0.75 : 0.6, marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', opacity: mine ? 0.75 : 0.6, marginBottom: 4 }}>
             {MODULE_LABEL[n.module] ? t(MODULE_LABEL[n.module]) : n.module}
           </div>
         )}
-        <div style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{n.body}</div>
-        <div style={{ fontSize: 11, opacity: mine ? 0.7 : 0.55, marginTop: 4, textAlign: 'end' }}>
+        <div style={{ fontSize: 'var(--t-sub)', lineHeight: 1.45, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{n.body}</div>
+        <div style={{ fontSize: 'var(--t-cap2)', opacity: mine ? 0.7 : 0.55, marginTop: 4, textAlign: 'end' }}>
           {date(n.ts, { hour: 'numeric', minute: '2-digit' })}
         </div>
       </div>

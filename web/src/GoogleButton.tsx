@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
 import { nativeGoogleAvailable, nativeGoogleSignIn } from './lib/googleAuth';
 import { t } from './i18n';
+import { Pressable } from './ui';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -66,14 +67,14 @@ export function GoogleButton() {
 
   return (
     <div style={{ marginTop: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 16px', color: 'var(--text2)', fontSize: 13 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 16px', color: 'var(--text2)', fontSize: 'var(--t-foot)' }}>
         <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
         {t('or')}
         <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
       </div>
       {native ? (
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <div role="button" tabIndex={0}
+          <Pressable
             onClick={signInNative}
             className="press"
             style={{
@@ -87,7 +88,7 @@ export function GoogleButton() {
               border: '1px solid var(--border)',
               background: 'var(--surface)',
               color: 'var(--text)',
-              fontSize: 15,
+              fontSize: 'var(--t-sub)',
               fontWeight: 600,
               cursor: busy ? 'default' : 'pointer',
               opacity: busy ? 0.6 : 1,
@@ -100,7 +101,7 @@ export function GoogleButton() {
               <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.47.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
             </svg>
             {busy ? t('Signing in…') : t('Continue with Google')}
-          </div>
+          </Pressable>
         </div>
       ) : (
         <div style={{ display: 'flex', justifyContent: 'center' }}>

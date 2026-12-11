@@ -5,6 +5,7 @@ import { getLang, langPref, setLangPref, t } from '../i18n';
 import { Space } from '../Space';
 import { LanguagePick } from './LanguagePick';
 import { reducedMotion } from '../Motion';
+import { Pressable } from '../ui';
 
 // The first screen anyone sees, after the language. Deliberately plain: the
 // mark, the name set in the display serif, one sentence, two buttons, on the
@@ -37,39 +38,35 @@ export function Welcome() {
       {/* The language is chosen before anything else is read, so it's offered
           here in the other language's own words. */}
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'flex-end', paddingTop: 'max(18px, env(safe-area-inset-top))' }}>
-        <div
-          role="button"
-          tabIndex={0}
+        <Pressable
           lang={getLang() === 'ar' ? 'en' : 'ar'}
           onClick={() => setLangPref(getLang() === 'ar' ? 'en' : 'ar')}
-          style={{ fontSize: 15, fontWeight: 600, color: 'rgba(240,240,243,.75)', padding: '8px 4px', cursor: 'pointer' }}
+          style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'rgba(240,240,243,.75)', padding: '8px 4px', cursor: 'pointer' }}
         >
           {getLang() === 'ar' ? 'English' : 'العربية'}
-        </div>
+        </Pressable>
       </div>
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 48 }}>
         <OrbitMark size={60} style={{ marginBottom: 24 }} />
-        <div className="display" style={{ fontSize: 64, lineHeight: 0.95 }}>{t('Orpit')}</div>
-        <div style={{ fontSize: 17, lineHeight: 1.5, marginTop: 16, color: 'rgba(240,240,243,.72)', maxWidth: 300 }}>
+        <div className="display" style={{ fontSize: 'var(--t-hero2)', lineHeight: 0.95 }}>{t('Orpit')}</div>
+        <div style={{ fontSize: 'var(--t-body)', lineHeight: 1.5, marginTop: 16, color: 'rgba(240,240,243,.72)', maxWidth: 300 }}>
           {t('Habits, workouts, sleep and money, kept in one place.')}
         </div>
       </div>
       <div style={{ position: 'relative', paddingBottom: 'max(30px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div tabIndex={0}
+        <Pressable
           onClick={() => open('signup')}
           className="press"
-          role="button"
-          style={{ background: '#f0f0f3', color: '#0c0c0f', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}
+          style={{ background: '#f0f0f3', color: '#0c0c0f', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}
         >
           {t('Create an account')}
-        </div>
-        <div tabIndex={0}
+        </Pressable>
+        <Pressable
           onClick={() => open('signin')}
-          role="button"
-          style={{ textAlign: 'center', fontSize: 15, fontWeight: 600, color: 'rgba(240,240,243,.75)', padding: 16, cursor: 'pointer' }}
+          style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'rgba(240,240,243,.75)', padding: 16, cursor: 'pointer' }}
         >
           {t('I already have one')}
-        </div>
+        </Pressable>
       </div>
     </div>
   );

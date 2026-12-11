@@ -4,7 +4,7 @@ import { Spark } from '../lib/charts';
 import { dayKey, money0 } from '../lib/format';
 import { startOfDay } from '../lib/period';
 import { netWorthPoints, NW_RANGES, rangeFrom, earliestDay, type NwRange } from '../lib/netWorth';
-import { Card } from '../ui';
+import { Card, Segmented, Pressable } from '../ui';
 import { areaKey } from '../lib/areas';
 import { t, tn } from '../i18n';
 
@@ -56,18 +56,18 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
   const over = NW_RANGES.find((r) => r.id === range)!.over;
   // Three dates under the line: where it starts, the middle and where it ends.
   const marks = points.length > 2 ? [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]] : points;
-  const field = { height: 40, flex: 1, minWidth: 0, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', padding: '0 12px', fontSize: 15, outline: 'none' } as const;
+  const field = { height: 40, flex: 1, minWidth: 0, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', padding: '0 12px', fontSize: 'var(--t-sub)', outline: 'none' } as const;
 
   return (
     <Card style={{ padding: '16px 16px 16px', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Net worth')}</div>
-        <span tabIndex={0} onClick={() => go('faccounts')} role="button" className="hit" style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+        <div style={{ flex: 1, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Net worth')}</div>
+        <Pressable inline onClick={() => go('faccounts')} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
           {tn(accounts, '{n} account', '{n} accounts')}
-        </span>
+        </Pressable>
       </div>
-      <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1 }}>{(netWorth < 0 ? '−' : '') + money0(netWorth)}</div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4 }}>
+      <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1 }}>{(netWorth < 0 ? '−' : '') + money0(netWorth)}</div>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4 }}>
         {Math.round(change) === 0 ? (
           t('No change')
         ) : (
@@ -81,24 +81,14 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
         )}
       </div>
 
-      <div role="radiogroup" aria-label={t('Range')} style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: 4, marginTop: 16 }}>
-        {NW_RANGES.map((r) => {
-          const on = r.id === range;
-          return (
-            <div
-              key={r.id}
-              role="radio"
-              aria-checked={on}
-              tabIndex={0}
-              onClick={() => pick(r.id)}
-              onKeyDown={(e) => e.key === 'Enter' && pick(r.id)}
-              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(8px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', ...(on ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
-            >
-              {t(r.label)}
-            </div>
-          );
-        })}
-      </div>
+      <Segmented
+        label={t('Range')}
+        options={NW_RANGES.map((r) => ({ value: r.id, label: t(r.label) }))}
+        value={range}
+        onChange={pick}
+        style={{ borderRadius: 'calc(12px * var(--sq))', marginTop: 16 }}
+        optionStyle={{ borderRadius: 'calc(8px * var(--sq))', whiteSpace: 'nowrap' }}
+      />
 
       {range === 'custom' && (
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -127,7 +117,7 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
           }
         />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11, color: 'var(--text3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 'var(--t-cap2)', color: 'var(--text3)' }}>
         {marks.map((p, i) => (
           <span key={p.ts} style={{ color: i === marks.length - 1 ? 'var(--text)' : undefined, fontWeight: i === marks.length - 1 ? 600 : 500 }}>
             {p.label}

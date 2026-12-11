@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { BackButton } from '../ui';
+import { BackButton, Pressable } from '../ui';
 import { SwipeRow } from '../SwipeRow';
 import { TodoRow, useTodoActions } from '../TodoRow';
 import { doneIn, listCounts, openIn, rememberList } from '../lib/todos';
@@ -28,7 +28,7 @@ export function TodoList() {
     return (
       <div style={{ padding: '8px 20px' }}>
         <BackButton onClick={() => go('todos')} />
-        <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 24 }}>{t('This list no longer exists.')}</div>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 24 }}>{t('This list no longer exists.')}</div>
       </div>
     );
   }
@@ -61,16 +61,16 @@ export function TodoList() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
         <BackButton onClick={() => go('todos')} />
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: `var(--${list.color})`, flex: 'none' }} />
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</div>
-        <div role="button" tabIndex={0} aria-label={t('Edit list')} onClick={() => open('todolistEdit', { id: list.id })} className="press96" style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</div>
+        <Pressable aria-label={t('Edit list')} onClick={() => open('todolistEdit', { id: list.id })} className="press96 hit" style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ fill: 'var(--text)' }}>
             <circle cx="3" cy="8" r="1.6" />
             <circle cx="8" cy="8" r="1.6" />
             <circle cx="13" cy="8" r="1.6" />
           </svg>
-        </div>
+        </Pressable>
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', margin: '0 2px 16px' }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', margin: '0 2px 16px' }}>
         {c.open ? tn(c.open, 'One to do', '{n} to do') : t('Nothing left to do')}
         {c.done ? ' · ' + tn(c.done, 'one done', '{n} done') : ''}
       </div>
@@ -94,12 +94,12 @@ export function TodoList() {
           placeholder={t('Add a task')}
           maxLength={200}
           aria-label={t('Add a task')}
-          style={{ flex: 1, minWidth: 0, height: 52, border: 'none', background: 'transparent', fontSize: 15, color: 'var(--text)', outline: 'none' }}
+          style={{ flex: 1, minWidth: 0, height: 52, border: 'none', background: 'transparent', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' }}
         />
         {text.trim() && (
-          <div role="button" tabIndex={0} onClick={submit} className="press96" style={{ height: 34, padding: '0 16px', marginInlineEnd: 8, borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+          <Pressable onClick={submit} className="press96 hit" style={{ height: 34, padding: '0 16px', marginInlineEnd: 8, borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
             {t('Add')}
-          </div>
+          </Pressable>
         )}
       </div>
 
@@ -112,7 +112,7 @@ export function TodoList() {
           ))}
         </div>
       ) : (
-        <div style={{ textAlign: 'center', padding: '24px 20px 32px', color: 'var(--text2)', fontSize: 15, lineHeight: 1.5 }}>
+        <div style={{ textAlign: 'center', padding: '24px 20px 32px', color: 'var(--text2)', fontSize: 'var(--t-sub)', lineHeight: 1.5 }}>
           {done.length ? t('All done. Nicely handled.') : t('Nothing here yet. Add the first task above.')}
         </div>
       )}
@@ -120,16 +120,16 @@ export function TodoList() {
       {done.length > 0 && (
         <>
           <div style={{ display: 'flex', alignItems: 'center', margin: '0 2px 8px' }}>
-            <div role="button" tabIndex={0} aria-expanded={showDone} onClick={() => setShowDone((v) => !v)} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+            <Pressable aria-expanded={showDone} onClick={() => setShowDone((v) => !v)} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
               {tn(done.length, 'Done · {n}', 'Done · {n}')}
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', transform: showDone ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
                 <path d="M2.5 4.5L6 8l3.5-3.5" />
               </svg>
-            </div>
+            </Pressable>
             {showDone && (
-              <span role="button" tabIndex={0} onClick={clearDone} style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+              <Pressable inline onClick={clearDone} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
                 {t('Clear done')}
-              </span>
+              </Pressable>
             )}
           </div>
           {showDone && (
@@ -141,7 +141,7 @@ export function TodoList() {
               ))}
             </div>
           )}
-          {showDone && <div style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', marginTop: 8 }}>{t('Finished tasks stay here for 30 days.')}</div>}
+          {showDone && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', textAlign: 'center', marginTop: 8 }}>{t('Finished tasks stay here for 30 days.')}</div>}
         </>
       )}
     </div>

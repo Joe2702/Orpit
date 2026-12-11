@@ -4,6 +4,7 @@ import { IconWorkout, IconSleep, IconExpense, IconHabit } from '../icons';
 import { enabled } from '../lib/modules';
 import { chooserOrder } from '../lib/plus';
 import { t } from '../i18n';
+import { Pressable } from '../ui';
 
 export function Chooser() {
   const { open, state, sheetData } = useStore();
@@ -45,26 +46,25 @@ export function Chooser() {
   const items = chooserOrder(allItems.filter((it) => enabled(state!, it.mod)), sheetData?.first);
   return (
     <div style={{ padding: '8px 20px 32px' }}>
-      <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 16px' }}>{t('Log something')}</div>
+      <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 16px' }}>{t('Log something')}</div>
       {/* A list rather than a grid of tinted tiles: five rows are quicker to
           scan, and the choice is the label, not the colour. Each glyph wears
           its area's colour, the one its charts use. No chevrons: a row logs
           here, it doesn't go somewhere (audit IA-06). */}
       <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', overflow: 'hidden' }}>
         {items.map((it, i) => (
-          <div tabIndex={0}
+          <Pressable block
             key={it.label}
             onClick={() => open(it.sheet)}
             className="pressRow"
-            role="button"
             style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: i === items.length - 1 ? 'none' : '1px solid var(--hairline)', cursor: 'pointer' }}
           >
             <span style={{ width: 26, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{it.icon}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{it.label}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{it.desc}</div>
+              <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{it.label}</div>
+              <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{it.desc}</div>
             </div>
-          </div>
+          </Pressable>
         ))}
       </div>
     </div>

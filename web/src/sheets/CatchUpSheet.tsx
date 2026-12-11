@@ -42,8 +42,8 @@ export function CatchUpSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>{t('Catch up')}</div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>{t('Catch up')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20, lineHeight: 1.5 }}>
         {t('The last 7 days. Tap a square to check it off, useful after a trip or a busy week.')}
       </div>
 
@@ -60,7 +60,7 @@ export function CatchUpSheet() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: `var(--${h.color})` }} />
-                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {tData(h.name)}
                 </span>
               </div>
@@ -73,8 +73,8 @@ export function CatchUpSheet() {
                   const locked = scheduled && tickBlocked(state!, h.id, ds);
                   return (
                     <div key={tx} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)' }}>{WD[dt.getDay()]}</span>
-                      <div tabIndex={0}
+                      <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, color: 'var(--text2)' }}>{WD[dt.getDay()]}</span>
+                      <div tabIndex={scheduled ? 0 : undefined}
                         onClick={() => scheduled && toggle(h.id, ds)}
                         className={scheduled ? 'press92' : undefined}
                         role={scheduled ? 'button' : undefined}
@@ -97,7 +97,7 @@ export function CatchUpSheet() {
                             <path d="M3 7.5l3 3L11 4" />
                           </svg>
                         ) : (
-                          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text2)' }}>{dt.getDate()}</span>
+                          <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)' }}>{dt.getDate()}</span>
                         )}
                       </div>
                     </div>
@@ -109,7 +109,7 @@ export function CatchUpSheet() {
         })}
       </div>
 
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 16, textAlign: 'center' }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 16, textAlign: 'center' }}>
         {t('Dimmed squares aren\'t scheduled for that habit.')}
       </div>
     </div>

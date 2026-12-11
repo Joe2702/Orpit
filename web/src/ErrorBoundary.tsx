@@ -3,6 +3,7 @@ import { OrbitMark } from './OrbitMark';
 import { reportError } from './lib/crash';
 import { isStaleFileError, loadNewVersion } from './lib/freshVersion';
 import { t } from './i18n';
+import { Pressable } from './ui';
 
 interface State {
   err: Error | null;
@@ -46,16 +47,16 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         }}
       >
         <OrbitMark size={56} style={{ marginBottom: 16 }} />
-        <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>{t('Something went wrong')}</div>
-        <div style={{ fontSize: 15, lineHeight: 1.55, opacity: 0.9, maxWidth: 300, marginBottom: 24 }}>
+        <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, marginBottom: 8 }}>{t('Something went wrong')}</div>
+        <div style={{ fontSize: 'var(--t-sub)', lineHeight: 1.55, opacity: 0.9, maxWidth: 300, marginBottom: 24 }}>
           {t('The error has been reported. Reloading usually fixes it, and your data is safe on the server.')}
         </div>
-        <div role="button" tabIndex={0}
+        <Pressable
           onClick={() => window.location.reload()}
-          style={{ background: '#fff', color: '#4a45a6', height: 50, padding: '0 32px', borderRadius: 'calc(15px * var(--sq))', display: 'flex', alignItems: 'center', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+          style={{ background: '#fff', color: '#4a45a6', height: 50, padding: '0 32px', borderRadius: 'calc(15px * var(--sq))', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
         >
           {t('Reload Orpit')}
-        </div>
+        </Pressable>
       </div>
     );
   }

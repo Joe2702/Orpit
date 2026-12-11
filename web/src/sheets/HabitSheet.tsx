@@ -4,7 +4,7 @@ import { api } from '../api';
 import { daysLabel, fmtClock, parseClock } from '../lib/format';
 import { HABIT_PRESETS } from '../lib/presets';
 import { IconTrash } from '../icons';
-import { toggleTrack, toggleKnob } from '../ui';
+import { toggleTrack, toggleKnob, Pressable } from '../ui';
 import { Glyph } from '../lib/appIcons';
 import { t, tData } from '../i18n';
 import { sectionsOf } from '../lib/sections';
@@ -127,24 +127,24 @@ export function HabitSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>
         {editId ? t('Edit habit') : t('Add habit')}
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Name')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Name')}</div>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder={t('e.g. Morning walk')}
-        style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginBottom: editId ? 24 : 16 }}
+        style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: editId ? 24 : 16 }}
       />
 
       {!editId && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Suggestions')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Suggestions')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
             {HABIT_PRESETS.map((p) => (
-              <div role="button" tabIndex={0}
+              <Pressable
                 key={p.name}
                 onClick={() => {
                   setName(p.name);
@@ -152,19 +152,19 @@ export function HabitSheet() {
                   setDays(p.days);
                 }}
                 className="pressRow"
-                style={{ padding: '8px 12px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1.5px solid color-mix(in srgb,var(--${p.color}) 45%,var(--border))`, background: `color-mix(in srgb,var(--${p.color}) 10%,transparent)`, color: `var(--${p.color})` }}
+                style={{ padding: '8px 12px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid color-mix(in srgb,var(--${p.color}) 45%,var(--border))`, background: `color-mix(in srgb,var(--${p.color}) 10%,transparent)`, color: `var(--${p.color})` }}
               >
                 {p.name}
-              </div>
+              </Pressable>
             ))}
           </div>
         </>
       )}
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Color')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Color')}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24, paddingInlineStart: 2 }}>
         {COLORS.map((c) => (
-          <div role="button" tabIndex={0} aria-label={c} aria-pressed={color === c}
+          <Pressable aria-label={c} aria-pressed={color === c}
             key={c}
             onClick={() => setColor(c)}
             style={{ width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none', background: `var(--${c})`, transition: 'all .15s', boxShadow: color === c ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : '0 0 0 0 transparent' }}
@@ -172,12 +172,12 @@ export function HabitSheet() {
         ))}
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Days of the week')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Days of the week')}</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         {DAY_LABELS.map((lbl, i) => {
           const on = days[i] === '1';
           return (
-            <div role="button" tabIndex={0}
+            <Pressable
               key={i}
               onClick={() => toggleDay(i)}
               style={{
@@ -187,7 +187,7 @@ export function HabitSheet() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 15,
+                fontSize: 'var(--t-sub)',
                 fontWeight: 700,
                 cursor: 'pointer',
                 transition: 'all .15s',
@@ -197,80 +197,79 @@ export function HabitSheet() {
               }}
             >
               {lbl}
-            </div>
+            </Pressable>
           );
         })}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20 }}>
         {t('This habit only appears on the days you pick.')}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 8 }}>
-        <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{t('Time of day')}</div>
-        <span role="button" tabIndex={0} onClick={editTimes} className="hit" style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+        <div style={{ flex: 1, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Time of day')}</div>
+        <Pressable inline onClick={editTimes} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
           {t('Edit times')}
-        </span>
+        </Pressable>
       </div>
       <div role="radiogroup" aria-label={t('Time of day')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         {[null, ...sections].map((s) => {
           const on = (s?.id ?? null) === slot;
           return (
-            <div
+            <Pressable
               key={s?.id ?? 'all'}
               role="radio"
               aria-checked={on}
-              tabIndex={0}
               onClick={() => setSlot(s?.id ?? null)}
               className="pressRow"
-              style={{ padding: '8px 12px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`, background: on ? 'var(--indigo)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--text2)', transition: 'all .15s' }}
+              style={{ padding: '8px 12px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`, background: on ? 'var(--indigo)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--text2)', transition: 'all .15s' }}
             >
               {s ? tData(s.name) : t('All day')}
               {s && <span style={{ fontWeight: 400, opacity: 0.75, marginInlineStart: 4 }}>{fmtClock(parseClock(s.start))}</span>}
-            </div>
+            </Pressable>
           );
         })}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20 }}>
         {state?.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Today with the others due then.')}
       </div>
 
       {/* The plan, before the reason: saying when and where you'll do it is
           what most reliably turns an intention into the act. */}
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('When and where (optional)')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('When and where (optional)')}</div>
       <input
         value={cue}
         onChange={(e) => setCue(e.target.value)}
         placeholder={t('e.g. After my morning coffee, at my desk')}
         maxLength={120}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 8 }}
       />
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>{t('People who plan the moment are far more likely to follow through.')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20 }}>{t('People who plan the moment are far more likely to follow through.')}</div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Why this matters (optional)')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Why this matters (optional)')}</div>
       <input
         value={why}
         onChange={(e) => setWhy(e.target.value)}
         placeholder={t('e.g. so I have energy for my kids')}
         maxLength={200}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 8 }}
       />
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>{t('Shown when you\'re slipping, as a nudge.')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20 }}>{t('Shown when you\'re slipping, as a nudge.')}</div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 16px', marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Its own reminder')}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Leave empty to use the daily one')}</div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Its own reminder')}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Leave empty to use the daily one')}</div>
         </div>
         <input
           type="time"
           value={hReminder}
           onChange={(e) => setHReminder(e.target.value)}
-          style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 8px', outline: 'none' }}
+          style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 8px', outline: 'none' }}
         />
       </div>
 
       {editId && (
-        <div tabIndex={0}
+        <Pressable block
           onClick={() => setPaused(!paused)}
           className="pressRow"
           role="switch"
@@ -279,40 +278,39 @@ export function HabitSheet() {
         >
           <Glyph name={paused ? 'pause' : 'play'} size={19} color={paused ? 'var(--warning)' : 'var(--text2)'} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{paused ? t('Paused') : t('Pause this habit')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{paused ? t('Paused') : t('Pause this habit')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
               {t('Travelling or unwell? Pausing hides it without breaking your run.')}
             </div>
           </div>
           <div style={toggleTrack(paused)}>
             <div style={toggleKnob(paused)} />
           </div>
-        </div>
+        </Pressable>
       )}
 
-      <div role="button" tabIndex={0}
+      <Pressable block
         onClick={save}
-        style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, cursor: canSave ? 'pointer' : 'default', marginTop: 8, transition: 'all .2s' }}
+        style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: canSave ? 'pointer' : 'default', marginTop: 8, transition: 'all .2s' }}
       >
         {editId ? t('Save changes') : t('Create habit')}
-      </div>
+      </Pressable>
 
       {editId && (
-        <div tabIndex={0}
+        <Pressable block
           onClick={archive}
           className="press99"
-          role="button"
-          style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--text2)', cursor: 'pointer', marginTop: 8 }}
+          style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer', marginTop: 8 }}
         >
           {t('Archive (keeps your history)')}
-        </div>
+        </Pressable>
       )}
 
       {editId && (
-        <div role="button" tabIndex={0} onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
+        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
           <IconTrash />
           {t('Delete habit')}
-        </div>
+        </Pressable>
       )}
     </div>
   );

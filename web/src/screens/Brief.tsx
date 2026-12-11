@@ -3,7 +3,7 @@ import { HabitCheck } from '../HabitCheck';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { BackButton, Card } from '../ui';
+import { BackButton, Card, Pressable } from '../ui';
 import { dayKey, fmtClock, greeting, hm, listSep, minutes, money0, moneyShort } from '../lib/format';
 import { briefSchedule, buildBrief, hasBriefData, markBriefRead } from '../lib/brief';
 import { scheduleBriefs } from '../lib/notify';
@@ -67,10 +67,10 @@ export function Brief() {
   // than vanishing from under the finger.
   const [taskIds] = React.useState(() => b.tasks.map((x) => x.id));
   const shownTasks = state!.todos.filter((x) => taskIds.includes(x.id));
-  const label = (s: string) => <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{s}</div>;
-  const line: React.CSSProperties = { fontSize: 15, color: 'var(--text)', lineHeight: 1.45 };
-  const sub: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', lineHeight: 1.45, marginTop: 2 };
-  const link: React.CSSProperties = { fontSize: 15, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' };
+  const label = (s: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{s}</div>;
+  const line: React.CSSProperties = { fontSize: 'var(--t-sub)', color: 'var(--text)', lineHeight: 1.45 };
+  const sub: React.CSSProperties = { fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.45, marginTop: 2 };
+  const link: React.CSSProperties = { fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' };
   const when = (n: number) => (n === 0 ? t('due today') : n === 1 ? t('due tomorrow') : tn(n, 'due in {n} day', 'due in {n} days'));
   const ago = (n: number) => (n <= 0 ? t('today') : n === 1 ? t('yesterday') : tn(n, '{n} day ago', '{n} days ago'));
 
@@ -89,13 +89,13 @@ export function Brief() {
     <div style={{ padding: '8px 20px 32px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <BackButton onClick={back} />
-        <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+        <div style={{ flex: 1, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
       </div>
-      <div className="display" style={{ fontSize: 40, lineHeight: 1.08, color: 'var(--text)' }}>
+      <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.08, color: 'var(--text)' }}>
         {greeting()}
         {firstName ? `${getLang() === 'ar' ? '،' : ','} ${firstName}` : ''}
       </div>
-      <div style={{ fontSize: 15, color: 'var(--text2)', margin: '8px 2px 24px', lineHeight: 1.45 }}>
+      <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', margin: '8px 2px 24px', lineHeight: 1.45 }}>
         {empty ? t('Once you’ve logged a few days, this is where they come together each morning.') : t('Here’s your day, in a minute.')}
       </div>
 
@@ -103,11 +103,11 @@ export function Brief() {
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${glance.length}, minmax(0, 1fr))`, gap: 8, marginBottom: 24 }}>
           {glance.map((g) => (
             <div key={g.k} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 12px 12px', minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.k}</div>
+              <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.k}</div>
               {/* Arabic units ("٧ س ٣٠ د", "٩٫٥ ألف") run wider: a touch smaller, and
                   allowed to wrap at a space rather than be cut off. */}
-              <div style={{ fontSize: getLang() === 'ar' ? 17 : 22, lineHeight: 1.2, fontWeight: 700, letterSpacing: getLang() === 'ar' ? 0 : '-.03em', color: 'var(--text)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{g.v.replace(/[\u00a0\u202f]/g, ' ')}</div>
-              {g.s && <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.s}</div>}
+              <div style={{ fontSize: getLang() === 'ar' ? 'var(--t-body)' : 'var(--t-title2)', lineHeight: 1.2, fontWeight: 700, letterSpacing: getLang() === 'ar' ? 0 : '-.03em', color: 'var(--text)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{g.v.replace(/[\u00a0\u202f]/g, ' ')}</div>
+              {g.s && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.s}</div>}
             </div>
           ))}
         </div>
@@ -117,7 +117,7 @@ export function Brief() {
         <AssistantBriefView brief={ab} />
       ) : (
         assistantSetUp() && (
-          <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.45, margin: '-8px 2px 20px', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.45, margin: '-8px 2px 20px', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden style={{ width: 7, height: 7, borderRadius: 9, background: 'var(--text3)', flex: 'none', animation: 'orbitPulse 1.6s ease-in-out infinite' }} />
             {t('Claude’s brief hasn’t arrived yet today.')}
           </div>
@@ -151,9 +151,9 @@ export function Brief() {
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ ...line, flex: 1, color: 'var(--text2)' }}>{t('Not logged yet.')}</div>
-                <div role="button" tabIndex={0} onClick={() => open('sleep')} style={link}>
+                <Pressable onClick={() => open('sleep')} style={link}>
                   {t('Log last night')}
-                </div>
+                </Pressable>
               </div>
             )}
           </Card>
@@ -166,7 +166,7 @@ export function Brief() {
           <Card style={{ padding: '8px 0', marginBottom: 20 }}>
             {b.intention && (
               <div style={{ padding: '8px 16px', borderBottom: b.habits.length || b.slip ? '1px solid var(--hairline)' : 'none' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text3)' }}>{t('This week')}</div>
+                <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text3)' }}>{t('This week')}</div>
                 <div style={{ ...line, fontWeight: 600, marginTop: 1 }}>{b.intention}</div>
               </div>
             )}
@@ -177,12 +177,12 @@ export function Brief() {
               </div>
             )}
             {b.habits.map((h, i) => (
-              <div
+              <Pressable
+                block
                 key={h.id}
                 role="checkbox"
                 aria-checked={h.done}
                 aria-label={tData(h.name)}
-                tabIndex={0}
                 onClick={() => toggle(h.id)}
                 className="pressRow"
                 style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: i ? '1px solid var(--hairline)' : 'none', cursor: 'pointer' }}
@@ -192,7 +192,7 @@ export function Brief() {
                   <div style={{ ...line, fontWeight: 600, color: h.done ? 'var(--text2)' : 'var(--text)' }}>{tData(h.name)}</div>
                   {h.cue && <div style={{ ...sub, marginTop: 0 }}>{h.cue}</div>}
                 </div>
-              </div>
+              </Pressable>
             ))}
             {shownTasks.length > 0 && (
               <div style={{ borderTop: b.habits.length || b.intention || b.slip ? '1px solid var(--hairline)' : 'none' }}>
@@ -235,7 +235,7 @@ export function Brief() {
                     {x.name}
                     <span style={{ color: 'var(--text2)' }}>{' · ' + when(x.inDays)}</span>
                   </div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{money0(x.amount)}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{money0(x.amount)}</div>
                 </div>
               ))}
               {over.length > 0 && <div style={{ ...line, color: 'var(--danger)' }}>{t('Over budget this month: {cats}', { cats: over.join(listSep()) })}</div>}
@@ -247,9 +247,9 @@ export function Brief() {
               {b.toReview > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div style={{ ...line, flex: 1 }}>{tn(b.toReview, 'One payment to check', '{n} payments to check')}</div>
-                  <div role="button" tabIndex={0} onClick={() => go('freview')} style={link}>
+                  <Pressable onClick={() => go('freview')} style={link}>
                     {t('Check')}
-                  </div>
+                  </Pressable>
                 </div>
               )}
             </div>
@@ -280,15 +280,13 @@ export function Brief() {
         </>
       )}
 
-      <div
-        tabIndex={0}
-        role="button"
+      <Pressable block
         onClick={() => go('home')}
         className="press"
-        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
       >
         {t('Start the day')}
-      </div>
+      </Pressable>
     </div>
   );
 }

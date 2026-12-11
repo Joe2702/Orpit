@@ -7,7 +7,7 @@ import { briefPrefs } from '../lib/brief';
 import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
 import { BriefIcon, Glyph } from '../lib/appIcons';
-import { Avatar, SectionLabel } from '../ui';
+import { Avatar, SectionLabel, Pressable } from '../ui';
 import { IconChevron } from '../icons';
 import { t } from '../i18n';
 
@@ -34,15 +34,15 @@ const line = (color: string): React.CSSProperties => ({ fill: 'none', stroke: co
 /** A row that opens something: icon, title, an optional line under it, a chevron. */
 function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode; title: string; note?: string; onClick: () => void; end?: React.ReactNode; last?: boolean }) {
   return (
-    <div role="button" tabIndex={0} onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
+    <Pressable block onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
       <span style={iconBox}>{icon}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{title}</div>
-        {note && <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{note}</div>}
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{title}</div>
+        {note && <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{note}</div>}
       </div>
       {end}
       <IconChevron />
-    </div>
+    </Pressable>
   );
 }
 
@@ -133,9 +133,9 @@ export function You() {
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <div className="display" style={{ fontSize: 40, lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('You')}</div>
+      <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('You')}</div>
 
-      <div role="button" tabIndex={0}
+      <Pressable block
         onClick={() => open('profile')}
         aria-label={`${t('Profile')}, ${profile.name || profile.email}`}
         className="press99"
@@ -143,13 +143,13 @@ export function You() {
       >
         <Avatar name={profile.name} src={profile.avatar} size={54} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, color: profile.name ? 'var(--text)' : 'var(--text2)' }}>{profile.name || t('Add your name')}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{profile.email}</div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: profile.name ? 'var(--text)' : 'var(--text2)' }}>{profile.name || t('Add your name')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{profile.email}</div>
         </div>
         <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
           <path className="flip-rtl" d="M8 4l5 6-5 6" />
         </svg>
-      </div>
+      </Pressable>
 
       <div style={{ display: 'flex', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 24 }}>
         {[
@@ -160,8 +160,8 @@ export function You() {
           <React.Fragment key={l}>
             {i > 0 && <div style={{ width: 1, background: 'var(--border)' }} />}
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{v}</div>
-              <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4 }}>{l}</div>
+              <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{v}</div>
+              <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 4 }}>{l}</div>
             </div>
           </React.Fragment>
         ))}
@@ -178,12 +178,12 @@ export function You() {
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
+            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>
               {t('So you can reset your password if you ever lose it.')}
             </div>
           </div>
-          <div tabIndex={0}
+          <Pressable
             onClick={async () => {
               haptic();
               try {
@@ -194,11 +194,10 @@ export function You() {
               }
             }}
             className="press92"
-            role="button"
-            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 999, background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 999, background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: 'pointer' }}
           >
             {t('Send link')}
-          </div>
+          </Pressable>
         </div>
       )}
 
@@ -240,7 +239,7 @@ export function You() {
             onClick={() => go('partner')}
             end={
               partnerUnread > 0 && (
-                <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
+                <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
                   {partnerUnread}
                 </span>
               )

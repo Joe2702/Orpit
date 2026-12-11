@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { track } from '../lib/usage';
 import { useStore } from '../store';
 import { useData } from '../hooks';
-import { BackButton, Card, chip } from '../ui';
+import { BackButton, Card, chip, Pressable } from '../ui';
 import { money0, listSep, hm } from '../lib/format';
 import { RisingWords, RollingText, reducedMotion } from '../Motion';
 import { summariseWeek, finishReview } from '../lib/weekReview';
@@ -55,25 +55,25 @@ export function WeekReview() {
     back();
   };
 
-  const section = (title: string) => <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{title}</div>;
+  const section = (title: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '0 2px 8px' }}>{title}</div>;
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
         <BackButton onClick={back} />
-        <div className="display" style={{ flex: 1, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Last 7 days')}</div>
+        <div className="display" style={{ flex: 1, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Last 7 days')}</div>
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', margin: '0 2px 20px' }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', margin: '0 2px 20px' }}>
         {fmt(w.from)} – {fmt(w.to)}
       </div>
 
       {section(t('Money'))}
       <Card style={{ padding: '16px 16px', marginBottom: 16, animation: 'cardIn .55s cubic-bezier(.2,.8,.2,1) .05s both' }}>
-        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)' }}>
+        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)' }}>
           <RollingText text={t('{amount} spent', { amount: money0(w.spent) })} delay={0.15} />
         </div>
         {w.spentBefore > 0 && diff !== 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', marginTop: 4, animation: 'storyRise .5s ease .6s both' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, animation: 'storyRise .5s ease .6s both' }}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', transform: diff > 0 ? 'none' : 'rotate(180deg)' }}>
               <path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" />
             </svg>
@@ -84,7 +84,7 @@ export function WeekReview() {
         {w.topPlaces.length > 0 && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {w.topPlaces.map((p, k) => (
-              <div key={p.name} style={{ position: 'relative', display: 'flex', fontSize: 15, padding: '8px 8px', borderRadius: 10, overflow: 'hidden' }}>
+              <div key={p.name} style={{ position: 'relative', display: 'flex', fontSize: 'var(--t-sub)', padding: '8px 8px', borderRadius: 10, overflow: 'hidden' }}>
                 {/* Each place's share of the biggest, filling in behind it. */}
                 <span
                   aria-hidden
@@ -107,17 +107,17 @@ export function WeekReview() {
           </div>
         )}
         {over.length > 0 && (
-          <div style={{ fontSize: 13, color: 'var(--danger)', marginTop: 12 }}>{t('Over budget this month: {cats}', { cats: over.map((c) => tData(c)).join(listSep()) })}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--danger)', marginTop: 12 }}>{t('Over budget this month: {cats}', { cats: over.map((c) => tData(c)).join(listSep()) })}</div>
         )}
       </Card>
 
       {d.reviewCount > 0 && (
-        <div tabIndex={0} onClick={() => go('freview')} className="press99" role="button" style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 16, cursor: 'pointer', animation: 'cardIn .55s cubic-bezier(.2,.8,.2,1) .12s both' }}>
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
+        <Pressable block onClick={() => go('freview')} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 16, cursor: 'pointer', animation: 'cardIn .55s cubic-bezier(.2,.8,.2,1) .12s both' }}>
+          <span style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>
             {tn(d.reviewCount, 'One payment to check', '{n} payments to check')}
           </span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)' }}>{t('Check')}</span>
-        </div>
+          <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Check')}</span>
+        </Pressable>
       )}
 
       {section(t('You'))}
@@ -126,8 +126,8 @@ export function WeekReview() {
           {habitPct != null && (
             <div>
               <HabitRing pct={habitPct} />
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginTop: 8 }}>{t('Habits')}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('{habitDone} of {habitPlanned} planned', { habitDone: w.habitDone, habitPlanned: w.habitPlanned })}</div>
+              <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', marginTop: 8 }}>{t('Habits')}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('{habitDone} of {habitPlanned} planned', { habitDone: w.habitDone, habitPlanned: w.habitPlanned })}</div>
             </div>
           )}
           <Stat value={num(w.workouts)} label={t('Workouts')} delay={0.35} />
@@ -138,7 +138,7 @@ export function WeekReview() {
       {section(t('One thing for next week'))}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         {ideas.map((i, k) => (
-          <div role="button" tabIndex={0} aria-pressed={pick === i && !own}
+          <Pressable aria-pressed={pick === i && !own}
             key={i}
             onClick={() => {
               setPick(pick === i ? null : i);
@@ -148,7 +148,7 @@ export function WeekReview() {
             style={{ ...chip(pick === i && !own, 'var(--indigo)'), animation: `storyRise .45s cubic-bezier(.2,.8,.2,1) ${0.35 + k * 0.06}s both` }}
           >
             {i}
-          </div>
+          </Pressable>
         ))}
       </div>
       <input
@@ -156,17 +156,17 @@ export function WeekReview() {
         onChange={(e) => setOwn(e.target.value)}
         placeholder={t('Or write your own')}
         maxLength={120}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginBottom: 24 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
       />
 
       {good && (
-        <div style={{ fontSize: 15, color: 'var(--text)', textAlign: 'center', marginBottom: 16 }}>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text)', textAlign: 'center', marginBottom: 16 }}>
           <RisingWords text={good} delay={0.6} step={0.05} />
         </div>
       )}
-      <div tabIndex={0} onClick={done} className="press" role="button" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+      <Pressable block onClick={done} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}>
         {t('Done')}
-      </div>
+      </Pressable>
     </div>
   );
 }
@@ -190,7 +190,7 @@ function DayBars({ daily, from }: { daily: number[]; from: number }) {
               animation: `barGrow .7s cubic-bezier(.3,1.4,.5,1) ${0.25 + k * 0.06}s both`,
             }}
           />
-          <div style={{ fontSize: 11, fontWeight: 600, color: k === 6 ? 'var(--text)' : 'var(--text3)' }}>{date(from + k * 86400000 + 43200000, { weekday: 'narrow' })}</div>
+          <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: k === 6 ? 'var(--text)' : 'var(--text3)' }}>{date(from + k * 86400000 + 43200000, { weekday: 'narrow' })}</div>
         </div>
       ))}
     </div>
@@ -225,7 +225,7 @@ function HabitRing({ pct }: { pct: number }) {
           style={{ transition: 'stroke-dashoffset 1.3s cubic-bezier(.16,1,.3,1)' }}
         />
       </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>
         <RollingText text={`${num(pct)}%`} delay={0.25} />
       </div>
     </div>
@@ -236,10 +236,10 @@ function Stat({ value, label, delay }: { value: string; label: string; delay: nu
   return (
     <div>
       {/* "7h 24m" fits at 26px; "٧ س ٢٤ د" needs a little less to stay on one line. */}
-      <div style={{ height: 66, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: value.length > 6 ? 22 : 28, fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)', whiteSpace: 'nowrap' }}>
+      <div style={{ height: 66, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: value.length > 6 ? 'var(--t-title2)' : 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)', whiteSpace: 'nowrap' }}>
         <RollingText text={value} delay={delay} />
       </div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginTop: 8 }}>{label}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', marginTop: 8 }}>{label}</div>
     </div>
   );
 }

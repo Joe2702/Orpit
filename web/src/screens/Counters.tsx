@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../store';
 import { CIcon } from '../lib/iconPaths';
 import { cNum, counterTotals, relLabel } from '../lib/format';
-import { BackButton } from '../ui';
+import { BackButton, Pressable } from '../ui';
 import { t } from '../i18n';
 
 export function Counters() {
@@ -17,7 +17,7 @@ export function Counters() {
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <BackButton onClick={back} />
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Counters')}</div>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Counters')}</div>
         <span style={{ width: 40, height: 40, borderRadius: 'calc(13px * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <svg width="22" height="22" style={{ fill: 'none', stroke: 'var(--area-counters)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <path d="M6 4l-1.2 12M11.4 4l-1.2 12M3.6 8h13M2.9 12h13" />
@@ -33,15 +33,15 @@ export function Counters() {
             </svg>
           </div>
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{t('Count anything')}</div>
-            <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 266 }}>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{t('Count anything')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.55, maxWidth: 266 }}>
               {t('Pull-ups, pages read, hours of focus. Make a counter and your monthly and yearly totals add up here.')}
             </div>
           </div>
-          <div role="button" tabIndex={0} onClick={() => open('counter')} className="press" style={ctaBtn}>
+          <Pressable onClick={() => open('counter')} className="press" style={ctaBtn}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.4, strokeLinecap: 'round' }}><path d="M10 4v11M4 9.5h11" /></svg>
             {t('New counter')}
-          </div>
+          </Pressable>
         </div>
       ) : (
         <>
@@ -54,8 +54,8 @@ export function Counters() {
               <React.Fragment key={l}>
                 {i > 0 && <div style={{ width: 1, background: 'var(--border)' }} />}
                 <div style={{ flex: 1, textAlign: 'center' }}>
-                  <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{v}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4 }}>{l}</div>
+                  <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{v}</div>
+                  <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 4 }}>{l}</div>
                 </div>
               </React.Fragment>
             ))}
@@ -76,12 +76,12 @@ export function Counters() {
                       <CIcon icon={c.icon} color="var(--text2)" size={22} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{c.name}</div>
-                      <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>
+                      <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{c.name}</div>
+                      <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
                         {c.unit} · {tx.lastTs ? t('last logged {when}', { when: relLabel(tx.lastTs) === t('Today') || relLabel(tx.lastTs) === t('Yesterday') ? relLabel(tx.lastTs).toLowerCase() : relLabel(tx.lastTs) }) : t('nothing logged yet')}
                       </div>
                     </div>
-                    <div role="button" tabIndex={0} aria-label={t('Log {name}', { name: c.name })}
+                    <Pressable aria-label={t('Log {name}', { name: c.name })}
                       onClick={(e) => {
                         e.stopPropagation();
                         open('countlog', { counterId: c.id, amount: c.step });
@@ -90,7 +90,7 @@ export function Counters() {
                       style={{ width: 40, height: 40, borderRadius: 'calc(12px * var(--sq))', flex: 'none', background: 'color-mix(in srgb,var(--indigo) 12%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 6px 12px -6px rgba(40,36,28,.22)' }}
                     >
                       <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.4, strokeLinecap: 'round' }} aria-hidden><path d="M10 5v10M5 10h10" /></svg>
-                    </div>
+                    </Pressable>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'stretch', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 8px' }}>
                     <TotCell value={cNum(tx.month)} label={t('This month')} />
@@ -102,10 +102,10 @@ export function Counters() {
             })}
           </div>
 
-          <div role="button" tabIndex={0} onClick={() => open('counter')} className="press99" style={dashBtn}>
+          <Pressable block onClick={() => open('counter')} className="press99" style={dashBtn}>
             <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M10 4v12M4 10h12" /></svg>
             {t('New counter')}
-          </div>
+          </Pressable>
         </>
       )}
     </div>
@@ -115,8 +115,8 @@ export function Counters() {
 function TotCell({ value, label }: { value: string; label: string }) {
   return (
     <div style={{ flex: 1, textAlign: 'center' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)', lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 4 }}>{label}</div>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)', lineHeight: 1 }}>{value}</div>
+      <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 4 }}>{label}</div>
     </div>
   );
 }
@@ -131,7 +131,7 @@ const ctaBtn: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 8,
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 600,
   cursor: 'pointer',
   whiteSpace: 'nowrap',
@@ -146,7 +146,7 @@ const dashBtn: React.CSSProperties = {
   borderRadius: 'calc(16px * var(--sq))',
   border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))',
   color: 'var(--indigo)',
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 600,
   cursor: 'pointer',
   background: 'color-mix(in srgb,var(--indigo) 6%,transparent)',

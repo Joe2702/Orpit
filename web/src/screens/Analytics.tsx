@@ -7,7 +7,7 @@ import { hm, minutes, money0, moneyShort, cNum } from '../lib/format';
 import { period } from '../lib/period';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
-import { RangeSeg, SectionLabel, editBtn } from '../ui';
+import { RangeSeg, SectionLabel, editBtn, Pressable } from '../ui';
 import { enabled } from '../lib/modules';
 import { areaKey } from '../lib/areas';
 import { dayOf, signedPct, signedPts, vsPrevious } from '../lib/chartMath';
@@ -27,13 +27,13 @@ function Arrow() {
 /** Tracker card heading: the whole row opens the tracker; the chart below stays tappable on its own. */
 function Head({ title, value, note, onClick }: { title: string; value?: React.ReactNode; note?: string; onClick: () => void }) {
   return (
-    <div tabIndex={0} onClick={onClick} role="button" className="hit" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, cursor: 'pointer' }}>
+    <Pressable block onClick={onClick} className="hit" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, cursor: 'pointer' }}>
       <span style={title_}>{title}</span>
       {value != null && <span style={statRight}>{value}</span>}
       {/* Says whether the figure is a total or an average (audit DAT-04). */}
-      {value != null && note && <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{note}</span>}
+      {value != null && note && <span style={{ fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{note}</span>}
       <Arrow />
-    </div>
+    </Pressable>
   );
 }
 
@@ -77,44 +77,43 @@ export function Analytics() {
     ),
     habits: (
       <div style={cardB}>
-        <div tabIndex={0} onClick={() => go('habits')} role="button" style={{ display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer' }}>
+        <Pressable block onClick={() => go('habits')} style={{ display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer' }}>
           <div style={{ position: 'relative', width: 64, height: 64, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Ring pct={h.rangePct} colorKey={areaKey('habits')} size={64} stroke={7} />
-            <div style={{ position: 'absolute', fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{h.rangePct}%</div>
+            <div style={{ position: 'absolute', fontSize: 'var(--t-sub)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{h.rangePct}%</div>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <span style={title_}>{t('Habits')}</span>
               <Arrow />
             </div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.45 }}>
+            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.45 }}>
               {h.rangeTotal ? withSoFar(t('{rangeDone} of {rangeTotal} check-ins {phrase}', { rangeDone: h.rangeDone, rangeTotal: h.rangeTotal, phrase: P.phrase })) : t('Nothing scheduled {phrase}', { phrase: P.phrase })}
             </div>
             {h.rangeVsPts != null && <div style={{ ...deltaS, margin: '4px 0 0' }}>{vsPrevious(P.range, P.offset, signedPts(h.rangeVsPts))}</div>}
           </div>
-        </div>
+        </Pressable>
         {h.habits.length > 0 && (
           <div style={{ marginTop: 12, borderTop: '1px solid var(--hairline)' }}>
             {h.habits.map((hb) => {
               const r = h.rangeByHabit[hb.id];
               const pct = r && r.scheduled ? Math.round((r.done / r.scheduled) * 100) : 0;
               return (
-                <div tabIndex={0}
+                <Pressable block
                   key={hb.id}
                   onClick={() => open('habitcal', { habitId: hb.id })}
                   className="pressRow"
-                  role="button"
                   style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, padding: '12px 2px', cursor: 'pointer', borderBottom: '1px solid var(--hairline)' }}
                 >
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: `var(--${hb.color})`, flex: 'none' }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(hb.name)}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(hb.name)}</span>
                   <span style={{ flex: '0 1 54px', minWidth: 20, height: 5, borderRadius: 3, background: 'var(--hairline)', overflow: 'hidden' }}>
                     <span style={{ display: 'block', width: `${pct}%`, height: '100%', background: 'var(--area-habits)', borderRadius: 3 }} />
                   </span>
-                  <span style={{ minWidth: 44, textAlign: 'end', fontSize: 13, color: 'var(--text2)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ minWidth: 44, textAlign: 'end', fontSize: 'var(--t-foot)', color: 'var(--text2)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
                     {r ? `${r.done}/${r.scheduled}` : '—'}
                   </span>
-                </div>
+                </Pressable>
               );
             })}
           </div>
@@ -151,8 +150,8 @@ export function Analytics() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {d.counterRange.map((c) => (
             <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(c.name)}</span>
-              <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(c.name)}</span>
+              <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>
                 {cNum(c.val)} <span style={{ fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
               </span>
             </div>
@@ -201,11 +200,11 @@ export function Analytics() {
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 40, lineHeight: 1.05, color: 'var(--text)' }}>{t('Trends')}</div>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)' }}>{t('Trends')}</div>
         {items.length > 1 && (
-          <div tabIndex={0} onClick={() => setEditing((v) => !v)} className="press96 hit" role="button" aria-pressed={editing} style={editBtn(editing)}>
+          <Pressable onClick={() => setEditing((v) => !v)} className="press96 hit" aria-pressed={editing} style={editBtn(editing)}>
             {editing ? t('Done') : t('Edit')}
-          </div>
+          </Pressable>
         )}
       </div>
       <RangeSeg period={P} />
@@ -216,7 +215,7 @@ export function Analytics() {
 
       <SectionLabel>{t('Look back')}</SectionLabel>
       <div style={{ ...cardB, padding: 0, overflow: 'hidden', marginBottom: 12 }}>
-        <div tabIndex={0} onClick={() => go('insights')} className="pressRow" role="button" aria-label={t('Open insights')} style={rowS}>
+        <Pressable block onClick={() => go('insights')} className="pressRow" aria-label={t('Open insights')} style={rowS}>
           <span style={iconBox}>
             <Glyph name="search" size={19} color="var(--text2)" />
           </span>
@@ -225,9 +224,9 @@ export function Analytics() {
             <div style={{ ...rowNote, whiteSpace: 'normal' }}>{t('How your trackers affect each other')}</div>
           </div>
           <Arrow />
-        </div>
+        </Pressable>
         {/* Achievements sit here as well as on You: what you've done adds up here. */}
-        <div tabIndex={0} onClick={() => go('achievements')} className="pressRow" role="button" style={rowS}>
+        <Pressable block onClick={() => go('achievements')} className="pressRow" style={rowS}>
           <span style={iconBox}>
             <Glyph name="trophy" size={19} color="var(--text2)" />
           </span>
@@ -236,10 +235,10 @@ export function Analytics() {
             <div style={rowNote}>{t('{earned} of {total} earned', { earned: badges.earned, total: badges.total })}</div>
           </div>
           <Arrow />
-        </div>
+        </Pressable>
         {/* The one periodic summary while the story reports are off. */}
         {!FLAGS.storyReports && (
-          <div tabIndex={0} onClick={() => go('weekreview')} className="pressRow" role="button" style={rowS}>
+          <Pressable block onClick={() => go('weekreview')} className="pressRow" style={rowS}>
             <span style={iconBox}>
               <Glyph name="calendar" size={19} color="var(--text2)" />
             </span>
@@ -248,10 +247,10 @@ export function Analytics() {
               <div style={{ ...rowNote, whiteSpace: 'normal' }}>{t('A minute to look back, and one thing to aim for next week.')}</div>
             </div>
             <Arrow />
-          </div>
+          </Pressable>
         )}
         {reports.map((r) => (
-          <div tabIndex={0} key={r.label} onClick={r.run} className="pressRow" role="button" aria-label={t('Open {label} report', { label: r.label })} style={rowS}>
+          <Pressable block key={r.label} onClick={r.run} className="pressRow" aria-label={t('Open {label} report', { label: r.label })} style={rowS}>
             <span style={iconBox}>
               <Glyph name={r.icon} size={19} color="var(--text2)" />
             </span>
@@ -260,7 +259,7 @@ export function Analytics() {
               <div style={rowNote}>{r.note}</div>
             </div>
             <Arrow />
-          </div>
+          </Pressable>
         ))}
       </div>
     </div>
@@ -274,11 +273,11 @@ const cardB: React.CSSProperties = {
   boxShadow: 'var(--shadow)',
   padding: '16px 16px',
 };
-const title_: React.CSSProperties = { flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' };
-const statRight: React.CSSProperties = { fontSize: 15, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
-const sub: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', marginTop: 12 };
-const deltaS: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', marginTop: -8, marginBottom: 12, fontVariantNumeric: 'tabular-nums' };
+const title_: React.CSSProperties = { flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 600, letterSpacing: '-.01em', color: 'var(--text)' };
+const statRight: React.CSSProperties = { fontSize: 'var(--t-sub)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
+const sub: React.CSSProperties = { fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 12 };
+const deltaS: React.CSSProperties = { fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: -8, marginBottom: 12, fontVariantNumeric: 'tabular-nums' };
 const rowS: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' };
-const rowTitle: React.CSSProperties = { fontSize: 15, fontWeight: 600, color: 'var(--text)' };
-const rowNote: React.CSSProperties = { fontSize: 13, color: 'var(--text2)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+const rowTitle: React.CSSProperties = { fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' };
+const rowNote: React.CSSProperties = { fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 const iconBox: React.CSSProperties = { width: 24, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };

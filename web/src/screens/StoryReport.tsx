@@ -5,6 +5,7 @@ import { buildReport } from '../lib/report';
 import { Glyph, type GlyphName } from '../lib/appIcons';
 import { BigValue, DrawRing, RisingWords, reducedMotion } from '../Motion';
 import { t } from '../i18n';
+import { Pressable } from '../ui';
 
 // How long each slide stays before moving on by itself. Holding a finger
 // down pauses it, the way stories do.
@@ -186,8 +187,8 @@ export function StoryReport({ kind, offset = 0, onClose }: { kind: 'week' | 'mon
 
         {/* Tap zones: the first third goes back, the rest goes on. */}
         <div style={{ position: 'absolute', inset: 0, display: 'flex', zIndex: 2 }}>
-          <div role="button" tabIndex={0} aria-label={t('Previous')} onClick={tap(prev)} style={{ width: '33%', cursor: 'pointer' }} />
-          <div role="button" tabIndex={0} aria-label={t('Next')} onClick={tap(next)} style={{ flex: 1, cursor: 'pointer' }} />
+          <Pressable aria-label={t('Previous')} onClick={tap(prev)} style={{ width: '33%', cursor: 'pointer' }} />
+          <Pressable aria-label={t('Next')} onClick={tap(next)} style={{ flex: 1, cursor: 'pointer' }} />
         </div>
 
         {/* Progress, and share (above the tap zones). */}
@@ -214,11 +215,11 @@ export function StoryReport({ kind, offset = 0, onClose }: { kind: 'week' | 'mon
             ))}
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: '8px 14px 0', opacity: paused ? 0.4 : 1, transition: 'opacity .25s' }}>
-            <div data-no-drag tabIndex={0} onClick={share} className="press92" role="button" aria-label={t('Share this report')} style={{ width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', pointerEvents: 'auto' }}>
+            <Pressable data-no-drag onClick={share} className="press92 hit" aria-label={t('Share this report')} style={{ width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', pointerEvents: 'auto' }}>
               <svg width="20" height="20" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
                 <path d="M10 13V3M6.5 6.5L10 3l3.5 3.5M4 12v4.5h12V12" />
               </svg>
-            </div>
+            </Pressable>
             {/* No visible close: pull down, or Back. This one is for keyboards and screen readers. */}
             <button
               data-no-drag
@@ -253,9 +254,9 @@ export function StoryReport({ kind, offset = 0, onClose }: { kind: 'week' | 'mon
               </DrawRing>
             </span>
           )}
-          <div style={{ fontSize: 15.5, fontWeight: 600, color: 'rgba(240,240,243,.72)', marginTop: 18, animation: 'storyRise .55s cubic-bezier(.2,.8,.2,1) .18s both' }}>
+          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'rgba(240,240,243,.72)', marginTop: 18, animation: 'storyRise .55s cubic-bezier(.2,.8,.2,1) .18s both' }}>
             {isEnd ? (
-              <span className="display" style={{ display: 'block', fontSize: 40, lineHeight: 1.08, color: '#f0f0f3', fontWeight: 400 }}>
+              <span className="display" style={{ display: 'block', fontSize: 'var(--t-large)', lineHeight: 1.08, color: '#f0f0f3', fontWeight: 400 }}>
                 <RisingWords text={slide.headline} delay={0.2} step={0.09} />
               </span>
             ) : (
@@ -264,18 +265,18 @@ export function StoryReport({ kind, offset = 0, onClose }: { kind: 'week' | 'mon
           </div>
           {slide.value && (
             <>
-              <div className="display" style={{ fontSize: slide.value.length > 9 ? 56 : 86, lineHeight: 1, margin: '14px 0 4px', overflowWrap: 'anywhere', textShadow: '0 0 40px rgba(255,255,255,.12)' }}>
+              <div className="display" style={{ fontSize: slide.value.length > 9 ? 'var(--t-hero)' : 'var(--t-hero2)', lineHeight: 1, margin: '14px 0 4px', overflowWrap: 'anywhere', textShadow: '0 0 40px rgba(255,255,255,.12)' }}>
                 <BigValue text={slide.value} delay={0.3} />
               </div>
               <div aria-hidden style={{ width: 54, height: 3, borderRadius: 9, background: color, margin: '14px auto 14px', transformOrigin: 'center', animation: 'storyUnderline .7s cubic-bezier(.2,.8,.2,1) .7s both' }} />
             </>
           )}
-          <div style={{ fontSize: 16, color: 'rgba(240,240,243,.82)', lineHeight: 1.5, marginTop: slide.value ? 0 : 14, maxWidth: 300, animation: `storyRise .6s cubic-bezier(.2,.8,.2,1) ${slide.value ? 0.85 : 0.5}s both` }}>{slide.caption}</div>
+          <div style={{ fontSize: 'var(--t-callout)', color: 'rgba(240,240,243,.82)', lineHeight: 1.5, marginTop: slide.value ? 0 : 14, maxWidth: 300, animation: `storyRise .6s cubic-bezier(.2,.8,.2,1) ${slide.value ? 0.85 : 0.5}s both` }}>{slide.caption}</div>
         </div>
 
         {/* On the first slide, how to get out. */}
         {i === 0 && (
-          <div aria-hidden style={{ position: 'absolute', insetInline: 0, bottom: 'calc(env(safe-area-inset-bottom) + 22px)', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 600, color: 'rgba(240,240,243,.6)', animation: 'storyRise .6s ease 1.2s backwards', opacity: 1 - pull / 120 }}>
+          <div aria-hidden style={{ position: 'absolute', insetInline: 0, bottom: 'calc(env(safe-area-inset-bottom) + 22px)', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'rgba(240,240,243,.6)', animation: 'storyRise .6s ease 1.2s backwards', opacity: 1 - pull / 120 }}>
             <svg width="18" height="12" viewBox="0 0 18 12" style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', animation: 'storyHint 1.6s ease-in-out infinite' }}>
               <path d="M3 3l6 6 6-6" />
             </svg>

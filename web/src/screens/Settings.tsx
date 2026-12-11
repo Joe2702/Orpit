@@ -6,7 +6,8 @@ import { currencyFlag, currencyName, currencySymbol } from '../lib/currencies';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { setUsageSharing } from '../lib/usage';
 import { lockAvailable, lockEnabled, setLockEnabled, unlock } from '../lib/appLock';
-import { BackButton, SectionLabel, toggleTrack, toggleKnob, chip } from '../ui';
+import { BackButton, Pressable, SectionLabel, Segmented, toggleTrack, toggleKnob, chip } from '../ui';
+import { TEXT_CHOICES, choiceIndex, lastPhoneScale, percent, phoneScale } from '../lib/textScale';
 import { IconChevron } from '../icons';
 import { useSkin } from '../HabitCheck';
 import { deviceTimezone } from '../lib/push';
@@ -38,10 +39,28 @@ export const MODULE_OPTS = [
 
 
 /** Every preference, one row down from You. */
+// The text size steps (lib/textScale TEXT_CHOICES), relative to the phone.
+const TEXT_LABELS = [tk('Smaller'), tk('Default'), tk('Larger'), tk('Largest')];
+
 export function Settings() {
   const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState } = useStore();
   const skin = useSkin();
   const profile = state!.profile;
+  // The phone's own text size, said beside the picker when it isn't 100%.
+  // Read again when the app comes back, as App does, in case it was changed
+  // in the phone's settings meanwhile.
+  const [phoneText, setPhoneText] = React.useState(() => Math.round(lastPhoneScale() * 100) / 100);
+  React.useEffect(() => {
+    let live = true;
+    const read = () => phoneScale().then((v) => live && setPhoneText(Math.round(v * 100) / 100));
+    read();
+    const onVis = () => document.visibilityState === 'visible' && read();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   // Long-press (1.2s) on the version string opens the feedback inbox.
   const holdTimer = React.useRef<ReturnType<typeof setTimeout>>();
@@ -395,31 +414,15 @@ export function Settings() {
 
   // A row of choices with the chosen one raised. Changing the language or the
   // digits reloads Orpit once, so every date and label comes back in it.
-  const segmented = (items: [string, boolean, () => void][], marginBottom = 24, keepDigits = false) => (
-    <div data-digits={keepDigits ? 'keep' : undefined} style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom }}>
-      {items.map(([label, active, onClick]) => (
-        <div
-          role="button"
-          tabIndex={0}
-          aria-pressed={active}
-          key={label}
-          onClick={active ? undefined : onClick}
-          style={{
-            flex: 1,
-            textAlign: 'center',
-            padding: '8px 0',
-            borderRadius: 'calc(11px * var(--sq))',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: 'all .2s',
-            ...(active ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }),
-          }}
-        >
-          {label}
-        </div>
-      ))}
-    </div>
+  const segmented = (label: string, items: [string, boolean, () => void][], marginBottom = 24, keepDigits = false) => (
+    <Segmented
+      label={label}
+      options={items.map(([l]) => ({ value: l, label: l }))}
+      value={items.find(([, active]) => active)?.[0] ?? null}
+      onChange={(l) => items.find(([x]) => x === l)?.[2]()}
+      style={{ marginBottom }}
+      keepDigits={keepDigits}
+    />
   );
 
   const themeSeg: [string, 'light' | 'dark' | 'system'][] = [
@@ -435,7 +438,7 @@ export function Settings() {
     onClick: () => void,
     last = false
   ) => (
-    <div role="button" tabIndex={0}
+    <Pressable block
       onClick={onClick}
       className="pressRow"
       style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: last ? 'none' : '1px solid var(--border)', cursor: 'pointer' }}
@@ -443,16 +446,16 @@ export function Settings() {
       <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
         {icon}
       </span>
-      <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{label}</span>
+      <span style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{label}</span>
       <IconChevron />
-    </div>
+    </Pressable>
   );
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <BackButton onClick={back} />
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 34, lineHeight: 1.1, color: 'var(--text)' }}>{t('Settings')}</div>
+        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)' }}>{t('Settings')}</div>
       </div>
 
       {/* Grouped the way iOS Settings groups them: how it looks, language and
@@ -460,70 +463,52 @@ export function Settings() {
           help. The profile and the personal parts live on You (screens/You). */}
       <SectionLabel>{t('Theme')}</SectionLabel>
       {/* The whole look; the cards in the sheet are drawn in each theme. */}
-      <div role="button" tabIndex={0} onClick={() => open('theme')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
-        <span className="skin-tile" data-skin={skin.id} aria-hidden style={{ width: 42, height: 42, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--app-bg)', color: 'var(--text)', fontFamily: 'var(--font-display)', fontSize: 22, borderRadius: 'calc(12px * var(--sq))', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
+      <Pressable block onClick={() => open('theme')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
+        <span className="skin-tile" data-skin={skin.id} aria-hidden style={{ width: 42, height: 42, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--app-bg)', color: 'var(--text)', fontFamily: 'var(--font-display)', fontSize: 'var(--t-title2)', borderRadius: 'calc(12px * var(--sq))', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
           Aa
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t(skin.name)}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t(skin.blurb)}</div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t(skin.name)}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t(skin.blurb)}</div>
         </div>
         <IconChevron />
-      </div>
+      </Pressable>
 
       <SectionLabel>{t('Appearance')}</SectionLabel>
       {skin.mode ? (
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
           {skin.mode === 'dark' ? t('{name} is always dark.', { name: t(skin.name) }) : t('{name} is always light.', { name: t(skin.name) })}
         </div>
       ) : (
-      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 24 }}>
-        {themeSeg.map(([label, val]) => {
-          const active = (profile.theme || 'light') === val;
-          return (
-            <div role="button" tabIndex={0}
-              key={val}
-              onClick={() => setTheme(val)}
-              style={{
-                flex: 1,
-                textAlign: 'center',
-                padding: '8px 0',
-                borderRadius: 'calc(11px * var(--sq))',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all .2s',
-                ...(active
-                  ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' }
-                  : { color: 'var(--text2)' }),
-              }}
-            >
-              {t(label)}
-            </div>
-          );
-        })}
-      </div>
+      <Segmented
+        label={t('Appearance')}
+        options={themeSeg.map(([label, val]) => ({ value: val, label: t(label) }))}
+        value={profile.theme || 'light'}
+        onChange={setTheme}
+        style={{ marginBottom: 24 }}
+      />
       )}
 
+      {/* Relative to the phone's own text size (lib/textScale): Default
+          follows it, the others make Orpit a step smaller or larger than the
+          rest of the phone. */}
       <SectionLabel>{t('Text size')}</SectionLabel>
-      <div style={{ display: 'flex', gap: 2, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: 4, marginBottom: 24 }}>
-        {([[tk('Small'), 0.9], [tk('Default'), 1], [tk('Large'), 1.1], [tk('Largest'), 1.2]] as const).map(([lbl, v]) => {
-          const active = Math.abs((profile.textScale || 1) - v) < 0.01;
-          return (
-            <div tabIndex={0}
-              key={lbl}
-              onClick={() => mutateOpt((st) => ({ ...st, profile: { ...st.profile, textScale: v } }), () => api.updateMe({ textScale: v }))}
-              role="button"
-              style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(11px * var(--sq))', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(active ? { background: 'var(--seg-thumb)', color: 'var(--text)', boxShadow: 'var(--seg-thumb-shadow)' } : { color: 'var(--text2)' }) }}
-            >
-              {t(lbl)}
-            </div>
-          );
-        })}
-      </div>
+      <Segmented
+        label={t('Text size')}
+        options={TEXT_CHOICES.map((v, i) => ({ value: v, label: t(TEXT_LABELS[i]) }))}
+        value={TEXT_CHOICES[choiceIndex(profile.textScale)]}
+        onChange={(v) => mutateOpt((st) => ({ ...st, profile: { ...st.profile, textScale: v } }), () => api.updateMe({ textScale: v }))}
+        style={{ marginBottom: phoneText === 1 ? 24 : 8 }}
+      />
+      {phoneText !== 1 && (
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4 }}>
+          {t('Your phone: {size}', { size: percent(phoneText) })}
+        </div>
+      )}
 
       <SectionLabel>{t('Language')}</SectionLabel>
       {segmented(
+        t('Language'),
         [
           [t('Phone setting'), langPref() === 'auto', () => setLangPref('auto')],
           ['English', langPref() === 'en', () => setLangPref('en')],
@@ -535,6 +520,7 @@ export function Settings() {
         <>
           <SectionLabel>{t('Numbers')}</SectionLabel>
           {segmented(
+            t('Numbers'),
             [
               ['123', getDigits() === 'latn', () => setDigits('latn')],
               ['١٢٣', getDigits() === 'arab', () => setDigits('arab')],
@@ -574,25 +560,25 @@ export function Settings() {
               </svg>
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Reminder time')}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('End of day works best')}</div>
+              <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Reminder time')}</div>
+              <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('End of day works best')}</div>
             </div>
             <input
               type="time"
               value={profile.reminderTime || '21:00'}
               onChange={(e) => setReminderTime(e.target.value)}
-              style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
+              style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
             />
           </div>
         )}
         {profile.reminders && (
-          <div role="button" tabIndex={0} onClick={sendTest} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
+          <Pressable block onClick={sendTest} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
             <span style={{ width: 36, flex: 'none' }} />
-            <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Send a test notification')}</div>
-          </div>
+            <div style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Send a test notification')}</div>
+          </Pressable>
         )}
         {isNative() && (
-          <div role="button" tabIndex={0}
+          <Pressable block
             onClick={() => (diag ? setDiagOpen((v) => !v) : runDiagnostics())}
             className="pressRow"
             style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: diagShown ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}
@@ -603,7 +589,7 @@ export function Settings() {
               )}
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: diag && !diagHealthy ? 'var(--danger)' : 'var(--text2)' }}>
+              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: diag && !diagHealthy ? 'var(--danger)' : 'var(--text2)' }}>
                 {diagBusy
                   ? t('Checking…')
                   : !diag
@@ -616,13 +602,13 @@ export function Settings() {
                   piece of proof worth showing — it answers the question the
                   panel used to exist for, in one line. */}
               {diag && diagHealthy && diag.nextAt && !diagOpen && (
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Next: {nextAt}', { nextAt: diag.nextAt })}</div>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('Next: {nextAt}', { nextAt: diag.nextAt })}</div>
               )}
               {diag && !diagHealthy && !diagOpen && (
-                <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Tap to see what needs fixing')}</div>
+                <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{t('Tap to see what needs fixing')}</div>
               )}
             </div>
-          </div>
+          </Pressable>
         )}
         {diag && (diagOpen || !diagHealthy) && (
           <div style={{ padding: '16px 16px', background: 'var(--bg)' }}>
@@ -634,44 +620,42 @@ export function Settings() {
             ].map(([label, ok, value]) => (
               <div key={label as string} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: ok ? 'var(--success)' : 'var(--danger)' }} />
-                <span style={{ flex: 1, fontSize: 13, color: 'var(--text)' }}>{label as string}</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)' }}>{value as string}</span>
+                <span style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text)' }}>{label as string}</span>
+                <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{value as string}</span>
               </div>
             ))}
             {diag.nextAt && (
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 8 }}>{t('Next reminder: {nextAt}', { nextAt: diag.nextAt })}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 8 }}>{t('Next reminder: {nextAt}', { nextAt: diag.nextAt })}</div>
             )}
             {diag.permission !== 'granted' && (
-              <div style={{ fontSize: 13, color: 'var(--danger)', marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--danger)', marginTop: 8, lineHeight: 1.5 }}>
                 {t('Android is blocking notifications for Orpit. Open your phone\'s Settings → Apps → Orpit → Notifications and allow them, then check again.')}
               </div>
             )}
             {diag.permission === 'granted' && diag.exact === false && (
-              <div tabIndex={0}
+              <Pressable block
                 onClick={async () => {
                   await requestExactAlarms();
                   runDiagnostics();
                 }}
                 className="press99"
-                role="button"
-                style={{ marginTop: 8, height: 44, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
+                style={{ marginTop: 8, height: 44, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
               >
                 {t('Allow exact alarms so reminders arrive on time')}
-              </div>
+              </Pressable>
             )}
             {diag.permission === 'granted' && diag.enabled !== false && diag.scheduled === 0 && (
-              <div style={{ fontSize: 13, color: 'var(--warning)', marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--warning)', marginTop: 8, lineHeight: 1.5 }}>
                 {t('Nothing is scheduled. Turn the daily reminder off and on again to re-schedule it.')}
               </div>
             )}
-            <div tabIndex={0}
+            <Pressable block
               onClick={() => runDiagnostics()}
               className="press99"
-              role="button"
-              style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
+              style={{ marginTop: 8, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
             >
               {diagBusy ? t('Checking…') : t('Check again')}
-            </div>
+            </Pressable>
           </div>
         )}
         <PrefRow
@@ -691,14 +675,14 @@ export function Settings() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)' }}>
             <span style={{ width: 24, flex: 'none' }} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Brief time')}</div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('When the notification arrives')}</div>
+              <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Brief time')}</div>
+              <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('When the notification arrives')}</div>
             </div>
             <input
               type="time"
               value={brief.time}
               onChange={(e) => /^\d{2}:\d{2}$/.test(e.target.value) && saveBrief({ ...brief, time: e.target.value })}
-              style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
+              style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
             />
           </div>
         )}
@@ -756,68 +740,67 @@ export function Settings() {
             {smsOn && (
               <>
                 {!alertsOk && (
-                  <div tabIndex={0}
+                  <Pressable block
                     onClick={() => ensureNotificationPermission().then(setAlertsOk)}
                     className="pressRow"
-                    role="button"
                     style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                   >
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)' }}>{t('Allow payment alerts')}</div>
-                    <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Allow payment alerts')}</div>
+                    <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>
                       {t('Notifications are off, so a payment your bank tells you about while Orpit is closed won’t show up until you open it.')}
                     </div>
-                  </div>
+                  </Pressable>
                 )}
 
                 {/* No account picker any more: each bank's messages go to that
                     bank's account, made the first time it is seen, so the
                     accounts in Finances are the user's real ones. */}
                 <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
                     {linkedCount ? tn(linkedCount, 'Tracking {n} account', 'Tracking {n} accounts') : t('Accounts are set up for you')}
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5 }}>
                     {t('Each bank, card and wallet gets its own account, with the balance your bank last reported. Transfers between them are counted once, not as spending.')}
                   </div>
                 </div>
 
-                <div role="button" tabIndex={0}
+                <Pressable block
                   onClick={() => !scanning && scanMessages(true)}
                   className="pressRow"
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                 >
                   <span style={{ width: 36, flex: 'none' }} />
-                  <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>
+                  <div style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>
                     {scanning ? t('Checking…') : t('Check for new messages now')}
                   </div>
-                </div>
+                </Pressable>
 
-                <div role="button" tabIndex={0}
+                <Pressable block
                   onClick={() => !scanning && importOlder()}
                   className="pressRow"
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                 >
                   <span style={{ width: 36, flex: 'none' }} />
-                  <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--indigo)' }}>{t('Import the past year')}</div>
-                </div>
+                  <div style={{ flex: 1, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Import the past year')}</div>
+                </Pressable>
 
                 {/* What the last scan actually saw. This is the difference between
                     "it doesn't work" and a fixable sentence: a native error, no
                     bank messages found, or bank messages that didn't read as
                     payments each look completely different here. */}
-                <div role="button" tabIndex={0}
+                <Pressable block
                   onClick={() => smsInfo && setDiagOpenSms((v) => !v)}
                   className={smsInfo ? 'pressRow' : undefined}
                   style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', cursor: smsInfo ? 'pointer' : 'default' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{t('Last check')}</div>
-                    <div style={{ fontSize: 13, color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' }}>
+                    <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)' }}>{t('Last check')}</div>
+                    <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' }}>
                       {smsInfo ? ago(smsInfo.at) : t('Not yet')}
                     </div>
                   </div>
                   {smsInfo && (
-                    <div style={{ fontSize: 13, color: smsInfo.error ? 'var(--danger)' : 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 'var(--t-foot)', color: smsInfo.error ? 'var(--danger)' : 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
                       {smsInfo.error
                         ? smsInfo.error
                         : [
@@ -829,30 +812,29 @@ export function Settings() {
                     </div>
                   )}
                   {smsInfo && !smsInfo.error && smsInfo.recent.length > 0 && (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--indigo)', marginTop: 8 }}>
+                    <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', marginTop: 8 }}>
                       {diagOpenSms ? t('Hide recent bank messages') : t('Show recent bank messages')}
                     </div>
                   )}
-                </div>
+                </Pressable>
                 {diagOpenSms && smsInfo && smsInfo.recent.length > 0 && (
                   <div style={{ padding: '4px 16px 12px', borderBottom: '1px solid var(--border)' }}>
                     {smsInfo.recent.map((r, i) => (
                       <div key={i} style={{ padding: '8px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.sender}</span>
-                          <span style={{ fontSize: 11, fontWeight: 600, color: r.ok ? 'var(--indigo)' : 'var(--text2)', flex: 'none' }}>{t(r.outcome)}</span>
+                          <span style={{ fontSize: 'var(--t-foot)', fontWeight: 700, color: 'var(--text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.sender}</span>
+                          <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: r.ok ? 'var(--indigo)' : 'var(--text2)', flex: 'none' }}>{t(r.outcome)}</span>
                         </div>
-                        <div dir="auto" style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+                        <div dir="auto" style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
                           {r.snippet}
                         </div>
                         {r.masked && (
-                          <div tabIndex={0}
+                          <Pressable block
                             onClick={() => shareFormat(r)}
-                            role="button"
-                            style={{ fontSize: 13, fontWeight: 600, color: sharedFormats.includes(r.masked) ? 'var(--text3)' : 'var(--indigo)', marginTop: 4, cursor: 'pointer' }}
+                            style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: sharedFormats.includes(r.masked) ? 'var(--text3)' : 'var(--indigo)', marginTop: 4, cursor: 'pointer' }}
                           >
                             {sharedFormats.includes(r.masked) ? t('Sent, thank you') : t('Help Orpit read this bank')}
-                          </div>
+                          </Pressable>
                         )}
                       </div>
                     ))}
@@ -863,7 +845,7 @@ export function Settings() {
 
             {/* Said plainly, and said here rather than buried in a policy page:
                 this is the permission people are most right to be wary of. */}
-            <div style={{ padding: '12px 16px', fontSize: 13, lineHeight: 1.55, color: 'var(--text2)' }}>
+            <div style={{ padding: '12px 16px', fontSize: 'var(--t-foot)', lineHeight: 1.55, color: 'var(--text2)' }}>
               {t(
                 'Orpit reads only messages from banks and wallets, and only on this phone. The text of your messages is never sent anywhere: it stays on this phone so you can see what each entry was read from. Orpit works out the amount, the shop, the date and which bank on the device, and stores just those. Imported payments are marked SMS so you can check them, and you can edit or delete any of them like anything else.'
               )}
@@ -893,8 +875,9 @@ export function Settings() {
               <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                 <Glyph name={m.icon} size={19} color="var(--text2)" />
               </span>
-              <div style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{m.label}</div>
-              <div tabIndex={0}
+              <div style={{ flex: 1, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{m.label}</div>
+              <Pressable
+                className="hit"
                 onClick={() => {
                   const cur = profile.modules || MODULE_OPTS.map((x) => x.key);
                   const next = on ? cur.filter((k) => k !== m.key) : [...cur, m.key];
@@ -910,12 +893,12 @@ export function Settings() {
                 style={toggleTrack(on)}
               >
                 <div style={toggleKnob(on)} />
-              </div>
+              </Pressable>
             </div>
           );
         })}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 24, paddingInlineStart: 4, lineHeight: 1.5 }}>
         {t('Hides what you don\'t use. Nothing is deleted.')}
       </div>
 
@@ -974,7 +957,7 @@ export function Settings() {
             border
           />
         )}
-        <div role="button" tabIndex={0} onClick={changePassword} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
+        <Pressable block onClick={changePassword} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <rect x="4" y="8.5" width="12" height="8" rx="2" />
@@ -982,12 +965,12 @@ export function Settings() {
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Change password')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Without the email round-trip')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Change password')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Without the email round-trip')}</div>
           </div>
           <IconChevron />
-        </div>
-        <div role="button" tabIndex={0} onClick={signOutOthers} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+        </Pressable>
+        <Pressable block onClick={signOutOthers} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <rect x="3" y="4" width="9" height="12" rx="2" />
@@ -995,11 +978,11 @@ export function Settings() {
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Sign out other devices')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Keeps you signed in here')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Sign out other devices')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Keeps you signed in here')}</div>
           </div>
           <IconChevron />
-        </div>
+        </Pressable>
       </div>
 
       <SectionLabel>{t('Data')}</SectionLabel>
@@ -1017,71 +1000,71 @@ export function Settings() {
           }
           border
         />
-        <div role="button" tabIndex={0} onClick={exportData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+        <Pressable block onClick={exportData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 14v2h12v-2" />
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Export data')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Download everything as JSON')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Export data')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Download everything as JSON')}</div>
           </div>
           <IconChevron />
-        </div>
-        <div role="button" tabIndex={0} onClick={importData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
+        </Pressable>
+        <Pressable block onClick={importData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <path d="M10 12V3M6.5 6.5L10 3l3.5 3.5M4 14v2h12v-2" />
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Import data')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Restore from an exported file')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Import data')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Restore from an exported file')}</div>
           </div>
           <IconChevron />
-        </div>
-        <div role="button" tabIndex={0} onClick={resetData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
+        </Pressable>
+        <Pressable block onClick={resetData} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderTop: '1px solid var(--border)', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--danger)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M4 6h12M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" />
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--danger)' }}>{t('Reset all data')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Erase every entry and start fresh')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--danger)' }}>{t('Reset all data')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Erase every entry and start fresh')}</div>
           </div>
-        </div>
+        </Pressable>
       </div>
 
       <SectionLabel>{t('Support')}</SectionLabel>
       <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
-        <div role="button" tabIndex={0} onClick={() => go('privacy')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
+        <Pressable block onClick={() => go('privacy')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <path d="M10 2.5l6 2.5v5c0 3.4-2.5 6.4-6 7.5-3.5-1.1-6-4.1-6-7.5V5l6-2.5Z" />
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Privacy')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('What Orpit stores, and what it doesn\'t')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Privacy')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('What Orpit stores, and what it doesn\'t')}</div>
           </div>
           <IconChevron />
-        </div>
-        <div role="button" tabIndex={0} onClick={() => open('feedback')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+        </Pressable>
+        <Pressable block onClick={() => open('feedback')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M4 4h12v9H8l-4 3.5V4Z" />
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Send feedback')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('Ideas, bugs, or suggestions')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Send feedback')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Ideas, bugs, or suggestions')}</div>
           </div>
           <IconChevron />
-        </div>
+        </Pressable>
         {/* The first-run tour, again: shown on this phone only, nothing is reset. */}
-        <div role="button" tabIndex={0} onClick={() => applyState({ ...state!, profile: { ...state!.profile, introDone: false } }, false)} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderTop: '1px solid var(--hairline)' }}>
+        <Pressable block onClick={() => applyState({ ...state!, profile: { ...state!.profile, introDone: false } }, false)} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderTop: '1px solid var(--hairline)' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <circle cx="10" cy="10" r="7.5" />
@@ -1089,38 +1072,37 @@ export function Settings() {
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('Watch the tour again')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{t('What Orpit does, in a minute')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Watch the tour again')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('What Orpit does, in a minute')}</div>
           </div>
           <IconChevron />
-        </div>
+        </Pressable>
       </div>
 
-      <div tabIndex={0}
+      <Pressable block
         onClick={deleteAccount}
         className="press99"
-        role="button"
-        style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginBottom: 8 }}
+        style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginBottom: 8 }}
       >
         {t('Delete my account')}
-      </div>
+      </Pressable>
 
-      <div role="button" tabIndex={0}
+      <Pressable block
         onClick={signOut}
         className="press99"
-        style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}
+        style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}
       >
         <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
           <path d="M8 4H4v11h4M12 13l3-3.5L12 6M15 9.5H7" />
         </svg>
         {t('Sign out')}
-      </div>
+      </Pressable>
       {/* Long-press the version to reach the (password-protected) feedback inbox. */}
       <div
         onPointerDown={startHold}
         onPointerUp={cancelHold}
         onPointerLeave={cancelHold}
-        style={{ textAlign: 'center', fontSize: 13, color: 'var(--text2)', marginTop: 16, fontFamily: 'var(--font-mono)', userSelect: 'none', cursor: 'default' }}
+        style={{ textAlign: 'center', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 16, fontFamily: 'var(--font-mono)', userSelect: 'none', cursor: 'default' }}
       >
         {t('Orpit · build {v} · {v2}', { v: __BUILD_ID__, v2: __BUILT_AT__ })}
       </div>
@@ -1151,12 +1133,12 @@ function PrefRow({
         {icon}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{title}</div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 1 }}>{sub}</div>
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{title}</div>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{sub}</div>
       </div>
-      <div role="switch" tabIndex={0} aria-checked={on} aria-label={title} onClick={onToggle} style={toggleTrack(on)}>
+      <Pressable className="hit" role="switch" aria-checked={on} aria-label={title} onClick={onToggle} style={toggleTrack(on)}>
         <div style={toggleKnob(on)} />
-      </div>
+      </Pressable>
     </div>
   );
 }
@@ -1169,9 +1151,7 @@ function CurrencyButton({ code, onClick }: { code: string; onClick: () => void }
   const lang = getLang() === 'ar' ? 'ar' : 'en';
   const sym = currencySymbol(code, lang).trim();
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <Pressable block
       onClick={onClick}
       aria-label={t('Currency: {name}. Change', { name: currencyName(code, lang) })}
       className="press99"
@@ -1193,7 +1173,7 @@ function CurrencyButton({ code, onClick }: { code: string; onClick: () => void }
           justifyContent: 'center',
           background: 'radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 55%), var(--indigo)',
           color: 'var(--on-accent)',
-          fontSize: sym.length > 3 ? 13 : sym.length > 2 ? 15 : 22,
+          fontSize: sym.length > 3 ? 'var(--t-foot)' : sym.length > 2 ? 'var(--t-sub)' : 'var(--t-title2)',
           fontWeight: 700,
           letterSpacing: '-.02em',
           boxShadow: '0 8px 18px -8px var(--indigo), inset 0 1px 0 rgba(255,255,255,.3)',
@@ -1202,13 +1182,13 @@ function CurrencyButton({ code, onClick }: { code: string; onClick: () => void }
         {sym}
       </span>
       <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currencyName(code, lang)}</div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2 }}>
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currencyName(code, lang)}</div>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
           <span style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{code}</span> · {t('Tap to change')}
         </div>
       </div>
-      <span aria-hidden style={{ position: 'relative', fontSize: 28, lineHeight: 1 }}>{currencyFlag(code)}</span>
+      <span aria-hidden style={{ position: 'relative', fontSize: 'var(--t-title1)', lineHeight: 1 }}>{currencyFlag(code)}</span>
       <IconChevron />
-    </div>
+    </Pressable>
   );
 }

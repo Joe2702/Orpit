@@ -4,6 +4,7 @@ import { api, API_BASE } from '../api';
 import { ago } from '../lib/format';
 import { setAssistantSetUp } from '../lib/assistant';
 import { date, t } from '../i18n';
+import { Pressable } from '../ui';
 
 const btn = (primary: boolean): React.CSSProperties => ({
   height: 52,
@@ -11,7 +12,7 @@ const btn = (primary: boolean): React.CSSProperties => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  fontSize: 15,
+  fontSize: 'var(--t-sub)',
   fontWeight: 700,
   cursor: 'pointer',
   background: primary ? 'var(--indigo)' : 'var(--surface)',
@@ -97,22 +98,22 @@ export function AssistantSheet() {
     }
   };
 
-  const p: React.CSSProperties = { fontSize: 15, color: 'var(--text2)', lineHeight: 1.5, margin: '0 2px 12px' };
+  const p: React.CSSProperties = { fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.5, margin: '0 2px 12px' };
 
   return (
     <div style={{ padding: '8px 20px 32px' }}>
-      <div className="display" style={{ fontSize: 28, lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 12px' }}>{t('Claude’s morning brief')}</div>
+      <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 12px' }}>{t('Claude’s morning brief')}</div>
       <div style={p}>{t('If Claude writes you a morning brief on a schedule, it can send it here too. It shows at the top of your morning brief in Orpit, and you can open it from You any time.')}</div>
 
       {failed && <div style={{ ...p, color: 'var(--danger)' }}>{t('Couldn’t reach Orpit. Check your connection and open this again.')}</div>}
 
       {fresh ? (
         <>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', margin: '8px 2px 8px' }}>{t('Your key')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '8px 2px 8px' }}>{t('Your key')}</div>
           <div
             style={{
               fontFamily: 'var(--font-mono, ui-monospace, monospace)',
-              fontSize: 13,
+              fontSize: 'var(--t-foot)',
               lineHeight: 1.45,
               color: 'var(--text)',
               background: 'var(--bg)',
@@ -128,18 +129,18 @@ export function AssistantSheet() {
           >
             {fresh}
           </div>
-          <div style={{ ...p, fontSize: 13, marginTop: 8 }}>{t('This is the only time Orpit shows it. Copy it into your Claude task now; if it’s lost, make a new one.')}</div>
-          <div role="button" tabIndex={0} onClick={() => copy(claudeSetup(fresh), t('Copied. Paste it to Claude.'))} className="press" style={btn(true)}>
+          <div style={{ ...p, fontSize: 'var(--t-foot)', marginTop: 8 }}>{t('This is the only time Orpit shows it. Copy it into your Claude task now; if it’s lost, make a new one.')}</div>
+          <Pressable block onClick={() => copy(claudeSetup(fresh), t('Copied. Paste it to Claude.'))} className="press" style={btn(true)}>
             {t('Copy instructions for Claude')}
-          </div>
-          <div role="button" tabIndex={0} onClick={() => copy(fresh, t('Key copied'))} className="press" style={btn(false)}>
+          </Pressable>
+          <Pressable block onClick={() => copy(fresh, t('Key copied'))} className="press" style={btn(false)}>
             {t('Copy the key only')}
-          </div>
+          </Pressable>
         </>
       ) : info?.exists ? (
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '16px 16px', marginBottom: 4 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{t('On')}</div>
-          <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 4, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('On')}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.45 }}>
             {info.createdAt ? t('Key made {date}', { date: date(info.createdAt, { month: 'short', day: 'numeric' }) }) : ''}
             {' · '}
             {info.lastUsedAt ? t('last brief {ago}', { ago: ago(info.lastUsedAt) }) : t('no brief received yet')}
@@ -150,19 +151,19 @@ export function AssistantSheet() {
       {info && (
         <>
           {!fresh && (
-            <div role="button" tabIndex={0} aria-disabled={busy} onClick={() => !busy && make()} className="press" style={{ ...btn(!info.exists), opacity: busy ? 0.6 : 1 }}>
+            <Pressable block aria-disabled={busy} onClick={() => !busy && make()} className="press" style={{ ...btn(!info.exists), opacity: busy ? 0.6 : 1 }}>
               {info.exists ? t('Make a new key') : t('Make a key for Claude')}
-            </div>
+            </Pressable>
           )}
           {info.exists && (
-            <div role="button" tabIndex={0} onClick={() => !busy && revoke()} style={{ textAlign: 'center', fontSize: 15, fontWeight: 600, color: 'var(--danger)', padding: 16, marginTop: 8, cursor: 'pointer' }}>
+            <Pressable block onClick={() => !busy && revoke()} style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', padding: 16, marginTop: 8, cursor: 'pointer' }}>
               {t('Turn off')}
-            </div>
+            </Pressable>
           )}
         </>
       )}
 
-      <div style={{ ...p, fontSize: 13, color: 'var(--text3)', marginTop: 16, marginBottom: 0 }}>
+      <div style={{ ...p, fontSize: 'var(--t-foot)', color: 'var(--text3)', marginTop: 16, marginBottom: 0 }}>
         {t('The key can only add a brief. It can’t read anything in your account or change it.')}
       </div>
     </div>

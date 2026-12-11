@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { REPORT_REASONS } from '../lib/partner';
 import { t } from '../i18n';
+import { Pressable } from '../ui';
 
 /**
  * Reporting an accountability partner.
@@ -40,37 +41,36 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
 
   return (
     <div style={{ padding: '4px 20px 28px' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>
         {t('Report {v}', { v: name.split(' ')[0] })}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.6, marginBottom: 20 }}>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginBottom: 20 }}>
         {t('This goes to Orpit for review, along with a copy of your messages. You will stop being partners straight away and will not be matched with each other again.')}
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('What happened?')}</div>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('What happened?')}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
         {REPORT_REASONS.map((r) => {
           const on = reason === r.key;
           return (
-            <div tabIndex={0}
+            <Pressable
               key={r.key}
               onClick={() => setReason(r.key)}
               className="press99"
-              role="button"
               style={{
                 border: `1.5px solid ${on ? 'var(--danger)' : 'var(--border)'}`,
                 background: on ? 'color-mix(in srgb,var(--danger) 9%,transparent)' : 'var(--bg)',
                 color: on ? 'var(--danger)' : 'var(--text)',
-                borderRadius: 'calc(13px * var(--sq))', padding: '12px 16px', fontSize: 15, fontWeight: 600, cursor: 'pointer',
+                borderRadius: 'calc(13px * var(--sq))', padding: '12px 16px', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer',
               }}
             >
               {r.label}
-            </div>
+            </Pressable>
           );
         })}
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>
+      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>
         {t('Anything else? (optional)')}
       </div>
       <textarea
@@ -80,24 +80,23 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
         rows={4}
         style={{
           width: '100%', borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)',
-          padding: '12px 16px', fontSize: 15, color: 'var(--text)', outline: 'none', resize: 'none',
+          padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', resize: 'none',
           fontFamily: 'inherit', lineHeight: 1.45, marginBottom: 24,
         }}
       />
 
-      <div tabIndex={0}
+      <Pressable block
         onClick={reason && !busy ? send : undefined}
         className={reason ? 'press99' : undefined}
-        role="button"
         aria-disabled={!reason}
         style={{
           height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 15, fontWeight: 700, color: '#fff', cursor: reason ? 'pointer' : 'default',
+          fontSize: 'var(--t-sub)', fontWeight: 700, color: '#fff', cursor: reason ? 'pointer' : 'default',
           background: reason ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))',
         }}
       >
         {busy ? t('Sending…') : t('Send report and end partnership')}
-      </div>
+      </Pressable>
     </div>
   );
 }

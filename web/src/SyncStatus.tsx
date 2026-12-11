@@ -59,7 +59,7 @@ export function SyncStatus() {
 
   return (
     <div style={{ padding: '0 20px', marginBottom: 12 }} aria-live="polite">
-      <div tabIndex={0}
+      <div tabIndex={tappable ? 0 : undefined}
         onClick={onTap}
         role={tappable ? 'button' : 'status'}
         className={tappable ? 'press99' : undefined}
@@ -89,12 +89,12 @@ export function SyncStatus() {
           }}
         />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', letterSpacing: '-.005em', lineHeight: 1.25 }}>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', letterSpacing: '-.005em', lineHeight: 1.25 }}>
             {retrying ? t('Checking…') : title}
           </div>
           <div
             style={{
-              fontSize: 13,
+              fontSize: 'var(--t-foot)',
               color: 'var(--text2)',
               lineHeight: 1.35,
               marginTop: 1,

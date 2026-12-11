@@ -34,6 +34,7 @@ import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, 
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { startLiquid } from './lib/liquid';
 import { ROOTS } from './lib/nav';
+import { applyScale, effectiveScale, lastPhoneScale, phoneScale, splitScale } from './lib/textScale';
 import { plusAction, type PlusSheet } from './lib/plus';
 import { enabled } from './lib/modules';
 import { reducedMotion } from './Motion';
@@ -45,6 +46,7 @@ import { syncSms, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_C
 import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
+import { Pressable } from './ui';
 
 // Screens and sheets that aren't needed to open the app and log something load
 // when first used, so a cold start parses less. A few seconds after launch the
@@ -324,7 +326,7 @@ function SheetBody() {
 function StatusBar() {
   return (
     <div style={{ height: 54, flex: 'none', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '0 32px 8px', zIndex: 60 }}>
-      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', letterSpacing: '.01em' }}>9:41</div>
+      <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', letterSpacing: '.01em' }}>9:41</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text)' }}>
         <svg width="18" height="12" style={{ display: 'block', fill: 'currentColor' }}>
           <rect x="0" y="8" width="3" height="4" rx="1" />
@@ -411,7 +413,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   // Folded, the bubble shows the lit tab.
   const shownWhenFolded = slot < 0 ? 0 : slot;
   const [folded, setFolded] = useState(false);
-  const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const capsule = useRef<HTMLDivElement>(null);
   const shine = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ x: number; w: number } | null>(null);
@@ -466,7 +468,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
     const active = slot === i;
     const shown = !folded || i === shownWhenFolded;
     return (
-      <div
+      <Pressable
         key={i}
         ref={(el) => {
           tabRefs.current[i] = el;
@@ -497,8 +499,12 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
         <svg width="22" height="22" viewBox="0 0 24 24" style={{ flex: 'none', fill: 'none', stroke: 'currentColor', strokeWidth: active ? 2.2 : 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', filter: 'drop-shadow(var(--glass-label-glow))' }} aria-hidden>
           {path}
         </svg>
-        {!folded && <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, letterSpacing: '.01em', whiteSpace: 'nowrap' }}>{label}</span>}
-      </div>
+        {/* Tab labels stop growing at 12px, as iOS's don't follow Dynamic
+            Type either: four tabs share about 60px each at 360px, and the
+            Arabic "Trends" lost its first letter at the largest sizes. The
+            zoom layer still scales them; the root-font layer doesn't. */}
+        {!folded && <span style={{ fontSize: 'min(var(--t-cap2), 12px)', fontWeight: active ? 700 : 500, letterSpacing: '.01em', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+      </Pressable>
     );
   };
 
@@ -567,11 +573,9 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           </div>
         </div>
         {/* Add: the primary action, in its own bubble. */}
-        <div
-          tabIndex={0}
+        <Pressable
           onClick={() => open(plus.sheet, plus.data)}
           className="press92"
-          role="button"
           aria-label={plusLabel(plus.sheet)}
           style={{ position: 'relative', pointerEvents: 'auto', width: 62, height: 62, flex: 'none', borderRadius: '50%', boxShadow: 'var(--glass-shadow)', marginInlineStart: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
@@ -579,7 +583,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           <svg width="24" height="24" viewBox="0 0 24 24" style={{ position: 'relative', fill: 'none', stroke: 'var(--text)', strokeWidth: 2.3, strokeLinecap: 'round', filter: 'drop-shadow(var(--glass-label-glow))' }} aria-hidden>
             <path d="M12 5v14M5 12h14" />
           </svg>
-        </div>
+        </Pressable>
       </div>
     </div>
   );
@@ -598,9 +602,9 @@ function PasswordPrompt() {
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
       <div onClick={() => closePassword(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
       <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(24px * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease' }}>
-        <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em', textAlign: 'center' }}>{passwordState.title}</div>
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em', textAlign: 'center' }}>{passwordState.title}</div>
         {passwordState.message && (
-          <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, textAlign: 'center' }}>{passwordState.message}</div>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, textAlign: 'center' }}>{passwordState.message}</div>
         )}
         <input
           type="password"
@@ -609,19 +613,19 @@ function PasswordPrompt() {
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && value && closePassword(value)}
           placeholder={t('Your password')}
-          style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 15, color: 'var(--text)', outline: 'none', marginTop: 16 }}
+          style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginTop: 16 }}
         />
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <div role="button" tabIndex={0} onClick={() => closePassword(null)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+          <Pressable onClick={() => closePassword(null)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
             {t('Cancel')}
-          </div>
-          <div role="button" tabIndex={0}
+          </Pressable>
+          <Pressable
             onClick={() => value && closePassword(value)}
             className="press"
-            style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: value ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: '#fff', cursor: value ? 'pointer' : 'default' }}
+            style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: value ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: value ? 'pointer' : 'default' }}
           >
             {passwordState.confirmLabel || t('Confirm')}
-          </div>
+          </Pressable>
         </div>
       </div>
     </div>
@@ -664,11 +668,11 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
         {/* The mark from the launcher icon, its sun going round while it loads. */}
         <OrbitMark size={96} spin={!error} style={{ marginBottom: 32 }} />
 
-        <div className="display" style={{ fontSize: 40, lineHeight: 1 }}>{t('Orpit')}</div>
+        <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1 }}>{t('Orpit')}</div>
 
         {error ? (
           <div style={{ textAlign: 'center', marginTop: 16 }}>
-            <div style={{ fontSize: 15, color: 'rgba(255,255,255,.85)', marginBottom: 16, maxWidth: 270, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'rgba(255,255,255,.85)', marginBottom: 16, maxWidth: 270, lineHeight: 1.5 }}>
               {!apiBase
                 ? t('This build has no backend address, so it can never reach the server. It needs to be rebuilt with the backend URL.')
                 : offline
@@ -678,10 +682,10 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
             {/* Which backend this build actually points at. Without it, a build
                 configured with the wrong URL — or none at all — is invisible and
                 looks exactly like a server that won't wake up. */}
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,.6)', marginBottom: 16, maxWidth: 280, wordBreak: 'break-all', lineHeight: 1.45 }}>
+            <div style={{ fontSize: 'var(--t-cap2)', color: 'rgba(255,255,255,.6)', marginBottom: 16, maxWidth: 280, wordBreak: 'break-all', lineHeight: 1.45 }}>
               {apiBase || t('no backend URL configured')}
             </div>
-            <div role="button" tabIndex={0} onClick={onRetry} className="press" style={{ display: 'inline-flex', background: '#f0f0f3', color: '#0c0c0f', height: 46, padding: '0 24px', borderRadius: 'calc(14px * var(--sq))', alignItems: 'center', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 10px 24px -10px rgba(0,0,0,.4)' }}>{t('Try again')}</div>
+            <Pressable onClick={onRetry} className="press" style={{ display: 'inline-flex', background: '#f0f0f3', color: '#0c0c0f', height: 46, padding: '0 24px', borderRadius: 'calc(14px * var(--sq))', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', boxShadow: '0 10px 24px -10px rgba(0,0,0,.4)' }}>{t('Try again')}</Pressable>
           </div>
         ) : (
           <>
@@ -689,7 +693,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
               <div style={{ width: '40%', height: '100%', borderRadius: 999, background: '#fff', animation: 'loadBar 1.3s ease-in-out infinite' }} />
             </div>
             {slow && (
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,.8)', marginTop: 16, maxWidth: 250, textAlign: 'center', lineHeight: 1.5, animation: 'fadeIn .4s ease' }}>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'rgba(255,255,255,.8)', marginTop: 16, maxWidth: 250, textAlign: 'center', lineHeight: 1.5, animation: 'fadeIn .4s ease' }}>
                 {offline
                   ? t('You\'re offline. Waiting for a connection.')
                   : t('Waking up the server. This can take about 30 seconds after a quiet spell.')}
@@ -763,15 +767,49 @@ export function App() {
   }, [authed, habitsKey, billsKey, tasksKey, hasData, state?.profile.modules]);
 
 
-  // Text size: the UI uses fixed pixel sizes, so scale the whole app with
-  // `zoom` (supported in the Android WebView and Chrome) rather than rewriting
-  // every size. Layout stays proportional.
-  const textScale = (authed && state ? state.profile.textScale : 1) || 1;
+  // Text size: the phone's, times the in-app choice (lib/textScale.ts), as
+  // zoom on the app root up to a 320px-wide layout and the rest through the
+  // root font size. The phone's is read again whenever the app comes back,
+  // in case it was changed in the phone's settings meanwhile.
+  const textChoice = (authed && state ? state.profile.textScale : 1) || 1;
+  const [phoneText, setPhoneText] = useState(lastPhoneScale);
   useEffect(() => {
-    const root = document.querySelector('.orbit') as HTMLElement | null;
-    if (!root) return;
-    root.style.setProperty('zoom', String(textScale));
-  }, [textScale, authed]);
+    let live = true;
+    const read = () => {
+      phoneScale().then((s) => live && setPhoneText(s));
+    };
+    read();
+    const onVis = () => document.visibilityState === 'visible' && read();
+    document.addEventListener('visibilitychange', onVis);
+    let removeNative: (() => void) | undefined;
+    import('@capacitor/app')
+      .then(({ App }) => App.addListener('appStateChange', ({ isActive }) => isActive && read()))
+      .then((h) => {
+        if (live) removeNative = () => h.remove();
+        else h.remove();
+      })
+      .catch(() => {
+        /* not running natively: visibilitychange covers it */
+      });
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', onVis);
+      removeNative?.();
+    };
+  }, []);
+  useEffect(() => {
+    const apply = () => {
+      const root = document.querySelector('.orbit') as HTMLElement | null;
+      // The app's own width: on a desktop it sits in a 390px phone frame
+      // (its width set inline); on a phone it fills the window. Read from the
+      // style rather than measured, since a measure would include the zoom
+      // being set here.
+      applyScale(root, document.documentElement, splitScale(effectiveScale(phoneText, textChoice), parseFloat(root?.style.width ?? '') || window.innerWidth));
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, [phoneText, textChoice, authed]);
 
   // The theme (lib/skins.ts) sets the whole look through data-skin on the
   // root; skins.css does the rest. Some themes are always light or always
@@ -1194,7 +1232,7 @@ export function App() {
   const pill = (active: boolean): React.CSSProperties => ({
     padding: '8px 16px',
     borderRadius: 999,
-    fontSize: 13,
+    fontSize: 'var(--t-foot)',
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all .2s',
@@ -1257,7 +1295,7 @@ export function App() {
           underneath (a Save button, say) except on Undo itself. With a sheet
           open the bottom is the sheet's, so they show at the top instead. */}
       {toast && (
-        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 15, fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast">
+        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(18px * var(--sq))' : 999, fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast">
           {toastIcon === 'trophy' ? (
             <Glyph name="trophy" size={18} color="var(--warning)" />
           ) : toastIcon === 'lock' ? (
@@ -1272,15 +1310,14 @@ export function App() {
           )}
           {toast}
           {toastUndo && (
-            <span tabIndex={0}
+            <Pressable inline
               onClick={runUndo}
-              role="button"
               aria-label={t('Undo')}
               className="hit"
               style={{ pointerEvents: 'auto',marginInlineStart: 4, paddingInlineStart: 12, borderInlineStart: '1px solid var(--border)', fontWeight: 700, color: 'var(--indigo)', cursor: 'pointer' }}
             >
               {t('Undo')}
-            </span>
+            </Pressable>
           )}
         </div>
       )}
@@ -1317,15 +1354,15 @@ export function App() {
         <div style={{ position: 'absolute', inset: 0, zIndex: 98, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
           <div onClick={cancelExit} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
           <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(24px * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
-            <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{t('Exit Orpit?')}</div>
-            <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>{t('Are you sure you want to close the app?')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{t('Exit Orpit?')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>{t('Are you sure you want to close the app?')}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
-              <div role="button" tabIndex={0} onClick={cancelExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+              <Pressable onClick={cancelExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
                 {t('Stay')}
-              </div>
-              <div role="button" tabIndex={0} onClick={confirmExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: '#fff', cursor: 'pointer' }}>
+              </Pressable>
+              <Pressable onClick={confirmExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: 'pointer' }}>
                 {t('Exit')}
-              </div>
+              </Pressable>
             </div>
           </div>
         </div>
@@ -1335,17 +1372,17 @@ export function App() {
         <div style={{ position: 'absolute', inset: 0, zIndex: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
           <div onClick={() => closeConfirm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
           <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(24px * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
-            <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{confirmState.title}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{confirmState.title}</div>
             {confirmState.message && (
-              <div dir="auto" style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', maxHeight: '50vh', overflowY: 'auto' }}>{confirmState.message}</div>
+              <div dir="auto" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', maxHeight: '50vh', overflowY: 'auto' }}>{confirmState.message}</div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
-              <div role="button" tabIndex={0} onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+              <Pressable onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
                 {t('Cancel')}
-              </div>
-              <div role="button" tabIndex={0} onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
+              </Pressable>
+              <Pressable onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(14px * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
                 {confirmState.confirmLabel || t('Delete')}
-              </div>
+              </Pressable>
             </div>
           </div>
         </div>
@@ -1404,12 +1441,12 @@ export function App() {
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', background: 'rgba(255,255,255,.7)', backdropFilter: 'blur(8px)', borderRadius: 999, padding: 4, boxShadow: '0 2px 12px rgba(20,21,30,.12)' }}>
         {!skin.mode && (
           <>
-            <div role="button" tabIndex={0} aria-pressed={theme === 'light'} onClick={() => setTheme('light')} style={pill(theme === 'light')}>{t('Light')}</div>
-            <div role="button" tabIndex={0} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')} style={pill(theme === 'dark')}>{t('Dark')}</div>
+            <Pressable aria-pressed={theme === 'light'} onClick={() => setTheme('light')} style={pill(theme === 'light')}>{t('Light')}</Pressable>
+            <Pressable aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')} style={pill(theme === 'dark')}>{t('Dark')}</Pressable>
           </>
         )}
         {/* Someone who chose the phone layout on a computer gets back to the desktop site here. */}
-        <div role="button" tabIndex={0} onClick={openDesktopSite} onKeyDown={(e) => e.key === 'Enter' && openDesktopSite()} style={pill(false)}>{t('Desktop site')}</div>
+        <Pressable onClick={openDesktopSite} style={pill(false)}>{t('Desktop site')}</Pressable>
       </div>
 
       <div style={{ width: 414, height: 868, background: '#08080a', borderRadius: 56, padding: 12, boxShadow: '0 60px 120px -30px rgba(15,16,24,.6), 0 0 0 2px rgba(255,255,255,.05) inset', flex: 'none' }}>
@@ -1418,7 +1455,7 @@ export function App() {
         </div>
       </div>
 
-      <div style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 11, color: '#7c808a', letterSpacing: '.04em' }}>
+      <div style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 'var(--t-cap2)', color: '#7c808a', letterSpacing: '.04em' }}>
         {t('orbit · tap anything, it\'s live')}
       </div>
     </div>

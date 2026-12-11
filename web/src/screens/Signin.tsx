@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
-import { BackButton } from '../ui';
+import { BackButton, Pressable } from '../ui';
 import { GoogleButton } from '../GoogleButton';
 import { t } from '../i18n';
 
@@ -34,12 +34,12 @@ export function Signin() {
     border: '1px solid var(--border)',
     background: 'var(--surface)',
     padding: '0 16px',
-    fontSize: 15,
+    fontSize: 'var(--t-sub)',
     color: 'var(--text)',
     outline: 'none',
   };
   const labelStyle: React.CSSProperties = {
-    fontSize: 13,
+    fontSize: 'var(--t-foot)',
     fontWeight: 600,
     color: 'var(--text2)',
     marginBottom: 8,
@@ -49,10 +49,10 @@ export function Signin() {
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: '8px 28px 36px', animation: 'fadeUp .4s ease' }}>
       <BackButton onClick={() => go('welcome')} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0' }}>
-        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.025em', color: 'var(--text)' }}>
+        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.025em', color: 'var(--text)' }}>
           {signUp ? t('Create your account') : t('Welcome back')}
         </div>
-        <div style={{ fontSize: 15, color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>
           {signUp ? t('Start tracking in seconds.') : t('Sign in to pick up where you left off.')}
         </div>
 
@@ -93,7 +93,7 @@ export function Signin() {
               placeholder={signUp ? t('At least 8 characters') : t('Your password')}
               style={{ ...inputStyle, paddingInlineEnd: 48 }}
             />
-            <div role="button" tabIndex={0}
+            <Pressable
               onClick={() => setShowPw((s) => !s)}
               style={{ position: 'absolute', insetInlineEnd: 6, top: 0, height: 52, width: 42, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
               aria-label={showPw ? t('Hide password') : t('Show password')}
@@ -108,15 +108,15 @@ export function Signin() {
                   <circle cx="11" cy="11" r="2.4" />
                 </svg>
               )}
-            </div>
+            </Pressable>
           </div>
         </div>
 
         {error && (
-          <div style={{ marginTop: 16, fontSize: 13, fontWeight: 500, color: 'var(--danger)' }}>{error}</div>
+          <div style={{ marginTop: 16, fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--danger)' }}>{error}</div>
         )}
 
-        <div role="button" tabIndex={0}
+        <Pressable
           onClick={busy ? undefined : submit}
           className="press"
           style={{
@@ -127,7 +127,7 @@ export function Signin() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 15,
+            fontSize: 'var(--t-sub)',
             fontWeight: 600,
             cursor: busy ? 'default' : 'pointer',
             marginTop: 16,
@@ -136,28 +136,28 @@ export function Signin() {
           }}
         >
           {busy ? t('Please wait…') : signUp ? t('Create account') : t('Continue')}
-        </div>
+        </Pressable>
 
         {!signUp && (
-          <div role="button" tabIndex={0}
+          <Pressable
             onClick={() => go('forgot')}
-            style={{ textAlign: 'center', fontSize: 15, color: 'var(--text2)', padding: '16px 8px 0', cursor: 'pointer' }}
+            style={{ textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)', padding: '16px 8px 0', cursor: 'pointer' }}
           >
             {t('Forgot password?')}
-          </div>
+          </Pressable>
         )}
 
         <GoogleButton />
       </div>
-      <div role="button" tabIndex={0}
+      <Pressable
         onClick={() => {
           setAuthMode(signUp ? 'signin' : 'signup');
           setError('');
         }}
-        style={{ textAlign: 'center', fontSize: 15, color: 'var(--text2)', padding: 8, cursor: 'pointer' }}
+        style={{ textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)', padding: 8, cursor: 'pointer' }}
       >
         {signUp ? t('Already have an account? Sign in') : t('New here? Create an account')}
-      </div>
+      </Pressable>
     </div>
   );
 }

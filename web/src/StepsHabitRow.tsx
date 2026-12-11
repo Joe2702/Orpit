@@ -1,5 +1,6 @@
 import React from 'react';
 import { num, t, tData } from './i18n';
+import { Pressable } from './ui';
 
 /**
  * The Steps habit in Home's list for today. Orpit ticks it itself, so instead
@@ -14,9 +15,7 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
   const R = (S - W) / 2;
   const C = 2 * Math.PI * R;
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <Pressable block
       onClick={onOpen}
       aria-label={t('Steps: {n} of {goal}', { n: num(count), goal: num(goal) })}
       style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}
@@ -47,8 +46,8 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
         )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 500, color: done ? 'var(--text3)' : 'var(--text)', transition: 'color .2s' }}>{tData('Steps')}</div>
-        <div style={{ fontSize: 13, color: 'var(--text2)', marginTop: 2, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: done ? 'var(--text3)' : 'var(--text)', transition: 'color .2s' }}>{tData('Steps')}</div>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {t('{n} of {goal} steps', { n: num(count), goal: num(goal) })}
         </div>
         {/* How far along the goal, under the count: the bar most of the row is about. */}
@@ -58,8 +57,8 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
           </div>
         )}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{total}</div>
-    </div>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{total}</div>
+    </Pressable>
   );
 }
 
