@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
-import { nativeGoogleAvailable, nativeGoogleSignIn } from './lib/googleAuth';
-import { t } from './i18n';
+import { googleAvailable, nativeGoogleAvailable, nativeGoogleSignIn } from './lib/googleAuth';
+import { getLang, t } from './i18n';
 import { Pressable } from './ui';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 /** "Continue with Google" — native sign-in inside the app, the official
- *  Google Identity button on the web. Renders nothing if no client ID is set. */
+ *  Google Identity button on the web. Renders nothing if no client ID is set
+ *  (on iPhone, its iOS client ID too). Sign in lays it out among the others. */
 export function GoogleButton() {
   const { googleAuth, showToast } = useStore();
   const ref = useRef<HTMLDivElement>(null);
@@ -41,14 +42,17 @@ export function GoogleButton() {
           size: 'large',
           text: 'continue_with',
           shape: 'pill',
-          width: 300,
+          // As wide as the others: 300, or the column on a narrow phone.
+          width: Math.min(300, ref.current.parentElement?.clientWidth || 300),
+          // The app's language, not the browser's.
+          locale: getLang(),
         });
       }
     };
     init();
   }, [googleAuth, showToast, native]);
 
-  if (!CLIENT_ID) return null;
+  if (!CLIENT_ID || !googleAvailable()) return null;
 
   const signInNative = async () => {
     if (busy) return;
@@ -66,12 +70,7 @@ export function GoogleButton() {
   };
 
   return (
-    <div style={{ marginTop: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 16px', color: 'var(--text2)', fontSize: 'var(--t-foot)' }}>
-        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-        {t('or')}
-        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-      </div>
+    <div>
       {native ? (
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <Pressable
@@ -82,7 +81,8 @@ export function GoogleButton() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 12,
-              width: 300,
+              width: '100%',
+              maxWidth: 300,
               height: 48,
               borderRadius: 'var(--r-pill)',
               border: '1px solid var(--border)',

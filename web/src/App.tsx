@@ -930,7 +930,8 @@ export function App() {
     return () => window.removeEventListener(SMS_CHANGED, on);
   }, []);
   useEffect(() => {
-    if (!authed || !smsOn) return;
+    // Bank messages need an account (the server files them); turning them on asks for one.
+    if (!authed || store.guest || !smsOn) return;
     const scan = () => {
       const cur = smsState.current;
       if (!cur) return;
@@ -964,7 +965,7 @@ export function App() {
       stop();
       clearTimeout(t);
     };
-  }, [authed, smsOn, applyState, showToast]);
+  }, [authed, store.guest, smsOn, applyState, showToast]);
 
   // ---- App lock ----
   // Locked from the start when it's on, and again after a minute away. Short
@@ -995,7 +996,8 @@ export function App() {
     setUsageSharing(shareUsage);
   }, [shareUsage]);
   useEffect(() => {
-    if (!authed) return;
+    // Counts go to the account; without one there's nowhere to send them.
+    if (!authed || store.guest) return;
     const send = () => flushUsage((day, counts) => api.usage(day, counts as Record<string, number>));
     track('open');
     const first = setTimeout(send, 8000);
@@ -1008,7 +1010,7 @@ export function App() {
       clearTimeout(first);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [authed]);
+  }, [authed, store.guest]);
 
   // ---- Steps, sleep and workouts from Health Connect ----
   // Quietly, when Orpit opens or comes back to the front: steps every couple
@@ -1196,7 +1198,7 @@ export function App() {
         window.history.pushState({ orbit: true }, ''); // re-arm
         return;
       }
-      if (!rootScreens.includes(sc)) {
+      if (!rootScreens.includes(sc) || (sc === 'signin' && nav.current.authed)) {
         back();
         window.history.pushState({ orbit: true }, ''); // re-arm
         return;
@@ -1227,7 +1229,7 @@ export function App() {
     // A pushed screen with nothing over it. Not where Android's Back asks to
     // leave the app (Sign in over Welcome), so the two never disagree.
     canSwipe: () =>
-      history.length > 0 && !ROOTS.includes(screen) && !rootScreens.includes(screen) && !sheet && !shownSheet && !report && !exitPrompt && !confirmState && !passwordState && !(locked && authed) && !introShowing,
+      history.length > 0 && !ROOTS.includes(screen) && (!rootScreens.includes(screen) || (screen === 'signin' && authed)) && !sheet && !shownSheet && !report && !exitPrompt && !confirmState && !passwordState && !(locked && authed) && !introShowing,
     back,
     haptic: () => haptic(10),
     key: pageKey,
@@ -1280,7 +1282,9 @@ export function App() {
             style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingBottom: showTabs ? 110 : 0 }}
           >
             {ready && <SyncStatus />}
-            <div key={screen} ref={screenRef}>
+            {/* Sign in centres itself in the page, so its wrapper fills the
+                scroller (a percentage min-height alone has no height to fill). */}
+            <div key={screen} ref={screenRef} style={screen === 'signin' ? { minHeight: '100%', display: 'flex', flexDirection: 'column' } : undefined}>
               {ready ? (
                 <Suspense fallback={null}>
                   <CurrentScreen />
@@ -1397,7 +1401,7 @@ export function App() {
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
               <Pressable onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
-                {t('Cancel')}
+                {confirmState.cancelLabel || t('Cancel')}
               </Pressable>
               <Pressable onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
                 {confirmState.confirmLabel || t('Delete')}
@@ -1465,7 +1469,8 @@ export function App() {
           </>
         )}
         {/* Someone who chose the phone layout on a computer gets back to the desktop site here. */}
-        <Pressable onClick={openDesktopSite} style={pill(false)}>{t('Desktop site')}</Pressable>
+        {/* The website shows an account; on this phone's copy alone there's none to show yet. */}
+        <Pressable onClick={() => (store.guest ? void store.needAccount() : openDesktopSite())} style={pill(false)}>{t('Desktop site')}</Pressable>
       </div>
 
       <div style={{ width: 414, height: 868, background: '#08080a', borderRadius: 56, padding: 12, boxShadow: '0 60px 120px -30px rgba(15,16,24,.6), 0 0 0 2px rgba(255,255,255,.05) inset', flex: 'none' }}>

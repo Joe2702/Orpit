@@ -33,7 +33,7 @@ function fileToAvatar(file: File): Promise<string> {
 }
 
 export function ProfileSheet() {
-  const { state, closeSheet, mutate, showToast, haptic } = useStore();
+  const { state, closeSheet, mutate, showToast, haptic, guest } = useStore();
   const [name, setName] = useState(state!.profile.name);
   const [email, setEmail] = useState(state!.profile.email);
   const [avatar, setAvatar] = useState<string | null>(state!.profile.avatar);
@@ -109,9 +109,14 @@ export function ProfileSheet() {
       </div>
 
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Name')}</div>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name')} style={input} />
-      <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Email')}</div>
-      <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('you@example.com')} style={{ ...input, marginBottom: 24 }} />
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name')} style={guest ? { ...input, marginBottom: 24 } : input} />
+      {/* On this phone only, there's no account for an email to belong to yet. */}
+      {!guest && (
+        <>
+          <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Email')}</div>
+          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('you@example.com')} style={{ ...input, marginBottom: 24 }} />
+        </>
+      )}
       <Pressable block
         onClick={save}
         style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canSave ? 'pointer' : 'default', letterSpacing: '-.01em' }}

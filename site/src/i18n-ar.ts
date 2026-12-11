@@ -4,6 +4,8 @@ import type { Plural } from '@core/i18n';
 // from its dictionary (web/src/i18n/ar.ts) and aren't repeated here.
 export const AR_SITE: Record<string, string | Plural> = {
   "Loading your Orpit…": "نجهّز لك Orpit…",
+  // The phone app's Welcome now says "Get started"; the website still offers this.
+  "Create an account": "إنشاء حساب",
   "Can’t reach Orpit right now": "تعذّر الوصول إلى Orpit الآن",
   "The server may be waking up, which can take up to a minute. Your data is safe.": "قد يكون الخادم في طور الاستيقاظ، وقد يستغرق ذلك دقيقة. بياناتك في أمان.",
   "Delete {what}?": "حذف {what}؟",

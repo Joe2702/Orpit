@@ -34,7 +34,8 @@ export interface Server {
   outbox: () => Mail[];
 }
 
-export async function startServer(): Promise<Server> {
+/** `env` adds to (or, set to '', clears) the server's environment for this run. */
+export async function startServer(env: Record<string, string> = {}): Promise<Server> {
   const db = process.env.TEST_DATABASE_URL;
   if (!db) throw new Error('Set TEST_DATABASE_URL to a throwaway Postgres database to run the server tests.');
   // Not 5060 or 5061: they're on the web's list of unsafe ports, and Node's
@@ -46,7 +47,7 @@ export async function startServer(): Promise<Server> {
   const outboxFile = join(mkdtempSync(join(tmpdir(), 'orbit-mail-')), 'outbox.jsonl');
   const child: ChildProcess = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: ROOT,
-    env: { ...process.env, DATABASE_URL: db, JWT_SECRET: 'test-secret', PORT: String(port), ADMIN_PASSWORD: ADMIN, MAIL_OUTBOX: outboxFile },
+    env: { ...process.env, DATABASE_URL: db, JWT_SECRET: 'test-secret', PORT: String(port), ADMIN_PASSWORD: ADMIN, MAIL_OUTBOX: outboxFile, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';

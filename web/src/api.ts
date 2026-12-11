@@ -22,6 +22,7 @@ import {
   type QueuedOp,
 } from './lib/offline';
 import { getLang, t } from './i18n';
+import { guestRequest, isGuest } from './lib/guest';
 
 // On the web the frontend is served by the same server as the API, so a
 // relative path works. Inside a native (Capacitor) build the app runs from a
@@ -67,6 +68,18 @@ function usageOf(path: string, method: string): UsageName | null {
 async function request<T>(path: string, opts: RequestInit = {}, opId?: string): Promise<T> {
   const token = getToken();
   const method = (opts.method || 'GET').toUpperCase();
+  // No account yet: the phone itself answers (lib/guest.ts). Signing in still
+  // goes to the server, which is how the phone's copy finds its account. A
+  // token always wins: once signed in, nothing stays on the phone by mistake.
+  if (isGuest() && !token && !path.startsWith('/auth/')) {
+    let body: unknown;
+    try {
+      body = typeof opts.body === 'string' ? JSON.parse(opts.body) : undefined;
+    } catch {
+      body = undefined;
+    }
+    return guestRequest(method, path, body) as T;
+  }
   const use = opId ? null : usageOf(path, method);
   if (use) track(use);
   // Loggable mutations carry a stable id so the server can recognise a replay.
@@ -98,6 +111,16 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string): 
     throw new Error(networkMessage());
   }
 
+  if (isUnavailable(res.status) && path.startsWith('/auth/')) {
+    // A sign-in the server can't offer yet (Apple sign-in not configured
+    // answers 503 with a reason) isn't the server being down.
+    try {
+      const body = await res.clone().json();
+      if (body?.error) throw new ApiError(res.status, serverError(String(body.error)));
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+    }
+  }
   if (isUnavailable(res.status)) {
     // Answered, but not serving: booting, the database waking, or a gateway
     // with nothing behind it. The request never reached the code that would act
@@ -221,6 +244,12 @@ export const api = {
     request<AuthResp>('/auth/google', {
       method: 'POST',
       body: JSON.stringify({ credential }),
+    }),
+  /** Sign in with Apple. `name` only comes with the very first sign-in, so it's passed along when there is one. */
+  apple: (identityToken: string, name?: string | null) =>
+    request<AuthResp>('/auth/apple', {
+      method: 'POST',
+      body: JSON.stringify({ identityToken, name: name || undefined }),
     }),
   requestReset: (email: string) =>
     request<{ ok: boolean }>('/auth/request-reset', {

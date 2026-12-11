@@ -12,7 +12,7 @@ import type { Workout, Night, Txn, WorkoutSet } from '../types';
 import { t, tData } from '../i18n';
 
 export function EditSheet() {
-  const { state, sheetData, open, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
+  const { state, sheetData, open, closeSheet, mutateOpt, haptic, confirm, showToast, guest } = useStore();
   const { remove, duplicate: dup } = useEntryActions();
   const kind: 'workout' | 'sleep' | 'txn' = sheetData?.kind;
   const item = sheetData?.item;
@@ -138,7 +138,8 @@ export function EditSheet() {
         </>
       )}
 
-      {kind === 'txn' && (
+      {/* Receipts are kept on the server, so they wait for an account. */}
+      {kind === 'txn' && !guest && (
         <div style={{ marginBottom: 20 }}>
           {label(t('Receipt'))}
           <ReceiptField txn={item as Txn} />

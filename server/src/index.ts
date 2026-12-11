@@ -21,6 +21,7 @@ import { SCHEMA_SQL } from './schema.js';
 import { deletionPages, legalPage, legalRouter, pickLang } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
 import { cleanSections, cleanSlot } from './sections.js';
+import { AppleKeys, AppleTokenError, appleClientIds, appleName, verifyAppleToken, type AppleIdentity } from './apple.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -308,6 +309,100 @@ app.post(
           return uid;
         });
         user = { id };
+      }
+    }
+    const tv = await one<{ token_version: number }>('SELECT token_version FROM users WHERE id = $1', [user.id]);
+    res.json({ token: signToken(user.id, tv?.token_version ?? 0), state: await buildState(user.id) });
+  })
+);
+
+// Sign in / sign up with Apple: the identity token from Sign in with Apple
+// (native on iOS, Apple's JS on the web), checked here against Apple's keys
+// (apple.ts). Off until APPLE_CLIENT_IDS is set, so a server deployed without
+// it starts as before and answers 503. Setup: APPLE_SIGNIN.md.
+// Passkeys would get their own pair of endpoints beside this one (WebAuthn
+// registration and assertion); not built yet.
+const appleKeys = new AppleKeys();
+app.post(
+  '/api/auth/apple',
+  rateLimit('apple', 30, 10 * 60 * 1000),
+  wrap(async (req, res) => {
+    const clientIds = appleClientIds();
+    if (!clientIds.length) return res.status(503).json({ error: 'Apple sign-in is not configured' });
+    const token = String(req.body.identityToken || '');
+    if (!token) return res.status(400).json({ error: 'Missing Apple credential' });
+    let who: AppleIdentity;
+    try {
+      who = await verifyAppleToken(token, { clientIds, keys: appleKeys });
+    } catch (e) {
+      return res.status(401).json({ error: e instanceof AppleTokenError ? 'Invalid Apple sign-in' : 'Could not verify Apple sign-in' });
+    }
+    // Apple sends the name to the app once, on the first sign-in, and never
+    // puts it in the token; the app passes it along when it has it.
+    const name = appleName(req.body);
+
+    // Find by apple_id, else link to the account with that email (only when
+    // Apple vouches for the address), else create and seed.
+    let user = await one<{ id: number; name: string }>('SELECT id, name FROM users WHERE apple_id = $1', [who.sub]);
+    if (user) {
+      // The first sign-in's name can be lost (it failed after Apple answered).
+      if (!user.name && name) await query('UPDATE users SET name = $1 WHERE id = $2', [name, user.id]);
+    } else {
+      const byEmail = who.email
+        ? await one<{ id: number; name: string }>('SELECT id, name FROM users WHERE email = $1', [who.email])
+        : null;
+      if (byEmail && who.emailVerified) {
+        // Linked only if the account holds no other Apple ID: replacing one
+        // would strand the person it belongs to (they'd no longer be found).
+        // And an address nobody ever confirmed may have been registered ahead
+        // of its owner by someone else (pre-account takeover): Apple proves
+        // who owns it, so that password and its sessions stop working. The
+        // owner can set a password again from their inbox.
+        const linked = await query(
+          `UPDATE users SET apple_id = $1,
+             password_hash = CASE WHEN email_verified THEN password_hash ELSE NULL END,
+             token_version = token_version + CASE WHEN email_verified THEN 0 ELSE 1 END,
+             email_verified = TRUE,
+             name = CASE WHEN name = '' THEN $2 ELSE name END
+           WHERE id = $3 AND (apple_id IS NULL OR apple_id = $1) RETURNING id`,
+          [who.sub, name, byEmail.id]
+        );
+        if (!linked.length) return res.status(409).json({ error: 'That email is already registered' });
+        user = byEmail;
+      } else if (byEmail) {
+        // Someone holds that address and Apple doesn't vouch for it: taking it
+        // over would hand them the account. Sign in the usual way instead.
+        return res.status(409).json({ error: 'That email is already registered' });
+      } else if (!who.email || !who.emailVerified) {
+        // Apple shares the address (or its Hide My Email relay) on every
+        // sign-in once it's been granted, and vouches for it; without one
+        // there's nothing to make the account with, and an address Apple
+        // doesn't vouch for would hold it against its real owner.
+        return res.status(400).json({ error: 'Apple didn’t share an email address' });
+      } else {
+        // A Hide My Email address is still a real, verified inbox: Apple
+        // forwards to the person's own address (once our sending domain is
+        // registered with Apple: APPLE_SIGNIN.md).
+        const email = who.email;
+        try {
+          const id = await tx(async (c) => {
+            const { rows } = await c.query(
+              `INSERT INTO users (email, name, apple_id, onboarded, intro_done, email_verified)
+               VALUES ($1,$2,$3,TRUE,FALSE,TRUE) RETURNING id`,
+              [email, name, who.sub]
+            );
+            const uid = rows[0].id as number;
+            await seedUser(c, uid);
+            return uid;
+          });
+          user = { id, name };
+        } catch (e: any) {
+          if (e?.code !== '23505') throw e;
+          // Two first sign-ins at once (a double tap): the other made it.
+          const made = await one<{ id: number; name: string }>('SELECT id, name FROM users WHERE apple_id = $1', [who.sub]);
+          if (!made) return res.status(409).json({ error: 'That email is already registered' });
+          user = made;
+        }
       }
     }
     const tv = await one<{ token_version: number }>('SELECT token_version FROM users WHERE id = $1', [user.id]);

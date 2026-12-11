@@ -46,7 +46,7 @@ export const MODULE_OPTS = [
 const TEXT_LABELS = [tk('Smaller'), tk('Default'), tk('Larger'), tk('Largest')];
 
 export function Settings() {
-  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, applyState } = useStore();
+  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, applyState, guest, needAccount } = useStore();
   const skin = useSkin();
   const profile = state!.profile;
   // The phone's own text size, said beside the picker when it isn't 100%.
@@ -212,6 +212,9 @@ export function Settings() {
   // the on-device daily reminder, or (web) subscribes to push.
   const toggleReminders = async () => {
     const next = !profile.reminders;
+    // In a browser, reminders come by web push from the server, so they need an
+    // account; the phone app schedules its own.
+    if (next && guest && !isNative()) return void needAccount();
     if (next) {
       const time = profile.reminderTime || '21:00';
       await mutate(() => api.updateMe({ reminders: true, reminderTz: deviceTimezone(), reminderTime: time }));
@@ -286,6 +289,7 @@ export function Settings() {
   const diagShown = !!diag && (diagOpen || !diagHealthy);
 
   const sendTest = async () => {
+    if (guest && !isNative()) return void needAccount();
     const r = await sendTestNotification();
     if (r === 'sent') showToast(t('Test sent. Check your notifications.'));
     else if (r === 'denied') showToast(t('Allow notifications in your phone settings'));
@@ -318,6 +322,8 @@ export function Settings() {
 
   // Restore from a previously exported JSON file. Additive — never deletes.
   const importData = () => {
+    // The import goes into an account; without one, offer to make it.
+    if (guest) return void needAccount();
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'application/json,.json,application/zip,.zip';
@@ -898,7 +904,9 @@ export function Settings() {
         )}
       </div>
 
-      <SectionLabel>{t('Security')}</SectionLabel>
+      {/* Without an account there's no password or other devices: only the app lock. */}
+      {(lockOffer || !guest) && <SectionLabel>{t('Security')}</SectionLabel>}
+      {(lockOffer || !guest) && (
       <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         {lockOffer && (
           <PrefRow
@@ -912,9 +920,11 @@ export function Settings() {
                 <path d="M5.5 9h9v7.5h-9zM7.5 9V6.5a2.5 2.5 0 0 1 5 0V9" />
               </svg>
             }
-            border
+            border={!guest}
           />
         )}
+        {!guest && (
+          <>
         <Pressable block onClick={changePassword} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
@@ -941,7 +951,10 @@ export function Settings() {
           </div>
           <IconChevron />
         </Pressable>
+          </>
+        )}
       </div>
+      )}
 
       <SectionLabel>{t('Data')}</SectionLabel>
       <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 16 }}>
@@ -1012,7 +1025,7 @@ export function Settings() {
           </div>
           <IconChevron />
         </Pressable>
-        <Pressable block onClick={() => open('feedback')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
+        <Pressable block onClick={() => (guest ? void needAccount() : open('feedback'))} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
               <path d="M4 4h12v9H8l-4 3.5V4Z" />
@@ -1040,6 +1053,9 @@ export function Settings() {
         </Pressable>
       </div>
 
+      {/* No account to delete or leave yet: Reset all data above clears this phone's entries. */}
+      {!guest && (
+        <>
       <Pressable block
         onClick={deleteAccount}
         className="press99"
@@ -1058,6 +1074,8 @@ export function Settings() {
         </svg>
         {t('Sign out')}
       </Pressable>
+        </>
+      )}
       {/* Long-press the version to reach the (password-protected) feedback inbox. */}
       <div
         onPointerDown={startHold}
