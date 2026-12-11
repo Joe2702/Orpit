@@ -54,11 +54,11 @@ export function ThemeSheet() {
                 background: 'var(--app-bg)',
                 color: 'var(--text)',
                 fontFamily: 'var(--font-ui)',
-                borderRadius: 'calc(18px * var(--sq))',
+                borderRadius: 'calc(var(--r-lg) * var(--sq))',
                 boxShadow: on ? '0 0 0 2.5px var(--indigo)' : 'inset 0 0 0 1px var(--border)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', boxShadow: 'var(--shadow)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-sm) * var(--sq))', boxShadow: 'var(--shadow)' }}>
                 <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontSize: 'var(--t-title1)', lineHeight: 1, color: 'var(--text)' }}>Aa</span>
                 <HabitCheck done skin={s} />
               </div>

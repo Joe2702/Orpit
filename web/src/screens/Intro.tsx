@@ -183,8 +183,8 @@ export function Intro() {
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: 'calc(env(safe-area-inset-top) + 16px) 16px 0' }}>
         <div style={{ flex: 1, display: 'flex', gap: 4 }}>
           {ORDER.map((_, n) => (
-            <Pressable key={n} tabIndex={-1} aria-label={t('Step {n}', { n: n + 1 })} onClick={() => goTo(n)} style={{ flex: 1, height: 3.5, borderRadius: 9, background: 'rgba(255,255,255,.16)', overflow: 'hidden', cursor: 'pointer' }}>
-              <div style={{ height: '100%', borderRadius: 9, background: '#fff', width: n <= i ? '100%' : '0%', transition: 'width .5s cubic-bezier(.3,1.2,.5,1)', boxShadow: n === i ? '0 0 8px rgba(255,255,255,.8)' : 'none' }} />
+            <Pressable key={n} tabIndex={-1} aria-label={t('Step {n}', { n: n + 1 })} onClick={() => goTo(n)} style={{ flex: 1, height: 3.5, borderRadius: 'var(--r-pill)', background: 'rgba(255,255,255,.16)', overflow: 'hidden', cursor: 'pointer' }}>
+              <div style={{ height: '100%', borderRadius: 'var(--r-pill)', background: '#fff', width: n <= i ? '100%' : '0%', transition: 'width .5s cubic-bezier(.3,1.2,.5,1)', boxShadow: n === i ? '0 0 8px rgba(255,255,255,.8)' : 'none' }} />
             </Pressable>
           ))}
         </div>
@@ -236,7 +236,7 @@ export function Intro() {
         <Pressable
           onClick={next}
           className="press"
-          style={{ position: 'relative', overflow: 'hidden', flex: 1, height: 56, borderRadius: 999, background: '#f2f2f5', color: '#0c0c0f', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', boxShadow: '0 14px 34px -12px color-mix(in srgb, var(--indigo) 70%, transparent)' }}
+          style={{ position: 'relative', overflow: 'hidden', flex: 1, height: 56, borderRadius: 'var(--r-pill)', background: '#f2f2f5', color: '#0c0c0f', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', boxShadow: '0 14px 34px -12px color-mix(in srgb, var(--indigo) 70%, transparent)' }}
         >
           <span key={`b${last ? 'l' : i === 0 ? 'f' : 'n'}`} style={{ animation: still ? undefined : 'rise .35s ease both' }}>
             {last ? t('Start using Orpit') : i === 0 ? t('Show me around') : t('Next')}

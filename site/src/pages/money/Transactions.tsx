@@ -4,7 +4,7 @@ import type { Txn } from '@core/types';
 import { useStore, useData } from '../../store';
 import { useOpen } from '../../forms/host';
 import { api } from '../../api';
-import { dayKey, money, money0 } from '@core/lib/format';
+import { dayKey, money, money0, moneySign } from '@core/lib/format';
 import { isIncome, isSpend } from '@core/lib/money';
 import { FinIcon, guessFinIcon } from '@core/lib/iconPaths';
 import { t, tn, tData, date } from '../../i18n';
@@ -263,7 +263,7 @@ export function Transactions() {
                         {transfer ? `${tData(accName[x.accId || ''] || '')} → ${tData(accName[x.toAccId!] || '')}` : x.accId ? tData(accName[x.accId] || '') : '—'}
                       </td>
                       <td className="r" style={{ fontWeight: 600, color: plus ? 'var(--good)' : undefined }}>
-                        {plus ? '+' : transfer ? '' : '−'}
+                        {moneySign(plus ? '+' : transfer ? '' : '−')}
                         {money(x.amount)}
                       </td>
                     </tr>

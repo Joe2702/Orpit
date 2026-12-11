@@ -63,7 +63,7 @@ export function LanguagePick() {
                 alignItems: 'center',
                 gap: 16,
                 padding: '16px 16px',
-                borderRadius: 24,
+                borderRadius: 'var(--r-lg)',
                 cursor: 'pointer',
                 background: on ? 'color-mix(in srgb, var(--indigo) 22%, rgba(255,255,255,.06))' : 'rgba(255,255,255,.06)',
                 border: `1.5px solid ${on ? 'color-mix(in srgb, var(--indigo) 75%, transparent)' : 'rgba(255,255,255,.12)'}`,

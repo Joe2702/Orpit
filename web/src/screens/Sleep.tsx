@@ -53,7 +53,7 @@ export function Sleep() {
       )}
 
       <Card style={{ padding: '16px 16px', marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ width: 38, height: 38, borderRadius: 'calc(12px * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+        <span style={{ width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <path d={d.slConsistGood ? 'M5 12l4 4 8-9' : d.bedDevMin == null ? 'M11 6v5l3 2' : 'M11 5v7M11 16v.5'} />
           </svg>
@@ -76,7 +76,7 @@ export function Sleep() {
       {list.length === 0 && (
         <Card style={{ padding: '24px 16px', textAlign: 'center', fontSize: 'var(--t-sub)', color: 'var(--text2)' }}>{t('No nights logged {phrase}', { phrase: P.phrase })}</Card>
       )}
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', display: list.length ? undefined : 'none' }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', display: list.length ? undefined : 'none' }}>
         {list.slice(0, shown).map((n) => (
           <SwipeRow key={n.id} onEdit={() => open('edit', { kind: 'sleep', item: n })} onDelete={() => remove('sleep', n)}>
             <Pressable block
@@ -84,13 +84,13 @@ export function Sleep() {
               className="pressRow"
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}
             >
-              <span style={{ width: 38, height: 38, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IconSleep c="var(--area-sleep)" size={20} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{relLabel(n.ts)}</span>
-                  {n.source && <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 999, padding: '1px 8px', flex: 'none' }}>{n.source}</span>}
+                  {n.source && <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 'var(--r-pill)', padding: '1px 8px', flex: 'none' }}>{n.source}</span>}
                   <UnsyncedDot id={n.id} />
                 </div>
                 <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
@@ -104,7 +104,7 @@ export function Sleep() {
         ))}
       </div>
       {list.length > shown && (
-        <Pressable block onClick={() => setShown(shown + 50)} className="press99" style={{ marginTop: 12, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+        <Pressable block onClick={() => setShown(shown + 50)} className="press99" style={{ marginTop: 12, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
           {t('Show {v} more', { v: Math.min(50, list.length - shown) })}</Pressable>
       )}
     </div>

@@ -26,7 +26,7 @@ export function SmsFoundSheet() {
       </div>
 
       {f.accounts.length > 0 && (
-        <div style={{ border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', overflow: 'hidden', marginBottom: 16 }}>
+        <div style={{ border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', overflow: 'hidden', marginBottom: 16 }}>
           {f.accounts.map((name, i) => (
             <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderTop: i ? '1px solid var(--border)' : 'none' }}>
               <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--indigo)', flex: 'none' }} />
@@ -49,7 +49,7 @@ export function SmsFoundSheet() {
           go(f.review > 0 ? 'freview' : 'finances');
         }}
         className="press"
-        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
+        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
       >
         {f.review > 0 ? t('Take a look') : t('See my money')}
       </Pressable>

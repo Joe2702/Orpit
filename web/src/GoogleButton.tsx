@@ -84,7 +84,7 @@ export function GoogleButton() {
               gap: 12,
               width: 300,
               height: 48,
-              borderRadius: 999,
+              borderRadius: 'var(--r-pill)',
               border: '1px solid var(--border)',
               background: 'var(--surface)',
               color: 'var(--text)',

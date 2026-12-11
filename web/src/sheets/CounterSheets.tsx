@@ -70,7 +70,7 @@ export function CounterSheet() {
     closeSheet();
   };
 
-  const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
+  const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
   const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 
   return (
@@ -93,7 +93,7 @@ export function CounterSheet() {
                   setStep(p.step);
                 }}
                 className="pressRow"
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid color-mix(in srgb,var(--${p.color}) 45%,var(--border))`, background: `color-mix(in srgb,var(--${p.color}) 10%,transparent)`, color: `var(--${p.color})` }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid color-mix(in srgb,var(--${p.color}) 45%,var(--border))`, background: `color-mix(in srgb,var(--${p.color}) 10%,transparent)`, color: `var(--${p.color})` }}
               >
                 <CIcon icon={p.icon} color={`var(--${p.color})`} size={16} />
                 {p.name}
@@ -124,16 +124,16 @@ export function CounterSheet() {
       {label(t('Icon'))}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 8, marginBottom: 24 }}>
         {CTR_ICONS.map((ic) => (
-          <Pressable aria-label={ic} aria-pressed={icon === ic} key={ic} onClick={() => setIcon(ic)} style={{ height: 52, borderRadius: 'calc(14px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: `1.5px solid ${icon === ic ? 'var(--indigo)' : 'var(--border)'}`, background: icon === ic ? `color-mix(in srgb,var(--${color}) 12%,transparent)` : 'var(--bg)' }}>
+          <Pressable aria-label={ic} aria-pressed={icon === ic} key={ic} onClick={() => setIcon(ic)} style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: `1.5px solid ${icon === ic ? 'var(--indigo)' : 'var(--border)'}`, background: icon === ic ? `color-mix(in srgb,var(--${color}) 12%,transparent)` : 'var(--bg)' }}>
             <CIcon icon={ic} color={icon === ic ? 'var(--indigo)' : 'var(--text2)'} size={22} />
           </Pressable>
         ))}
       </div>
-      <Pressable block onClick={save} style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: canSave ? 'pointer' : 'default', marginTop: 8, transition: 'all .2s' }}>
+      <Pressable block onClick={save} style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: canSave ? 'pointer' : 'default', marginTop: 8, transition: 'all .2s' }}>
         {editId ? t('Save changes') : t('Create counter')}
       </Pressable>
       {editId && (
-        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
+        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
           <IconTrash />{t('Delete counter')}
         </Pressable>
       )}
@@ -148,7 +148,7 @@ export function CountPickSheet() {
   return (
     <div style={{ padding: '8px 20px 32px' }}>
       <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 4px 16px' }}>{t('Log a counter')}</div>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', overflow: 'hidden', marginBottom: 16 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', overflow: 'hidden', marginBottom: 16 }}>
         {state!.counters.map((c, i) => {
           const tx = counterTotals(logs, c.id);
           return (
@@ -165,7 +165,7 @@ export function CountPickSheet() {
           );
         })}
       </div>
-      <Pressable block onClick={() => open('counter')} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)' }}>
+      <Pressable block onClick={() => open('counter')} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)' }}>
         <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>{t('New counter')}
       </Pressable>
     </div>
@@ -212,14 +212,14 @@ export function CountLogSheet() {
     <div style={{ padding: '4px 20px 32px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '8px 0 24px' }}>
         <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)' }}>{t('Log {n}', { n: counter?.name || 'counter' })}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 12px', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Today')}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--r-pill)', padding: '8px 12px', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Today')}</div>
       </div>
       <div style={{ textAlign: 'center', marginBottom: 20 }}>
         <span style={{ fontSize: 'var(--t-hero)', fontWeight: 700, letterSpacing: '-.03em', color: amount < 0 ? 'var(--danger)' : 'var(--text)', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{cNum(amount)}</span>
         <span style={{ fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text2)', marginInlineStart: 8 }}>{counter?.unit}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, marginBottom: 20 }}>
-        <Pressable onClick={() => setClamped(amount - step)} className="press92" aria-label={t('Decrease by {step}', { step })} style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+        <Pressable onClick={() => setClamped(amount - step)} className="press92" aria-label={t('Decrease by {step}', { step })} style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
           <svg width="22" height="22" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2.4, strokeLinecap: 'round' }} aria-hidden><path d="M5 11h12" /></svg>
         </Pressable>
         <Pressable onClick={() => setClamped(amount + step)} className="press92" aria-label={t('Increase by {step}', { step })} style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none', boxShadow: '0 6px 12px -6px rgba(40,36,28,.22)' }}>
@@ -228,7 +228,7 @@ export function CountLogSheet() {
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         {chips.map((n) => (
-          <Pressable key={n} onClick={() => setClamped(amount + n)} className="pressRow" style={{ flex: 1, textAlign: 'center', padding: '12px 0', borderRadius: 'calc(12px * var(--sq))', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}>+{cNum(n)}</Pressable>
+          <Pressable key={n} onClick={() => setClamped(amount + n)} className="pressRow" style={{ flex: 1, textAlign: 'center', padding: '12px 0', borderRadius: 'calc(var(--r-sm) * var(--sq))', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', cursor: 'pointer' }}>+{cNum(n)}</Pressable>
         ))}
       </div>
       {amount < 0 && (
@@ -238,7 +238,7 @@ export function CountLogSheet() {
       <div style={{ textAlign: 'center', marginBottom: 16 }}>
         <Pressable inline onClick={() => setAmount(0)} className="hit" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer', padding: 8 }}>{t('Reset')}</Pressable>
       </div>
-      <Pressable block onClick={save} style={{ background: amount === 0 ? 'color-mix(in srgb,var(--indigo) 40%,var(--surface))' : amount < 0 ? 'var(--danger)' : 'var(--indigo)', color: amount < 0 ? '#fff' : 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: amount === 0 ? 'default' : 'pointer', marginTop: 8, transition: 'all .2s' }}>{amount < 0 ? t('Remove') : t('Save log')}</Pressable>
+      <Pressable block onClick={save} style={{ background: amount === 0 ? 'color-mix(in srgb,var(--indigo) 40%,var(--surface))' : amount < 0 ? 'var(--danger)' : 'var(--indigo)', color: amount < 0 ? '#fff' : 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: amount === 0 ? 'default' : 'pointer', marginTop: 8, transition: 'all .2s' }}>{amount < 0 ? t('Remove') : t('Save log')}</Pressable>
     </div>
   );
 }

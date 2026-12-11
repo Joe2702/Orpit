@@ -1,7 +1,7 @@
 import { isSpend, isIncome } from './money';
 import type { GlyphName } from './appIcons';
 import type { AppState } from '../types';
-import { money0, minutes, dayKey } from './format';
+import { dayKey, minutes, money0, moneySign } from './format';
 import { addDays, period } from './period';
 import { t, tn, yearStr } from '../i18n';
 
@@ -139,7 +139,7 @@ export function buildReport(s: AppState, kind: 'week' | 'month' | 'year', offset
     slides.push({ key: 'spent', color: 'area-money', icon: 'cash' as GlyphName, headline: t('Spent'), value: money0(spent), caption: t('across {n} expenses {label}', { n: txns.filter((t) => isSpend(t)).length, label }) });
     if (deep) {
       if (topCat) slides.push({ key: 'topcat', color: 'area-money', icon: 'receipt' as GlyphName, headline: t('Top category'), value: topCat, caption: t('{amount} spent here', { amount: money0(topCatV) }) });
-      slides.push({ key: 'saved', color: 'area-money', icon: 'trendUp' as GlyphName, headline: t('Net saved'), value: (net < 0 ? '−' : '') + money0(net), caption: income > 0 ? t('{savingsRate}% of income kept', { savingsRate }) : t('income minus spending') });
+      slides.push({ key: 'saved', color: 'area-money', icon: 'trendUp' as GlyphName, headline: t('Net saved'), value: moneySign(net < 0 ? '−' : '') + money0(net), caption: income > 0 ? t('{savingsRate}% of income kept', { savingsRate }) : t('income minus spending') });
     }
   }
 

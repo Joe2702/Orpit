@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
 import { BarChart, Ring } from '../lib/charts';
-import { hm, minutes, money0, moneyShort, cNum } from '../lib/format';
+import { cNum, hm, minutes, money0, moneyShort, moneySign } from '../lib/format';
 import { period } from '../lib/period';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
@@ -124,7 +124,7 @@ export function Analytics() {
       <div style={cardB}>
         <Head
           title={t('Money')}
-          value={<span style={{ color: d.net < 0 ? 'var(--danger)' : 'var(--text)' }}>{(d.net >= 0 ? '+' : '−') + money0(d.net)}</span>}
+          value={<span style={{ color: d.net < 0 ? 'var(--danger)' : 'var(--text)' }}>{moneySign(d.net >= 0 ? '+' : '−') + money0(d.net)}</span>}
           onClick={() => go('finances')}
         />
         {vs(d.compare.spend == null ? null : signedPct(d.compare.spend), t('Spending'))}
@@ -269,7 +269,7 @@ export function Analytics() {
 const cardB: React.CSSProperties = {
   background: 'var(--surface)',
   border: '1px solid var(--border)',
-  borderRadius: 'calc(20px * var(--sq))',
+  borderRadius: 'calc(var(--r-lg) * var(--sq))',
   boxShadow: 'var(--shadow)',
   padding: '16px 16px',
 };

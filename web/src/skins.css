@@ -1,7 +1,8 @@
 /* ---- Themes (skins) ----
    Each theme redefines the tokens theme.css sets, so every screen follows
    without knowing about themes: colours, the page behind everything
-   (--app-bg, which may be a pattern), the three type families, and --sq,
+   (--app-bg, which may be a pattern), the three type families (and, for
+   Arabic, the one face a whole display line is drawn in), and --sq,
    which every rounded corner is multiplied by. A few themes add a rule or two
    of their own below. The list itself is lib/skins.ts.
 
@@ -9,6 +10,13 @@
    picker, so a preview shows the theme whatever the app is wearing. Rules
    here come after theme.css and are more specific than .orbit[data-theme],
    so a theme always wins over plain light or dark. */
+
+/* Every preview starts from round pills and Classic's card edge, whatever
+   the app around it is wearing; a theme's own block below sets its own. */
+.skin-tile {
+  --r-pill: 999px;
+  --card-line: 0.5px;
+}
 
 /* Classic, for the previews only: the app itself uses theme.css as it is. */
 .skin-tile[data-skin='classic'] {
@@ -23,6 +31,7 @@
   --shadow: 0 1px 2px rgba(20, 20, 15, 0.04);
   --font-ui: 'Geist Variable', 'Geist', 'Noto Sans Arabic Variable', system-ui, sans-serif;
   --font-display: 'Instrument Serif', 'Noto Naskh Arabic Variable', Georgia, serif;
+  --font-display-ar: 'Noto Naskh Arabic Variable', 'Noto Naskh Latin', Georgia, serif;
   --sq: 1;
 }
 
@@ -84,8 +93,12 @@
   --scrim: rgba(0, 0, 0, 0.7);
   --font-ui: 'JetBrains Mono Variable', 'IBM Plex Sans Arabic', ui-monospace, Menlo, Consolas, monospace;
   --font-display: 'JetBrains Mono Variable', 'IBM Plex Sans Arabic', ui-monospace, Menlo, Consolas, monospace;
+  --font-display-ar: 'IBM Plex Sans Arabic', ui-monospace, Menlo, Consolas, monospace;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace;
   --sq: 0;
+  --r-pill: 2px;
+  /* Drawn boxes are this theme's look, so cards keep a whole line. */
+  --card-line: 1px;
   letter-spacing: 0;
 }
 .orbit[data-skin='terminal'] .display {
@@ -93,15 +106,12 @@
   letter-spacing: -0.03em;
   text-shadow: 0 0 10px rgba(126, 231, 135, 0.35);
 }
-/* Dashed lines and square pills, as a terminal draws boxes. Inline styles
-   are matched by their text, so no screen needs to know. The theme picker's
-   previews keep their own theme's lines. */
+/* Dashed lines, as a terminal draws boxes (its pills are square: --r-pill
+   above). Inline styles are matched by their text, so no screen needs to
+   know. The theme picker's previews keep their own theme's lines. */
 .orbit[data-skin='terminal'] [style*='solid var(--border)']:not(.skin-tile *),
 .orbit[data-skin='terminal'] [style*='solid var(--hairline)']:not(.skin-tile *) {
   border-style: dashed !important;
-}
-.orbit[data-skin='terminal'] [style*='border-radius: 999px']:not(.skin-tile *) {
-  border-radius: 2px !important;
 }
 
 /* ---- Kawaii: pastel, rounded, polka dots ---- */
@@ -139,6 +149,9 @@
   --scrim: rgba(85, 53, 72, 0.4);
   --font-ui: 'Quicksand Variable', 'Baloo Bhaijaan 2 Variable', system-ui, sans-serif;
   --font-display: 'Fredoka Variable', 'Baloo Bhaijaan 2 Variable', 'Arial Rounded MT Bold', sans-serif;
+  --font-display-ar: 'Baloo Bhaijaan 2 Variable', 'Arial Rounded MT Bold', sans-serif;
+  /* Its outlines are part of the drawing: a whole line on cards. */
+  --card-line: 1px;
   --sq: 1.35;
   font-weight: 500;
 }
@@ -168,6 +181,9 @@
   --shadow: 0 1px 0 rgba(36, 67, 176, 0.06), 0 6px 14px -12px rgba(36, 67, 176, 0.35);
   --font-ui: 'Kalam', 'Noto Naskh Arabic Variable', 'Segoe Print', 'Bradley Hand', cursive;
   --font-display: 'Caveat Variable', 'Aref Ruqaa', 'Segoe Print', cursive;
+  --font-display-ar: 'Aref Ruqaa', 'Segoe Print', cursive;
+  /* Its outlines are part of the drawing: a whole line on cards. */
+  --card-line: 1px;
   --sq: 0.4;
 }
 .orbit[data-skin='notebook'] .display {
@@ -200,6 +216,7 @@
   --scrim: rgba(46, 58, 51, 0.35);
   --font-ui: 'Nunito Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif;
   --font-display: 'Fraunces Variable', 'Amiri', Georgia, serif;
+  --font-display-ar: 'Amiri', Georgia, serif;
   --sq: 1.5;
 }
 .orbit[data-skin='calm'] .display {
@@ -266,6 +283,9 @@
   --scrim: rgba(10, 18, 13, 0.6);
   --font-ui: 'Patrick Hand', 'Marhey Variable', 'Segoe Print', 'Bradley Hand', cursive;
   --font-display: 'Cabin Sketch', 'Marhey Variable', 'Segoe Print', cursive;
+  --font-display-ar: 'Marhey Variable', 'Segoe Print', cursive;
+  /* Its outlines are part of the drawing: a whole line on cards. */
+  --card-line: 1px;
   --sq: 0.6;
 }
 .orbit[data-skin='chalk'] {

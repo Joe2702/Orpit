@@ -60,23 +60,23 @@ export function SetsEditor({ sets, onChange }: { sets: WorkoutSet[]; onChange: (
       onChange={(e) => onValue(e.target.value.replace(/[^0-9.]/g, ''))}
       inputMode="decimal"
       placeholder={placeholder}
-      style={{ width: '100%', height: 40, borderRadius: 'calc(11px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', padding: '0 8px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
+      style={{ width: '100%', height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', padding: '0 8px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
     />
   );
 
   return (
     <div>
       {groups.map((g, gi) => (
-        <div key={gi} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: 12, marginBottom: 8 }}>
+        <div key={gi} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: 12, marginBottom: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <input
               value={g.ex}
               onChange={(e) => renameGroup(g, e.target.value)}
               placeholder={t('Exercise name')}
               maxLength={60}
-              style={{ flex: 1, minWidth: 0, height: 40, borderRadius: 'calc(11px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', padding: '0 12px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none' }}
+              style={{ flex: 1, minWidth: 0, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', padding: '0 12px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none' }}
             />
-            <Pressable onClick={() => removeGroup(g)} className="press92 hit" aria-label={t('Remove {n}', { n: g.ex || 'exercise' })} style={{ width: 38, height: 38, flex: 'none', borderRadius: 'calc(11px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: '1px solid var(--border)' }}>
+            <Pressable onClick={() => removeGroup(g)} className="press92 hit" aria-label={t('Remove {n}', { n: g.ex || 'exercise' })} style={{ width: 38, height: 38, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: '1px solid var(--border)' }}>
               <svg width="16" height="16" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </Pressable>
           </div>
@@ -92,20 +92,20 @@ export function SetsEditor({ sets, onChange }: { sets: WorkoutSet[]; onChange: (
               <span style={{ width: 18, flex: 'none', fontSize: 'var(--t-foot)', fontWeight: 700, color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' }}>{ri + 1}</span>
               <div style={{ flex: 1 }}>{numField(r.set.reps ? String(r.set.reps) : '', (v) => patch(r.i, { reps: Math.min(9999, parseInt(v, 10) || 0) }), '10')}</div>
               <div style={{ flex: 1 }}>{numField(r.set.weight != null ? String(r.set.weight) : '', (v) => patch(r.i, { weight: v === '' ? null : Math.min(9999, parseFloat(v) || 0) }), '—')}</div>
-              <Pressable onClick={() => removeAt(r.i)} className="press92 hit" aria-label={t('Remove set {n}', { n: ri + 1 })} style={{ width: 34, height: 34, flex: 'none', borderRadius: 'calc(10px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+              <Pressable onClick={() => removeAt(r.i)} className="press92 hit" aria-label={t('Remove set {n}', { n: ri + 1 })} style={{ width: 34, height: 34, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M4 7.5h7" /></svg>
               </Pressable>
             </div>
           ))}
 
-          <Pressable block onClick={() => addSet(g)} className="pressRow hit" style={{ marginTop: 4, height: 38, borderRadius: 'calc(11px * var(--sq))', border: '1px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+          <Pressable block onClick={() => addSet(g)} className="pressRow hit" style={{ marginTop: 4, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
             <svg width="15" height="15" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.3, strokeLinecap: 'round' }}><path d="M7.5 3v9M3 7.5h9" /></svg>
             {t('Add set')}
           </Pressable>
         </div>
       ))}
 
-      <Pressable block onClick={addExercise} className="press99" style={{ height: 46, borderRadius: 'calc(14px * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)' }}>
+      <Pressable block onClick={addExercise} className="press99" style={{ height: 46, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)' }}>
         <svg width="17" height="17" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M8.5 3.5v10M3.5 8.5h10" /></svg>
         {sets.length ? t('Add exercise') : t('Add exercises, sets & reps')}
       </Pressable>

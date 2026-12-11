@@ -324,7 +324,7 @@ export function installDemo(): void {
     transform: 'translateX(-50%)',
     zIndex: '1000',
     padding: '8px 12px',
-    borderRadius: '999px',
+    borderRadius: 'var(--r-pill)',
     background: 'rgba(19,19,23,.88)',
     color: '#f0f0f3',
     font: '600 var(--t-cap)/1.2 system-ui, sans-serif',

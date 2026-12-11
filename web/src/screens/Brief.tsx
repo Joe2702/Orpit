@@ -102,7 +102,7 @@ export function Brief() {
       {glance.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${glance.length}, minmax(0, 1fr))`, gap: 8, marginBottom: 24 }}>
           {glance.map((g) => (
-            <div key={g.k} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 12px 12px', minWidth: 0 }}>
+            <div key={g.k} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 12px 12px', minWidth: 0 }}>
               <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.k}</div>
               {/* Arabic units ("٧ س ٣٠ د", "٩٫٥ ألف") run wider: a touch smaller, and
                   allowed to wrap at a space rather than be cut off. */}
@@ -118,7 +118,7 @@ export function Brief() {
       ) : (
         assistantSetUp() && (
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.45, margin: '-8px 2px 20px', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span aria-hidden style={{ width: 7, height: 7, borderRadius: 9, background: 'var(--text3)', flex: 'none', animation: 'orbitPulse 1.6s ease-in-out infinite' }} />
+            <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--text3)', flex: 'none', animation: 'orbitPulse 1.6s ease-in-out infinite' }} />
             {t('Claude’s brief hasn’t arrived yet today.')}
           </div>
         )
@@ -283,7 +283,7 @@ export function Brief() {
       <Pressable block
         onClick={() => go('home')}
         className="press"
-        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
+        style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
       >
         {t('Start the day')}
       </Pressable>

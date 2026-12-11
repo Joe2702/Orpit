@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Spark } from '../lib/charts';
-import { dayKey, money0 } from '../lib/format';
+import { dayKey, money0, moneySign } from '../lib/format';
 import { startOfDay } from '../lib/period';
 import { netWorthPoints, NW_RANGES, rangeFrom, earliestDay, type NwRange } from '../lib/netWorth';
 import { Card, Segmented, Pressable } from '../ui';
@@ -56,7 +56,7 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
   const over = NW_RANGES.find((r) => r.id === range)!.over;
   // Three dates under the line: where it starts, the middle and where it ends.
   const marks = points.length > 2 ? [points[0], points[Math.floor((points.length - 1) / 2)], points[points.length - 1]] : points;
-  const field = { height: 40, flex: 1, minWidth: 0, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', padding: '0 12px', fontSize: 'var(--t-sub)', outline: 'none' } as const;
+  const field = { height: 40, flex: 1, minWidth: 0, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', padding: '0 12px', fontSize: 'var(--t-sub)', outline: 'none' } as const;
 
   return (
     <Card style={{ padding: '16px 16px 16px', marginBottom: 16 }}>
@@ -66,15 +66,14 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
           {tn(accounts, '{n} account', '{n} accounts')}
         </Pressable>
       </div>
-      <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1 }}>{(netWorth < 0 ? '−' : '') + money0(netWorth)}</div>
+      <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1 }}>{moneySign(netWorth < 0 ? '−' : '') + money0(netWorth)}</div>
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4 }}>
         {Math.round(change) === 0 ? (
           t('No change')
         ) : (
           <>
             <span style={{ fontWeight: 600, color: change > 0 ? 'var(--text)' : 'var(--danger)' }}>
-              {change > 0 ? '+' : '−'}
-              {money0(change)}
+              {moneySign(change > 0 ? '+' : '−') + money0(change)}
             </span>{' '}
             {t(over)}
           </>
@@ -86,8 +85,8 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
         options={NW_RANGES.map((r) => ({ value: r.id, label: t(r.label) }))}
         value={range}
         onChange={pick}
-        style={{ borderRadius: 'calc(12px * var(--sq))', marginTop: 16 }}
-        optionStyle={{ borderRadius: 'calc(8px * var(--sq))', whiteSpace: 'nowrap' }}
+        style={{ borderRadius: 'calc(var(--r-sm) * var(--sq))', marginTop: 16 }}
+        optionStyle={{ borderRadius: 'calc(var(--r-sm) * var(--sq))', whiteSpace: 'nowrap' }}
       />
 
       {range === 'custom' && (
@@ -108,10 +107,10 @@ export function NetWorthCard({ netWorth, accounts }: { netWorth: number; account
           label={
             points.length > 1
               ? t('Net worth {change} {over}: from {from} to {to}.', {
-                  change: `${change >= 0 ? '+' : '−'}${money0(change)}`,
+                  change: moneySign(change >= 0 ? '+' : '−') + money0(change),
                   over: t(over),
-                  from: (points[0].value < 0 ? '−' : '') + money0(points[0].value),
-                  to: (points[points.length - 1].value < 0 ? '−' : '') + money0(points[points.length - 1].value),
+                  from: moneySign(points[0].value < 0 ? '−' : '') + money0(points[0].value),
+                  to: moneySign(points[points.length - 1].value < 0 ? '−' : '') + money0(points[points.length - 1].value),
                 })
               : t('No data yet')
           }

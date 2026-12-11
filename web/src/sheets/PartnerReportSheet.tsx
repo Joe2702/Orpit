@@ -61,7 +61,7 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
                 border: `1.5px solid ${on ? 'var(--danger)' : 'var(--border)'}`,
                 background: on ? 'color-mix(in srgb,var(--danger) 9%,transparent)' : 'var(--bg)',
                 color: on ? 'var(--danger)' : 'var(--text)',
-                borderRadius: 'calc(13px * var(--sq))', padding: '12px 16px', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer',
+                borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer',
               }}
             >
               {r.label}
@@ -79,7 +79,7 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
         placeholder={t('What you\'d like us to know')}
         rows={4}
         style={{
-          width: '100%', borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)',
+          width: '100%', borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)',
           padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', resize: 'none',
           fontFamily: 'inherit', lineHeight: 1.45, marginBottom: 24,
         }}
@@ -90,7 +90,7 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
         className={reason ? 'press99' : undefined}
         aria-disabled={!reason}
         style={{
-          height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 'var(--t-sub)', fontWeight: 700, color: '#fff', cursor: reason ? 'pointer' : 'default',
           background: reason ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))',
         }}

@@ -7,7 +7,7 @@ import { TodoRow } from '../TodoRow';
 import { dueNow, listCounts, openIn } from '../lib/todos';
 import { t, tk, tn } from '../i18n';
 
-const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
+const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' };
 const chevron = (
   <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
     <path className="flip-rtl" d="M7 4l5 5-5 5" />
@@ -52,7 +52,7 @@ export function Todos() {
     const next = openIn(s, l.id)[0];
     return (
       <Pressable block onClick={() => go('todolist', { id: l.id })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', ...card, marginBottom: 8 }}>
-        <span style={{ width: 38, height: 38, flex: 'none', borderRadius: 'calc(12px * var(--sq))', background: `color-mix(in srgb, var(--${l.color}) 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: `var(--${l.color})`, fontWeight: 700, fontSize: 'var(--t-sub)' }}>
+        <span style={{ width: 38, height: 38, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: `color-mix(in srgb, var(--${l.color}) 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: `var(--${l.color})`, fontWeight: 700, fontSize: 'var(--t-sub)' }}>
           {Array.from(l.name.trim())[0]?.toUpperCase() || '•'}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -111,7 +111,7 @@ export function Todos() {
             }
             handleTop={21}
           />
-          <Pressable block onClick={() => open('todolistEdit')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderRadius: 'calc(20px * var(--sq))', border: '1.5px dashed var(--border)' }}>
+          <Pressable block onClick={() => open('todolistEdit')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderRadius: 'calc(var(--r-lg) * var(--sq))', border: '1.5px dashed var(--border)' }}>
             <span style={{ width: 38, height: 38, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="18" height="18" aria-hidden style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
             </span>
@@ -129,13 +129,13 @@ export function Todos() {
                 key={x.name}
                 onClick={() => quickList(x.name, x.color)}
                 className="press96"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--bg)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', opacity: adding === x.name ? 0.5 : 1 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', border: '1px solid var(--border)', background: 'var(--bg)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', opacity: adding === x.name ? 0.5 : 1 }}
               >
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: `var(--${x.color})` }} />
                 {t(x.name)}
               </Pressable>
             ))}
-            <Pressable onClick={() => open('todolistEdit')} className="press96 hit" style={{ display: 'inline-flex', alignItems: 'center', height: 38, padding: '0 16px', borderRadius: 999, background: 'var(--indigo)', color: 'var(--on-accent)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
+            <Pressable onClick={() => open('todolistEdit')} className="press96 hit" style={{ display: 'inline-flex', alignItems: 'center', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
               {t('Name your own')}
             </Pressable>
           </div>

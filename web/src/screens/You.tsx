@@ -11,7 +11,7 @@ import { Avatar, SectionLabel, Pressable } from '../ui';
 import { IconChevron } from '../icons';
 import { t } from '../i18n';
 
-const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 };
+const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 };
 const iconBox: React.CSSProperties = { width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
 // The last answer to "does this person have a partner row?", per account, as
 // a bare yes or no. Nothing about the partner is kept on the phone.
@@ -139,7 +139,7 @@ export function You() {
         onClick={() => open('profile')}
         aria-label={`${t('Profile')}, ${profile.name || profile.email}`}
         className="press99"
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16, cursor: 'pointer' }}
+        style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16, cursor: 'pointer' }}
       >
         <Avatar name={profile.name} src={profile.avatar} size={54} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -151,7 +151,7 @@ export function You() {
         </svg>
       </Pressable>
 
-      <div style={{ display: 'flex', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 24 }}>
+      <div style={{ display: 'flex', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 8px', marginBottom: 24 }}>
         {[
           [String(daysTracked), t('Days tracked')],
           [String(entries), t('Entries')],
@@ -170,7 +170,7 @@ export function You() {
       {/* Unverified email. A nudge, never a wall — the account works either
           way; this only makes password recovery possible. */}
       {!profile.emailVerified && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--warning) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--warning) 32%,var(--border))', borderRadius: 'calc(18px * var(--sq))', padding: '16px 16px', marginBottom: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--warning) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--warning) 32%,var(--border))', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '16px 16px', marginBottom: 24 }}>
           <span style={iconBox}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--warning)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
               <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
@@ -194,7 +194,7 @@ export function You() {
               }
             }}
             className="press92"
-            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 999, background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: 'pointer' }}
+            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: 'pointer' }}
           >
             {t('Send link')}
           </Pressable>
@@ -239,7 +239,7 @@ export function You() {
             onClick={() => go('partner')}
             end={
               partnerUnread > 0 && (
-                <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(11px * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
+                <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
                   {partnerUnread}
                 </span>
               )

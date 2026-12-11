@@ -136,7 +136,7 @@ export function HabitSheet() {
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder={t('e.g. Morning walk')}
-        style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: editId ? 24 : 16 }}
+        style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: editId ? 24 : 16 }}
       />
 
       {!editId && (
@@ -152,7 +152,7 @@ export function HabitSheet() {
                   setDays(p.days);
                 }}
                 className="pressRow"
-                style={{ padding: '8px 12px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid color-mix(in srgb,var(--${p.color}) 45%,var(--border))`, background: `color-mix(in srgb,var(--${p.color}) 10%,transparent)`, color: `var(--${p.color})` }}
+                style={{ padding: '8px 12px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid color-mix(in srgb,var(--${p.color}) 45%,var(--border))`, background: `color-mix(in srgb,var(--${p.color}) 10%,transparent)`, color: `var(--${p.color})` }}
               >
                 {p.name}
               </Pressable>
@@ -183,7 +183,7 @@ export function HabitSheet() {
               style={{
                 flex: 1,
                 height: 42,
-                borderRadius: 'calc(12px * var(--sq))',
+                borderRadius: 'calc(var(--r-sm) * var(--sq))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -221,7 +221,7 @@ export function HabitSheet() {
               aria-checked={on}
               onClick={() => setSlot(s?.id ?? null)}
               className="pressRow"
-              style={{ padding: '8px 12px', borderRadius: 999, fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`, background: on ? 'var(--indigo)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--text2)', transition: 'all .15s' }}
+              style={{ padding: '8px 12px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer', border: `1.5px solid ${on ? 'var(--indigo)' : 'var(--border)'}`, background: on ? 'var(--indigo)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--text2)', transition: 'all .15s' }}
             >
               {s ? tData(s.name) : t('All day')}
               {s && <span style={{ fontWeight: 400, opacity: 0.75, marginInlineStart: 4 }}>{fmtClock(parseClock(s.start))}</span>}
@@ -241,7 +241,7 @@ export function HabitSheet() {
         onChange={(e) => setCue(e.target.value)}
         placeholder={t('e.g. After my morning coffee, at my desk')}
         maxLength={120}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 8 }}
       />
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20 }}>{t('People who plan the moment are far more likely to follow through.')}</div>
 
@@ -251,11 +251,11 @@ export function HabitSheet() {
         onChange={(e) => setWhy(e.target.value)}
         placeholder={t('e.g. so I have energy for my kids')}
         maxLength={200}
-        style={{ width: '100%', height: 50, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 8 }}
+        style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 8 }}
       />
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 20 }}>{t('Shown when you\'re slipping, as a nudge.')}</div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 16px', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Its own reminder')}</div>
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Leave empty to use the daily one')}</div>
@@ -264,7 +264,7 @@ export function HabitSheet() {
           type="time"
           value={hReminder}
           onChange={(e) => setHReminder(e.target.value)}
-          style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 8px', outline: 'none' }}
+          style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 8px', outline: 'none' }}
         />
       </div>
 
@@ -274,7 +274,7 @@ export function HabitSheet() {
           className="pressRow"
           role="switch"
           aria-checked={paused}
-          style={{ display: 'flex', alignItems: 'center', gap: 12, background: paused ? 'color-mix(in srgb,var(--warning) 12%,var(--surface))' : 'var(--bg)', border: `1px solid ${paused ? 'color-mix(in srgb,var(--warning) 35%,var(--border))' : 'var(--border)'}`, borderRadius: 'calc(14px * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 12, background: paused ? 'color-mix(in srgb,var(--warning) 12%,var(--surface))' : 'var(--bg)', border: `1px solid ${paused ? 'color-mix(in srgb,var(--warning) 35%,var(--border))' : 'var(--border)'}`, borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
         >
           <Glyph name={paused ? 'pause' : 'play'} size={19} color={paused ? 'var(--warning)' : 'var(--text2)'} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -291,7 +291,7 @@ export function HabitSheet() {
 
       <Pressable block
         onClick={save}
-        style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: canSave ? 'pointer' : 'default', marginTop: 8, transition: 'all .2s' }}
+        style={{ background: canSave ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: canSave ? 'pointer' : 'default', marginTop: 8, transition: 'all .2s' }}
       >
         {editId ? t('Save changes') : t('Create habit')}
       </Pressable>
@@ -300,14 +300,14 @@ export function HabitSheet() {
         <Pressable block
           onClick={archive}
           className="press99"
-          style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer', marginTop: 8 }}
+          style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer', marginTop: 8 }}
         >
           {t('Archive (keeps your history)')}
         </Pressable>
       )}
 
       {editId && (
-        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
+        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
           <IconTrash />
           {t('Delete habit')}
         </Pressable>

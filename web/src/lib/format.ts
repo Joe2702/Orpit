@@ -1,6 +1,6 @@
 // Formatting helpers ported 1:1 from the Orpit prototype. Everything a person
 // reads goes through ../i18n, so dates, digits and units follow the language.
-import { date, getLang, num, t, tn } from '../i18n';
+import { date, getDigits, getLang, num, t, tn } from '../i18n';
 import { currencySymbol, isCurrency } from './currencies';
 
 /**
@@ -30,7 +30,11 @@ export const currentCurrency = () => CURRENT_CURRENCY;
 export function moneySymbol(): string {
   return currencySymbol(CURRENT_CURRENCY, getLang() === 'ar' ? 'ar' : 'en');
 }
-/** Puts the symbol where the reader expects it: "E£1,250" or "1,250 ج.م". */
+/**
+ * Puts the symbol where the reader expects it: "E£1,250" or "1,250 ج.م". In
+ * Arabic a no-break space keeps ج.م on the figure's line, after it in reading
+ * order, whichever digits are chosen.
+ */
 const withSymbol = (figure: string) => (getLang() === 'ar' ? `${figure}\u00a0${moneySymbol()}` : moneySymbol() + figure);
 
 /** How many decimals the currency's minor unit has: 2 for piastres, 3 for fils, 0 for yen. */
@@ -71,7 +75,7 @@ export function money0(n: number): string {
  */
 export function moneyShort(n: number): string {
   const a = Math.abs(n);
-  const sign = n < 0 && Math.round(a) > 0 ? '−' : '';
+  const sign = moneySign(n < 0 && Math.round(a) > 0 ? '−' : '');
   if (getLang() === 'ar') {
     // "١٢ ألف", "١٫٢ مليون": Arabic has words for these, not letters.
     return sign + withSymbol(a >= 1e3 ? num(a, { notation: 'compact', maximumFractionDigits: a >= 1e4 && a < 1e6 ? 0 : 1 }) : num(Math.round(a)));
@@ -82,10 +86,24 @@ export function moneyShort(n: number): string {
   return `${sign}${sym}${Math.round(a)}`;
 }
 
+/**
+ * A + or − to put in front of an amount: moneySign('−') + money(n).
+ *
+ * Arabic with Western digits needs a left-to-right mark before the sign. The
+ * bidi algorithm otherwise sends a leading sign past the digits to their far
+ * side, so "−1,250 ج.م" showed as "ج.م 1,250−"; the mark keeps "−1,250" whole,
+ * as the phone itself writes it (CLDR: LRM before the sign). Arabic-Indic
+ * digits keep the sign on their right, where they're read first; that's
+ * already where it lands.
+ */
+export function moneySign(sign: '+' | '−' | ''): string {
+  return sign && getLang() === 'ar' && getDigits() === 'latn' ? `\u200e${sign}` : sign;
+}
+
 // The sign is glued to the figure with no space, so a narrow card can never
 // wrap it onto a line of its own ("–" above "E£2,460").
 export function signMoney(n: number): string {
-  return (n >= 0 ? '+' : '−') + money(n);
+  return moneySign(n >= 0 ? '+' : '−') + money(n);
 }
 
 /** Workout time the way people say it: "45 min", "1h 20m", "175h". */
@@ -162,6 +180,16 @@ export function daysLabel(days: string): string {
   const contiguous = sel.every((d, i) => i === 0 || d === sel[i - 1] + 1);
   if (contiguous) return `${dayAbbr(sel[0])} – ${dayAbbr(sel[sel.length - 1])}`;
   return sel.map((d) => dayAbbr(d)).join(listSep());
+}
+
+/**
+ * A habit row's subtitle: its section, then its cue or its days, then the
+ * time of its own reminder ("Evening · In bed · 22:00"). The time ends the
+ * line so a habit that will nudge you says when (audit VIS-12); a paused
+ * habit sends nothing, so it shows none.
+ */
+export function habitSubtitle(hb: { cue?: string | null; days: string; reminderTime?: string | null; paused?: boolean }, section = ''): string {
+  return [section, hb.cue || daysLabel(hb.days), !hb.paused && hb.reminderTime].filter(Boolean).join(' · ');
 }
 
 export const cssVar = (key: string) => `var(--${key})`;

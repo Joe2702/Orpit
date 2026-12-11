@@ -11,7 +11,7 @@ const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWei
 const input: React.CSSProperties = {
   width: '100%',
   minHeight: 52,
-  borderRadius: 'calc(14px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   border: '1px solid var(--border)',
   background: 'var(--bg)',
   padding: '0 16px',
@@ -26,7 +26,7 @@ const pill = (active: boolean, color = 'indigo'): React.CSSProperties => ({
   // 44 tall at least, and free to grow when the text is large.
   minHeight: 44,
   padding: '0 16px',
-  borderRadius: 999,
+  borderRadius: 'var(--r-pill)',
   flex: 'none',
   fontSize: 'var(--t-sub)',
   fontWeight: 600,
@@ -39,7 +39,7 @@ const primary = (on: boolean): React.CSSProperties => ({
   background: on ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
   color: 'var(--on-accent)',
   height: 54,
-  borderRadius: 'calc(16px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -49,7 +49,7 @@ const primary = (on: boolean): React.CSSProperties => ({
 });
 const dangerBtn: React.CSSProperties = {
   height: 52,
-  borderRadius: 'calc(16px * var(--sq))',
+  borderRadius: 'calc(var(--r-md) * var(--sq))',
   border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))',
   display: 'flex',
   alignItems: 'center',

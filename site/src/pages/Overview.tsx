@@ -6,7 +6,7 @@ import { api } from '../api';
 import { enabled } from '@core/lib/modules';
 import { derive } from '@core/lib/derive';
 import { dayCompleteLine } from '@core/lib/dayComplete';
-import { dayKey, greeting, hm, minutes, money, money0, moneyShort, fmtClock } from '@core/lib/format';
+import { dayKey, greeting, hm, minutes, money, money0, moneyShort, moneySign, fmtClock } from '@core/lib/format';
 import { dueNow, lastList } from '@core/lib/todos';
 import { assistantUnread } from '@core/lib/assistant';
 import { byTime, sectionsOf, slotOf, tickBlocked } from '@core/lib/sections';
@@ -472,7 +472,7 @@ export function Overview() {
                           <td className="muted">{x.toAccId ? t('Transfer') : tData(x.cat)}</td>
                           <td className="faint num">{date(x.ts, { month: 'short', day: 'numeric' })}</td>
                           <td className="r" style={{ fontWeight: 600, color: plus ? 'var(--good)' : undefined }}>
-                            {plus ? '+' : x.toAccId ? '' : '−'}
+                            {moneySign(plus ? '+' : x.toAccId ? '' : '−')}
                             {money(x.amount)}
                           </td>
                         </tr>

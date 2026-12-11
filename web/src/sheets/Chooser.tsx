@@ -51,7 +51,7 @@ export function Chooser() {
           scan, and the choice is the label, not the colour. Each glyph wears
           its area's colour, the one its charts use. No chevrons: a row logs
           here, it doesn't go somewhere (audit IA-06). */}
-      <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', overflow: 'hidden' }}>
+      <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', overflow: 'hidden' }}>
         {items.map((it, i) => (
           <Pressable block
             key={it.label}

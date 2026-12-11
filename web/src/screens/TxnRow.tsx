@@ -1,5 +1,5 @@
 import { useStore } from '../store';
-import { money } from '../lib/format';
+import { money, moneySign } from '../lib/format';
 import { guessFinIcon, FinIcon } from '../lib/iconPaths';
 import { isRefund } from '../lib/money';
 import { UnsyncedDot } from '../UnsyncedDot';
@@ -38,7 +38,7 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
       : [refund ? t('Refund') : null, tData(tx.cat), acc].filter(Boolean).join(' · ');
   return (
     <Pressable block onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: last ? 'none' : '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}>
-      <span style={{ position: 'relative', width: 38, height: 38, borderRadius: 'calc(11px * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ position: 'relative', width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {xfer ? (
           <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-label={t('Transfer')}>
             <path d="M3 7h12M12 4l3 3-3 3M17 13H5M8 10l-3 3 3 3" />
@@ -81,7 +81,7 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
             // machine picked the name and the category, and the user should be
             // able to see at a glance which figures came from that.
             <span
-              style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: 'var(--indigo)', background: 'color-mix(in srgb,var(--indigo) 14%,transparent)', borderRadius: 5, padding: '2px 4px', flex: 'none' }}
+              style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: 'var(--indigo)', background: 'color-mix(in srgb,var(--indigo) 14%,transparent)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '2px 4px', flex: 'none' }}
               aria-label={t('Imported from a bank message')}
             >
               {t('SMS')}
@@ -90,7 +90,7 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
         </div>
       </div>
       <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', flex: 'none', color: xfer || adj ? 'var(--text2)' : 'var(--text)' }}>
-        {(xfer ? '' : tx.amount >= 0 ? '+' : '−') + money(tx.amount)}
+        {moneySign(xfer ? '' : tx.amount >= 0 ? '+' : '−') + money(tx.amount)}
       </div>
     </Pressable>
   );

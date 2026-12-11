@@ -59,6 +59,10 @@ const FONTS: Record<SkinId, () => Promise<unknown>> = {
       import('@fontsource-variable/jetbrains-mono'),
       import('@fontsource/ibm-plex-sans-arabic/arabic-400.css'),
       import('@fontsource/ibm-plex-sans-arabic/arabic-600.css'),
+      // The Latin of each Arabic display face: in Arabic a display line is
+      // drawn in one face, a Latin name included (skins.css --font-display-ar).
+      import('@fontsource/ibm-plex-sans-arabic/latin-400.css'),
+      import('@fontsource/ibm-plex-sans-arabic/latin-600.css'),
     ]),
   kawaii: () => Promise.all([import('@fontsource-variable/quicksand'), import('@fontsource-variable/fredoka'), import('@fontsource-variable/baloo-bhaijaan-2')]),
   notebook: () =>
@@ -68,6 +72,8 @@ const FONTS: Record<SkinId, () => Promise<unknown>> = {
       import('@fontsource/kalam/latin-700.css'),
       import('@fontsource/aref-ruqaa/arabic-400.css'),
       import('@fontsource/aref-ruqaa/arabic-700.css'),
+      import('@fontsource/aref-ruqaa/latin-400.css'),
+      import('@fontsource/aref-ruqaa/latin-700.css'),
     ]),
   calm: () =>
     Promise.all([
@@ -75,6 +81,8 @@ const FONTS: Record<SkinId, () => Promise<unknown>> = {
       import('@fontsource-variable/nunito'),
       import('@fontsource/amiri/arabic-400.css'),
       import('@fontsource/amiri/arabic-700.css'),
+      import('@fontsource/amiri/latin-400.css'),
+      import('@fontsource/amiri/latin-700.css'),
     ]),
   chalk: () =>
     Promise.all([

@@ -56,7 +56,7 @@ export function CatchUpSheet() {
           return (
             <div
               key={h.id}
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(18px * var(--sq))', padding: '12px 16px' }}
+              style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '12px 16px' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: `var(--${h.color})` }} />
@@ -82,7 +82,7 @@ export function CatchUpSheet() {
                         style={{
                           width: '100%',
                           aspectRatio: '1',
-                          borderRadius: 'calc(10px * var(--sq))',
+                          borderRadius: 'calc(var(--r-sm) * var(--sq))',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',

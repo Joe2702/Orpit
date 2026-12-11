@@ -48,7 +48,7 @@ export function TimesSheet() {
     done();
   };
 
-  const field: React.CSSProperties = { height: 48, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 12px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
+  const field: React.CSSProperties = { height: 48, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 12px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
@@ -91,7 +91,7 @@ export function TimesSheet() {
         <Pressable block
           onClick={add}
           className="press99"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 'calc(14px * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', color: 'var(--indigo)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)', marginBottom: 8 }}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', color: 'var(--indigo)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)', marginBottom: 8 }}
         >
           <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}>
             <path d="M10 4v12M4 10h12" />
@@ -106,7 +106,7 @@ export function TimesSheet() {
         aria-checked={lock}
         onClick={() => setLock(!lock)}
         className="pressRow"
-        style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(14px * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 20, cursor: 'pointer' }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Lock habits once their time has passed')}</div>
@@ -121,7 +121,7 @@ export function TimesSheet() {
 
       <Pressable block
         onClick={save}
-        style={{ background: valid ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(16px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: valid ? 'pointer' : 'default', transition: 'all .2s' }}
+        style={{ background: valid ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: valid ? 'pointer' : 'default', transition: 'all .2s' }}
       >
         {back ? t('Save and go back') : t('Save')}
       </Pressable>

@@ -52,8 +52,8 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
         </div>
         {/* How far along the goal, under the count: the bar most of the row is about. */}
         {!done && (
-          <div style={{ height: 4, borderRadius: 999, background: 'var(--hairline)', marginTop: 8, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${pct * 100}%`, borderRadius: 999, background: 'var(--indigo)', transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} />
+          <div style={{ height: 4, borderRadius: 'var(--r-pill)', background: 'var(--hairline)', marginTop: 8, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${pct * 100}%`, borderRadius: 'var(--r-pill)', background: 'var(--indigo)', transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} />
           </div>
         )}
       </div>

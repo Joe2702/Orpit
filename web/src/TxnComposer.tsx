@@ -13,7 +13,7 @@ import { savedTxnMessage } from './lib/endings';
 import { isRefund } from './lib/money';
 import { merchantKey } from './lib/merchants';
 import { smsText } from './lib/smsSync';
-import { t, tData, tn } from './i18n';
+import { getLang, t, tData, tn } from './i18n';
 
 /**
  * The one way to log money (audit VIS-03). The + sheet and the full-screen
@@ -71,6 +71,14 @@ export function TxnComposer({
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
 
   const isTransfer = kind === 'transfer';
+  // The currency beside the amount being typed: raised, before the figure, in
+  // English; on the baseline after it, a space away, in Arabic.
+  const ar = getLang() === 'ar';
+  const symbolEl = (
+    <span style={{ fontSize: 'var(--t-title1)', fontWeight: 600, color: 'var(--text2)', verticalAlign: ar ? 'baseline' : 'top', lineHeight: ar ? undefined : 1.7, marginInlineStart: ar ? 8 : undefined }}>
+      {moneySymbol().trim()}
+    </span>
+  );
   const income = kind === 'income';
   const cat = isTransfer ? 'Transfer' : income ? incCat : exCat;
   const fromAcc = accounts.find((a) => a.id === accId);
@@ -238,7 +246,7 @@ export function TxnComposer({
             aria-label={isTransfer ? t('Save transfer') : t('Save transaction')}
             onClick={transferOk ? save : undefined}
             className={transferOk ? 'press96' : undefined}
-            style={{ flex: 'none', display: 'flex', alignItems: 'center', height: 44, padding: '0 20px', borderRadius: 999, fontSize: 'var(--t-sub)', fontWeight: 700, cursor: transferOk ? 'pointer' : 'default', color: 'var(--on-accent)', background: transferOk ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))' }}
+            style={{ flex: 'none', display: 'flex', alignItems: 'center', height: 44, padding: '0 20px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: transferOk ? 'pointer' : 'default', color: 'var(--on-accent)', background: transferOk ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))' }}
           >
             {t('Save')}
           </Pressable>
@@ -260,16 +268,21 @@ export function TxnComposer({
         // text colour, not the accent, which fell under 4.5:1 in the dark.
         optionStyle={{ minHeight: 44, fontSize: 'var(--t-sub)' }}
       />
+      {/* The symbol where the rest of the app writes it: before the figure in
+          English ("E£250"), after it in Arabic ("250 ج.م"), with a space. In
+          a right-to-left line the first span sits on the right, so the
+          figure goes first; the rows and totals do the same (lib/format). */}
       <div style={{ textAlign: 'center', marginBottom: 16 }}>
-        <span style={{ fontSize: 'var(--t-title1)', fontWeight: 600, color: 'var(--text2)', verticalAlign: 'top', lineHeight: 1.7 }}>{moneySymbol().trim()}</span>
+        {!ar && symbolEl}
         <span style={{ fontSize: amount.length > 7 ? 'var(--t-title1)' : amount.length > 5 ? 'var(--t-large)' : 'var(--t-hero)', fontWeight: 700, letterSpacing: '-.03em', color: income || isTransfer ? 'var(--indigo)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{amount === '' ? '0' : amount}</span>
+        {ar && symbolEl}
       </div>
       {/* Which account, right under the amount: it used to sit below the
           category grid, under the floating Save button, so it took a scroll
           past Save to check it. A transfer keeps its From and To lists below. */}
       {!isTransfer && accounts.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: -4, marginBottom: 20 }}>
-          <label className="press96" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, maxWidth: '100%', padding: '0 16px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
+          <label className="press96" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, maxWidth: '100%', padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
             <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: `var(--${fromAcc?.color || 'indigo'})` }} />
             <span style={{ color: 'var(--text2)', fontWeight: 500, flex: 'none' }}>{income ? t('To') : t('From')}</span>
             <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(fromAcc?.name || '')}</span>
@@ -300,7 +313,7 @@ export function TxnComposer({
           and bare digits on the screen.) */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 24 }}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (
-          <Pressable aria-label={k === 'del' ? t('Delete digit') : k === '.' ? t('Decimal point') : k} key={k} onClick={() => press(k)} className="press96" style={{ height: 52, borderRadius: 'calc(14px * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-title2)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', background: 'color-mix(in srgb, var(--text) 6%, transparent)' }}>
+          <Pressable aria-label={k === 'del' ? t('Delete digit') : k === '.' ? t('Decimal point') : k} key={k} onClick={() => press(k)} className="press96" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-title2)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', background: 'color-mix(in srgb, var(--text) 6%, transparent)' }}>
             {k === 'del' ? (
               <svg width="24" height="24" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
                 <path d="M9 5h10v14H9l-6-7 6-7ZM13 9.5l4 5M17 9.5l-4 5" />
@@ -325,7 +338,7 @@ export function TxnComposer({
               // name staying in the text colour. White on the colour itself was
               // unreadable on the dark theme's lighter hues.
               return (
-                <Pressable aria-pressed={active} key={c.id} onClick={() => (income ? setIncCat(c.name) : setExCat(c.name))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px', borderRadius: 'calc(16px * var(--sq))', cursor: 'pointer', transition: 'all .15s', border: `1.5px solid ${active ? `var(--${c.color})` : 'var(--border)'}`, background: active ? `color-mix(in srgb, var(--${c.color}) 16%, var(--surface))` : 'var(--surface)' }}>
+                <Pressable aria-pressed={active} key={c.id} onClick={() => (income ? setIncCat(c.name) : setExCat(c.name))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px', borderRadius: 'calc(var(--r-md) * var(--sq))', cursor: 'pointer', transition: 'all .15s', border: `1.5px solid ${active ? `var(--${c.color})` : 'var(--border)'}`, background: active ? `color-mix(in srgb, var(--${c.color}) 16%, var(--surface))` : 'var(--surface)' }}>
                   <FinIcon icon={c.icon} color={`var(--${c.color})`} size={22} />
                   {/* Up to two lines, broken between words, before it's cut; a
                       word too long for the tile breaks rather than being
@@ -342,7 +355,7 @@ export function TxnComposer({
                 {t('Money back (a refund)')}
                 <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('Takes it off your spending instead of counting as income')}</span>
               </span>
-              <span style={{ width: 44, height: 26, borderRadius: 999, flex: 'none', background: refund ? 'var(--indigo)' : 'var(--surface2)', border: '1px solid var(--border)', position: 'relative', transition: 'background .2s' }}>
+              <span style={{ width: 44, height: 26, borderRadius: 'var(--r-pill)', flex: 'none', background: refund ? 'var(--indigo)' : 'var(--surface2)', border: '1px solid var(--border)', position: 'relative', transition: 'background .2s' }}>
                 <span style={{ position: 'absolute', top: 2, insetInlineStart: refund ? 20 : 2, width: 20, height: 20, borderRadius: '50%', background: 'var(--surface)', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'inset-inline-start .2s' }} />
               </span>
             </Pressable>
@@ -353,7 +366,7 @@ export function TxnComposer({
         // What the entry was read from, so a strange name or amount can be
         // checked against the bank's own words. The text lives on this phone
         // only; another device, or one that was reset, won't have it.
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(16px * var(--sq))', padding: '12px 16px', marginBottom: 24 }}>
+        <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 24 }}>
           <div tabIndex={source ? 0 : undefined} onClick={() => source && setShowSource((v) => !v)} role={source ? 'button' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: source ? 'pointer' : 'default' }}>
             <span style={{ flex: 1, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>
               {source ? t('From {sender} · {date}', { sender: source.sender, date: fmtDate(source.ts) }) : t('Read from a bank message')}
@@ -368,7 +381,7 @@ export function TxnComposer({
           {source && showSource && (
             <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[source, ...(source.more || [])].map((m, i) => (
-                <div key={i} dir="auto" style={{ fontSize: 'var(--t-foot)', color: 'var(--text)', lineHeight: 1.5, background: 'var(--surface2)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', overflowWrap: 'anywhere' }}>
+                <div key={i} dir="auto" style={{ fontSize: 'var(--t-foot)', color: 'var(--text)', lineHeight: 1.5, background: 'var(--surface2)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 12px', overflowWrap: 'anywhere' }}>
                   {i > 0 && <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)', marginBottom: 4 }}>{t('Also from {sender}', { sender: m.sender })}</div>}
                   {m.body}
                 </div>
@@ -404,9 +417,9 @@ export function TxnComposer({
       {/* No date ahead from the + sheet, as before: a mis-tap there shouldn't
           date a coffee next month. The screen still takes bills logged ahead.
           The scroll margins keep a focused field clear of the floating Save. */}
-      <input type="date" aria-label={t('Date')} value={date} max={inSheet ? dayKey() : undefined} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 24, scrollMarginBottom: 96 }} />
+      <input type="date" aria-label={t('Date')} value={date} max={inSheet ? dayKey() : undefined} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 24, scrollMarginBottom: 96 }} />
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Note')}</div>
-      <input aria-label={t('Note')} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional note')} style={{ width: '100%', height: 52, borderRadius: 'calc(14px * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24, scrollMarginBottom: 96 }} />
+      <input aria-label={t('Note')} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional note')} style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24, scrollMarginBottom: 96 }} />
       {!isTransfer && (
         <>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Receipt')}</div>
@@ -417,7 +430,7 @@ export function TxnComposer({
           scroll area. A sheet has its Save in the title row. */}
       {!inSheet && <StickySave label={isTransfer ? t('Save transfer') : t('Save transaction')} onClick={save} enabled={transferOk} bottom={92} />}
       {edit && (
-        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
+        <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
           <IconTrash />
           {t('Delete transaction')}
         </Pressable>

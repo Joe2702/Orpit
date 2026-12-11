@@ -463,8 +463,8 @@ export function Settings() {
           help. The profile and the personal parts live on You (screens/You). */}
       <SectionLabel>{t('Theme')}</SectionLabel>
       {/* The whole look; the cards in the sheet are drawn in each theme. */}
-      <Pressable block onClick={() => open('theme')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
-        <span className="skin-tile" data-skin={skin.id} aria-hidden style={{ width: 42, height: 42, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--app-bg)', color: 'var(--text)', fontFamily: 'var(--font-display)', fontSize: 'var(--t-title2)', borderRadius: 'calc(12px * var(--sq))', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
+      <Pressable block onClick={() => open('theme')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', marginBottom: 24, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
+        <span className="skin-tile" data-skin={skin.id} aria-hidden style={{ width: 42, height: 42, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--app-bg)', color: 'var(--text)', fontFamily: 'var(--font-display)', fontSize: 'var(--t-title2)', borderRadius: 'calc(var(--r-sm) * var(--sq))', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
           Aa
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -537,7 +537,7 @@ export function Settings() {
       <CurrencyButton code={profile.currency || 'EGP'} onClick={() => open('currency')} />
 
       <SectionLabel>{t('Notifications and haptics')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         <PrefRow
           iconKey="indigo"
           title={t('Daily reminders')}
@@ -567,7 +567,7 @@ export function Settings() {
               type="time"
               value={profile.reminderTime || '21:00'}
               onChange={(e) => setReminderTime(e.target.value)}
-              style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
+              style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
             />
           </div>
         )}
@@ -639,7 +639,7 @@ export function Settings() {
                   runDiagnostics();
                 }}
                 className="press99"
-                style={{ marginTop: 8, height: 44, borderRadius: 'calc(12px * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
+                style={{ marginTop: 8, height: 44, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
               >
                 {t('Allow exact alarms so reminders arrive on time')}
               </Pressable>
@@ -682,7 +682,7 @@ export function Settings() {
               type="time"
               value={brief.time}
               onChange={(e) => /^\d{2}:\d{2}$/.test(e.target.value) && saveBrief({ ...brief, time: e.target.value })}
-              style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(12px * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
+              style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}
             />
           </div>
         )}
@@ -721,7 +721,7 @@ export function Settings() {
       {smsSupported() && (
         <>
           <SectionLabel>{t('Bank messages')}</SectionLabel>
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
+          <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
             <PrefRow
               iconKey="indigo"
               title={t('Import from SMS')}
@@ -867,7 +867,7 @@ export function Settings() {
       )}
 
       <SectionLabel>{t('What you track')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 8 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 8 }}>
         {MODULE_OPTS.map((m, i) => {
           const on = !profile.modules || profile.modules.includes(m.key);
           return (
@@ -903,7 +903,7 @@ export function Settings() {
       </div>
 
       <SectionLabel>{t('Manage')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         {manageRow(
           t('Counters'),
           'indigo',
@@ -941,7 +941,7 @@ export function Settings() {
       </div>
 
       <SectionLabel>{t('Security')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         {lockOffer && (
           <PrefRow
             iconKey="indigo"
@@ -986,7 +986,7 @@ export function Settings() {
       </div>
 
       <SectionLabel>{t('Data')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 16 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 16 }}>
         <PrefRow
           iconKey="indigo"
           title={t('Share usage counts')}
@@ -1038,7 +1038,7 @@ export function Settings() {
       </div>
 
       <SectionLabel>{t('Support')}</SectionLabel>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
+      <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         <Pressable block onClick={() => go('privacy')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
           <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
@@ -1082,7 +1082,7 @@ export function Settings() {
       <Pressable block
         onClick={deleteAccount}
         className="press99"
-        style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginBottom: 8 }}
+        style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginBottom: 8 }}
       >
         {t('Delete my account')}
       </Pressable>
@@ -1090,7 +1090,7 @@ export function Settings() {
       <Pressable block
         onClick={signOut}
         className="press99"
-        style={{ height: 52, borderRadius: 'calc(16px * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}
+        style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}
       >
         <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
           <path d="M8 4H4v11h4M12 13l3-3.5L12 6M15 9.5H7" />
@@ -1155,7 +1155,7 @@ function CurrencyButton({ code, onClick }: { code: string; onClick: () => void }
       onClick={onClick}
       aria-label={t('Currency: {name}. Change', { name: currencyName(code, lang) })}
       className="press99"
-      style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', marginBottom: 24, cursor: 'pointer', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'calc(20px * var(--sq))', boxShadow: 'var(--shadow)' }}
+      style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', marginBottom: 24, cursor: 'pointer', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)' }}
     >
       {/* The flag, large and faint, tucked into the far corner. */}
       <span aria-hidden style={{ position: 'absolute', insetInlineEnd: -8, top: -14, fontSize: 84, lineHeight: 1, opacity: 0.12, transform: 'rotate(-12deg)', pointerEvents: 'none' }}>

@@ -15,8 +15,11 @@ export const reducedMotion = () => {
 
 const LAT = '0123456789';
 const ARD = '٠١٢٣٤٥٦٧٨٩';
-// A run of digits with the separators inside it: 9,450 · 7:30 · ٩٫٥ · ٩٬٤٥٠
-const NUM_RUN = /[0-9٠-٩]+(?:[.,:٫٬][0-9٠-٩]+)*/g;
+// A run of digits with the separators inside it: 9,450 · 7:30 · ٩٫٥ · ٩٬٤٥٠.
+// A sign that moneySign() marked left-to-right joins the run, so it sits in
+// the number's LTR box: on its own inline-block the mark has no effect and
+// Arabic showed "ج.م 1,250 −".
+const NUM_RUN = /(?:\u200e[−+])?[0-9٠-٩]+(?:[.,:٫٬][0-9٠-٩]+)*/g;
 const H = 1.1; // each digit's box, in em, roomy enough for the display serif
 
 /** Splits text into plain pieces and number runs. */

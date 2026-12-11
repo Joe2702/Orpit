@@ -77,7 +77,7 @@ export function StickySave({
           background: enabled ? `var(--${color})` : `color-mix(in srgb,var(--${color}) 40%,var(--surface))`,
           color: 'var(--on-accent)',
           height: 54,
-          borderRadius: 'calc(16px * var(--sq))',
+          borderRadius: 'calc(var(--r-md) * var(--sq))',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

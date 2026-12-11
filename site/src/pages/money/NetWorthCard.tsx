@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useData } from '../../store';
 import { netWorthPoints, NW_RANGES, rangeFrom, earliestDay, type NwRange } from '@core/lib/netWorth';
-import { dayKey, money0, moneyShort } from '@core/lib/format';
+import { dayKey, money0, moneyShort, moneySign } from '@core/lib/format';
 import { startOfDay } from '@core/lib/period';
 import { LineChart } from '../../charts/charts';
 import { Seg } from '../../ui/kit';
@@ -65,7 +65,7 @@ export function NetWorthCard() {
           ) : (
             <>
               <span className="num" style={{ fontWeight: 600, color: delta > 0 ? 'var(--good)' : 'var(--bad)' }}>
-                {(delta > 0 ? '+' : '−') + money0(delta)}
+                {moneySign(delta > 0 ? '+' : '−') + money0(delta)}
               </span>{' '}
               {t(over)}
             </>
@@ -91,7 +91,7 @@ export function NetWorthCard() {
           height={240}
           zeroBased
           fmt={moneyShort}
-          tipFmt={(v) => (v < 0 ? '−' : '') + money0(v)}
+          tipFmt={(v) => moneySign(v < 0 ? '−' : '') + money0(v)}
           label={t('Net worth')}
           data={points.map((p) => ({ label: p.label, title: p.title, value: p.value }))}
         />

@@ -413,7 +413,7 @@ function Bubble({ idx, n, title, value, top, onOpen }: { idx: number; n: number;
         cursor: onOpen ? 'pointer' : undefined,
         background: 'var(--text)',
         color: 'var(--bg)',
-        borderRadius: 'calc(10px * var(--sq))',
+        borderRadius: 'calc(var(--r-sm) * var(--sq))',
         padding: '8px 8px',
         whiteSpace: 'nowrap',
         boxShadow: 'var(--shadow-lg)',
@@ -578,7 +578,7 @@ export function BarChart({
                 // it doesn't show through a dimmed bar and read as a stack.
                 <div key={i} style={{ position: 'relative', flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end', opacity: dim ? 0.35 : 1, transition: 'opacity .15s' }}>
                   {g != null && g > 0 && (
-                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pct(g)}%`, borderRadius: n > 16 ? 3 : 6, background: `color-mix(in srgb, ${col} 22%, var(--surface))` }} />
+                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pct(g)}%`, borderRadius: n > 16 ? 3 : 4, background: `color-mix(in srgb, ${col} 22%, var(--surface))` }} />
                   )}
                   {dots ? (
                     !b.future && v != null && v > 0 && (
@@ -604,7 +604,7 @@ export function BarChart({
                         position: 'relative',
                         width: '100%',
                         height: `max(4px, ${h}%)`,
-                        borderRadius: n > 16 ? 3 : 6,
+                        borderRadius: n > 16 ? 3 : 4,
                         // Mixed with the card, not see-through: a faint bar
                         // behind would show through and read as a stack.
                         background: b.current || sel === i ? col : `color-mix(in srgb, ${col} ${PAST_MIX}%, var(--surface))`,
@@ -776,7 +776,7 @@ export function SleepClock({
                           right: 0,
                           top: `${y(nt.a)}%`,
                           height: `${y(nt.b) - y(nt.a)}%`,
-                          borderRadius: n > 16 ? 3 : 7,
+                          borderRadius: n > 16 ? 3 : 4,
                           background: c,
                           opacity: sel != null && sel !== i ? 0.35 : b.current || sel === i ? 1 : 0.85,
                           transition: 'opacity .15s',
