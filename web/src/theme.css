@@ -531,6 +531,17 @@ html[lang='ar'] .display {
   }
 }
 
+/* Sign in with Apple keeps Apple's own colours whatever the skin: black on a
+   light page, white on a dark one (Apple's button guidelines). */
+.apple-btn {
+  background: #000;
+  color: #fff;
+}
+.orbit[data-theme='dark'] .apple-btn {
+  background: #fff;
+  color: #000;
+}
+
 /* Press feedback — replaces the prototype's style-active hook. In at once,
    back out softly: the base classes carry the slow ease-out return and
    :active shortens it, so the press doesn't snap in both directions. */

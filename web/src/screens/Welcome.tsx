@@ -12,12 +12,15 @@ import { Pressable } from '../ui';
 // same night sky as the tour. A gradient backdrop and a row
 // of feature chips under a tagline is the stock layout of generated landing
 // pages, and it made the app look like one.
+//
+// Get started needs no account (audit IA-X1): Orpit runs on the phone from the
+// first tap, and asks for an account only when something needs one.
 export function Welcome() {
-  const { go, setAuthMode } = useStore();
+  const { go, setAuthMode, startGuest } = useStore();
   // The first time Orpit opens, before anything else: which language.
   if (langPref() === 'auto') return <LanguagePick />;
-  const open = (mode: 'signup' | 'signin') => {
-    setAuthMode(mode);
+  const signIn = () => {
+    setAuthMode('signin');
     go('signin');
   };
   return (
@@ -55,17 +58,17 @@ export function Welcome() {
       </div>
       <div style={{ position: 'relative', paddingBottom: 'max(30px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <Pressable
-          onClick={() => open('signup')}
+          onClick={startGuest}
           className="press"
           style={{ background: '#f0f0f3', color: '#0c0c0f', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}
         >
-          {t('Create an account')}
+          {t('Get started')}
         </Pressable>
         <Pressable
-          onClick={() => open('signin')}
+          onClick={signIn}
           style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'rgba(240,240,243,.75)', padding: 16, cursor: 'pointer' }}
         >
-          {t('I already have one')}
+          {t('I already have an account')}
         </Pressable>
       </div>
     </div>

@@ -43,7 +43,7 @@ export function TxnComposer({
   /** Draws the title on a screen (with its back button). */
   header?: (title: string) => React.ReactNode;
 }) {
-  const { state, go, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
+  const { state, go, closeSheet, mutateOpt, haptic, confirm, showToast, guest } = useStore();
   const fcats = state!.fcats;
   const accounts = state!.accounts;
   const [kind, setKind] = useState<'expense' | 'income' | 'transfer'>(
@@ -420,7 +420,8 @@ export function TxnComposer({
       <input type="date" aria-label={t('Date')} value={date} max={inSheet ? dayKey() : undefined} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 24, scrollMarginBottom: 96 }} />
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Note')}</div>
       <input aria-label={t('Note')} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional note')} style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24, scrollMarginBottom: 96 }} />
-      {!isTransfer && (
+      {/* Receipts are kept on the server, so they wait for an account. */}
+      {!isTransfer && !guest && (
         <>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Receipt')}</div>
           <div style={{ marginBottom: 24, scrollMarginBottom: 96 }}>{edit ? <ReceiptField txn={edit} /> : <ReceiptPicker value={newPhoto} onChange={setNewPhoto} />}</div>

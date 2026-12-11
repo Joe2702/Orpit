@@ -641,3 +641,7 @@ ALTER TABLE steps ADD COLUMN IF NOT EXISTS ticked BOOLEAN NOT NULL DEFAULT FALSE
 ALTER TABLE habits ADD COLUMN IF NOT EXISTS auto TEXT;
 ALTER TABLE habits ADD COLUMN IF NOT EXISTS goal INT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS steps_habit_added BOOLEAN NOT NULL DEFAULT FALSE;
+-- Sign in with Apple: Apple's stable id for the person (the token's sub).
+-- One account per Apple id; NULL for everyone who signs in another way.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_apple_id ON users(apple_id) WHERE apple_id IS NOT NULL;

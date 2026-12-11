@@ -213,7 +213,7 @@ and confirm, and the account is deleted. The link works for one hour.</p>
 <h2>What gets deleted</h2>
 <p>Everything tied to the account, permanently:</p>
 <ul>
-  <li>Your account itself: email, name, password hash, Google account link and profile photo.</li>
+  <li>Your account itself: email, name, password hash, Apple and Google account links and profile photo.</li>
   <li>Every entry you logged: habits and check-ins, workouts, sleep, transactions,
       accounts, budgets, goals, recurring items, counters and counter logs.</li>
   <li>Your settings, reminder schedule, notification subscriptions and partner connections.</li>
@@ -267,7 +267,7 @@ const DELETE_AR = `
 <h2>ما الذي يُحذف</h2>
 <p>كل ما يرتبط بالحساب، نهائيًا:</p>
 <ul>
-  <li>الحساب نفسه: البريد والاسم وكلمة المرور المشفّرة وربط حساب Google والصورة الشخصية.</li>
+  <li>الحساب نفسه: البريد والاسم وكلمة المرور المشفّرة وربط حسابَي Apple وGoogle والصورة الشخصية.</li>
   <li>كل ما سجّلته: العادات والإنجازات والتمارين والنوم والمعاملات والحسابات
       والميزانيات والأهداف والعناصر المتكررة والعدّادات وتسجيلاتها.</li>
   <li>إعداداتك وجدول التذكيرات واشتراكات الإشعارات وروابط الشراكة.</li>

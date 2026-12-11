@@ -17,6 +17,12 @@ contact: **youssif_mohammed@aucegypt.edu**
 - A password, stored only as a one-way hash (we never see or store the original).
 - If you sign in with Google, we store your Google account ID and the email and
   name Google provides. We do not receive your Google password.
+- If you sign in with Apple, we store the account ID Apple gives us for Orpit,
+  the email address Apple shares and, on your first sign-in only, your name if
+  you choose to share it. If you choose Hide My Email, that address is a private
+  relay address that forwards to your own inbox; we use it exactly as Apple gives
+  it and never see the address behind it. We do not receive your Apple ID
+  password.
 - An optional profile photo, if you add one.
 
 **The data you enter**
@@ -158,6 +164,7 @@ using ordinary infrastructure providers acting on our behalf:
 - **Render** — application hosting
 - **Neon** — the PostgreSQL database
 - **Brevo** — sending password-reset and feedback emails
+- **Apple** — only if you choose "Sign in with Apple"
 - **Google** — only if you choose "Sign in with Google"
 
 ## How long we keep it

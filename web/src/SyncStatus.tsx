@@ -16,9 +16,10 @@ import { t, tn } from './i18n';
 // on the phone works is how the old pill lost people's trust.
 
 export function SyncStatus() {
-  const { pendingCount, connection, isSyncing, sync, authed } = useStore();
+  const { pendingCount, connection, isSyncing, sync, authed, guest } = useStore();
   const [retrying, setRetrying] = React.useState(false);
-  if (!authed) return null;
+  // A guest's entries live on the phone: no connection is needed, so none is reported.
+  if (!authed || guest) return null;
   if (connection === 'online' && pendingCount === 0) return null;
 
   const waiting = pendingCount > 0;

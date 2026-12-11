@@ -66,7 +66,7 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     icon: 'M4 4h12v5H4zM4 11h12v5H4zM7 6.5h0M7 13.5h0',
     title: t('Who processes it'),
     summary: t('Hosting, database and email providers only'),
-    body: t('Ordinary infrastructure providers acting on our behalf: Render (hosting), Neon (database), Brevo (password-reset and feedback email), and Google, only if you choose Sign in with Google.'),
+    body: t('Ordinary infrastructure providers acting on our behalf: Render (hosting), Neon (database), Brevo (password-reset and feedback email), and Apple or Google, only if you choose to sign in with them. Apple shares an id and an email address, which may be a private relay address; we use the address as Apple gives it.'),
   },
   {
     key: 'control',
@@ -120,7 +120,7 @@ const smallBtn = (danger: boolean): React.CSSProperties => ({
 });
 
 export function Privacy() {
-  const { go, state, mutateOpt, showToast } = useStore();
+  const { go, state, mutateOpt, showToast, guest } = useStore();
   const [open, setOpen] = React.useState<Set<Key>>(new Set());
   const toggleOpen = (k: Key) =>
     setOpen((s) => {
@@ -218,9 +218,12 @@ export function Privacy() {
                     {/* Each step is announced as it changes, as in Settings. */}
                     <span aria-live="polite" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{exporter.step ? exportStepLabel(exporter.step) : t('Export data')}</span>
                   </Pressable>
-                  <Pressable onClick={deleteAccount} className="press99 hit" style={smallBtn(true)}>
-                    {t('Delete account')}
-                  </Pressable>
+                  {/* Without an account there's nothing to delete; Settings can reset this phone's entries. */}
+                  {!guest && (
+                    <Pressable onClick={deleteAccount} className="press99 hit" style={smallBtn(true)}>
+                      {t('Delete account')}
+                    </Pressable>
+                  )}
                 </div>
               )}
             </div>

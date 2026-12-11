@@ -35,7 +35,7 @@ export function askBank(openSheet: () => void): Promise<boolean> {
 }
 
 export function useStartBankTracking() {
-  const { state, sheet, applyState, open, showToast } = useStore();
+  const { state, sheet, applyState, open, showToast, guest, needAccount } = useStore();
 
   // Closing the sheet any other way (swiping it down, tapping outside, Back)
   // is "Not now". After Allow, the answer is already in and this does nothing.
@@ -52,6 +52,11 @@ export function useStartBankTracking() {
    */
   return async (disclosed = false): Promise<boolean> => {
     if (!smsSupported() || !state) return false;
+    // The server files bank messages into the account: without one, offer it.
+    if (guest) {
+      void needAccount();
+      return false;
+    }
     // Android's permission prompt comes only after the sheet's Allow.
     if (!disclosed && !(await ask())) return false;
     const st = await enableSms();

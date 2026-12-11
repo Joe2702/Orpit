@@ -3,7 +3,7 @@ import { deepStack, nextHistory, owningTab } from './lib/nav';
 import { api, flushQueue, getToken, setToken, clearToken, ApiError, probeServer } from './api';
 import {
   OfflineQueuedError,
-  cacheState,
+  cacheState as cacheOffline,
   readCachedState,
   clearCache,
   pending as pendingOps,
@@ -22,6 +22,8 @@ import { BADGES_ANNOUNCED_KEY } from './lib/badges';
 import { PARTNER_ROW_KEY } from './lib/flags';
 import { forgetAssistantKey } from './lib/assistant';
 import { sweepExports } from './lib/exportCache';
+import { AccountNeededError, bootGuest, endGuest, guestMode, guestOwner, isGuest, parkGuest, readGuestState, recoverGuest, startGuest as beginGuest } from './lib/guest';
+import { importPlan, uploadGuest, withGuestPrefs } from './lib/guestImport';
 import type { AppState, Range } from './types';
 import { t, tn } from './i18n';
 
@@ -103,6 +105,18 @@ interface StoreCtx {
   bootError: boolean;
   retryBoot: () => void;
   authed: boolean;
+  /** Using Orpit on this phone without an account (lib/guest). */
+  guest: boolean;
+  /** Signed in, with entries from before still on the phone, waiting for Add. */
+  guestPending: boolean;
+  /** Welcome's "Get started": use Orpit on this phone, no account. */
+  startGuest: () => void;
+  /** For something only an account can do: a calm offer to back up and sync, which opens sign-in. */
+  needAccount: () => Promise<void>;
+  /** Add the phone's entries from before signing in to the account (You's card). */
+  addGuestEntries: () => Promise<void>;
+  /** Remove the waiting entries from this phone, after asking. */
+  dropGuestEntries: () => Promise<void>;
   state: AppState | null;
   // navigation
   screen: Screen;
@@ -142,6 +156,7 @@ interface StoreCtx {
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, name: string, dob?: string) => Promise<void>;
   googleAuth: (credential: string) => Promise<void>;
+  appleAuth: (identityToken: string, name?: string | null) => Promise<void>;
   resetPassword: (resetToken: string, password: string) => Promise<void>;
   signOut: () => void;
   // data mutation: pass a function returning the new AppState from the API
@@ -193,12 +208,25 @@ interface StoreCtx {
 }
 
 const CLAIMED_KEY = 'orbit_claimed_badges';
+
+/** The offline copy is an account's; a guest's state already lives on the phone (lib/guest). */
+const cacheState = (s: AppState) => {
+  if (!isGuest()) cacheOffline(s);
+};
+
+/** Whether the phone's copy is this account's to add: the one it was signed into, or a guest signing in now. */
+const ownsGuest = (s: AppState): boolean => {
+  const mode = guestMode();
+  return mode === 'on' || (mode === 'pending' && guestOwner() === (s.profile.email || '').toLowerCase());
+};
 type ToastIcon = 'tick' | 'lock' | 'trophy';
 
 export interface ConfirmOpts {
   title: string;
   message?: string;
   confirmLabel?: string;
+  /** Instead of Cancel, for a choice rather than a warning ("Not now"). */
+  cancelLabel?: string;
   danger?: boolean;
 }
 
@@ -291,6 +319,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [cachedOnly]);
 
   const authed = !!state;
+  const [guest, setGuest] = useState(() => isGuest());
+  const [guestPending, setGuestPending] = useState(() => guestMode() === 'pending');
 
   const showToast = useCallback((msg: string, undo?: () => void, icon: ToastIcon = 'tick') => {
     setToast(msg);
@@ -370,6 +400,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     const token = getToken();
     if (!token) {
+      // No account: Orpit runs on the phone's own copy, if there is one. Its
+      // native mirror brings it back if the WebView's storage was cleared.
+      let mode = guestMode();
+      // Missing or unreadable here: the mirror may still hold a good copy, and
+      // it must be read before anything writes a fresh one over it.
+      if (!mode || !readGuestState()) mode = (await recoverGuest()) ?? mode;
+      if (mode === 'on') {
+        try {
+          setState(bootGuest());
+          setGuest(true);
+          setScreen('home');
+        } catch {
+          /* unreadable: Welcome, and Get started picks up what it can */
+        }
+      }
+      setGuestPending(mode === 'pending');
       setBooting(false);
       setReady(true);
       return;
@@ -516,42 +562,156 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state]);
 
+  // ---- From the phone's copy to an account (lib/guestImport) ----
+  // The copy is kept until its entries are in the account, so nothing is lost
+  // on any path: a failed upload, "Not now", an app closed halfway.
+  const adopting = useRef(false);
+  // The quiet retry at launch runs once, and not over a sign-in that just asked.
+  const adoptTried = useRef(false);
+  /** how: 'ask' right after signing in; 'quiet' at launch (never asks); 'now' when the person tapped Add. */
+  const adoptGuest = useCallback(
+    async (account: AppState, how: 'ask' | 'quiet' | 'now') => {
+      if (adopting.current) return;
+      // Only the account the copy was signed into is ever offered it: someone
+      // else may sign in on this phone after a sign-out. Theirs stays waiting.
+      if (!ownsGuest(account)) {
+        setGuestPending(false);
+        return;
+      }
+      let phone = readGuestState();
+      // Unreadable here: try the native mirror before letting the copy go.
+      if (!phone && (await recoverGuest())) phone = readGuestState();
+      const plan = importPlan(account, phone);
+      if (!phone || (plan.upload === 'none' && !plan.prefs)) {
+        endGuest();
+        setGuestPending(false);
+        return;
+      }
+      setGuestPending(true);
+      if (plan.upload === 'ask' && how !== 'now') {
+        if (how === 'quiet') return; // You shows the card
+        const yes = await confirm({
+          title: t('Add this phone’s entries to your account?'),
+          message: t('What you logged here before signing in. Nothing already in your account changes.'),
+          confirmLabel: t('Add'),
+          cancelLabel: t('Not now'),
+          danger: false,
+        });
+        if (!yes) return;
+      }
+      adopting.current = true;
+      try {
+        const { state: s, failed } = await uploadGuest(phone, account, plan.prefs, api);
+        applyState(s);
+        if (failed) {
+          // Entries the server couldn't read stay on the phone rather than vanish.
+          showToast(t('Couldn’t add this phone’s entries yet. They’re kept here; add them from You.'));
+          return;
+        }
+        endGuest();
+        setGuestPending(false);
+        if (plan.upload !== 'none') showToast(t('This phone’s entries are in your account'));
+      } catch {
+        // Kept on the phone; the import is safe to send again.
+        if (plan.upload !== 'none') showToast(t('Couldn’t add this phone’s entries yet. They’re kept here; add them from You.'));
+      } finally {
+        adopting.current = false;
+      }
+    },
+    [applyState, showToast, confirm]
+  );
+
+  /** Every sign-in ends here: the account's state on screen, and the phone's copy offered to it. */
+  const finishAuth = useCallback(
+    (token: string, s: AppState) => {
+      const fromGuest = guestMode();
+      // From here requests go to the server; the copy waits for its answer,
+      // marked as this account's.
+      if (fromGuest === 'on') parkGuest(s.profile.email);
+      setToken(token);
+      setGuest(false);
+      const mine = !!fromGuest && ownsGuest(s);
+      // A new account shows the phone's settings (intro done, the look) at
+      // once, not its own defaults until the upload answers.
+      const phone = mine ? readGuestState() : null;
+      const shown = phone && importPlan(s, phone).prefs ? withGuestPrefs(s, phone) : s;
+      setState(shown);
+      cacheState(shown);
+      setCachedOnly(false);
+      hist.current = [];
+      setScreen('home');
+      adoptTried.current = true;
+      setGuestPending(mine);
+      if (mine) void adoptGuest(s, 'ask');
+    },
+    [adoptGuest]
+  );
+
   const login = useCallback(async (email: string, password: string) => {
     const { token, state: s } = await api.login(email, password);
-    setToken(token);
-    setState(s);
-    setCachedOnly(false);
-    hist.current = [];
-    setScreen('home');
-  }, []);
+    finishAuth(token, s);
+  }, [finishAuth]);
 
   const signup = useCallback(async (email: string, password: string, name: string, dob?: string) => {
     const { token, state: s } = await api.signup(email, password, name, dob);
-    setToken(token);
-    setState(s);
-    setCachedOnly(false);
-    hist.current = [];
-    setScreen('home');
-  }, []);
+    finishAuth(token, s);
+  }, [finishAuth]);
 
   const googleAuth = useCallback(async (credential: string) => {
     const { token, state: s } = await api.google(credential);
-    setToken(token);
-    setState(s);
-    setCachedOnly(false);
-    hist.current = [];
-    setScreen('home');
-  }, []);
+    finishAuth(token, s);
+  }, [finishAuth]);
+
+  const appleAuth = useCallback(async (identityToken: string, name?: string | null) => {
+    const { token, state: s } = await api.apple(identityToken, name);
+    finishAuth(token, s);
+  }, [finishAuth]);
+
+  // Launched signed in with the phone's entries still waiting: once the
+  // account has answered, add them if that needs no question (a retry after a
+  // failed upload); otherwise You's card asks.
+  useEffect(() => {
+    if (adoptTried.current || !guestPending || !state || cachedOnly || guest || !getToken()) return;
+    adoptTried.current = true;
+    void adoptGuest(state, 'quiet');
+  }, [guestPending, state, cachedOnly, guest, adoptGuest]);
+
+  const addGuestEntries = useCallback(async () => {
+    if (stateRef.current && !guest) await adoptGuest(stateRef.current, 'now');
+  }, [adoptGuest, guest]);
+
+  /** Entries from before signing in, turned down for good (asked first: they exist nowhere else). */
+  const dropGuestEntries = useCallback(async () => {
+    const yes = await confirm({
+      title: t('Remove them from this phone?'),
+      message: t('These entries are only on this phone. This cannot be undone.'),
+      confirmLabel: t('Remove'),
+      danger: true,
+    });
+    if (!yes) return;
+    endGuest();
+    setGuestPending(false);
+  }, [confirm]);
+
+  const startGuest = useCallback(() => {
+    try {
+      setState(beginGuest());
+      setGuest(true);
+      // A copy left waiting from before is this one again, not a separate card.
+      setGuestPending(false);
+      setCachedOnly(false);
+      hist.current = [];
+      setScreen('home');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : t('Something went wrong'));
+    }
+  }, [showToast]);
 
   const resetPassword = useCallback(async (resetToken: string, password: string) => {
     const { token, state: s } = await api.resetPassword(resetToken, password);
-    setToken(token);
-    setState(s);
-    setCachedOnly(false);
-    hist.current = [];
-    setScreen('home');
+    finishAuth(token, s);
     if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
-  }, []);
+  }, [finishAuth]);
 
   const signOut = useCallback(() => {
     const email = stateRef.current?.profile.email;
@@ -741,6 +901,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (online) sync();
   }, [online, sync]);
 
+  // needAccount is defined with navigation, further down; the saves above reach it here.
+  const needAccountRef = useRef<() => Promise<void>>(async () => {});
+
   const settle = useCallback(() => {
     inFlight.current--;
     if (inFlight.current > 0 || !crossed.current) return;
@@ -780,6 +943,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // optimistic state here, so say plainly that it will appear on sync.
         if (e instanceof OfflineQueuedError) {
           showToast(queuedMessage());
+          throw e;
+        }
+        // Not a failure: something only an account does. Offer one.
+        if (e instanceof AccountNeededError) {
+          void needAccountRef.current();
           throw e;
         }
         showToast(e instanceof Error ? e.message : t('Something went wrong'));
@@ -830,6 +998,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // puts the screen right.
         const alone = !crossed.current;
         setState((cur) => (seqRef.current === mySeq && alone ? prev : cur));
+        if (e instanceof AccountNeededError) {
+          void needAccountRef.current();
+          throw e;
+        }
         showToast(e instanceof Error ? e.message : t('Something went wrong'));
         throw e;
       } finally {
@@ -879,6 +1051,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSheetData(data);
     setSheet(s);
   }, []);
+  // Calm, never an error: what it would do, and the way to it. Sign-in comes
+  // back here (finishAuth) and brings the phone's entries along.
+  const needAccount = useCallback(async () => {
+    const yes = await confirm({
+      title: t('Back up and sync to use this'),
+      message: t('An account keeps a copy of Orpit safe and on your other devices. Everything on this phone comes with you.'),
+      // Short, so it fits one line on a 320pt phone in either language; the title says what.
+      confirmLabel: t('Continue'),
+      cancelLabel: t('Not now'),
+      danger: false,
+    });
+    if (!yes) return;
+    setAuthMode('signup');
+    go('signin');
+  }, [confirm, go]);
+  needAccountRef.current = needAccount;
   const closeSheet = useCallback(() => setSheet(null), []);
   // Switching between week, month and year starts from the current one again;
   // "three weeks back" means nothing once you're looking at years.
@@ -894,6 +1082,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     bootError,
     retryBoot: restore,
     authed,
+    guest,
+    // Never another account's: someone else's copy may wait on this phone.
+    guestPending: guestPending && !!state && ownsGuest(state),
+    startGuest,
+    needAccount,
+    addGuestEntries,
+    dropGuestEntries,
     state,
     screen,
     screenData,
@@ -923,6 +1118,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     login,
     signup,
     googleAuth,
+    appleAuth,
     resetPassword,
     signOut,
     mutate,

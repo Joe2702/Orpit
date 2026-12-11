@@ -55,7 +55,10 @@ function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode;
  * achievements and the partner under all of it.
  */
 export function You() {
-  const { state, go, open, haptic, showToast } = useStore();
+  const { state, go, open, haptic, showToast, guest, guestPending, needAccount, addGuestEntries, dropGuestEntries, setAuthMode } = useStore();
+  const [adding, setAdding] = React.useState(false);
+  // "Not now" hides the waiting-entries card until the next launch; the entries stay.
+  const [later, setLater] = React.useState(false);
   const profile = state!.profile;
   const badgeInfo = React.useMemo(() => {
     const all = computeBadges(state!);
@@ -101,6 +104,8 @@ export function You() {
   // partner), so the row is there offline and doesn't pop in.
   const [partnerRow, setPartnerRow] = React.useState<boolean>(() => FLAGS.strangerMatching || readPartnerRow(profile.email));
   React.useEffect(() => {
+    // The partner lives on the server: nothing to ask without an account.
+    if (guest) return;
     let alive = true;
     api
       .partner()
@@ -129,22 +134,82 @@ export function You() {
     return () => {
       alive = false;
     };
-  }, [profile.email]);
+  }, [profile.email, guest]);
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('You')}</div>
 
+      {/* No account yet (audit IA-X1): what one adds, once, at the top. */}
+      {guest && (
+        <Pressable block
+          onClick={() => {
+            setAuthMode('signup');
+            go('signin');
+          }}
+          className="press99"
+          style={{ ...card, display: 'flex', alignItems: 'center', gap: 16, padding: 16, marginBottom: 16, cursor: 'pointer' }}
+        >
+          <span aria-hidden style={{ width: 40, height: 40, flex: 'none', borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'color-mix(in srgb,var(--indigo) 14%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="22" height="22" viewBox="0 0 22 22" style={line('var(--indigo)')}>
+              <path d="M6.5 16.5h9a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 6.5 16.5Z" />
+              <path d="M11 13.5v-5M8.8 10.6 11 8.4l2.2 2.2" />
+            </svg>
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{t('Back up and sync')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.4 }}>
+              {t('Keep a copy safe and use Orpit on your other devices.')}
+            </div>
+          </div>
+          <IconChevron />
+        </Pressable>
+      )}
+
+      {/* Signed in with entries from before still on this phone: kept until added. */}
+      {!guest && guestPending && !later && (
+        <div style={{ ...card, padding: 16, marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Entries from before you signed in')}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{t('Still on this phone. Add them to your account.')}</div>
+            </div>
+            <Pressable
+              onClick={async () => {
+                if (adding) return;
+                haptic();
+                setAdding(true);
+                await addGuestEntries();
+                setAdding(false);
+              }}
+              aria-busy={adding}
+              className="press92"
+              style={{ flex: 'none', height: 36, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: 'pointer', opacity: adding ? 0.6 : 1 }}
+            >
+              {t('Add')}
+            </Pressable>
+          </div>
+          <div style={{ display: 'flex', gap: 16, marginTop: 8 }}>
+            <Pressable onClick={() => setLater(true)} className="press92" style={{ minHeight: 32, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
+              {t('Not now')}
+            </Pressable>
+            <Pressable onClick={() => void dropGuestEntries()} className="press92" style={{ minHeight: 32, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer' }}>
+              {t('Remove from this phone')}
+            </Pressable>
+          </div>
+        </div>
+      )}
+
       <Pressable block
         onClick={() => open('profile')}
-        aria-label={`${t('Profile')}, ${profile.name || profile.email}`}
+        aria-label={`${t('Profile')}, ${profile.name || (guest ? t('On this phone only') : profile.email)}`}
         className="press99"
         style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16, cursor: 'pointer' }}
       >
         <Avatar name={profile.name} src={profile.avatar} size={54} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: profile.name ? 'var(--text)' : 'var(--text2)' }}>{profile.name || t('Add your name')}</div>
-          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{profile.email}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{guest ? t('On this phone only') : profile.email}</div>
         </div>
         <svg width="20" height="20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
           <path className="flip-rtl" d="M8 4l5 6-5 6" />
@@ -155,7 +220,8 @@ export function You() {
         {[
           [String(daysTracked), t('Days tracked')],
           [String(entries), t('Entries')],
-          [accountAge, t('Account age')],
+          // A guest has no account yet: the same figure, named for what it is.
+          [accountAge, guest ? t('Time with Orpit') : t('Account age')],
         ].map(([v, l], i) => (
           <React.Fragment key={l}>
             {i > 0 && <div style={{ width: 1, background: 'var(--border)' }} />}
@@ -169,7 +235,7 @@ export function You() {
 
       {/* Unverified email. A nudge, never a wall — the account works either
           way; this only makes password recovery possible. */}
-      {!profile.emailVerified && (
+      {!guest && !profile.emailVerified && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--warning) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--warning) 32%,var(--border))', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '16px 16px', marginBottom: 24 }}>
           <span style={iconBox}>
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--warning)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
@@ -236,7 +302,7 @@ export function You() {
             }
             title={t('Accountability partner')}
             note={partnerHint}
-            onClick={() => go('partner')}
+            onClick={() => (guest ? void needAccount() : go('partner'))}
             end={
               partnerUnread > 0 && (
                 <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
@@ -257,7 +323,7 @@ export function You() {
           icon={<Glyph name="sparkle" size={19} color="var(--text2)" />}
           title={t('Claude')}
           note={assistantSetUp() ? t('Sends your morning brief here') : t('Get Claude’s morning brief in Orpit')}
-          onClick={() => open('assistant')}
+          onClick={() => (guest ? void needAccount() : open('assistant'))}
           last={!healthSupported()}
         />
         {healthSupported() && (

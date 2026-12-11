@@ -2,6 +2,13 @@
 
 interface ImportMetaEnv {
   readonly VITE_GOOGLE_CLIENT_ID?: string;
+  /** Google's iOS OAuth client, for native Google sign-in on iPhone. */
+  readonly VITE_GOOGLE_IOS_CLIENT_ID?: string;
+  /** Sign in with Apple's Services ID and return address, for the web (APPLE_SIGNIN.md). iOS needs neither. */
+  readonly VITE_APPLE_CLIENT_ID?: string;
+  readonly VITE_APPLE_REDIRECT_URL?: string;
+  /** The server callback Android's Apple sign-in returns through; not built yet, so Apple stays off on Android. */
+  readonly VITE_APPLE_ANDROID_REDIRECT_URL?: string;
   // Absolute backend URL for native (Capacitor) builds; empty on the web.
   readonly VITE_API_BASE?: string;
   /** Set only for screenshot-tour builds; exposes a navigation handle. */
