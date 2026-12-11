@@ -2,7 +2,7 @@ import React from 'react';
 import { track } from '../lib/usage';
 import { useStore } from '../store';
 import { api } from '../api';
-import { Avatar, SectionLabel, chip, toggleTrack, toggleKnob, Pressable } from '../ui';
+import { Avatar, SectionLabel, Skeleton, chip, toggleTrack, toggleKnob, Pressable } from '../ui';
 import { BackButton } from '../ui';
 import { Glyph } from '../lib/appIcons';
 import { FLAGS } from '../lib/flags';
@@ -91,7 +91,7 @@ export function Partner() {
   if (!st) {
     return (
       <Shell go={go}>
-        <div style={{ ...card, padding: 24, textAlign: 'center', color: 'var(--text2)', fontSize: 'var(--t-sub)' }}>{t('Loading…')}</div>
+        <PartnerSkeleton />
       </Shell>
     );
   }
@@ -288,6 +288,44 @@ export function Partner() {
         </Pressable>
       </div>
     </Shell>
+  );
+}
+
+/**
+ * The partner page's first two cards while it loads, in their real shape: who
+ * (a photo and two lines), then a tracker card with its week strip. The server
+ * can take a few seconds to wake, and a card that just said "Loading…" read as
+ * a prototype.
+ */
+function PartnerSkeleton() {
+  return (
+    <div role="status">
+      {/* Spoken: a live region reads its text, not its label, and the
+          blocks are hidden from screen readers. */}
+      <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('Loading…')}</span>
+      <div style={{ ...card, padding: '16px 16px', display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
+        <Skeleton w={52} h={52} r="50%" />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Skeleton w="45%" h={16} />
+          <Skeleton w="30%" h={12} style={{ marginTop: 8 }} />
+        </div>
+      </div>
+      <Skeleton w="35%" h={14} style={{ margin: '8px 2px 12px' }} />
+      {[0, 1].map((i) => (
+        <div key={i} style={{ ...card, padding: '16px 16px', marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <Skeleton w={32} h={32} r="calc(var(--r-sm) * var(--sq))" />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Skeleton w="40%" h={14} />
+              <Skeleton w="55%" h={12} style={{ marginTop: 8 }} />
+            </div>
+          </div>
+          {/* The week strip, then its row of day letters. */}
+          <Skeleton h={8} />
+          <Skeleton h={12} style={{ marginTop: 4 }} />
+        </div>
+      ))}
+    </div>
   );
 }
 

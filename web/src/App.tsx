@@ -28,6 +28,7 @@ import { HabitSheet } from './sheets/HabitSheet';
 import { EditSheet } from './sheets/EditSheet';
 import { syncReminders, scheduleExtras, listenForNotificationActions, snoozeDaily, scheduleBriefs } from './lib/notify';
 import { briefSchedule, hasBriefData } from './lib/brief';
+import { awaitFirstBrief, awaitingSince, firstBriefArrived } from './lib/assistant';
 import { OrbitMark } from './OrbitMark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
@@ -94,6 +95,7 @@ const LOAD = {
   PartnerReportSheet: () => import('./sheets/PartnerReportSheet'),
   ProfileSheet: () => import('./sheets/ProfileSheet'),
   SmsFoundSheet: () => import('./sheets/SmsFoundSheet'),
+  BankAskSheet: () => import('./sheets/BankAskSheet'),
 };
 function warmLazyScreens(): void {
   Object.values(LOAD).forEach((load) => load().catch(() => {}));
@@ -147,6 +149,7 @@ const BudgetSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ def
 const GoalSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ default: m.GoalSheet }))));
 const RecurringSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ default: m.RecurringSheet }))));
 const SmsFoundSheet = lazy(loadFresh(() => LOAD.SmsFoundSheet().then((m) => ({ default: m.SmsFoundSheet }))));
+const BankAskSheet = lazy(loadFresh(() => LOAD.BankAskSheet().then((m) => ({ default: m.BankAskSheet }))));
 const WCatsSheet = lazy(loadFresh(() => LOAD.CategorySheets().then((m) => ({ default: m.WCatsSheet }))));
 const WCatSheet = lazy(loadFresh(() => LOAD.CategorySheets().then((m) => ({ default: m.WCatSheet }))));
 const ProfileSheet = lazy(loadFresh(() => LOAD.ProfileSheet().then((m) => ({ default: m.ProfileSheet }))));
@@ -318,6 +321,8 @@ function SheetBody() {
       return <PartnerReportBody />;
     case 'smsFound':
       return <SmsFoundSheet />;
+    case 'bankAsk':
+      return <BankAskSheet />;
     default:
       return null;
   }
@@ -756,6 +761,20 @@ export function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remOn, habitsKey, billsKey, state?.profile.windDown]);
+
+  // A key made for Claude is only proven once a brief arrives with it, and that
+  // happens later, on Claude's schedule: say so the first time one syncs in.
+  const briefTs = state?.assistantBrief?.ts;
+  useEffect(() => {
+    const since = awaitingSince();
+    // The server only syncs a recent brief, so a wait this old missed the
+    // first one: stop waiting rather than call a later brief the "first".
+    if (since != null && Date.now() - since > 7 * 864e5) return void awaitFirstBrief(null);
+    if (!firstBriefArrived(state?.assistantBrief, since)) return;
+    awaitFirstBrief(null);
+    showToast(t('Claude’s first brief arrived'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [briefTs]);
 
   // The morning brief's notifications, written again whenever what they'd say
   // could have changed. Its own setting, independent of the evening reminder.

@@ -3,7 +3,9 @@ import { OrbitMark } from '../OrbitMark';
 import { useStore } from '../store';
 import { avatarInitial, BackButton, Pressable } from '../ui';
 import { IconWorkout, IconSleep, IconExpense, IconHabit, IconPlus } from '../icons';
-import { todayStr } from '../lib/format';
+import { moneySymbol, todayStr } from '../lib/format';
+import { smsEnabled, smsSupported } from '../lib/smsSync';
+import { useStartBankTracking } from '../lib/bankTracking';
 import { t } from '../i18n';
 
 export function HomeEmpty() {
@@ -66,6 +68,7 @@ function DetailEmpty({
   sheet,
   icon,
   root,
+  secondary,
 }: {
   title: string;
   colorKey: string;
@@ -78,6 +81,8 @@ function DetailEmpty({
   icon: React.ReactNode;
   /** A tab (Money): a large title and no back arrow. */
   root?: boolean;
+  /** A second, quieter way in, under the main button. */
+  secondary?: { label: string; onClick: () => void };
 }) {
   const { go, open, back } = useStore();
   return (
@@ -102,6 +107,11 @@ function DetailEmpty({
           <IconPlus />
           {cta}
         </Pressable>
+        {secondary && (
+          <Pressable onClick={secondary.onClick} className="press99 hit" style={{ minHeight: 44, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+            {secondary.label}
+          </Pressable>
+        )}
       </div>
     </div>
   );
@@ -159,20 +169,33 @@ export const SleepEmpty = () => (
   />
 );
 
-export const FinancesEmpty = () => (
-  <DetailEmpty
-    title={t('Money')}
-    root
-    colorKey="indigo"
-    area="area-money"
-    heading={t('No transactions yet')}
-    body={t('Add income or an expense to see your balance, categories, and trends.')}
-    cta={t('Add transaction')}
-    sheet="expense"
-    icon={
-      <svg width="42" height="42" style={{ fill: 'none', stroke: 'var(--area-money)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-        <path d="M19 6v30M27 12H15.5a5 5 0 0 0 0 10h7a5 5 0 0 1 0 10H12" />
-      </svg>
-    }
-  />
-);
+/**
+ * The home currency's own symbol in the ring (E£, ج.م, €), not a dollar sign:
+ * most people here count in pounds. On Android, the fastest way to fill Money
+ * is offered under the button: reading the bank's payment messages, after the
+ * same disclosure as everywhere else (lib/bankTracking).
+ */
+export function FinancesEmpty() {
+  const startTracking = useStartBankTracking();
+  const sym = moneySymbol().trim();
+  return (
+    <DetailEmpty
+      title={t('Money')}
+      root
+      colorKey="indigo"
+      area="area-money"
+      heading={t('No transactions yet')}
+      body={t('Add income or an expense to see your balance, categories, and trends.')}
+      cta={t('Add transaction')}
+      sheet="expense"
+      secondary={smsSupported() && !smsEnabled() ? { label: t('Import from bank messages'), onClick: () => void startTracking() } : undefined}
+      icon={
+        // Text, so in the text colour (area colours are for graphics); three-
+        // letter codes and ج.م a step smaller to sit inside the ring.
+        <span aria-hidden dir="auto" style={{ fontSize: sym.length <= 2 ? 'var(--t-title1)' : 'var(--t-title2)', fontWeight: 600, lineHeight: 1, color: 'var(--text)', letterSpacing: '-.02em', whiteSpace: 'nowrap' }}>
+          {sym}
+        </span>
+      }
+    />
+  );
+}

@@ -1,55 +1,167 @@
 import React from 'react';
 import { useStore } from '../store';
-import { BackButton } from '../ui';
+import { api } from '../api';
+import { BackButton, Pressable, toggleKnob, toggleTrack } from '../ui';
+import { setUsageSharing } from '../lib/usage';
+import { crashReportsOn, setCrashReports } from '../lib/crash';
+import { disableSms, smsEnabled, smsSupported } from '../lib/smsSync';
+import { useStartBankTracking } from '../lib/bankTracking';
+import { exportStepLabel, useDeleteAccount, useExportData } from '../lib/dataActions';
 import { t } from '../i18n';
 
 // A short, readable summary of PRIVACY.md, available inside the app (the app
 // stores require the policy to be reachable without leaving the product).
-const SECTIONS: { title: string; body: string }[] = [
+//
+// People skim, so each card leads with an icon and one bold line, keeps the
+// full wording behind "Show more", and carries the switch or button for what
+// it describes, so reading about a setting and changing it are one place.
+
+type Key = 'stores' | 'bank' | 'why' | 'not' | 'diagnostics' | 'usage' | 'processors' | 'control' | 'security' | 'questions';
+
+const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: string }[] = [
   {
+    key: 'stores',
+    icon: 'M4 5c0-1.1 2.7-2 6-2s6 .9 6 2-2.7 2-6 2-6-.9-6-2ZM4 5v10c0 1.1 2.7 2 6 2s6-.9 6-2V5M4 10c0 1.1 2.7 2 6 2s6-.9 6-2',
     title: t('What Orpit stores'),
+    summary: t('Your account and the entries you make'),
     body: t('Your email and name, a hashed password (never the original), and the entries you create: habits, check-ins, workouts, sleep, transactions, budgets, goals and counters, plus your settings, like theme, currency and reminder time.'),
   },
   {
+    key: 'bank',
+    icon: 'M3 8l7-4 7 4M4.5 8v7M8 8v7M12 8v7M15.5 8v7M3 16h14',
     title: t('Bank messages (optional)'),
-    body: t('If you turn on Import from SMS, Orpit reads messages from banks and wallets on your phone, never from phone numbers, and ignores one-time passcodes. The text stays on your phone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. Turn it off any time in Settings.'),
+    summary: t('Message text stays on this phone'),
+    body: t('If you turn on Import from SMS, Orpit reads messages from banks and wallets on your phone, never from phone numbers, and ignores one-time passcodes. The text stays on your phone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. Turn it off here or in Settings.'),
   },
   {
+    key: 'why',
+    icon: 'M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M10 9v4M10 6.6h0',
     title: t('Why'),
+    summary: t('Only to run the app'),
     body: t('Only to run the app: to sign you in, save and sync your entries across devices, show your statistics and reports, and send the daily reminder if you turn it on.'),
   },
   {
+    key: 'not',
+    icon: 'M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M5.4 5.4l9.2 9.2',
     title: t('What Orpit does NOT do'),
+    summary: t('No ads, no trackers, never sold'),
     body: t('No advertising or third-party analytics SDKs. No location tracking. No access to your contacts, photos or other apps. Your data is never sold or shared with advertisers.'),
   },
   {
-    title: t('Crash reports'),
-    body: t('If the app hits an unexpected error, it sends the error text, the build number and your device\'s browser/OS string so the bug can be fixed. That\'s it. It isn\'t used to track you.'),
+    key: 'diagnostics',
+    icon: 'M3 10h3l2-4 4 8 2-4h3',
+    title: t('Diagnostics'),
+    summary: t('Crash reports, with emails and numbers removed'),
+    body: t('If the app hits an unexpected error, it sends the error text, where in the code it happened, the build number and your device’s browser and system version, so the bug can be fixed. If you’re signed in, it’s linked to your account so we can follow up. Emails, numbers of 4 digits or more, quoted text and the details in web addresses are removed before it leaves your phone. It isn’t used to track you. Turn it off here and nothing is sent.'),
   },
   {
+    key: 'usage',
+    icon: 'M4 16V9M10 16V4M16 16v-5',
     title: t('Usage counts'),
-    body: t('How many times a day features are used, like "opened the app" or "checked a habit", so we can see whether Orpit helps people keep going. Never what you entered. Turn it off in Settings → Data, which also deletes what was counted.'),
+    summary: t('How often features are used, never what you enter'),
+    body: t('How many times a day features are used, like "opened the app" or "checked a habit", so we can see whether Orpit helps people keep going. Never what you entered. Turn it off here or in Settings → Data, which also deletes what was counted.'),
   },
   {
+    key: 'processors',
+    icon: 'M4 4h12v5H4zM4 11h12v5H4zM7 6.5h0M7 13.5h0',
     title: t('Who processes it'),
+    summary: t('Hosting, database and email providers only'),
     body: t('Ordinary infrastructure providers acting on our behalf: Render (hosting), Neon (database), Brevo (password-reset and feedback email), and Google, only if you choose Sign in with Google.'),
   },
   {
+    key: 'control',
+    icon: 'M5 4v12M10 4v12M15 4v12M3 7h4M8 12h4M13 9h4',
     title: t('Your control'),
-    body: t('Export everything as JSON, erase all your entries, or permanently delete your account, all from Settings. Deleting your account removes your data from the live database immediately.'),
+    summary: t('Export or delete everything, any time'),
+    body: t('Export everything as a zip, with your full data and a spreadsheet for each area, erase all your entries, or permanently delete your account. Deleting your account removes your data from the live database immediately.'),
   },
   {
+    key: 'security',
+    icon: 'M5.5 9h9v7.5h-9zM7.5 9V6.5a2.5 2.5 0 0 1 5 0V9',
     title: t('Security'),
+    summary: t('Encrypted on the way, passwords hashed'),
     body: t('Traffic is encrypted over HTTPS, passwords are hashed with bcrypt, and sign-in uses time-limited tokens. Please still use a strong, unique password.'),
   },
   {
+    key: 'questions',
+    icon: 'M3 5h14v10H3zM3 5l7 6 7-6',
     title: t('Questions'),
+    summary: t('Ask about your data any time'),
     body: t('Contact youssif_mohammed@aucegypt.edu for any privacy question or request.'),
   },
 ];
 
+function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  return (
+    <Pressable className="hit" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} style={toggleTrack(on)}>
+      <div style={toggleKnob(on)} />
+    </Pressable>
+  );
+}
+
+// Side by side where each gets 160px (room for "Getting your history…"),
+// stacked full width otherwise, rather than breaking a label onto two lines.
+const smallBtn = (danger: boolean): React.CSSProperties => ({
+  flex: '1 1 160px',
+  minWidth: 0,
+  minHeight: 44,
+  padding: '0 12px',
+  whiteSpace: 'nowrap',
+  borderRadius: 'calc(var(--r-sm) * var(--sq))',
+  border: `1px solid ${danger ? 'color-mix(in srgb,var(--danger) 35%,var(--border))' : 'var(--border)'}`,
+  background: 'var(--bg)',
+  color: danger ? 'var(--danger)' : 'var(--indigo)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: 'var(--t-sub)',
+  fontWeight: 600,
+  cursor: 'pointer',
+});
+
 export function Privacy() {
-  const { go } = useStore();
+  const { go, state, mutateOpt, showToast } = useStore();
+  const [open, setOpen] = React.useState<Set<Key>>(new Set());
+  const toggleOpen = (k: Key) =>
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+
+  // The switches here are the ones in Settings, wired the same way.
+  const [crashOn, setCrashOn] = React.useState(crashReportsOn);
+  const [smsOn, setSmsOn] = React.useState(smsEnabled);
+  const startTracking = useStartBankTracking();
+  const exporter = useExportData();
+  const deleteAccount = useDeleteAccount();
+  const usageOn = state?.profile.shareUsage !== false;
+
+  const toggleSms = async () => {
+    if (smsOn) {
+      disableSms();
+      setSmsOn(false);
+      showToast(t('Bank messages off'));
+    } else if (await startTracking()) setSmsOn(true);
+  };
+  const toggleUsage = () => {
+    const next = !usageOn;
+    setUsageSharing(next);
+    mutateOpt((s) => ({ ...s, profile: { ...s.profile, shareUsage: next } }), () => api.updateMe({ shareUsage: next }));
+  };
+  const toggleCrash = () => {
+    setCrashReports(!crashOn);
+    setCrashOn(!crashOn);
+  };
+
+  const control = (k: Key): React.ReactNode => {
+    if (k === 'bank' && smsSupported()) return <Switch on={smsOn} label={t('Import from SMS')} onToggle={toggleSms} />;
+    if (k === 'diagnostics') return <Switch on={crashOn} label={t('Send crash reports')} onToggle={toggleCrash} />;
+    if (k === 'usage') return <Switch on={usageOn} label={t('Share usage counts')} onToggle={toggleUsage} />;
+    return null;
+  };
+
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
@@ -62,16 +174,62 @@ export function Privacy() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {SECTIONS.map((s) => (
-          <div key={s.title} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}>
-            <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>{s.title}</div>
-            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6 }}>{s.body}</div>
-          </div>
-        ))}
+        {SECTIONS.map((s) => {
+          const expanded = open.has(s.key);
+          const id = `privacy-${s.key}`;
+          return (
+            <div key={s.key} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span aria-hidden style={{ width: 36, height: 36, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'color-mix(in srgb, var(--indigo) 12%, var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="20" height="20" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+                    <path d={s.icon} />
+                  </svg>
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {/* A heading, so screen readers can jump card to card, and
+                      the name each card's "Show more" is described by. */}
+                  <div id={`${id}-title`} role="heading" aria-level={2} style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{s.title}</div>
+                  <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', marginTop: 2, lineHeight: 1.35 }}>{s.summary}</div>
+                </div>
+                {control(s.key)}
+              </div>
+
+              <Pressable
+                inline
+                aria-expanded={expanded}
+                aria-controls={id}
+                aria-describedby={`${id}-title`}
+                onClick={() => toggleOpen(s.key)}
+                className="hit"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 8, marginInlineStart: 48, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}
+              >
+                {expanded ? t('Show less') : t('Show more')}
+                <svg width="12" height="12" viewBox="0 0 20 20" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
+                  <path d="M5 8l5 5 5-5" />
+                </svg>
+              </Pressable>
+              <div id={id} hidden={!expanded} style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginTop: 8, marginInlineStart: 48 }}>
+                {s.body}
+              </div>
+
+              {s.key === 'control' && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                  <Pressable onClick={exporter.run} aria-busy={!!exporter.step} className="press99 hit" style={smallBtn(false)}>
+                    {/* Each step is announced as it changes, as in Settings. */}
+                    <span aria-live="polite" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{exporter.step ? exportStepLabel(exporter.step) : t('Export data')}</span>
+                  </Pressable>
+                  <Pressable onClick={deleteAccount} className="press99 hit" style={smallBtn(true)}>
+                    {t('Delete account')}
+                  </Pressable>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', textAlign: 'center', marginTop: 20, lineHeight: 1.5 }}>
-        {t('Last updated 28 October 2026')}
+        {t('Last updated 11 December 2026')}
       </div>
     </div>
   );
