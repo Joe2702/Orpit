@@ -8,6 +8,10 @@
 
 html,
 body {
+  /* Never the browser's white behind the app: iOS paints this colour under
+     the page and around it. App.tsx sets the theme's own colour once it
+     knows it; until then it matches the launch screen. */
+  background-color: #0c0c0f;
   font-family: 'Geist Variable', 'Geist', 'Noto Sans Arabic Variable', system-ui, -apple-system, sans-serif;
   /* No browser pull-to-refresh / rubber-band bounce — behave like a native app. */
   overscroll-behavior: none;
