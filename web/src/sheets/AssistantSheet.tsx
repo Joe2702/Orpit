@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { api, API_BASE } from '../api';
 import { ago } from '../lib/format';
-import { awaitFirstBrief, keyLast4, rememberKey, setAssistantSetUp } from '../lib/assistant';
+import { awaitFirstBrief, claudeSetup, keyLast4, rememberKey, setAssistantSetUp } from '../lib/assistant';
 import { date, t } from '../i18n';
 import { Pressable } from '../ui';
 
@@ -20,21 +20,6 @@ const btn = (primary: boolean): React.CSSProperties => ({
   border: primary ? 'none' : '1px solid var(--border)',
   marginTop: 8,
 });
-
-/** What to hand Claude: where to send the brief, the key, and the shape. */
-export function claudeSetup(key: string, base: string = API_BASE || window.location.origin): string {
-  return [
-    'After writing the morning brief, also deliver it to my Orpit app:',
-    '',
-    `POST ${base}/api/assistant/brief`,
-    `Header  X-Orpit-Key: ${key}`,
-    'Header  Content-Type: application/json',
-    'Body    {"title": "Morning brief", "sections": [{"heading": "Today\'s post", "body": "Markdown text"}, …]}',
-    '',
-    'One section per heading of the brief (up to 12), each body in Markdown (up to 8000 characters).',
-    'The server may take up to a minute to wake: wait 90 seconds, and retry once if it fails.',
-  ].join('\n');
-}
 
 /**
  * Claude's morning brief, delivered into Orpit. A key the person makes here
@@ -146,7 +131,7 @@ export function AssistantSheet() {
           {/* One primary action: the whole setup, key included, ready to paste
               into the Claude task. The bare key is for someone editing a task
               that already has the rest. */}
-          <Pressable block onClick={() => copy(claudeSetup(fresh), t('Copied. Paste it to Claude.'))} className="press" style={btn(true)}>
+          <Pressable block onClick={() => copy(claudeSetup(fresh, API_BASE || window.location.origin), t('Copied. Paste it to Claude.'))} className="press" style={btn(true)}>
             {t('Copy setup for Claude')}
           </Pressable>
           <Pressable block onClick={() => copy(fresh, t('Key copied'))} className="press" style={btn(false)}>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { OrbitMark } from '../OrbitMark';
+import { Wordmark } from '../Wordmark';
 import { useStore } from '../store';
 import { getLang, langPref, setLangPref, t } from '../i18n';
 import { Space } from '../Space';
@@ -8,7 +9,7 @@ import { reducedMotion } from '../Motion';
 import { Pressable } from '../ui';
 
 // The first screen anyone sees, after the language. Deliberately plain: the
-// mark, the name set in the display serif, one sentence, two buttons, on the
+// mark, the wordmark, one sentence, two buttons, on the
 // same night sky as the tour. A gradient backdrop and a row
 // of feature chips under a tagline is the stock layout of generated landing
 // pages, and it made the app look like one.
@@ -51,7 +52,9 @@ export function Welcome() {
       </div>
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 48 }}>
         <OrbitMark size={60} style={{ marginBottom: 24 }} />
-        <div className="display" style={{ fontSize: 'var(--t-hero2)', lineHeight: 0.95 }}>{t('Orpit')}</div>
+        {/* The wordmark, not the name typed: the same drawing as the launch
+            screen and the store pictures, in either language. */}
+        <Wordmark height={76} />
         <div style={{ fontSize: 'var(--t-body)', lineHeight: 1.5, marginTop: 16, color: 'rgba(240,240,243,.72)', maxWidth: 300 }}>
           {t('Habits, workouts, sleep and money, kept in one place.')}
         </div>

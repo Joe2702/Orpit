@@ -6,6 +6,7 @@ import { Shell } from './layout/Shell';
 import { Overlays } from './layout/Overlays';
 import { t } from './i18n';
 import { Button } from './ui/kit';
+import { Mark } from './ui/Brand';
 import { Overview } from './pages/Overview';
 import { ErrorBoundary } from './ErrorBoundary';
 import { loadFresh } from '@core/lib/freshVersion';
@@ -32,7 +33,7 @@ function Gate() {
   if (status === 'loading')
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }} className="muted">
-        <span className="brand-mark" style={{ animation: 'fade 1s ease infinite alternate' }} />
+        <Mark style={{ animation: 'fade 1s ease infinite alternate' }} />
         {t('Loading your Orpit…')}
       </div>
     );

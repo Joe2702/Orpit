@@ -88,9 +88,11 @@ for (let i = SPAN; i >= 0; i--) {
     txns.push({ id: `tgy${i}`, name: 'Gym membership', cat: 'Health', amount: -1100, income: false, accId: 'a1', toAccId: null, adjust: false, note: null, photo: false, ts: at(i, 12) });
   }
 
-  // Habits: good weeks and bad ones.
+  // Habits: good weeks and bad ones. The phase puts the last few weeks in a
+  // good stretch, so the demo and the store pictures (tools/store/shots.mjs)
+  // open on a typical week rather than the slump.
   const k = dayKey(NOW - i * DAY);
-  const form = 0.55 + 0.35 * Math.sin((SPAN - i) / 23);
+  const form = 0.55 + 0.35 * Math.sin((SPAN - i) / 23 + 2.16);
   if (rnd() < form + 0.25) checkins.push({ habitId: 'h1', day: k });
   if (rnd() < form) checkins.push({ habitId: 'h2', day: k });
   if (habits[2].days[dow] === '1' && rnd() < form - 0.05) checkins.push({ habitId: 'h3', day: k });

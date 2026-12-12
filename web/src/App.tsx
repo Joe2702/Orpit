@@ -30,6 +30,7 @@ import { syncReminders, scheduleExtras, listenForNotificationActions, snoozeDail
 import { briefSchedule, hasBriefData } from './lib/brief';
 import { awaitFirstBrief, awaitingSince, firstBriefArrived } from './lib/assistant';
 import { OrbitMark } from './OrbitMark';
+import { Wordmark } from './Wordmark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
@@ -673,10 +674,12 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', animation: 'fadeUp .6s ease' }}>
-        {/* The mark from the launcher icon, its sun going round while it loads. */}
+        {/* The mark from the launcher icon, its planet going round while it
+            loads, over the wordmark: the native launch image draws the same two
+            at the same sizes (tools/brand/render-icons.mjs), so it hands over
+            without a jump. */}
         <OrbitMark size={96} spin={!error} style={{ marginBottom: 32 }} />
-
-        <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1 }}>{t('Orpit')}</div>
+        <Wordmark height={40} />
 
         {error ? (
           <div style={{ textAlign: 'center', marginTop: 16 }}>
@@ -1587,7 +1590,7 @@ export function App() {
       </div>
 
       <div style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 'var(--t-cap2)', color: '#7c808a', letterSpacing: '.04em' }}>
-        {t('orbit · tap anything, it\'s live')}
+        {t('Orpit · tap anything, it\'s live')}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { OrbitMark } from './OrbitMark';
+import { Wordmark } from './Wordmark';
 import { unlock } from './lib/appLock';
 import { isIOS } from './lib/platform';
 import { t } from './i18n';
@@ -49,8 +50,10 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
         padding: '0 32px',
       }}
     >
+      {/* The launch screen's lockup, so a locked Orpit still looks like Orpit. */}
       <OrbitMark size={60} />
-      <div className="display" style={{ fontSize: 'var(--t-large)' }}>{t('Orpit is locked')}</div>
+      <Wordmark height={40} />
+      <div style={{ fontSize: 'var(--t-sub)', color: 'rgba(240,240,243,.72)' }}>{t('Locked')}</div>
       <button
         onClick={ask}
         className="press"

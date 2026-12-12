@@ -6,6 +6,7 @@ import { t, getLang, setLangPref } from '../i18n';
 import { enabled } from '@core/lib/modules';
 import { Avatar, Button, Kbd, Menu } from '../ui/kit';
 import { Icon } from '../ui/Icon';
+import { Brand } from '../ui/Brand';
 import { useOpen } from '../forms/host';
 import { PLACES, visiblePlaces, switchToPhone, MOD } from './nav';
 import { Palette } from './Palette';
@@ -54,8 +55,7 @@ export function Shell() {
     <>
       <header className="topbar">
         <NavLink to="/" className="brand" aria-label="Orpit">
-          <span className="brand-mark" />
-          Orpit
+          <Brand />
         </NavLink>
         <nav style={{ display: 'flex', alignItems: 'center' }}>
           {top.map((p) => (

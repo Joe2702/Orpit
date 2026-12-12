@@ -2,6 +2,7 @@
 // it's been read on this phone, and whether this phone has set a key up.
 
 import type { AssistantBrief } from '../types';
+import { getLang, type Lang } from '../i18n';
 
 const READ = 'orbit_assistant_read';
 const SET_UP = 'orbit_assistant_on';
@@ -70,4 +71,27 @@ export function forgetAssistantKey() {
   put(LAST4, null);
   put(AWAIT, null);
   put(SET_UP, null);
+}
+
+// The brief lands inside Orpit, so it is written in Orpit's language (audit
+// VOI-08): an Arabic app showed English section titles under an Arabic header.
+const BRIEF_LANG: Record<Lang, string> = {
+  en: 'Write the brief, its title and its headings in English: my Orpit app is in English.',
+  ar: 'Write the brief, its title and its headings in Arabic (Modern Standard Arabic): my Orpit app is in Arabic. Keep names of people, products and places as they are usually written.',
+};
+
+/** What to hand Claude: where to send the brief, the key, the shape, and the language. */
+export function claudeSetup(key: string, base: string, lang: Lang = getLang()): string {
+  return [
+    'After writing the morning brief, also deliver it to my Orpit app:',
+    '',
+    `POST ${base}/api/assistant/brief`,
+    `Header  X-Orpit-Key: ${key}`,
+    'Header  Content-Type: application/json',
+    'Body    {"title": "Morning brief", "sections": [{"heading": "Today\'s post", "body": "Markdown text"}, …]}',
+    '',
+    'One section per heading of the brief (up to 12), each body in Markdown (up to 8000 characters).',
+    'The server may take up to a minute to wake: wait 90 seconds, and retry once if it fails.',
+    BRIEF_LANG[lang],
+  ].join('\n');
 }
