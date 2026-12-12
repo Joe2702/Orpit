@@ -892,6 +892,22 @@ export function App() {
     };
   }, []);
 
+  // What shows behind the page wherever the app's own layer doesn't reach:
+  // around the bars and rounded corners of a phone, and what iOS paints under
+  // the page (WKWebView takes underPageBackgroundColor from it). Left unset,
+  // that was the browser's white, which showed as white bands at the top and
+  // bottom on an iPhone. It's the page colour of the theme in use, and dark
+  // behind the welcome and intro screens, which are dark whatever the theme.
+  useEffect(() => {
+    if (!mobile) return;
+    const darkBehind = theme === 'dark' || !authed || introShowing;
+    const root = document.querySelector<HTMLElement>('.orbit');
+    const bg = root && (theme === 'dark' || !darkBehind) ? getComputedStyle(root).getPropertyValue('--bg').trim() : '';
+    const color = bg || (darkBehind ? '#0c0c0f' : '#f3f3f5');
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+  }, [mobile, theme, authed, introShowing, skin.id]);
+
   const showTabs = APP_SCREENS.includes(screen);
 
   // ---- Pull to refresh ----
