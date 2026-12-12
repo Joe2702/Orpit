@@ -645,3 +645,14 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS steps_habit_added BOOLEAN NOT NULL DE
 -- One account per Apple id; NULL for everyone who signs in another way.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_id TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS users_apple_id ON users(apple_id) WHERE apple_id IS NOT NULL;
+-- One account per Google id too (the token's sub), as for Apple. Made only
+-- when no two accounts already share one, so a start never fails on old data;
+-- sign-in itself only ever links an account with no Google id or the same one.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM users WHERE google_id IS NOT NULL GROUP BY google_id HAVING count(*) > 1) THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS users_google_id ON users(google_id) WHERE google_id IS NOT NULL;
+  ELSE
+    RAISE NOTICE 'users_google_id not made: some accounts share a google_id';
+  END IF;
+END $$;

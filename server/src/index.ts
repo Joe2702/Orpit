@@ -263,8 +263,14 @@ app.post(
 );
 
 // Sign in / sign up with a Google ID token (from Google Identity Services).
+// Tests serve Google's answers from this machine: GOOGLE_TOKENINFO_URL is only
+// honoured under NODE_ENV=test, so a stray setting can never make production
+// trust anyone but Google.
+const GOOGLE_TOKENINFO =
+  (process.env.NODE_ENV === 'test' && process.env.GOOGLE_TOKENINFO_URL) || 'https://oauth2.googleapis.com/tokeninfo';
 app.post(
   '/api/auth/google',
+  rateLimit('google', 30, 10 * 60 * 1000),
   wrap(async (req, res) => {
     const credential = String(req.body.credential || '');
     if (!credential) return res.status(400).json({ error: 'Missing Google credential' });
@@ -274,7 +280,7 @@ app.post(
     // Verify the ID token with Google and confirm it was issued for our app.
     let payload: any;
     try {
-      const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
+      const r = await fetch(GOOGLE_TOKENINFO + '?id_token=' + encodeURIComponent(credential));
       payload = await r.json();
     } catch {
       return res.status(401).json({ error: 'Could not verify Google sign-in' });
@@ -288,27 +294,59 @@ app.post(
     const googleId = String(payload.sub || '');
     const name = String(payload.name || email.split('@')[0] || 'Friend');
     if (!email || !googleId) return res.status(401).json({ error: 'Invalid Google account' });
+    // Google vouches for the address only when the token says so (tokeninfo
+    // sends the string "true"). An address it doesn't vouch for may not be the
+    // person's, so it links nothing and makes nothing.
+    const emailVerified = payload.email_verified === true || payload.email_verified === 'true';
 
-    // Find by google_id, else by email (link accounts), else create + seed.
+    // Find by google_id, else link to the account with that email (only when
+    // Google vouches for the address), else create and seed.
     let user = await one<{ id: number }>('SELECT id FROM users WHERE google_id = $1', [googleId]);
     if (!user) {
       const byEmail = await one<{ id: number }>('SELECT id FROM users WHERE email = $1', [email]);
-      if (byEmail) {
-        // Google already proved the address — nothing left for us to verify.
-        await query('UPDATE users SET google_id = $1, email_verified = TRUE WHERE id = $2', [googleId, byEmail.id]);
+      if (byEmail && emailVerified) {
+        // As for Apple: linked only if the account holds no other Google ID,
+        // since replacing one would strand the person it belongs to. And an
+        // address nobody ever confirmed may have been registered ahead of its
+        // owner by someone else (pre-account takeover): Google proves who
+        // owns it, so that password and its sessions stop working. The owner
+        // can set a password from Settings once signed in.
+        const linked = await query(
+          `UPDATE users SET google_id = $1,
+             password_hash = CASE WHEN email_verified THEN password_hash ELSE NULL END,
+             token_version = token_version + CASE WHEN email_verified THEN 0 ELSE 1 END,
+             email_verified = TRUE
+           WHERE id = $2 AND (google_id IS NULL OR google_id = $1) RETURNING id`,
+          [googleId, byEmail.id]
+        );
+        if (!linked.length) return res.status(409).json({ error: 'That email is already registered' });
         user = byEmail;
+      } else if (byEmail) {
+        // Someone holds that address and Google doesn't vouch for it: taking
+        // it over would hand them the account. Sign in the usual way instead.
+        return res.status(409).json({ error: 'That email is already registered' });
+      } else if (!emailVerified) {
+        return res.status(401).json({ error: 'Invalid Google account' });
       } else {
-        const id = await tx(async (c) => {
-          const { rows } = await c.query(
-            `INSERT INTO users (email, name, google_id, onboarded, intro_done, email_verified)
-             VALUES ($1,$2,$3,TRUE,FALSE,TRUE) RETURNING id`,
-            [email, name, googleId]
-          );
-          const uid = rows[0].id as number;
-          await seedUser(c, uid);
-          return uid;
-        });
-        user = { id };
+        try {
+          const id = await tx(async (c) => {
+            const { rows } = await c.query(
+              `INSERT INTO users (email, name, google_id, onboarded, intro_done, email_verified)
+               VALUES ($1,$2,$3,TRUE,FALSE,TRUE) RETURNING id`,
+              [email, name, googleId]
+            );
+            const uid = rows[0].id as number;
+            await seedUser(c, uid);
+            return uid;
+          });
+          user = { id };
+        } catch (e: any) {
+          if (e?.code !== '23505') throw e;
+          // Two first sign-ins at once (a double tap): the other made it.
+          const made = await one<{ id: number }>('SELECT id FROM users WHERE google_id = $1', [googleId]);
+          if (!made) return res.status(409).json({ error: 'That email is already registered' });
+          user = made;
+        }
       }
     }
     const tv = await one<{ token_version: number }>('SELECT token_version FROM users WHERE id = $1', [user.id]);
@@ -357,7 +395,8 @@ app.post(
         // And an address nobody ever confirmed may have been registered ahead
         // of its owner by someone else (pre-account takeover): Apple proves
         // who owns it, so that password and its sessions stop working. The
-        // owner can set a password again from their inbox.
+        // owner can set a password from Settings once signed in (a reset
+        // link isn't sent to an account with no password).
         const linked = await query(
           `UPDATE users SET apple_id = $1,
              password_hash = CASE WHEN email_verified THEN password_hash ELSE NULL END,
