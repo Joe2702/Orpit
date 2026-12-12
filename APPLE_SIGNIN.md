@@ -24,10 +24,11 @@ Nothing else changes: email and Google keep working exactly as before.
    → open the App ID `com.orbit.app` (create it if it isn't there) → tick
    **Sign In with Apple** → Save. Regenerate the provisioning profile if Xcode
    asks.
-2. Once the iOS project exists (`cd web && npx cap add ios`, then
-   `npx cap sync ios`), open it in Xcode (`npx cap open ios`) → target **App**
-   → **Signing & Capabilities** → **+ Capability** → **Sign in with Apple**.
-   That adds the entitlement; the plugin needs nothing else on iOS.
+2. The iOS project (`web/ios`) already has the Sign in with Apple
+   entitlement (`ios/App/App/App.entitlements`). In Xcode (`cd web && npx cap
+   open ios`) → target **App** → **Signing & Capabilities**, choose your team,
+   and Xcode turns it on for the App ID (IOS.md, step 3). The plugin needs
+   nothing else on iOS.
 3. Add Apple's data to `ios/App/App/PrivacyInfo.xcprivacy` (the plugin's
    README asks for this): name and email address, linked to the user, for app
    functionality.

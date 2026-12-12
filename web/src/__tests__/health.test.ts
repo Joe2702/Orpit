@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nightFrom, workoutFrom, estimateQuality, sourceLabel, bySource, IMPORT_NAMES } from '../lib/health';
+import { healthHub, nightFrom, nightsFromStages, workoutFrom, estimateQuality, sourceLabel, bySource, IMPORT_NAMES } from '../lib/health';
 import { AR_DATA } from '../i18n/ar';
 import type { HealthSample, Workout } from '@capgo/capacitor-health';
 
@@ -97,5 +97,79 @@ describe('where it came from', () => {
 
   it('has an Arabic name for every kind of imported workout', () => {
     expect(IMPORT_NAMES.filter((n) => !(n in AR_DATA))).toEqual([]);
+  });
+});
+
+// HealthKit has no sleep sessions, only stretches of each stage, which the
+// iPhone app puts back together into nights.
+describe('sleep from Apple Health', () => {
+  const watch = 'Youssef’s Apple Watch';
+  const st = (sleepState: string, startDate: string, endDate: string, sourceName = watch): HealthSample =>
+    ({ dataType: 'sleep', value: 0, unit: 'minute', startDate, endDate, sourceName, sleepState, platformId: `${sourceName}${startDate}` }) as HealthSample;
+  const shift = (iso: string, days: number) => new Date(Date.parse(iso) + days * 86_400_000).toISOString();
+
+  const night = [
+    st('inBed', at(23, 0, 30), at(7, 15)),
+    st('light', at(23, 20, 30), at(1, 30)),
+    st('deep', at(1, 30), at(2, 30)),
+    st('awake', at(2, 30), at(2, 45)),
+    st('rem', at(2, 45), at(4, 0)),
+    st('light', at(4, 0), at(7, 0)),
+  ];
+
+  it('puts a watch’s stages together into one night, asleep time from the asleep stages', () => {
+    const [n, ...rest] = nightsFromStages(night);
+    expect(rest).toHaveLength(0);
+    // 2h10 + 1h + 1h15 + 3h asleep; the 15 minutes awake and the time in bed don't count.
+    expect(n).toMatchObject({ source: 'Apple Watch', hours: 7.42, bedH: 23, wakeH: 7.25 });
+    expect(n.ts).toBe(Date.parse(at(7, 15)));
+  });
+
+  it('names a night by the app and its morning, so the same week synced again is the same night', () => {
+    const [a] = nightsFromStages(night);
+    const [b] = nightsFromStages([...night].reverse());
+    expect(a.extId).toBe(b.extId);
+    expect(a.extId).toMatch(/^hk:/);
+  });
+
+  it('starts another night after a long gap, and leaves naps out', () => {
+    const nextNight = [st('light', at(23, 0, 31), at(6, 30, 32))];
+    const nap = [st('light', at(14, 0), at(15, 0))];
+    const out = nightsFromStages([...night, ...nap, ...nextNight]);
+    expect(out.map((n) => n.ts)).toEqual([Date.parse(at(7, 15)), Date.parse(at(6, 30, 32))]);
+  });
+
+  it('counts an iPhone’s bedtime alone (in bed, no stages) as the night, and keeps each app apart', () => {
+    const phone = [st('inBed', at(23, 30, 30), at(7, 0), 'iPhone')];
+    const out = nightsFromStages(phone).sort(bySource);
+    // The phone itself: 'Apple Health' on an iPhone (the tests run as the web).
+    expect(out.map((n) => [n.source, n.hours])).toEqual([[healthHub(), 7.5]]);
+    // Another app's night on another date is its own.
+    const other = [st('light', at(23, 0, 27), at(6, 0, 28), 'Oura')];
+    expect(nightsFromStages([...phone, ...other]).map((n) => n.source).sort()).toEqual(['Oura', healthHub()].sort());
+  });
+
+  // The server keeps the first night it gets, so a worse one mustn't get there first.
+  it('leaves out the iPhone’s in-bed night when a watch has the same night in stages', () => {
+    const phone = [st('inBed', at(23, 30, 30), at(7, 0), 'iPhone')];
+    expect(nightsFromStages([...night, ...phone]).map((n) => n.source)).toEqual(['Apple Watch']);
+  });
+
+  it('waits for a watch that may still send this morning’s stages, and for a night still being written', () => {
+    const phone = [st('inBed', at(23, 30, 30), at(7, 0), 'iPhone')];
+    const lastNight = [...night.map((x) => ({ ...x, startDate: shift(x.startDate, -3), endDate: shift(x.endDate, -3) }))];
+    const woke = Date.parse(at(7, 0));
+    // The watch has stages for an earlier night, not this one yet: the in-bed night waits.
+    expect(nightsFromStages([...lastNight, ...phone], woke + 2 * 3_600_000).map((n) => n.source)).toEqual(['Apple Watch']);
+    // Half a day on, nothing came: the in-bed night is the night.
+    expect(nightsFromStages([...lastNight, ...phone], woke + 13 * 3_600_000).map((n) => n.source).sort()).toEqual(['Apple Watch', healthHub()].sort());
+    // Just woken, even a watch's night waits a little.
+    expect(nightsFromStages(night, Date.parse(at(7, 15)) + 10 * 60_000)).toEqual([]);
+  });
+
+  it('keeps HealthKit workouts apart from Health Connect ones by their id', () => {
+    const w = { workoutType: 'running', duration: 1800, startDate: at(7), endDate: at(7, 30), platformId: 'UUID-1', sourceName: watch } as Workout;
+    expect(workoutFrom(w, [], 'hk')).toMatchObject({ extId: 'hk:UUID-1', source: 'Apple Watch' });
+    expect(sourceLabel('iPhone')).toBe(healthHub());
   });
 });

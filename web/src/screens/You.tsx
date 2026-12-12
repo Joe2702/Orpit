@@ -6,6 +6,7 @@ import { assistantSetUp } from '../lib/assistant';
 import { briefPrefs } from '../lib/brief';
 import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
+import { isIOS } from '../lib/platform';
 import { BriefIcon, Glyph } from '../lib/appIcons';
 import { Avatar, SectionLabel, Pressable } from '../ui';
 import { IconChevron } from '../icons';
@@ -316,7 +317,8 @@ export function You() {
       </div>
 
       {/* Steps, sleep and workouts from the person's health app, by way of
-          Health Connect (Android), and the morning brief Claude writes. */}
+          Health Connect (Android) or Apple Health (iOS), and the morning
+          brief Claude writes. */}
       <SectionLabel>{t('Connected apps')}</SectionLabel>
       <div style={card}>
         <Row
@@ -334,7 +336,7 @@ export function You() {
               </svg>
             }
             title={t('Health app')}
-            note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
+            note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : isIOS() ? t('Steps, sleep and workouts from Apple Health') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
             onClick={() => open('health')}
             last
           />

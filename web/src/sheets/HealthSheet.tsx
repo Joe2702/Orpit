@@ -6,6 +6,7 @@ import { connectHealth, healthAvailable, healthGranted, healthPrefs, openHealthS
 import { STEP_GOAL, backgroundStatus, configureStepAlerts, requestBackground, stepPrefs, stepsHabit, stepsOn, syncSteps } from '../lib/steps';
 import { num, t, tn } from '../i18n';
 import { Pressable } from '../ui';
+import { isIOS } from '../lib/platform';
 
 const btn = (primary: boolean): React.CSSProperties => ({
   height: 52,
@@ -22,13 +23,16 @@ const btn = (primary: boolean): React.CSSProperties => ({
   marginTop: 8,
 });
 
-// Apps that save to Health Connect, by the names people know them by.
+// Apps that save to Health Connect (or, on an iPhone, to Apple Health), by
+// the names people know them by.
 const APPS = ['Samsung Health', 'Google Fit', 'Fitbit', 'Garmin Connect', 'Mi Fitness', 'Huawei Health', 'Strava'];
+const IOS_APPS = ['Apple Watch', 'iPhone', 'Oura', 'Garmin Connect', 'Whoop', 'Strava'];
 
 /**
- * The person's health app, by way of Health Connect: steps for the Steps
- * habit, and sleep and workouts saved as Orpit entries. What it does, how to
- * turn it on, and once it's on, what came in and when.
+ * The person's health app, by way of Health Connect (Apple Health on an
+ * iPhone): steps for the Steps habit, and sleep and workouts saved as Orpit
+ * entries. What it does, how to turn it on, and once it's on, what came in
+ * and when.
  */
 export function HealthSheet() {
   const { state, applyState, showToast, haptic } = useStore();
@@ -36,6 +40,7 @@ export function HealthSheet() {
   const [avail, setAvail] = useState<{ ok: boolean; reason?: string } | null>(null);
   const [granted, setGranted] = useState<HealthGrant | null>(null);
   const [busy, setBusy] = useState(false);
+  const ios = isIOS();
 
   useEffect(() => {
     healthAvailable().then((a) => {
@@ -91,7 +96,7 @@ export function HealthSheet() {
       setHealthPrefs(next);
       setPrefs(next);
     } catch {
-      showToast(t('Couldn’t open Health Connect'));
+      showToast(ios ? t('Couldn’t open Health') : t('Couldn’t open Health Connect'));
       return;
     } finally {
       setBusy(false);
@@ -139,16 +144,25 @@ export function HealthSheet() {
   return (
     <div style={{ padding: '8px 20px 32px' }}>
       <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 12px' }}>{t('Your health app')}</div>
-      <P>{t('Your health app saves your steps, sleep and workouts to Health Connect on this phone. Orpit reads them from there: steps tick your Steps habit, and nights and workouts come in without logging them twice. Orpit only reads; it changes nothing in your apps.')}</P>
+      <P>
+        {ios
+          ? t('Your iPhone, your Apple Watch and your other apps save your steps, sleep and workouts to Apple Health. Orpit reads them from there: steps tick your Steps habit, and nights and workouts come in without logging them twice. Orpit only reads; it changes nothing in Health.')
+          : t('Your health app saves your steps, sleep and workouts to Health Connect on this phone. Orpit reads them from there: steps tick your Steps habit, and nights and workouts come in without logging them twice. Orpit only reads; it changes nothing in your apps.')}
+      </P>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        {APPS.map((a) => (
+        {(ios ? IOS_APPS : APPS).map((a) => (
           <span key={a} style={{ fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--text2)', padding: '4px 12px', borderRadius: 'var(--r-pill)', background: 'var(--hairline)' }}>
             {a}
           </span>
         ))}
       </div>
 
-      {avail && !avail.ok && (
+      {avail && !avail.ok && ios && (
+        <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 8 }}>
+          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Health isn’t available on this device')}</div>
+        </div>
+      )}
+      {avail && !avail.ok && !ios && (
         <>
           <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 8 }}>
             <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Health Connect isn’t ready on this phone')}</div>
@@ -163,8 +177,17 @@ export function HealthSheet() {
       {avail?.ok && !prefs.on && (
         <>
           <div style={{ margin: '8px 0 16px' }}>
-            {step(1, t('In your health app’s settings, turn on Health Connect. Google Fit does this by itself.'))}
-            {step(2, t('Tap Connect below and allow Steps, Sleep and Exercise.'))}
+            {ios ? (
+              <>
+                {step(1, t('Tap Connect below.'))}
+                {step(2, t('Turn on Steps, Sleep and Workouts, then tap Allow.'))}
+              </>
+            ) : (
+              <>
+                {step(1, t('In your health app’s settings, turn on Health Connect. Google Fit does this by itself.'))}
+                {step(2, t('Tap Connect below and allow Steps, Sleep and Exercise.'))}
+              </>
+            )}
           </div>
           <Pressable block aria-disabled={busy} onClick={busy ? undefined : connect} className="press99" style={{ ...btn(true), opacity: busy ? 0.6 : 1 }}>
             {busy ? t('Connecting…') : t('Connect')}
@@ -185,7 +208,8 @@ export function HealthSheet() {
             <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.5, fontVariantNumeric: 'tabular-nums' }}>
               {[today ? t('{n} steps today', { n: num(today.count) }) : null, tn(imported.nights, 'one night', '{n} nights'), tn(imported.workouts, 'one workout', '{n} workouts')].filter(Boolean).join(' · ')}
             </div>
-            {!none && missing.length > 0 && (
+            {/* Health Connect says what was refused; Apple Health never does (the note under Open Health covers it). */}
+            {!ios && !none && missing.length > 0 && (
               <div style={{ fontSize: 'var(--t-foot)', color: 'var(--warning)', marginTop: 8, lineHeight: 1.5 }}>{t('Not allowed yet: {what}. Allow them in Health Connect to bring them in.', { what: missing.join(', ') })}</div>
             )}
           </div>
@@ -209,8 +233,10 @@ export function HealthSheet() {
             {busy ? t('Syncing…') : t('Sync now')}
           </Pressable>
           <Pressable block onClick={() => openHealthSettings()} className="press99" style={btn(false)}>
-            {t('Manage permissions')}
+            {ios ? t('Open Health') : t('Manage permissions')}
           </Pressable>
+          {/* Health never tells an app what it was refused, so Orpit can't say what's missing: it says where to look. */}
+          {ios && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', lineHeight: 1.5, margin: '8px 2px 0' }}>{t('To change what Orpit can read, open Health, tap your picture, then Apps.')}</div>}
           <Pressable block onClick={disconnect} style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', marginTop: 16, cursor: 'pointer' }}>
             {t('Stop syncing')}
           </Pressable>

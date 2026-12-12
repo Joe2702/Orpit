@@ -10,6 +10,8 @@ import { TxnRow } from './TxnRow';
 import { NetWorthCard } from './NetWorthCard';
 import { smsEnabled, smsSupported } from '../lib/smsSync';
 import { useStartBankTracking } from '../lib/bankTracking';
+import { isIOS } from '../lib/platform';
+import { QuickLogTips } from './Empty';
 import { findRecurring, monthlyCost } from '../lib/subscriptions';
 import { merchantKey } from '../lib/merchants';
 import type { TxnFocus } from '../lib/txnFocus';
@@ -38,12 +40,15 @@ export function Finances() {
   const { state, go, open } = useStore();
   const startTracking = useStartBankTracking();
   // Offered here until it's on or turned down: Money is where someone
-  // typing in every coffee would most want to hear they don't have to.
+  // typing in every coffee would most want to hear they don't have to. An
+  // iPhone can't read bank messages, so there it offers the quick ways to
+  // log by hand instead (Siri and the widget), until it's put away.
+  const ios = isIOS();
   const [offer, setOffer] = React.useState(() => {
     try {
-      return smsSupported() && !smsEnabled() && localStorage.getItem(OFFER_KEY) !== '1';
+      return (ios || (smsSupported() && !smsEnabled())) && localStorage.getItem(OFFER_KEY) !== '1';
     } catch {
-      return smsSupported() && !smsEnabled();
+      return ios || (smsSupported() && !smsEnabled());
     }
   });
   const found = React.useMemo(() => findRecurring(state!).filter((f) => !f.income), [state]);
@@ -67,7 +72,26 @@ export function Finances() {
           bar's +, which opens the money composer here (lib/plus). */}
       <div className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', marginBottom: 16 }}>{t('Money')}</div>
 
-      {offer && (
+      {offer && ios && (
+        <Card style={{ padding: '16px 16px', marginBottom: 16 }}>
+          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>{t('Log spending in seconds')}</div>
+          <QuickLogTips />
+          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+            <Pressable
+              onClick={() => open('expense')}
+              className="press99 hit"
+              style={{ flex: 1, height: 42, borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}
+            >
+              {t('Add expense')}
+            </Pressable>
+            <Pressable onClick={dismissOffer} className="press99 hit" style={{ flex: 1, height: 42, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer' }}>
+              {t('Got it')}
+            </Pressable>
+          </div>
+        </Card>
+      )}
+
+      {offer && !ios && (
         <Card style={{ padding: '16px 16px', marginBottom: 16 }}>
           <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Track spending automatically')}</div>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginTop: 4 }}>

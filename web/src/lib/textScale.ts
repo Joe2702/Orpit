@@ -2,8 +2,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 
 // Text size that follows the phone.
 //
-// The phone's own text size (Android's font scale; Dynamic Type on iOS, once
-// that side is built) times the in-app choice, which is relative to it:
+// The phone's own text size (Android's font scale; Dynamic Type on iOS) times
+// the in-app choice, which is relative to it:
 // Default follows the phone, and the other steps make Orpit a little smaller
 // or larger than the rest of the phone. A value saved when the picker was
 // absolute (0.9 to 1.2 of a fixed size) keeps its number and now reads as
@@ -72,12 +72,12 @@ interface OrbitTextPlugin {
 const OrbitText = registerPlugin<OrbitTextPlugin>('OrbitText');
 
 /**
- * The phone's text size as a factor (1 = 100%). Android asks the OrbitText
- * plugin, which also stops the WebView scaling text on its own. On the web
- * it's 1: rem already follows the browser's setting.
- *
- * iOS: read UIContentSizeCategory in a native plugin of the same shape
- * (fontScale() → body point size / 17) and the rest of this file applies it.
+ * The phone's text size as a factor (1 = 100%), from the OrbitText plugin.
+ * Android's also stops the WebView scaling text on its own. iOS's maps the
+ * Dynamic Type size (UIApplication.preferredContentSizeCategory) to the body
+ * text's point size over its default 17 (ios/App/App/Plugins/OrbitText.swift):
+ * WKWebView doesn't follow it by itself. On the web it's 1: rem already
+ * follows the browser's setting.
  */
 export async function phoneScale(): Promise<number> {
   if (!Capacitor.isNativePlatform()) return 1;
@@ -86,7 +86,7 @@ export async function phoneScale(): Promise<number> {
     const r = await OrbitText.fontScale();
     v = sane(r?.fontScale);
   } catch {
-    // iOS until its plugin exists: WKWebView doesn't scale text on its own
+    // An app build from before the plugin: the phone's size isn't known, so 100%
   }
   try {
     localStorage.setItem(PHONE_KEY, String(v));

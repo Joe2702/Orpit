@@ -65,7 +65,11 @@ function usageOf(path: string, method: string): UsageName | null {
   return null;
 }
 
-async function request<T>(path: string, opts: RequestInit = {}, opId?: string): Promise<T> {
+// `opId` is the key the server dedupes on, when the caller has one of its own (an
+// action from the iPhone's widgets or Siri, which may be sent again after a
+// crash). `replay` marks the offline queue sending what it holds: not counted
+// again, and not queued a second time.
+async function request<T>(path: string, opts: RequestInit = {}, opId?: string, replay = false): Promise<T> {
   const token = getToken();
   const method = (opts.method || 'GET').toUpperCase();
   // No account yet: the phone itself answers (lib/guest.ts). Signing in still
@@ -80,7 +84,7 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string): 
     }
     return guestRequest(method, path, body) as T;
   }
-  const use = opId ? null : usageOf(path, method);
+  const use = replay ? null : usageOf(path, method);
   if (use) track(use);
   // Loggable mutations carry a stable id so the server can recognise a replay.
   // It's generated up front, not at queue time, so an op whose *response* was
@@ -104,7 +108,7 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string): 
     // fetch only rejects on a network-level failure — exactly the case worth
     // deferring. This is also the most reliable connectivity signal there is.
     noteReachable(false);
-    if (id && !opId) {
+    if (id && !replay) {
       enqueue({ id, path, method, body: typeof opts.body === 'string' ? opts.body : undefined, at: Date.now() });
       throw new OfflineQueuedError();
     }
@@ -127,7 +131,7 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string): 
     // on it, so a log is as safe to defer here as with no signal at all — and
     // far better than rolling it back with "try again".
     noteReachable(false);
-    if (id && !opId) {
+    if (id && !replay) {
       enqueue({ id, path, method, body: typeof opts.body === 'string' ? opts.body : undefined, at: Date.now() });
       throw new OfflineQueuedError();
     }
@@ -226,7 +230,7 @@ export async function probeServer(): Promise<boolean> {
  */
 export const flushQueue = () =>
   flush((op: QueuedOp) =>
-    request<AppState>(op.path, { method: op.method, body: op.body }, op.id)
+    request<AppState>(op.path, { method: op.method, body: op.body }, op.id, true)
   );
 
 export const api = {
@@ -321,6 +325,9 @@ export const api = {
    */
   toggleHabit: (id: string, day: string) =>
     request<AppState>(`/habits/${id}/toggle`, { method: 'POST', body: JSON.stringify({ day }) }),
+  /** Set the day to done or not, rather than flip it (the iPhone's widgets and Siri). */
+  setHabit: (id: string, day: string, done: boolean, opId?: string) =>
+    request<AppState>(`/habits/${id}/toggle`, { method: 'POST', body: JSON.stringify({ day, done }) }, opId),
 
   addCategory: (b: { name: string; color: string }) =>
     request<AppState>('/categories', { method: 'POST', body: JSON.stringify(b) }),
@@ -367,7 +374,7 @@ export const api = {
     // A data URL attaches a receipt; null clears one; omit to leave it alone.
     photo?: string | null;
     ts?: number;
-  }) => request<AppState>('/txns', { method: 'POST', body: JSON.stringify(b) }),
+  }, opId?: string) => request<AppState>('/txns', { method: 'POST', body: JSON.stringify(b) }, opId),
   editTxn: (
     id: string,
     b: {
@@ -475,8 +482,8 @@ export const api = {
   orderTodoLists: (ids: string[]) => request<AppState>('/todo-lists/order', { method: 'PATCH', body: JSON.stringify({ ids }) }),
   clearDoneTodos: (listId: string) => request<AppState>(`/todo-lists/${listId}/done`, { method: 'DELETE' }),
   deleteTodoList: (id: string) => request<AppState>(`/todo-lists/${id}`, { method: 'DELETE' }),
-  addTodo: (b: { listId: string; title: string; note?: string | null; due?: string | null }) =>
-    request<AppState>('/todos', { method: 'POST', body: JSON.stringify(b) }),
+  addTodo: (b: { listId: string; title: string; note?: string | null; due?: string | null }, opId?: string) =>
+    request<AppState>('/todos', { method: 'POST', body: JSON.stringify(b) }, opId),
   editTodo: (id: string, b: { title?: string; note?: string | null; due?: string | null; listId?: string }) =>
     request<AppState>(`/todos/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
   setTodoDone: (id: string, done: boolean) => request<AppState>(`/todos/${id}/done`, { method: 'POST', body: JSON.stringify({ done }) }),

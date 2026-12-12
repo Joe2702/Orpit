@@ -1881,6 +1881,26 @@ export const AR: Dict = {
   "Mark today done": "أنجزها اليوم",
   "Remove the Steps habit": "إزالة عادة الخطوات",
   "Add Steps to your habits": "أضف الخطوات إلى عاداتك",
+  // The iPhone app (batch 12): Apple Health, Siri and the widgets, Money without SMS
+  "Couldn’t open Health": "تعذّر فتح تطبيق صحتي",
+  "Your iPhone, your Apple Watch and your other apps save your steps, sleep and workouts to Apple Health. Orpit reads them from there: steps tick your Steps habit, and nights and workouts come in without logging them twice. Orpit only reads; it changes nothing in Health.": "يحفظ iPhone وApple Watch وتطبيقاتك الأخرى خطواتك ونومك وتمارينك في تطبيق صحتي، ويقرؤها Orpit من هناك: الخطوات تُنجز عادة الخطوات، والليالي والتمارين تصل دون تسجيلها مرتين. Orpit يقرأ فقط ولا يغيّر شيئًا في صحتي.",
+  "Health isn’t available on this device": "تطبيق صحتي غير متاح على هذا الجهاز",
+  "Tap Connect below.": "اضغط «اتصال» بالأسفل.",
+  "Turn on Steps, Sleep and Workouts, then tap Allow.": "فعّل الخطوات والنوم والتمارين، ثم اضغط «سماح».",
+  "Open Health": "افتح صحتي",
+  "To change what Orpit can read, open Health, tap your picture, then Apps.": "لتغيير ما يقرؤه Orpit، افتح صحتي واضغط صورتك ثم «التطبيقات».",
+  "Connect Apple Health, and this habit ticks itself the day you reach your goal.": "اربط تطبيق صحتي، وستُنجز هذه العادة نفسها يوم تصل إلى هدفك.",
+  "Health needs your OK to share them with Orpit.": "يحتاج تطبيق صحتي إلى موافقتك لمشاركتها مع Orpit.",
+  "Steps, sleep and workouts from Apple Health": "الخطوات والنوم والتمارين من تطبيق صحتي",
+  "Apple Health": "صحتي",
+  "Notifications are off for Orpit. Open Settings → Notifications → Orpit and allow them, then check again.": "إشعارات Orpit متوقفة. افتح الإعدادات ← الإشعارات ← Orpit واسمح بها، ثم افحص مرة أخرى.",
+  "Face ID, Touch ID or your passcode to open Orpit": "بصمة الوجه أو بصمة الإصبع أو رمز الدخول لفتح Orpit",
+  "Log spending in seconds": "سجّل إنفاقك في ثوانٍ",
+  "Say “Log an expense in Orpit” to Siri. On an iPhone with an Action button, you can also set it in Settings → Action Button.": "قل لـ Siri «سجّل مصروفًا في Orpit». وفي iPhone الذي فيه زر الإجراءات، يمكنك أيضًا ضبطه من الإعدادات ← زر الإجراءات.",
+  "Add the Safe to spend widget: touch and hold your Home Screen, then tap + or Edit → Add Widget.": "أضف أداة «المتاح للإنفاق»: المس الشاشة الرئيسية مطولًا، ثم اضغط + أو «تعديل» ← «إضافة أداة».",
+  "Add expense": "أضف مصروفًا",
+  "Got it": "فهمت",
+  "Added {n} entries from Siri and Shortcuts": { one: "أُضيف تسجيل واحد من Siri والاختصارات", two: "أُضيف تسجيلان من Siri والاختصارات", few: "أُضيفت {n} تسجيلات من Siri والاختصارات", many: "أُضيف {n} تسجيلًا من Siri والاختصارات", other: "أُضيف {n} تسجيل من Siri والاختصارات" },
 };
 
 /**

@@ -22,6 +22,7 @@ import {
 import { toggleKnob, toggleTrack, Pressable } from '../ui';
 import { StepsIcon } from '../StepsHabitRow';
 import { date, num, t, tn } from '../i18n';
+import { isIOS } from '../lib/platform';
 
 const card: React.CSSProperties = {
   background: 'var(--surface)',
@@ -98,7 +99,7 @@ export function StepsSheet() {
       if (r) applyState(r.state);
       setLastSync(stepPrefs().lastSync);
     } catch {
-      showToast(t('Couldn’t open Health Connect'));
+      showToast(isIOS() ? t('Couldn’t open Health') : t('Couldn’t open Health Connect'));
     } finally {
       setBusy(false);
     }
@@ -208,7 +209,9 @@ export function StepsSheet() {
           </div>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{t('Count your steps automatically')}</div>
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55, margin: '8px 0 16px' }}>
-            {t('Connect Samsung Health, Google Fit, Fitbit or another health app, and this habit ticks itself the day you reach your goal.')}
+            {isIOS()
+              ? t('Connect Apple Health, and this habit ticks itself the day you reach your goal.')
+              : t('Connect Samsung Health, Google Fit, Fitbit or another health app, and this habit ticks itself the day you reach your goal.')}
           </div>
           <Pressable block onClick={() => open('health')} className="press99" style={btn(true)}>
             {t('Connect your health app')}
@@ -219,7 +222,7 @@ export function StepsSheet() {
         <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Steps aren’t allowed yet')}</div>
-            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>{t('Health Connect needs your OK to share them with Orpit.')}</div>
+            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.5 }}>{isIOS() ? t('Health needs your OK to share them with Orpit.') : t('Health Connect needs your OK to share them with Orpit.')}</div>
           </div>
           <Pressable aria-disabled={busy} onClick={busy ? undefined : allowSteps} className="press" style={{ ...btn(true), height: 44, padding: '0 16px', flex: 'none' }}>
             {t('Allow')}
@@ -422,8 +425,9 @@ export function StepsSheet() {
         </div>
       )}
 
-      {/* The notifications */}
-      {native && connected && habit && (
+      {/* The notifications. Android's: they come from a background step
+          check (StepsWorker) that an iPhone app has no equivalent of. */}
+      {native && connected && habit && !isIOS() && (
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -453,7 +457,7 @@ export function StepsSheet() {
       {native && connected && (
         <Pressable block onClick={() => open('health')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 4px', cursor: 'pointer' }}>
           <span style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>
-            {[source ? t('From {app}', { app: source }) : t('From Health Connect'), lastSync ? t('updated {when}', { when: ago(lastSync) }) : null].filter(Boolean).join(' · ')}
+            {[source ? t('From {app}', { app: source }) : isIOS() ? t('From {app}', { app: t('Apple Health') }) : t('From Health Connect'), lastSync ? t('updated {when}', { when: ago(lastSync) }) : null].filter(Boolean).join(' · ')}
           </span>
           <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)' }}>{t('Health app')}</span>
         </Pressable>

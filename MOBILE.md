@@ -64,17 +64,11 @@ npx cap open android      # opens Android Studio to run/build
 
 ## iOS / Apple App Store
 
-The same React app can become a real iOS app, but Apple requires the build to run
-on a Mac (Xcode) and an Apple Developer account ($99/year). When you're ready:
-
-```bash
-cd web
-npm install @capacitor/ios
-npx cap add ios
-```
-
-…then build/submit from Xcode (or a cloud Mac CI). The web code and backend stay
-exactly the same.
+The iOS app is in `web/ios` (Capacitor 8, Swift Package Manager), with its home
+screen and Lock Screen widgets, Siri and Shortcuts, and Apple Health. Building
+it needs a Mac with Xcode; the exact steps, from opening the project to adding
+the widgets on an iPhone, are in [IOS.md](IOS.md). The web code and backend are
+the same for both phones.
 
 ## Two known native gotchas (not blockers)
 

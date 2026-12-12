@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { OrbitMark } from './OrbitMark';
 import { unlock } from './lib/appLock';
+import { isIOS } from './lib/platform';
 import { t } from './i18n';
 
 /**
@@ -19,6 +20,13 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   useEffect(() => {
     ask();
     // Asked once on appearing; after that, only when the button is pressed.
+    // On an iPhone, also on coming to the front: Siri can start Orpit in the
+    // background, where Face ID can't be asked, and opening it later should
+    // still bring the prompt up.
+    if (!isIOS()) return;
+    const onVis = () => document.visibilityState === 'visible' && ask();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

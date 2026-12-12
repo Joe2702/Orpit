@@ -1,5 +1,5 @@
 import { derive, deriveHabits } from './derive';
-import { dayKey, minutes, money } from './format';
+import { dayKey, minutes, money, money0, moneySign } from './format';
 import { addDays, startOfDay } from './period';
 import { stepsHabit, stepsOn, STEP_GOAL } from './steps';
 import type { AppState } from '../types';
@@ -17,8 +17,15 @@ import { date, getDigits, isRTL, locale, num, t, tData, tn } from '../i18n';
 // the app is closed: which habits are due today (it has each habit's days, so
 // a new day shows the new day's habits, none of them ticked yet), and today's
 // steps (the background step check updates them between visits).
+//
+// The iOS widgets read the same JSON (web/ios/App/Shared/OrpitStore.swift).
+// They tick habits off, so each habit carries its id, and Siri logs expenses,
+// so the home currency and the expense categories come along too. Android
+// ignores what it doesn't use.
 
 export interface WidgetHabit {
+  /** What the iOS widget's check-off sends back (lib/widgetQueue.ts). */
+  id: string;
   name: string;
   /** Sun..Sat, '1' where the habit is due. */
   days: string;
@@ -41,7 +48,20 @@ export interface WidgetData {
   steps: { count: number; goal: number; goalText: string } | null;
   sleep: { last: string | null; quality: string | null; avg: string; series: number[]; labels: string[] };
   training: { total: string; sessions: string; series: number[]; labels: string[] };
-  money: { spent: string; budgetPct: number | null; budgetText: string | null; safe: string | null };
+  money: {
+    spent: string;
+    budgetPct: number | null;
+    budgetText: string | null;
+    safe: string | null;
+    /** Safe to spend this month, as the Money tab shows it; null without a basis for it. */
+    left: string | null;
+    /** Over what the month allows. */
+    over: boolean;
+  };
+  /** The home currency's ISO code, for Siri's "Logged E£ 120". */
+  currency: string;
+  /** Expense categories Siri can file under: the name stored, and how it reads. */
+  cats: { name: string; label: string }[];
 }
 
 /** Whole hours and minutes, e.g. 7.7 → "7h 42m". */
@@ -72,7 +92,7 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
   const list = s.habits
     .filter((x) => !x.paused && !x.archived)
     .slice(0, 16)
-    .map((x) => ({ name: tData(x.name), days: /^[01]{7}$/.test(x.days) ? x.days : '1111111', done: doneToday.has(x.id) }));
+    .map((x) => ({ id: x.id, name: tData(x.name), days: /^[01]{7}$/.test(x.days) ? x.days : '1111111', done: doneToday.has(x.id) }));
 
   // ---- Steps ----
   const sh = stepsHabit(s);
@@ -107,6 +127,8 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
     budgetPct,
     budgetText: budgetPct != null ? t('{pct}% of your budget', { pct: num(budgetPct) }) : null,
     safe: d.safe && d.safe.perDay > 0 ? t('{amount} a day left to spend', { amount: money(d.safe.perDay) }) : null,
+    left: d.safe ? moneySign(d.safe.left < 0 ? '−' : '') + money0(d.safe.left) : null,
+    over: !!d.safe && d.safe.left < 0,
   };
 
   return {
@@ -138,11 +160,15 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
       workout: t('Workout'),
       expense: t('Expense'),
       stale: t('Open Orpit to update'),
+      safeToSpend: t('Safe to spend'),
+      done: t('Done'),
     },
     habits: { list, week: t('{pct}% this week', { pct: num(h.habitPct) }), streak: h.longestStreak ? tn(h.longestStreak, 'Best run: {n} day', 'Best run: {n} days') : '' },
     steps,
     sleep,
     training,
     money: moneyPart,
+    currency: s.profile.currency,
+    cats: s.fcats.filter((c) => c.kind === 'expense').slice(0, 40).map((c) => ({ name: c.name, label: tData(c.name) })),
   };
 }

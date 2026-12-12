@@ -1,0 +1,42 @@
+/* What Siri, Shortcuts and the widget gallery say, in Arabic, in the app's own
+   words (web/src/i18n/ar.ts). */
+
+/* Intents */
+"Habit" = "عادة";
+"Category" = "الفئة";
+"Day" = "اليوم";
+"Check off habit" = "أنجز عادة";
+"Ticks off one of your habits for today." = "يُنجز إحدى عاداتك لهذا اليوم.";
+"Check off ${habit}" = "أنجز ${habit}";
+"%@ is already done today." = "أنجزت %@ اليوم بالفعل.";
+"Checked off %@." = "تم إنجاز %@.";
+"Log expense" = "سجّل مصروفًا";
+"Adds an expense to Money, in your home currency." = "يضيف مصروفًا إلى المال بعملتك الأساسية.";
+"Amount" = "المبلغ";
+"Note" = "ملاحظة";
+"Log ${amount} for ${category}" = "سجّل ${amount} في ${category}";
+"Say an amount above zero." = "قل مبلغًا أكبر من صفر.";
+"Logged %@. Orpit adds it when you next open the app." = "تم تسجيل %@. سيضيفه Orpit عندما تفتح التطبيق في المرة القادمة.";
+"Add to-do" = "أضف مهمة";
+"Adds a task to your first to-do list." = "يضيف مهمة إلى أول قائمة في المهام.";
+"Task" = "مهمة";
+"Add ${title} to To-do" = "أضف ${title} إلى المهام";
+"Say what the task is." = "قل ما هي المهمة.";
+"Added “%@” to To-do." = "أُضيفت «%@» إلى المهام.";
+"Which habit?" = "أي عادة؟";
+"How much did you spend?" = "كم أنفقت؟";
+"What’s the task?" = "ما المهمة؟";
+"Orpit couldn’t save that. Open Orpit and try again." = "تعذّر على Orpit حفظ ذلك. افتح Orpit وحاول مرة أخرى.";
+
+/* Widget gallery */
+"Today" = "اليوم";
+"Today’s habits. Tap one to tick it off." = "عادات اليوم. المس واحدة لإنجازها.";
+"Safe to spend" = "المتاح للإنفاق";
+"What you can still spend this month, and one tap to log an expense." = "ما يمكنك إنفاقه بعد هذا الشهر، ولمسة واحدة لتسجيل مصروف.";
+"Habits" = "العادات";
+"How many of today’s habits are done." = "كم أنجزت من عادات اليوم.";
+"Open Orpit to set this up" = "افتح Orpit لإعداد هذا";
+"Walk" = "المشي";
+"Read 20 pages" = "قراءة 20 صفحة";
+"Drink water" = "اشرب الماء";
+"Stretch" = "الإطالة";

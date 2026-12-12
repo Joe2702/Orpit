@@ -1,9 +1,11 @@
 import { Capacitor } from '@capacitor/core';
 import type { HealthSample, Workout as HcWorkout, SleepStage, HealthPlugin } from '@capgo/capacitor-health';
 import { api } from '../api';
+import { dayKey } from './format';
+import { isIOS } from './platform';
 import type { AppState } from '../types';
 
-// Steps, sleep and workouts from Health Connect.
+// Steps, sleep and workouts from Health Connect (Android) or Apple Health (iOS).
 //
 // Samsung Health, Google Fit, Fitbit, Garmin and the rest save steps, sleep
 // and exercise to Health Connect on the phone. With the person's permission
@@ -14,6 +16,11 @@ import type { AppState } from '../types';
 // Each entry keeps its Health Connect id, so syncing the same week again adds
 // nothing (the server checks), a night or workout already logged by hand wins,
 // and one the person deletes stays deleted.
+//
+// The same plugin (@capgo/capacitor-health) reads HealthKit on an iPhone,
+// with one difference that matters: HealthKit has no sleep sessions, only
+// the stages a watch wrote (in bed, core, deep, REM, awake), so on iOS the
+// night is put together from them (nightsFromStages).
 
 const D = 86_400_000;
 
@@ -37,6 +44,9 @@ export interface ImportWorkout {
   ts: number;
 }
 
+/** Where the phone's health data lives: what to call it when no app is named. */
+export const healthHub = (): string => (isIOS() ? 'Apple Health' : 'Health Connect');
+
 /** The app that wrote a record, by name rather than package. */
 export function sourceLabel(pkg?: string | null): string {
   const p = (pkg || '').toLowerCase();
@@ -49,7 +59,9 @@ export function sourceLabel(pkg?: string | null): string {
   if (p.includes('xiaomi') || p.includes('mi.health') || p.includes('mifit')) return 'Mi Fitness';
   if (p.includes('oura')) return 'Oura';
   if (p.includes('whoop')) return 'Whoop';
-  return 'Health Connect';
+  // HealthKit names the device: "Youssef’s Apple Watch".
+  if (p.includes('apple watch')) return 'Apple Watch';
+  return healthHub();
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -105,6 +117,76 @@ export function nightFrom(s: HealthSample): ImportNight | null {
   };
 }
 
+/** Stages further apart than this belong to different nights (or a nap). */
+const NIGHT_GAP = 2 * 3_600_000;
+
+/**
+ * HealthKit's sleep, as Orpit nights. Each sample is one stretch of one
+ * stage, so they're grouped by the app that wrote them and by time (a gap of
+ * two hours starts another night), and each group becomes a night: asleep
+ * time from the asleep stages, bedtime and waking from the first and last
+ * stretch. Only "in bed" (an iPhone's bedtime alone) counts as asleep, as a
+ * night without stages does on Android. Naps are left out, as there.
+ *
+ * HealthKit has no id for a night, so it's named by the app and the morning
+ * it ended: syncing the same week again finds the same name, and the server
+ * adds nothing twice.
+ *
+ * The server keeps the first night it gets and skips one that overlaps it, so
+ * a worse night must not get there first. The iPhone writes "in bed" as you
+ * wake; a watch's stages can sync later. So a night still being written (it
+ * ended under an hour ago) waits, and an in-bed-only night is left out when a
+ * staged night overlaps it, or, for half a day, when this person's watch (or
+ * any app) has stages for other nights and may still send this one's.
+ */
+const SETTLE = 3_600_000;
+const WAIT_FOR_STAGES = 12 * 3_600_000;
+
+export function nightsFromStages(samples: HealthSample[], now = Date.now()): ImportNight[] {
+  const by = new Map<string, { start: number; end: number; stage: SleepStage['stage'] }[]>();
+  for (const s of samples) {
+    const start = Date.parse(s.startDate);
+    const end = Date.parse(s.endDate);
+    const stage = s.sleepState ?? s.stages?.[0]?.stage;
+    if (!stage || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    const src = s.sourceName || s.sourceId || '';
+    by.set(src, [...(by.get(src) ?? []), { start, end, stage }]);
+  }
+  const all: { src: string; g: { start: number; end: number; stage: SleepStage['stage'] }[]; start: number; end: number; staged: boolean }[] = [];
+  for (const [src, list] of by) {
+    list.sort((a, b) => a.start - b.start);
+    const groups: (typeof list)[] = [];
+    let last = -Infinity;
+    for (const x of list) {
+      if (x.start - last > NIGHT_GAP) groups.push([]);
+      groups[groups.length - 1].push(x);
+      last = Math.max(last, x.end);
+    }
+    for (const g of groups) all.push({ src, g, start: g[0].start, end: Math.max(...g.map((x) => x.end)), staged: g.some((x) => x.stage !== 'inBed') });
+  }
+  const stagedNights = all.filter((n) => n.staged);
+  const out: ImportNight[] = [];
+  for (const { src, g, start, end, staged } of all) {
+    if (now - end < SETTLE) continue;
+    if (!staged && stagedNights.length && (now - end < WAIT_FOR_STAGES || stagedNights.some((n) => n.start < end && n.end > start))) continue;
+    const stages: SleepStage[] = g
+      .filter((x) => x.stage !== 'inBed')
+      .map((x) => ({ stage: x.stage, startDate: new Date(x.start).toISOString(), endDate: new Date(x.end).toISOString(), durationMinutes: (x.end - x.start) / 60_000 }));
+    const asleepMin = minutesIn(stages, ASLEEP) || (end - start) / 60_000;
+    if (asleepMin < 180) continue;
+    out.push({
+      extId: `hk:${src}:${dayKey(end)}`,
+      source: sourceLabel(src),
+      hours: Math.round((asleepMin / 60) * 100) / 100,
+      quality: estimateQuality(asleepMin, stages),
+      bedH: hourOf(start),
+      wakeH: hourOf(end),
+      ts: end,
+    });
+  }
+  return out;
+}
+
 // What each kind of exercise is called in Orpit, and words that find the
 // person's own category for it ("Run", "Cycling", "Football"…).
 const KINDS: { types: string[]; name: string; keys: string[] }[] = [
@@ -135,8 +217,8 @@ const KINDS: { types: string[]; name: string; keys: string[] }[] = [
 /** Every name an import can carry, for the Arabic dictionary. */
 export const IMPORT_NAMES = [...KINDS.map((k) => k.name), 'Workout'];
 
-/** A Health Connect exercise session as an Orpit workout. */
-export function workoutFrom(w: HcWorkout, cats: { id: string; name: string }[]): ImportWorkout | null {
+/** A Health Connect (or HealthKit) exercise session as an Orpit workout. */
+export function workoutFrom(w: HcWorkout, cats: { id: string; name: string }[], prefix = 'hc'): ImportWorkout | null {
   if (!w.platformId) return null;
   const start = Date.parse(w.startDate);
   const dur = Math.round((w.duration || 0) / 60);
@@ -144,7 +226,7 @@ export function workoutFrom(w: HcWorkout, cats: { id: string; name: string }[]):
   const kind = KINDS.find((k) => k.types.includes(w.workoutType));
   const cat = kind ? cats.find((c) => kind.keys.some((key) => c.name.toLowerCase().includes(key))) : undefined;
   return {
-    extId: `hc:${w.platformId}`,
+    extId: `${prefix}:${w.platformId}`,
     source: sourceLabel(w.sourceName || w.sourceId),
     name: kind?.name ?? 'Workout',
     catId: cat?.id ?? null,
@@ -159,7 +241,7 @@ export function workoutFrom(w: HcWorkout, cats: { id: string; name: string }[]):
  * When two apps saved the same session (Fitbit and Google Fit both have the
  * run), the server keeps the first and skips the overlap, so Fitbit goes first.
  */
-const rank = (s: string) => (s === 'Fitbit' ? 0 : s === 'Health Connect' ? 2 : 1);
+const rank = (s: string) => (s === 'Fitbit' ? 0 : s === 'Health Connect' || s === 'Apple Health' ? 2 : 1);
 export const bySource = <T extends { source: string; ts: number }>(a: T, b: T) => rank(a.source) - rank(b.source) || a.ts - b.ts;
 
 // ---------------------------------------------------------------------------
@@ -194,7 +276,7 @@ async function plugin(): Promise<{ h: HealthPlugin }> {
   return { h: m.Health };
 }
 
-export const healthSupported = (): boolean => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+export const healthSupported = (): boolean => Capacitor.isNativePlatform() && ['android', 'ios'].includes(Capacitor.getPlatform());
 
 /** Whether Health Connect is on this phone and ready. */
 export async function healthAvailable(): Promise<{ ok: boolean; reason?: string }> {
@@ -264,6 +346,12 @@ export async function mainStepSource(start: number, now: number): Promise<string
 }
 
 export async function openHealthSettings(): Promise<void> {
+  // iOS has no screen to send an app to: the Health app is where its
+  // permissions are (your picture › Apps › Orpit).
+  if (isIOS()) {
+    window.open('x-apple-health://', '_system');
+    return;
+  }
   try {
     const { h } = await plugin();
     await h.openHealthConnectSettings();
@@ -289,13 +377,15 @@ export async function syncHealth(state: AppState, now: number = Date.now()): Pro
   const since = p.lastSync ? Math.max(now - 30 * D, p.lastSync - 3 * D) : now - 30 * D;
   const range = { startDate: new Date(since).toISOString(), endDate: new Date(now).toISOString() };
   const { h } = await plugin();
+  const ios = isIOS();
   const [sleep, exercise] = await Promise.all([
-    h.readSamples({ dataType: 'sleep', ...range, limit: 400 }).catch(() => ({ samples: [] as HealthSample[] })),
+    // A watch writes a few dozen stages a night, so iOS reads many more samples.
+    h.readSamples({ dataType: 'sleep', ...range, limit: ios ? 6000 : 400 }).catch(() => ({ samples: [] as HealthSample[] })),
     h.queryWorkouts({ ...range, limit: 400 }).catch(() => ({ workouts: [] as HcWorkout[] })),
   ]);
-  const nights = sleep.samples.map(nightFrom).filter((x): x is ImportNight => !!x).sort(bySource);
+  const nights = (ios ? nightsFromStages(sleep.samples) : sleep.samples.map(nightFrom).filter((x): x is ImportNight => !!x)).sort(bySource);
   const workouts = exercise.workouts
-    .map((w) => workoutFrom(w, state.wCats))
+    .map((w) => workoutFrom(w, state.wCats, ios ? 'hk' : 'hc'))
     .filter((x): x is ImportWorkout => !!x)
     .sort(bySource);
   const r = await api.healthImport({ nights, workouts });

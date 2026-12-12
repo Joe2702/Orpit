@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "mobile:sync": "npm run build && cap sync",
     "mobile:open:android": "cap open android",
+    "mobile:open:ios": "cap open ios",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -21,6 +22,7 @@
     "@capacitor/core": "^8.4.2",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.4.2",
     "@capacitor/local-notifications": "^8.2.1",
     "@capacitor/network": "^8.0.1",
     "@capacitor/preferences": "^8.0.1",

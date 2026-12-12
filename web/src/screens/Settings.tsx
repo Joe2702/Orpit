@@ -18,6 +18,7 @@ import { enableReminders, disableReminders, updateReminderTime, sendTestNotifica
 import { briefPrefs, briefSchedule, setBriefPrefs, type BriefPrefs } from '../lib/brief';
 import { Glyph } from '../lib/appIcons';
 import { buzz } from '../lib/haptics';
+import { isIOS } from '../lib/platform';
 import {
   smsSupported,
   smsEnabled,
@@ -579,7 +580,8 @@ export function Settings() {
             {[
               [t('Permission to notify'), diag.permission === 'granted', diag.permission],
               [t('Enabled in system settings'), diag.enabled !== false, diag.enabled === null ? t('unknown') : diag.enabled ? t('yes') : t('no')],
-              [t('Exact alarms allowed'), diag.exact !== false, diag.exact === null ? t('unknown') : diag.exact ? t('yes') : t('no')],
+              // Exact alarms are Android's; an iPhone has nothing to allow.
+              ...(isIOS() ? [] : [[t('Exact alarms allowed'), diag.exact !== false, diag.exact === null ? t('unknown') : diag.exact ? t('yes') : t('no')]]),
               [t('Reminders scheduled'), diag.scheduled > 0, String(diag.scheduled)],
             ].map(([label, ok, value]) => (
               <div key={label as string} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
@@ -593,7 +595,9 @@ export function Settings() {
             )}
             {diag.permission !== 'granted' && (
               <div style={{ fontSize: 'var(--t-foot)', color: 'var(--danger)', marginTop: 8, lineHeight: 1.5 }}>
-                {t('Android is blocking notifications for Orpit. Open your phone\'s Settings → Apps → Orpit → Notifications and allow them, then check again.')}
+                {isIOS()
+                  ? t('Notifications are off for Orpit. Open Settings → Notifications → Orpit and allow them, then check again.')
+                  : t('Android is blocking notifications for Orpit. Open your phone\'s Settings → Apps → Orpit → Notifications and allow them, then check again.')}
               </div>
             )}
             {diag.permission === 'granted' && diag.exact === false && (
@@ -912,7 +916,7 @@ export function Settings() {
           <PrefRow
             iconKey="indigo"
             title={t('App lock')}
-            sub={t('Fingerprint, face or your phone\'s PIN to open Orpit')}
+            sub={isIOS() ? t('Face ID, Touch ID or your passcode to open Orpit') : t('Fingerprint, face or your phone\'s PIN to open Orpit')}
             on={lockOn}
             onToggle={toggleLock}
             icon={
