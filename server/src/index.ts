@@ -836,10 +836,14 @@ app.post(
     const day = /^\d{4}-\d{2}-\d{2}$/.test(req.body.day)
       ? req.body.day
       : new Date().toISOString().slice(0, 10);
-    const existing = await one(
-      'SELECT 1 FROM habit_checkins WHERE habit_id = $1 AND day = $2',
-      [req.params.id, day]
-    );
+    // `done` sets the day rather than flipping it: what the iPhone's widgets
+    // and Siri send, where the phone's copy may be out of date (ticked on the
+    // website since). Without it, a flip, as every older app sends.
+    const want = typeof req.body.done === 'boolean' ? req.body.done : null;
+    const existing =
+      want === null
+        ? await one('SELECT 1 FROM habit_checkins WHERE habit_id = $1 AND day = $2', [req.params.id, day])
+        : !want;
     if (existing) {
       await query('DELETE FROM habit_checkins WHERE habit_id = $1 AND day = $2', [
         req.params.id,

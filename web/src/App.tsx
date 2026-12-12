@@ -39,10 +39,13 @@ import { applyScale, effectiveScale, lastPhoneScale, phoneScale, splitScale } fr
 import { plusAction, type PlusSheet } from './lib/plus';
 import { enabled } from './lib/modules';
 import { reducedMotion } from './Motion';
-import { connectivity, subscribe as subscribeConnectivity } from './lib/offline';
+import { connectivity, subscribe as subscribeConnectivity, OfflineQueuedError } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
 import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
+import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
+import { isIOS } from './lib/platform';
+import type { AppState, Todo } from './types';
 import { syncSms, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
 import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
@@ -1111,6 +1114,110 @@ export function App() {
     });
   }, [mutateOpt, showToast, jump]);
 
+  // ---- Widgets and Siri (iOS) ----
+  // What was ticked in the Today widget, or said to Siri, while Orpit was
+  // closed waits in the App Group. It's applied on launch, on every return to
+  // the front, and as soon as something is queued with the app open, through
+  // the same calls as a tap here (lib/widgetQueue.ts), so a guest's entries go
+  // into the guest store. Android's widgets only open the app: iOS only.
+  const widgetBusy = useRef(false);
+  // Asked for again while a run was going (Siri queuing as the app opens):
+  // run once more when it ends rather than wait for the next resume.
+  const widgetAgain = useRef(false);
+  const widgetRun = useRef<(() => void) | null>(null);
+  // The first state from the cache may be out of date (a habit ticked on the
+  // website since); habit actions wait for the server's.
+  const cachedOnlyNow = useRef(store.cachedOnly);
+  cachedOnlyNow.current = store.cachedOnly;
+  useEffect(() => {
+    if (!authed || !isIOS()) return;
+    let live = true;
+    // A list made for a task said to Siri when there were none, so the next
+    // task in the same run goes into it rather than a second new list.
+    let madeList: string | null = null;
+    // `opId` is the same on every try of an action, so the server applies it
+    // once even if the app died before hearing back (lib/widgetQueue.ts).
+    const apply = async (step: Exclude<Step, { do: 'skip' }>, opId: string) => {
+      const cur = liveState.current;
+      if (step.do === 'toggle') {
+        const { habitId, day, done } = step;
+        // Too late to count, with the habit's lock on: as with a reminder's Done.
+        if (done && cur && tickBlocked(cur, habitId, day)) return;
+        const others = (s: AppState) => s.checkins.filter((c) => !(c.habitId === habitId && c.day === day));
+        // Set, never flipped, so it ends where the widget left it.
+        await mutateOpt((s) => ({ ...s, checkins: done ? [...others(s), { habitId, day }] : others(s) }), () => api.setHabit(habitId, day, done, opId));
+      } else if (step.do === 'txn') {
+        const { body } = step;
+        const tmp = { id: `tmp_${body.ts}`, ...body, amount: -body.amount, toAccId: null, adjust: false, photo: false };
+        await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(body, opId));
+      } else {
+        let listId = step.listId ?? madeList;
+        if (!listId) {
+          const st = await api.addTodoList({ name: t('To-do'), color: 'indigo', icon: 'check' });
+          applyState(st);
+          listId = madeList = st.todoLists[st.todoLists.length - 1]?.id ?? null;
+          if (!listId) throw new Error('No list');
+        }
+        const todo: Todo = { id: `tmp-${Date.now().toString(36)}`, listId, title: step.title, note: null, due: null, doneTs: null, sort: 1e9, ts: Date.now() };
+        await mutateOpt((s) => ({ ...s, todos: [...s.todos, todo] }), () => api.addTodo({ listId: todo.listId, title: todo.title }, opId));
+      }
+    };
+    const run = () => {
+      if (widgetBusy.current) {
+        widgetAgain.current = true;
+        return;
+      }
+      widgetBusy.current = true;
+      widgetAgain.current = false;
+      applyWidgetQueue({
+        take: takeNativeQueue,
+        ack: ackNativeQueue,
+        state: () => liveState.current,
+        fresh: () => !cachedOnlyNow.current,
+        // Queued offline is done as far as this queue goes: the offline queue
+        // has it now, under the same op id.
+        run: (step, opId) => apply(step, opId).catch((e) => {
+          if (!(e instanceof OfflineQueuedError)) throw e;
+        }),
+      })
+        .then((changed) => {
+          // Ticks were seen being made; entries said to Siri weren't.
+          const added = changed.filter((x) => x.do !== 'toggle').length;
+          if (added) showToast(tn(added, 'Added {n} entry from Siri and Shortcuts', 'Added {n} entries from Siri and Shortcuts'));
+        })
+        .catch(() => {})
+        .finally(() => {
+          widgetBusy.current = false;
+          // The latest effect's run: this one may have been replaced meanwhile.
+          if (widgetAgain.current) widgetRun.current?.();
+        });
+    };
+    widgetRun.current = run;
+    run();
+    const onVis = () => document.visibilityState === 'visible' && run();
+    document.addEventListener('visibilitychange', onVis);
+    const stop = onNativeQueue(run);
+    // visibilitychange isn't a reliable resume signal in WKWebView; the app's
+    // own is (as for the text size above).
+    let removeResume: (() => void) | undefined;
+    import('@capacitor/app')
+      .then(({ App }) => App.addListener('resume', run))
+      .then((h) => {
+        if (live) removeResume = () => void h.remove();
+        else void h.remove();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      if (widgetRun.current === run) widgetRun.current = null;
+      document.removeEventListener('visibilitychange', onVis);
+      stop();
+      removeResume?.();
+    };
+    // store.cachedOnly: run again once the server's state is in, for the
+    // habit actions that waited for it.
+  }, [authed, store.cachedOnly, mutateOpt, applyState, showToast]);
+
   // ---- Home-screen shortcuts ----
   // A cold start arrives before the session is restored, so the action waits
   // for `ready` rather than firing at a screen that isn't mounted yet.
@@ -1494,6 +1601,9 @@ function openDesktopSite(): void {
 
 function detectMobile(): boolean {
   if (typeof window === 'undefined') return false;
+  // The iPhone app is never the desktop mockup, landscape or not: WKWebView
+  // isn't "standalone", and a landscape iPhone is wider than 700.
+  if (isIOS()) return true;
   const standalone =
     window.matchMedia('(display-mode: standalone)').matches ||
     // iOS Safari standalone flag

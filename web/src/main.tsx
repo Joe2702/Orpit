@@ -11,9 +11,18 @@ import { initI18n, installDigitShaper } from './i18n';
 import { installCrashReporter } from './lib/crash';
 import { installUpdateReload } from './lib/freshVersion';
 import { installKeyActivation } from './lib/a11y';
+import { isIOS } from './lib/platform';
 
 installKeyActivation();
 installUpdateReload();
+
+// iOS zooms the whole page into any focused field under 16px (most of ours)
+// and stays zoomed after. The app is the iPhone's own size, and text size
+// follows Dynamic Type (lib/textScale.ts), so the zoom is only ever a jolt.
+// Android's WebView and the browser are left as they are.
+if (isIOS()) {
+  document.querySelector('meta[name=viewport]')?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
+}
 
 // Labels and month names are read as modules load, so the language is settled
 // first and the app is imported after it.

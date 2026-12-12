@@ -8,6 +8,7 @@ import { disableSms, smsEnabled, smsSupported } from '../lib/smsSync';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { exportStepLabel, useDeleteAccount, useExportData } from '../lib/dataActions';
 import { t } from '../i18n';
+import { isIOS } from '../lib/platform';
 
 // A short, readable summary of PRIVACY.md, available inside the app (the app
 // stores require the policy to be reachable without leaving the product).
@@ -174,7 +175,8 @@ export function Privacy() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {SECTIONS.map((s) => {
+        {/* Bank messages are Android's: an iPhone app can't read SMS, so it doesn't mention them. */}
+        {SECTIONS.filter((s) => s.key !== 'bank' || !isIOS()).map((s) => {
           const expanded = open.has(s.key);
           const id = `privacy-${s.key}`;
           return (

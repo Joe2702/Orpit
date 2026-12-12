@@ -76,6 +76,37 @@ describe('the widgets’ data', () => {
     expect(buildWidgetData(state({ txns: [t1] }), now).money.budgetPct).toBeNull();
   });
 
+  it('gives the iPhone widget safe to spend, and over when the month is spent', () => {
+    const t1 = { id: 't', name: 'Groceries', cat: 'Food', amount: -600, income: false, accId: null, toAccId: null, adjust: false, note: null, photo: false, ts: now - D };
+    const under = buildWidgetData(state({ txns: [t1], budgets: [{ id: 'b', cat: 'Food', limit: 2000, rollover: false }] }), now).money;
+    expect(under.left).toContain('1,400');
+    expect(under.over).toBe(false);
+    const over = buildWidgetData(state({ txns: [t1], budgets: [{ id: 'b', cat: 'Food', limit: 500, rollover: false }] }), now).money;
+    expect(over.left).toMatch(/^−/);
+    expect(over.left).toContain('100');
+    expect(over.over).toBe(true);
+    // No income and no budget: nothing to work it out from.
+    expect(buildWidgetData(state({ txns: [t1] }), now).money).toMatchObject({ left: null, over: false });
+  });
+
+  it('carries what the iPhone widget ticks and Siri files: habit ids, the currency, expense categories', () => {
+    const w = buildWidgetData(
+      state({
+        habits: [habit('a')],
+        fcats: [
+          { id: '1', name: 'Food', kind: 'expense', color: 'amber' },
+          { id: '2', name: 'Salary', kind: 'income', color: 'emerald' },
+          { id: '3', name: 'Transport', kind: 'expense', color: 'sky' },
+        ],
+      }),
+      now
+    );
+    expect(w.habits.list[0].id).toBe('a');
+    expect(w.currency).toBe('EGP');
+    expect(w.cats.map((c) => c.name)).toEqual(['Food', 'Transport']);
+    expect(w.cats[0].label.length).toBeGreaterThan(0);
+  });
+
   it('carries the words the widget fills in, with the placeholders it expects', () => {
     const w = buildWidgetData(state(), now);
     expect(w.t.doneOf).toContain('{done}');

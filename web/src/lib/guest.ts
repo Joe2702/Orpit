@@ -552,7 +552,9 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       find(db.habits, id, 'Habit not found');
       const day = DATE_ONLY.test(b.day) ? b.day : dayKey(now);
       const had = db.checkins.some((c) => c.habitId === id && c.day === day);
-      db.checkins = had ? db.checkins.filter((c) => !(c.habitId === id && c.day === day)) : [...db.checkins, { habitId: id, day }];
+      // `done` sets the day; without it, a flip (as on the server).
+      const want = typeof b.done === 'boolean' ? b.done : !had;
+      if (want !== had) db.checkins = want ? [...db.checkins, { habitId: id, day }] : db.checkins.filter((c) => !(c.habitId === id && c.day === day));
       return done();
     }
     case 'POST /steps': {

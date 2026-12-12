@@ -9,7 +9,7 @@ const mem: Record<string, string> = {};
 };
 
 import { api, probeServer, ApiError } from '../api';
-import { connectivity, clearQueue, noteDevice, noteReachable, OfflineQueuedError, pending } from '../lib/offline';
+import { connectivity, clearQueue, noteDevice, noteReachable, OfflineQueuedError, pending, queuedOps } from '../lib/offline';
 
 const respond = (status: number, body: unknown) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -29,6 +29,16 @@ describe('requests while Orpit is waking up', () => {
     await expect(api.addNight({} as any)).rejects.toBeInstanceOf(OfflineQueuedError);
     expect(pending()).toBe(1);
     expect(connectivity()).toBe('unreachable');
+  });
+
+  // An action from the iPhone's widgets or Siri carries its own op id, so a
+  // second try after a crash is one the server recognises.
+  it('sends and queues a write under the op id the caller gives', async () => {
+    const f = respond(503, {});
+    globalThis.fetch = f as any;
+    await expect(api.addTxn({ cat: 'Food', amount: 5, income: false }, 'widget-abc')).rejects.toBeInstanceOf(OfflineQueuedError);
+    expect((f.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toMatchObject({ 'x-orbit-op-id': 'widget-abc' });
+    expect(queuedOps().map((op) => op.id)).toEqual(['widget-abc']);
   });
 
   it("never shows the server's own words for a 5xx", async () => {

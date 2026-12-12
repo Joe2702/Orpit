@@ -6,6 +6,7 @@ import { IconWorkout, IconSleep, IconExpense, IconHabit, IconPlus } from '../ico
 import { moneySymbol, todayStr } from '../lib/format';
 import { smsEnabled, smsSupported } from '../lib/smsSync';
 import { useStartBankTracking } from '../lib/bankTracking';
+import { isIOS } from '../lib/platform';
 import { t } from '../i18n';
 
 export function HomeEmpty() {
@@ -69,6 +70,7 @@ function DetailEmpty({
   icon,
   root,
   secondary,
+  extra,
 }: {
   title: string;
   colorKey: string;
@@ -83,6 +85,8 @@ function DetailEmpty({
   root?: boolean;
   /** A second, quieter way in, under the main button. */
   secondary?: { label: string; onClick: () => void };
+  /** More, under the buttons. */
+  extra?: React.ReactNode;
 }) {
   const { go, open, back } = useStore();
   return (
@@ -112,7 +116,41 @@ function DetailEmpty({
             {secondary.label}
           </Pressable>
         )}
+        {extra}
       </div>
+    </div>
+  );
+}
+
+/**
+ * An iPhone can't read bank messages, so where Android offers them, Money
+ * offers the quick ways to log by hand that only the phone has: Siri (its
+ * phrase is the Log expense App Shortcut, ios/App/App/AppShortcuts.swift)
+ * and the Safe to spend widget.
+ */
+export function QuickLogTips() {
+  const tips = [
+    {
+      // A microphone
+      d: 'M10 3a2.5 2.5 0 0 0-2.5 2.5v4a2.5 2.5 0 0 0 5 0v-4A2.5 2.5 0 0 0 10 3zM5.5 9.5a4.5 4.5 0 0 0 9 0M10 14v3',
+      text: t('Say “Log an expense in Orpit” to Siri. On an iPhone with an Action button, you can also set it in Settings → Action Button.'),
+    },
+    {
+      // Widgets on a Home Screen
+      d: 'M4 4h5v5H4zM11 4h5v5h-5zM4 11h12v5H4z',
+      text: t('Add the Safe to spend widget: touch and hold your Home Screen, then tap + or Edit → Add Widget.'),
+    },
+  ];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'start', width: '100%' }}>
+      {tips.map((x) => (
+        <div key={x.d} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden style={{ flex: 'none', marginTop: 1, fill: 'none', stroke: 'var(--area-money)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+            <path d={x.d} />
+          </svg>
+          <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5 }}>{x.text}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -173,7 +211,8 @@ export const SleepEmpty = () => (
  * The home currency's own symbol in the ring (E£, ج.م, €), not a dollar sign:
  * most people here count in pounds. On Android, the fastest way to fill Money
  * is offered under the button: reading the bank's payment messages, after the
- * same disclosure as everywhere else (lib/bankTracking).
+ * same disclosure as everywhere else (lib/bankTracking). On an iPhone, which
+ * can't read them, Siri and the widget instead.
  */
 export function FinancesEmpty() {
   const startTracking = useStartBankTracking();
@@ -189,6 +228,7 @@ export function FinancesEmpty() {
       cta={t('Add transaction')}
       sheet="expense"
       secondary={smsSupported() && !smsEnabled() ? { label: t('Import from bank messages'), onClick: () => void startTracking() } : undefined}
+      extra={isIOS() ? <div style={{ maxWidth: 296, marginTop: 8 }}><QuickLogTips /></div> : undefined}
       icon={
         // Text, so in the text colour (area colours are for graphics); three-
         // letter codes and ج.م a step smaller to sit inside the ring.

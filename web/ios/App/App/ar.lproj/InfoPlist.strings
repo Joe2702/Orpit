@@ -1,0 +1,8 @@
+/* Why Orpit asks, in Arabic. The English is in Info.plist. */
+"CFBundleDisplayName" = "Orpit";
+"NSCameraUsageDescription" = "يستخدم Orpit الكاميرا لتصوير الإيصال وحفظه مع الدفعة.";
+"NSFaceIDUsageDescription" = "يستخدم Orpit بصمة الوجه لفتح التطبيق عندما تفعّل قفل التطبيق.";
+"NSHealthShareUsageDescription" = "يقرأ Orpit خطواتك ونومك وتمارينك من صحتي، لتُنجز عادة الخطوات نفسها وتصل لياليك وتمارينك دون كتابة. ولا يغيّر شيئًا في صحتي.";
+"NSHealthUpdateUsageDescription" = "لا يكتب Orpit شيئًا في صحتي، بل يقرأ خطواتك ونومك وتمارينك فقط.";
+"NSPhotoLibraryAddUsageDescription" = "يحفظ Orpit صورة الإيصال في مكتبتك فقط عندما تطلب ذلك.";
+"NSPhotoLibraryUsageDescription" = "يفتح Orpit صورك لتختار إيصالًا تحفظه مع الدفعة.";

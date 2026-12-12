@@ -22,6 +22,8 @@ import { BADGES_ANNOUNCED_KEY } from './lib/badges';
 import { PARTNER_ROW_KEY } from './lib/flags';
 import { forgetAssistantKey } from './lib/assistant';
 import { sweepExports } from './lib/exportCache';
+import { forgetWidgetQueue } from './lib/widgetQueue';
+import { isIOS } from './lib/platform';
 import { AccountNeededError, bootGuest, endGuest, guestMode, guestOwner, isGuest, parkGuest, readGuestState, recoverGuest, startGuest as beginGuest } from './lib/guest';
 import { importPlan, uploadGuest, withGuestPrefs } from './lib/guestImport';
 import type { AppState, Range } from './types';
@@ -722,6 +724,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // The same for what this phone remembers per account, which names it.
     forgetAssistantKey();
     void sweepExports();
+    // The iPhone's widgets and Siri: nothing waiting goes to the next account,
+    // and the Home Screen stops showing this one's habits and money.
+    forgetWidgetQueue(isIOS());
     try {
       if (email) {
         localStorage.removeItem(BADGES_ANNOUNCED_KEY + email);

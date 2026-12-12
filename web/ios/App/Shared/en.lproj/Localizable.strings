@@ -1,0 +1,42 @@
+/* What Siri, Shortcuts and the widget gallery say, in English. Arabic is in
+   ar.lproj. The widgets' own content comes from the app, in the app's language. */
+
+/* Intents */
+"Habit" = "Habit";
+"Category" = "Category";
+"Day" = "Day";
+"Check off habit" = "Check off habit";
+"Ticks off one of your habits for today." = "Ticks off one of your habits for today.";
+"Check off ${habit}" = "Check off ${habit}";
+"%@ is already done today." = "%@ is already done today.";
+"Checked off %@." = "Checked off %@.";
+"Log expense" = "Log expense";
+"Adds an expense to Money, in your home currency." = "Adds an expense to Money, in your home currency.";
+"Amount" = "Amount";
+"Note" = "Note";
+"Log ${amount} for ${category}" = "Log ${amount} for ${category}";
+"Say an amount above zero." = "Say an amount above zero.";
+"Logged %@. Orpit adds it when you next open the app." = "Logged %@. Orpit adds it when you next open the app.";
+"Add to-do" = "Add to-do";
+"Adds a task to your first to-do list." = "Adds a task to your first to-do list.";
+"Task" = "Task";
+"Add ${title} to To-do" = "Add ${title} to To-do";
+"Say what the task is." = "Say what the task is.";
+"Added “%@” to To-do." = "Added “%@” to To-do.";
+"Which habit?" = "Which habit?";
+"How much did you spend?" = "How much did you spend?";
+"What’s the task?" = "What’s the task?";
+"Orpit couldn’t save that. Open Orpit and try again." = "Orpit couldn’t save that. Open Orpit and try again.";
+
+/* Widget gallery */
+"Today" = "Today";
+"Today’s habits. Tap one to tick it off." = "Today’s habits. Tap one to tick it off.";
+"Safe to spend" = "Safe to spend";
+"What you can still spend this month, and one tap to log an expense." = "What you can still spend this month, and one tap to log an expense.";
+"Habits" = "Habits";
+"How many of today’s habits are done." = "How many of today’s habits are done.";
+"Open Orpit to set this up" = "Open Orpit to set this up";
+"Walk" = "Walk";
+"Read 20 pages" = "Read 20 pages";
+"Drink water" = "Drink water";
+"Stretch" = "Stretch";

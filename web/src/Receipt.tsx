@@ -6,6 +6,7 @@ import { isUnsynced, unsyncedMessage } from './lib/offline';
 import type { Txn } from './types';
 import { t } from './i18n';
 import { Pressable } from './ui';
+import { isIOS } from './lib/platform';
 
 // Receipt photos.
 //
@@ -78,6 +79,8 @@ export async function pickReceipt(): Promise<string | null> {
     promptLabelHeader: t('Receipt'),
     promptLabelPhoto: t('Choose from photos'),
     promptLabelPicture: t('Take a photo'),
+    // iOS's action sheet has a Cancel button, in English unless it's given one.
+    ...(isIOS() ? { promptLabelCancel: t('Cancel') } : {}),
   });
   if (!photo?.dataUrl) return null;
   return compressFromSrc(photo.dataUrl);

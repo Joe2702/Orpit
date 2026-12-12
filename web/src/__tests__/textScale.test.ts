@@ -91,8 +91,9 @@ describe('phoneScale', () => {
   });
 });
 
-// On a phone: the OrbitText plugin answers, or (iOS until its plugin exists,
-// an APK without it) rejects, and the app carries on at 100%.
+// On a phone: the OrbitText plugin answers (Android's font scale, or iOS's
+// Dynamic Type size as a factor), or (an app build without it) rejects, and
+// the app carries on at 100%.
 describe('phoneScale on a phone', () => {
   const store: Record<string, string> = {};
   const native = async (fontScale: () => Promise<{ fontScale: number }>) => {
@@ -110,6 +111,12 @@ describe('phoneScale on a phone', () => {
   it("reads the phone's font scale", async () => {
     const m = await native(() => Promise.resolve({ fontScale: 1.3 }));
     expect(await m.phoneScale()).toBe(1.3);
+  });
+
+  it("reads an iPhone's Dynamic Type size the same way", async () => {
+    // Extra Extra Large: body text at 23 pt instead of 17.
+    const m = await native(() => Promise.resolve({ fontScale: 23 / 17 }));
+    expect(await m.phoneScale()).toBeCloseTo(1.353, 3);
   });
 
   it('is 1 when the plugin is missing', async () => {

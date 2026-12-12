@@ -92,6 +92,11 @@ describe('every core area works on the phone alone', () => {
     const stretch = s.habits.find((h) => h.name === 'Stretch')!;
     s = await api.toggleHabit(stretch.id, '2026-12-11');
     expect(s.checkins).toContainEqual({ habitId: stretch.id, day: '2026-12-11' });
+    // Set, not flipped (the iPhone's widgets and Siri): sending it again changes nothing.
+    s = await api.setHabit(stretch.id, '2026-12-11', true);
+    expect(s.checkins.filter((c) => c.habitId === stretch.id)).toEqual([{ habitId: stretch.id, day: '2026-12-11' }]);
+    s = await api.setHabit(stretch.id, '2026-12-12', false);
+    expect(s.checkins.filter((c) => c.habitId === stretch.id)).toHaveLength(1);
 
     s = await api.addWorkout({ catId: s.wCats[0].id, dur: 40, dist: null, kcal: null, intensity: 'Hard', note: null, sets: [{ ex: 'Bench', reps: 5, weight: 80 }] } as any);
     expect(s.workouts[0]).toMatchObject({ dur: 40, sets: [{ ex: 'Bench', reps: 5, weight: 80 }] });
