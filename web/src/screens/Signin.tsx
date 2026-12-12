@@ -60,9 +60,10 @@ export function Signin() {
       {/* From a guest's app, Back returns to where they asked; signed out, to Welcome. */}
       <BackButton onClick={() => (guest ? back() : go('welcome'))} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0' }}>
-        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.025em', color: 'var(--text)' }}>
+        {/* A large title like every screen's: the display serif, not bold sans. */}
+        <h1 className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>
           {guest && signUp ? t('Back up and sync') : signUp ? t('Create your account') : t('Welcome back')}
-        </div>
+        </h1>
         <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>
           {guest ? t('Everything on this phone comes with you.') : signUp ? t('Start tracking in seconds.') : t('Sign in to pick up where you left off.')}
         </div>

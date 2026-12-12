@@ -5,6 +5,7 @@ import { useStore } from '../../store';
 import { t, getLang, setLangPref } from '../../i18n';
 import { Button, Field } from '../../ui/kit';
 import { Icon, type IconName } from '../../ui/Icon';
+import { Brand } from '../../ui/Brand';
 
 // Signing in, signing up and getting back in, on a big screen: the product on
 // one side, the form on the other.
@@ -58,7 +59,7 @@ function Showcase() {
   const points: [IconName, string, string][] = [
     ['habits', t('Habits that stick'), t('A week at a glance, streaks that forgive one bad day, a year of check-ins on one screen.')],
     ['money', t('Money, down to the pound'), t('Every account and budget, with your bank texts read for you on Android.')],
-    ['fitness', t('Training and sleep'), t('See how the hours you sleep and the time you train move together.')],
+    ['fitness', t('Workouts and sleep'), t('See how the hours you sleep and your workouts move together.')],
     ['keyboard', t('Built for a keyboard'), t('Search everything with Ctrl K. Log anything in two keystrokes.')],
   ];
   // A small, made-up week to show what the charts look like.
@@ -68,8 +69,7 @@ function Showcase() {
       <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(60% 50% at 80% 10%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), radial-gradient(50% 40% at 10% 90%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%)' }} />
       <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'radial-gradient(70% 60% at 50% 40%, #000, transparent)' }} />
       <div className="brand" style={{ position: 'relative', color: '#fff' }}>
-        <span className="brand-mark" style={{ borderColor: '#fff' }} />
-        Orpit
+        <Brand dark />
       </div>
       <div style={{ position: 'relative', marginTop: 'auto', maxWidth: 520 }}>
         <h1 style={{ fontSize: 40, lineHeight: 1.1, letterSpacing: '-0.03em', fontWeight: 700, margin: 0 }}>{t('Your habits, health and money, on the big screen.')}</h1>

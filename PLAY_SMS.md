@@ -75,17 +75,18 @@ Upload it unlisted to YouTube and paste the link into the form.
 ## 4. Store listing
 
 **Short description (80 characters max):**
-> Habits, workouts, sleep and money. Spending tracked from your bank SMS.
+> Habits, to-dos, sleep and money. Spending tracked from your bank SMS.
 
 **Full description, first paragraph:**
-> Orpit keeps your habits, training, sleep and money in one place. Turn on bank
+> Orpit shows what today needs and lets you log it in one tap: your habits,
+> to-dos, workouts, sleep and money in one place. Turn on bank
 > messages and Orpit tracks your spending automatically: every card payment,
 > transfer and salary alert from your bank or wallet becomes a transaction in
 > the right account, with the balance your bank reported. The messages are
 > read on your phone and their text never leaves it.
 
-Add one screenshot of Finances showing bank-linked accounts and one of the
-review screen.
+The second screenshot (`store/*/screenshot-2-spending.png`, made by
+`tools/store/shots.mjs`) shows payments read from bank messages.
 
 ## 5. Data safety form
 

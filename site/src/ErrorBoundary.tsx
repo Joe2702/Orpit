@@ -3,6 +3,7 @@ import { isStaleFileError, loadNewVersion } from '@core/lib/freshVersion';
 import { reportError } from './lib/crash';
 import { t } from './i18n';
 import { Button } from './ui/kit';
+import { Mark } from './ui/Brand';
 
 interface Props {
   children: React.ReactNode;
@@ -50,7 +51,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           padding: 24,
         }}
       >
-        {!this.props.page && <span className="brand-mark" />}
+        {!this.props.page && <Mark />}
         <div style={{ fontSize: 20, fontWeight: 600 }}>{t('Something went wrong')}</div>
         <div className="muted" style={{ maxWidth: 420 }}>
           {t('The error has been reported. Reloading usually fixes it, and your data is safe on the server.')}

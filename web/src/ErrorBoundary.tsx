@@ -41,8 +41,9 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           justifyContent: 'center',
           textAlign: 'center',
           padding: 32,
-          background: 'radial-gradient(125% 85% at 50% 32%, #605ac9 0%, #4a45a6 46%, #3b3789 100%)',
-          color: '#fff',
+          // The launch and lock screens' near-black, not a colour of its own.
+          background: '#0c0c0f',
+          color: '#f0f0f3',
           fontFamily: "'Geist Variable', 'Geist', system-ui, sans-serif",
         }}
       >
@@ -53,7 +54,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         </div>
         <Pressable
           onClick={() => window.location.reload()}
-          style={{ background: '#fff', color: '#4a45a6', height: 50, padding: '0 32px', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
+          style={{ background: '#f0f0f3', color: '#0c0c0f', height: 50, padding: '0 32px', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer' }}
         >
           {t('Reload Orpit')}
         </Pressable>

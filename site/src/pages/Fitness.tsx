@@ -22,7 +22,7 @@ export function Fitness() {
       <div className="page-head">
         <div style={{ flex: 1 }}>
           <h1 className="page-title">{t('Fitness')}</h1>
-          <div className="page-sub">{t('Training and sleep, side by side.')}</div>
+          <div className="page-sub">{t('Workouts and sleep, side by side.')}</div>
         </div>
         <Routes>
           <Route path="sleep" element={<Button kind="primary" icon="plus" onClick={() => open({ kind: 'night' })}>{t('Log sleep')}</Button>} />

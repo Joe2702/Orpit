@@ -59,7 +59,7 @@ export function Forgot() {
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: '8px 28px 36px', animation: 'fadeUp .4s ease' }}>
       <BackButton onClick={() => go('signin')} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0' }}>
-        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.025em', color: 'var(--text)' }}>{t('Reset password')}</div>
+        <h1 className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>{t('Reset password')}</h1>
         {sent ? (
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 12, lineHeight: 1.6 }}>
             {t('If an account exists for') + ' '}<b style={{ color: 'var(--text)' }}>{email.trim()}</b>{t(', a reset link is on its way. Check your inbox (and spam). The link works for 1 hour.')}
@@ -121,7 +121,7 @@ export function Reset() {
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: '8px 28px 36px', animation: 'fadeUp .4s ease' }}>
       <BackButton onClick={() => go('signin')} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0' }}>
-        <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.025em', color: 'var(--text)' }}>{t('Set a new password')}</div>
+        <h1 className="display" style={{ fontSize: 'var(--t-large)', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>{t('Set a new password')}</h1>
         {!token ? (
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--danger)', marginTop: 12 }}>{t('This reset link is invalid. Request a new one.')}</div>
         ) : (

@@ -42,13 +42,15 @@ export function Achievements() {
           </div>
         </div>
         <div style={{ flex: 1 }}>
+          {/* The count, not a cheer (audit VOI-10): Apple Fitness states what
+              was done and leaves the encouragement to the person. */}
           <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>
-            {unlocked.length === 0 ? t('Start earning badges') : unlocked.length === total ? t('You collected them all') : t('Keep it going')}
+            {unlocked.length === 0 ? t('Start earning badges') : t('{earned} of {total} earned', { earned: unlocked.length, total })}
           </div>
-          {/* With all earned the title says it; with none, the first one to earn. */}
+          {/* With none, the first one to earn; part way, the closest one. */}
           {unlocked.length < total && (
             <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
-              {unlocked.length === 0 ? t('Log your very first entry') : t('{n} of {total} earned. Keep logging to earn the rest.', { n: unlocked.length, total })}
+              {unlocked.length === 0 ? t('Log your very first entry') : t('Closest: {name}', { name: notYet[0].name })}
             </div>
           )}
         </div>

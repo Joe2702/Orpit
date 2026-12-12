@@ -11,7 +11,32 @@ import { state as seed } from '../../tools/richstate.mjs';
 import type { AppState } from './types';
 import { t } from './i18n';
 
+/**
+ * The demo as an iPhone would have it: the iPhone can't read bank messages,
+ * so nothing that only they produce (imported entries, the review queue, a
+ * balance "the bank said", linked senders). Hand-typed entries stay, without
+ * their message flags. The App Store pictures are taken from this
+ * (tools/store/shots.mjs sets orbit_demo_nosms), so they show what iOS does.
+ */
+export function withoutBankMessages(s: AppState): AppState {
+  return {
+    ...s,
+    txns: s.txns
+      .filter((x: any) => !x.auto && !x.smsKey)
+      .map(({ sms, review, smsKey, pairKey, dupOf, ...x }: any) => x),
+    accounts: s.accounts.map(({ smsBalance, smsBalanceTs, ...a }: any) => ({ ...a, smsLinks: [] })),
+  };
+}
+const noSms = (() => {
+  try {
+    return localStorage.getItem('orbit_demo_nosms') === '1';
+  } catch {
+    return false; // not in a browser
+  }
+})();
+
 let db: AppState = JSON.parse(JSON.stringify(seed));
+if (noSms) db = withoutBankMessages(db);
 // A sample of the brief Claude delivers, so the demo shows where it lands:
 // this morning at 9:48, or twenty minutes ago if it isn't 9:48 yet.
 {
@@ -270,9 +295,11 @@ export function installDemo(): void {
     localStorage.removeItem('orbit_offline_queue');
     // The bank messages the demo's imported entries were "read" from. On a
     // phone these are the real texts, kept on the device.
+    // The iPhone demo has none.
     const H = 3600_000;
     const now = Date.now();
-    localStorage.setItem(
+    if (noSms) localStorage.removeItem('orbit_sms_texts');
+    else localStorage.setItem(
       'orbit_sms_texts',
       JSON.stringify({
         sx1: { sender: 'CIB', ts: now - 5 * H, body: 'Your CIB debit card ending with 1234 was charged for EGP 300.00 at XYZ TRADING CO. Available balance EGP 47,085.50' },

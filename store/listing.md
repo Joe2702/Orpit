@@ -11,10 +11,19 @@ The images are in this folder:
 | --- | --- | --- |
 | App icon | `icon-512.png` | 512 × 512 |
 | Feature graphic | `en/feature-graphic.png`, `ar/feature-graphic.png` | 1024 × 500 |
-| Phone screenshots (upload in order) | `en/screenshot-1-home.png` … `en/screenshot-6-review.png`, and the same names in `ar/` | 1080 × 1920 |
+| Phone screenshots (upload in order) | `en/screenshot-1-today.png` … `en/screenshot-6-week.png`, and the same names in `ar/` | 1080 × 1920 |
 
-They come from the web demo's sample data, so no real person's money is in
-them.
+The icon comes from `brand/icon.svg` (`node tools/brand/render-icons.mjs`).
+The screenshots and the feature graphic are photographed from the current
+build by `node tools/store/shots.mjs`, which also makes the App Store set
+(`ios/`, see `ios-listing.md`). Run it again after any change to a screen
+they show, so the pictures never fall behind the app. They use the web
+demo's sample data, so no real person's money is in them.
+
+In order: Your day, at a glance (Today) · Spending, logged for you (bank
+messages, the one frame about them) · Habits that bend, not break · Know
+what's safe to spend (Money) · Sleep, straight from Health Connect · Your
+week, in one minute.
 
 ---
 
@@ -23,19 +32,26 @@ them.
 **App name** (30 max)
 
 ```
-Orpit: Habits, Money & Sleep
+Orpit: Your Day, Tracked
 ```
+
+A job, not a list of nouns: the short description and the first lines below
+name the areas.
 
 **Short description** (80 max)
 
 ```
-Habits, workouts, sleep and money. Spending tracked from your bank SMS.
+Habits, to-dos, sleep and money. Spending tracked from your bank SMS.
 ```
+
+Play asks for the SMS purpose to be prominent (`PLAY_SMS.md`), so the short
+description and the first paragraph say it. The App Store copy never does:
+the iPhone can't read messages (`ios-listing.md`).
 
 **Full description** (4,000 max)
 
 ```
-Orpit keeps your habits, workouts, sleep and money in one place.
+Orpit shows what today needs and lets you log it in one tap: your habits, to-dos, workouts, sleep and money in one place.
 
 Turn on bank messages and Orpit tracks your spending for you. Every card payment, transfer and salary alert from your bank or mobile wallet becomes a transaction in the right account, with the balance your bank reported. The messages are read on your phone, and their text never leaves it.
 
@@ -47,23 +63,24 @@ MONEY
 • Goals that follow a real account, and your net worth across all of them
 • Several currencies, converted at the day's rate
 
+TODAY
+• Habits due, then late and due tasks, then what's safe to spend and last night's sleep, on one screen
+• Tick a habit or a task in one tap, from the app or a home-screen widget
+
 HABITS
 • Weekly targets: a week counts at 70%, so one slow day doesn't break your run
 • Plan when and where each habit happens
-• Counters for anything you want to tally, and milestones to look back on
+
+TO-DO
+• Lists for school, work or anything else, with due dates and notes
 
 WORKOUTS AND SLEEP
-• Log workouts with sets, distance and time
-• Track sleep: hours, bedtime and how rested you felt
+• Steps, sleep and workouts read from Health Connect, so you don't log them twice
+• Or log workouts with sets, distance and time, and nights with how rested you felt
 
 SEE HOW IT ADDS UP
-• Week, month and year views. Tap any bar for what's behind it
-• A weekly review: one minute to look back, and one thing to aim for next
-• Home-screen widgets
-
-ACCOUNTABILITY PARTNER (optional, 18+)
-• Pair up with someone and keep each other going
-• Share only the trackers you pick. Everything starts private
+• Trends: week, month and year views. Tap any bar for what's behind it
+• Last 7 days: one minute to look back, and one thing to aim for next
 
 PRIVATE BY DEFAULT
 • No ads, no third-party analytics, and your data is never sold
@@ -86,19 +103,19 @@ The first release: habits, workouts, sleep and money in one app, with spending t
 **App name**
 
 ```
-Orpit: العادات والمال والنوم
+Orpit: تتبّع يومك
 ```
 
 **Short description**
 
 ```
-العادات والتمارين والنوم والمال، وإنفاقك يُتتبَّع من رسائل البنك.
+العادات والمهام والنوم والمال، وإنفاقك يُتتبَّع من رسائل البنك.
 ```
 
 **Full description**
 
 ```
-يجمع Orpit عاداتك وتمارينك ونومك وأموالك في مكان واحد.
+يعرض Orpit ما يحتاجه يومك ويتيح لك تسجيله بلمسة واحدة: عاداتك ومهامك وتمارينك ونومك وأموالك في مكان واحد.
 
 فعّل رسائل البنك ويتتبّع Orpit إنفاقك بدلًا منك. كل دفعة بالبطاقة وكل تحويل وكل إشعار براتبك من بنكك أو محفظتك يتحول إلى معاملة في الحساب الصحيح، مع الرصيد الذي أبلغ عنه البنك. تُقرأ الرسائل على هاتفك، ولا يغادره نصها أبدًا.
 
@@ -110,23 +127,24 @@ Orpit: العادات والمال والنوم
 • أهداف مرتبطة بحساب حقيقي، وصافي ثروتك عبر كل حساباتك
 • عملات متعددة تُحوَّل بسعر اليوم
 
+اليوم
+• العادات المستحقة، ثم المهام المتأخرة والمستحقة، ثم المتاح للإنفاق ونوم الليلة الماضية، في شاشة واحدة
+• أنجز عادة أو مهمة بلمسة واحدة، من التطبيق أو من أداة على الشاشة الرئيسية
+
 العادات
 • أهداف أسبوعية: الأسبوع يُحسب عند 70%، فلا يكسر يوم بطيء سلسلتك
 • خطط متى وأين تؤدي كل عادة
-• عدّادات لأي شيء تريد إحصاءه، وإنجازات تعود إليها
+
+المهام
+• قوائم للدراسة أو العمل أو أي شيء آخر، مع مواعيد وملاحظات
 
 التمارين والنوم
-• سجّل تمارينك بالمجموعات والمسافة والوقت
-• تابع نومك: عدد الساعات، وموعد النوم، ومدى شعورك بالراحة
+• الخطوات والنوم والتمارين تُقرأ من Health Connect، فلا تسجّلها مرتين
+• أو سجّل تمارينك بالمجموعات والمسافة والوقت، ونومك ومدى شعورك بالراحة
 
 شاهد كيف يتراكم كل شيء
-• عرض أسبوعي وشهري وسنوي، والمس أي عمود لترى ما وراءه
-• مراجعة أسبوعية: دقيقة لتنظر إلى ما مضى، وهدف واحد للأسبوع القادم
-• أدوات للشاشة الرئيسية
-
-شريك الالتزام (اختياري، لمن هم 18 عامًا فأكثر)
-• اختر شريكًا ليساعد كلٌّ منكما الآخر على الاستمرار
-• شارك فقط المتتبعات التي تختارها، فكل شيء يبدأ خاصًا
+• الاتجاهات: عرض أسبوعي وشهري وسنوي، والمس أي عمود لترى ما وراءه
+• آخر 7 أيام: دقيقة لتنظر إلى ما مضى، وهدف واحد للأسبوع القادم
 
 خاص من البداية
 • بلا إعلانات، وبلا أدوات تحليل لأطراف ثالثة، ولا تُباع بياناتك أبدًا

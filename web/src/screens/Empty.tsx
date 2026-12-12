@@ -22,7 +22,10 @@ export function HomeEmpty() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{todayStr()}</div>
-          <div style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.025em', marginTop: 4, color: 'var(--text)' }}>{t('Welcome to Orpit')}</div>
+          {/* Home's own title style (Home.tsx), so the first day and every day after look alike. */}
+          <h1 className="display" style={{ fontSize: 'clamp(var(--t-title1), 10vw, var(--t-large))', lineHeight: 1.05, marginTop: 4, color: 'var(--text)', marginBottom: 0 }}>
+            {t('Welcome to Orpit')}
+          </h1>
         </div>
         <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'var(--indigo)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-accent)', fontWeight: 700, fontSize: 'var(--t-body)' }}>
           {avatarInitial(state!.profile.name)}
