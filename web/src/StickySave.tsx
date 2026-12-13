@@ -41,9 +41,12 @@ export function StickySave({
    */
   reserve?: number;
 }) {
+  // Floating over the tab bar, it rises with it (the bar sits on the phone's
+  // bottom inset; --tab-lift is how far above its old 16px).
+  const lifted = bottom ? `calc(${bottom}px + var(--tab-lift, 0px))` : 0;
   return (
     <>
-    <div style={{ position: 'sticky', bottom, zIndex: 5, marginTop: 8 }}>
+    <div style={{ position: 'sticky', bottom: lifted, zIndex: 5, marginTop: 8 }}>
       {/* Whatever scrolls under the button has to read as behind it, not as
           part of it. A blur does that over any backdrop; a solid fade cannot,
           because the page background is `--app-bg` — itself a radial gradient,
@@ -91,7 +94,7 @@ export function StickySave({
         {label}
       </Pressable>
     </div>
-    <div aria-hidden style={{ height: reserve ?? bottom }} />
+    <div aria-hidden style={{ height: reserve ?? lifted }} />
     </>
   );
 }

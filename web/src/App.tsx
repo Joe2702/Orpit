@@ -520,7 +520,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   return (
     // The row ignores taps (pointerEvents none) so the space between the
     // capsule and + doesn't block the screen; only the glass is interactive.
-    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 16px 16px', zIndex: 40, pointerEvents: 'none' }}>
+    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 16px calc(16px + var(--tab-lift, 0px))', zIndex: 40, pointerEvents: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, height: 62 }}>
         <div
           ref={capsule}
@@ -1405,7 +1405,7 @@ export function App() {
           <div ref={paneBg} aria-hidden style={{ position: 'absolute', display: 'none', background: 'var(--app-bg)', pointerEvents: 'none' }} />
           <div
             ref={scrollRef}
-            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingBottom: showTabs ? 110 : 0 }}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingTop: 'env(safe-area-inset-top)', paddingBottom: showTabs ? 'calc(110px + var(--tab-lift, 0px))' : 'env(safe-area-inset-bottom)' }}
           >
             {ready && <SyncStatus />}
             {/* Sign in centres itself in the page, so its wrapper fills the
@@ -1444,7 +1444,7 @@ export function App() {
           underneath (a Save button, say) except on Undo itself. With a sheet
           open the bottom is the sheet's, so they show at the top instead. */}
       {toast && (
-        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 92 : 24 }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast" role="status" aria-live="polite">
+        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 'calc(92px + var(--tab-lift, 0px))' : 'calc(24px + env(safe-area-inset-bottom))' }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className="glass-strong" data-lens="toast" role="status" aria-live="polite">
           {toastIcon === 'trophy' ? (
             <Glyph name="trophy" size={18} color="var(--warning)" />
           ) : toastIcon === 'lock' ? (
@@ -1471,6 +1471,9 @@ export function App() {
         </div>
       )}
 
+      {/* Under the status bar, the same: what scrolls up under the clock
+          fades into the page colour. Not over the welcome screen's sky. */}
+      {mobile && screen !== 'welcome' && <div className="scroll-edge-top" aria-hidden />}
       {/* The scroll edge: what scrolls under the tab bar fades and blurs into
           the page colour, so it never competes with the tab labels. */}
       {showTabs && <div className="scroll-edge" aria-hidden />}
@@ -1575,8 +1578,14 @@ export function App() {
           display: 'flex',
           flexDirection: 'column',
           overscrollBehavior: 'none',
-          paddingTop: 'env(safe-area-inset-top)',
-          paddingBottom: 'env(safe-area-inset-bottom)',
+          // The screen runs edge to edge, as the phone's own apps do: what
+          // scrolls passes under the status bar at the top and behind the tab
+          // bar and home indicator at the bottom. The scroller keeps its first
+          // and last lines clear of them (its padding), the top edge fades
+          // under the clock (.scroll-edge-top), and the tab bar sits on the
+          // bottom inset (the home indicator, Android's gesture or button
+          // bar), 16px up where there is none.
+          ['--tab-lift' as string]: 'max(0px, calc(env(safe-area-inset-bottom) - 16px))',
         }}
       >
         {appInner}

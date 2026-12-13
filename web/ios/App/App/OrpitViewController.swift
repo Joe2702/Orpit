@@ -62,7 +62,12 @@ class OrpitViewController: CAPBridgeViewController {
         let end = (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .zero
         let hiding = note.name != UIResponder.keyboardWillChangeFrameNotification
         let keyboard = window.convert(end, from: nil)
-        keyboardCover = hiding ? 0 : max(0, window.bounds.maxY - keyboard.minY)
+        let covered = max(0, window.bounds.maxY - keyboard.minY)
+        // Only a real keyboard (216pt and up on any iPhone) takes room from
+        // the page. Anything shorter is a bar iOS reports with no keyboard on
+        // screen (the form bar, an autofill strip, a hardware keyboard's), and
+        // shrinking for that left a dead band across the bottom of the app.
+        keyboardCover = hiding || covered < 150 ? 0 : covered
         fitWebView(duration: info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25)
     }
 
