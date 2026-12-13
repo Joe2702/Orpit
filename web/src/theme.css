@@ -593,7 +593,8 @@ html[lang='ar'] .display {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 110px;
+  /* As high as the tab bar sits: it rises with the phone's bottom inset. */
+  height: calc(110px + var(--tab-lift, 0px));
   z-index: 39;
   pointer-events: none;
   background: linear-gradient(to top, var(--bg), transparent);
@@ -602,6 +603,26 @@ html[lang='ar'] .display {
   backdrop-filter: blur(10px);
   -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
   mask-image: linear-gradient(to top, #000 55%, transparent);
+}
+
+/* The top edge, under the status bar: the screen scrolls up under the clock
+   and battery and fades and blurs into the page colour there, so they stay
+   readable. As tall as the status bar and a quarter more; nothing where the
+   phone has no inset at the top. */
+.scroll-edge-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(env(safe-area-inset-top) * 1.25);
+  z-index: 39;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 60%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 
 /* ---- Glass ----
@@ -672,6 +693,11 @@ html[lang='ar'] .display {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: linear-gradient(to top, var(--bg) 60%, transparent);
+  }
+  .orbit .scroll-edge-top {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(to bottom, var(--bg) 70%, transparent);
   }
 }
 @keyframes squish {

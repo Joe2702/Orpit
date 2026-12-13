@@ -1,6 +1,14 @@
 package com.orbit.app;
 
+import android.content.pm.PackageInfo;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.WebView;
+
+import androidx.core.view.WindowCompat;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -19,6 +27,44 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbitSteps.class);
         registerPlugin(OrbitText.class);
         super.onCreate(savedInstanceState);
+        drawUnderSystemBars();
+    }
+
+    /**
+     * The app takes the whole screen, as it does on an iPhone: the page runs
+     * under the status bar and the gesture or button bar, and keeps its own
+     * content clear of them with the safe-area insets. Android 15 and later
+     * already work this way. Before 15 it has to be asked for, and only a
+     * WebView from 140 on reports those insets to the page; with an older
+     * one the app stays inside the bars as before, rather than under them
+     * with nothing to tell it where they are.
+     */
+    private void drawUnderSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) return;
+        if (webViewMajorVersion() < 140) return;
+        Window window = getWindow();
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams attrs = window.getAttributes();
+            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(attrs);
+        }
+    }
+
+    private static int webViewMajorVersion() {
+        try {
+            PackageInfo info = WebView.getCurrentWebViewPackage();
+            if (info == null || info.versionName == null) return 0;
+            return Integer.parseInt(info.versionName.split("\\.")[0]);
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     /**
