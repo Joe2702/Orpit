@@ -20,7 +20,9 @@ export type ShortcutTarget =
   | { kind: 'log'; action: ShortcutAction }
   | { kind: 'screen'; screen: ShortcutScreen }
   // A step notification: today's steps.
-  | { kind: 'steps' };
+  | { kind: 'steps' }
+  // Back from Google's sign-in for Fitbit (server/src/fitbit.ts).
+  | { kind: 'fitbit'; ok: boolean };
 
 /** `orbit://log/workout` → 'workout'. Anything unrecognised is ignored. */
 export function parseShortcut(url: string | null | undefined): ShortcutAction | null {
@@ -42,6 +44,8 @@ export function parseScreen(url: string | null | undefined): ShortcutScreen | nu
 /** Both link shapes, in the order they are tried. */
 export function parseTarget(url: string | null | undefined): ShortcutTarget | null {
   if (url && /^orbit:\/\/open\/steps\b/i.test(url.trim())) return { kind: 'steps' };
+  const fb = url ? /^orbit:\/\/fitbit\/(connected|failed)\b/i.exec(url.trim()) : null;
+  if (fb) return { kind: 'fitbit', ok: fb[1].toLowerCase() === 'connected' };
   const action = parseShortcut(url);
   if (action) return { kind: 'log', action };
   const screen = parseScreen(url);

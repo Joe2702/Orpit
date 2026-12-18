@@ -428,6 +428,8 @@ export interface AppState {
   reflections?: Reflection[];
   /** Every page of the notes journal, as an outline, newest first. */
   pages?: PageMeta[];
+  /** Fitbit, read through Google by the server. Optional so older states still load. */
+  fitbit?: FitbitLink;
   /**
    * Totals for history older than the state window. The raw rows aren't sent —
    * one habit tap would otherwise re-download years of entries — but every
@@ -455,3 +457,13 @@ export interface Archive {
 }
 
 export type Range = 'Week' | 'Month' | 'Year' | 'All';
+
+/** Fitbit, read from Google by the server (server/src/fitbit.ts). */
+export interface FitbitLink {
+  /** The server has Google's client set up, so Fitbit can be connected at all. */
+  ready: boolean;
+  linked: boolean;
+  lastSync: number | null;
+  /** Google stopped honouring the sign-in: only connecting again helps. */
+  reconnect: boolean;
+}

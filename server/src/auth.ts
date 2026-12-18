@@ -21,6 +21,24 @@ export function signToken(userId: number, ver = 0): string {
   return jwt.sign({ uid: userId, ver }, SECRET, { expiresIn: '30d' });
 }
 
+/**
+ * A short-lived signed note that makes a round trip through another site (an
+ * OAuth `state`). Signed with a key of its own, so a note can never pass as a
+ * sign-in token, and stamped with what it's for.
+ */
+export function signNote(data: Record<string, unknown>, purpose: string, ttl = '20m'): string {
+  return jwt.sign({ ...data, p: purpose }, `${SECRET}:note`, { expiresIn: ttl } as jwt.SignOptions);
+}
+
+export function readNote<T>(token: string, purpose: string): T | null {
+  try {
+    const v = jwt.verify(token, `${SECRET}:note`) as Record<string, unknown>;
+    return v?.p === purpose ? (v as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

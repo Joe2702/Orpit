@@ -7,6 +7,7 @@ import { STEP_GOAL, backgroundStatus, configureStepAlerts, requestBackground, st
 import { num, t, tn } from '../i18n';
 import { Pressable } from '../ui';
 import { isIOS } from '../lib/platform';
+import { connectFitbit, importedNote, syncFitbit } from '../lib/fitbit';
 
 const btn = (primary: boolean): React.CSSProperties => ({
   height: 52,
@@ -241,6 +242,98 @@ export function HealthSheet() {
             {t('Stop syncing')}
           </Pressable>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', textAlign: 'center', marginTop: 8 }}>{t('What’s already imported stays.')}</div>
+        </>
+      )}
+      <FitbitCard />
+    </div>
+  );
+}
+
+/**
+ * Fitbit, read from Google by the server (lib/fitbit.ts). Fitbit writes no
+ * sleep or workouts to Apple Health, so on an iPhone this is the only way in;
+ * on Android it also works without Health Connect.
+ */
+function FitbitCard() {
+  const { state, applyState, showToast, haptic } = useStore();
+  const [busy, setBusy] = useState<'connect' | 'sync' | null>(null);
+  const f = state?.fitbit;
+  if (!f) return null;
+  const fail = (e: unknown) => showToast(e instanceof Error ? e.message : t('Couldn’t reach Fitbit just now. Try again in a moment.'));
+
+  const connect = async () => {
+    haptic();
+    setBusy('connect');
+    try {
+      await connectFitbit();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const sync = async () => {
+    haptic();
+    setBusy('sync');
+    try {
+      const r = await syncFitbit();
+      applyState(r);
+      showToast(importedNote(r.imported) ?? t('Up to date'));
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const disconnect = async () => {
+    haptic();
+    try {
+      applyState(await api.fitbitDisconnect());
+      showToast(t('Fitbit disconnected'));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', margin: '8px 0 8px' };
+  return (
+    <div style={{ marginTop: 32 }}>
+      <div style={{ fontSize: 'var(--t-title3)', fontWeight: 700, color: 'var(--text)', margin: '0 2px 8px' }}>Fitbit</div>
+      {!f.linked ? (
+        <>
+          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55, margin: '0 2px 12px' }}>
+            {isIOS()
+              ? t('Fitbit doesn’t share sleep or workouts with Apple Health. Connect it with the Google account your Fitbit uses, and Orpit reads your sleep, workouts and steps from there.')
+              : t('Connect Fitbit with the Google account it uses, and Orpit reads your sleep, workouts and steps from there, with or without Health Connect.')}
+          </div>
+          <Pressable block aria-disabled={!!busy} onClick={busy ? undefined : connect} className="press99" style={{ ...btn(true), opacity: busy ? 0.6 : 1 }}>
+            {busy === 'connect' ? t('Opening Google…') : t('Connect Fitbit')}
+          </Pressable>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', lineHeight: 1.5, margin: '8px 2px 0' }}>{t('Orpit only reads. You can disconnect any time.')}</div>
+        </>
+      ) : (
+        <>
+          <div style={card}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: f.reconnect ? 'var(--danger)' : 'var(--success)' }} />
+              <span style={{ fontSize: 'var(--t-body)', color: 'var(--text)' }}>{f.reconnect ? t('Sign in again to keep syncing') : t('Connected')}</span>
+            </div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
+              {f.lastSync ? t('Last synced {when}', { when: ago(f.lastSync) }) : t('Not synced yet')}
+            </div>
+          </div>
+          {f.reconnect ? (
+            <Pressable block aria-disabled={!!busy} onClick={busy ? undefined : connect} className="press99" style={{ ...btn(true), opacity: busy ? 0.6 : 1 }}>
+              {busy === 'connect' ? t('Opening Google…') : t('Connect Fitbit')}
+            </Pressable>
+          ) : (
+            <Pressable block aria-disabled={!!busy} onClick={busy ? undefined : sync} className="press99" style={{ ...btn(true), opacity: busy ? 0.6 : 1 }}>
+              {busy === 'sync' ? t('Syncing…') : t('Sync now')}
+            </Pressable>
+          )}
+          <Pressable block onClick={disconnect} style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', marginTop: 16, cursor: 'pointer' }}>
+            {t('Disconnect Fitbit')}
+          </Pressable>
         </>
       )}
     </div>

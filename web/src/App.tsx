@@ -51,6 +51,7 @@ import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
 import { Pressable } from './ui';
 import { NetWorthScreen } from './screens/NetWorthCard';
+import { fitbitDue, fitbitPending, importedNote, syncFitbit } from './lib/fitbit';
 
 // Screens and sheets that aren't needed to open the app and log something load
 // when first used, so a cold start parses less. A few seconds after launch the
@@ -1111,6 +1112,7 @@ export function App() {
   // shows when it last worked.
   const healthBusy = useRef(false);
   const stepsBusy = useRef(false);
+  const fitbitBusy = useRef(false);
   useEffect(() => {
     if (!authed) return;
     const run = () => {
@@ -1137,6 +1139,21 @@ export function App() {
           .catch(() => {})
           .finally(() => {
             stepsBusy.current = false;
+          });
+      }
+      // Fitbit, read through Google by the server (lib/fitbit.ts): at most every half hour.
+      if (!fitbitBusy.current && fitbitDue(cur)) {
+        fitbitBusy.current = true;
+        const signingIn = fitbitPending();
+        syncFitbit()
+          .then((r) => {
+            applyState(r);
+            const note = importedNote(r.imported) ?? (signingIn ? t('Fitbit is connected') : null);
+            if (note) showToast(note);
+          })
+          .catch(() => {})
+          .finally(() => {
+            fitbitBusy.current = false;
           });
       }
       if (healthBusy.current || !syncDue()) return;
@@ -1328,6 +1345,22 @@ export function App() {
       open('steps');
       return;
     }
+    if (shortcut.kind === 'fitbit') {
+      // Back from Google's sign-in: bring in the last month straight away.
+      if (!shortcut.ok || fitbitBusy.current) return;
+      fitbitBusy.current = true;
+      showToast(t('Fitbit is connected'));
+      syncFitbit()
+        .then((r) => {
+          applyState(r);
+          showToast(importedNote(r.imported) ?? t('Fitbit is connected'));
+        })
+        .catch((e) => showToast(e instanceof Error ? e.message : t('Couldn’t reach Fitbit just now. Try again in a moment.')))
+        .finally(() => {
+          fitbitBusy.current = false;
+        });
+      return;
+    }
     if (shortcut.kind === 'screen') {
       // Tapping a widget lands on the screen it summarises, under its tab.
       jump(shortcut.screen);
@@ -1336,7 +1369,7 @@ export function App() {
     if (shortcut.action === 'workout') open('workout');
     else if (shortcut.action === 'sleep') open('sleep');
     else jump('faddtx'); // expenses use the full add-transaction screen, over Money
-  }, [shortcut, ready, authed, open, go, jump]);
+  }, [shortcut, ready, authed, open, go, jump, applyState, showToast]);
 
   // ---- The sheet: springs up, follows a pull, springs away ----
   // A closed sheet stays on screen while it slides away, showing the store as

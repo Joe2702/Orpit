@@ -690,3 +690,18 @@ CREATE TABLE IF NOT EXISTS pages (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, day)
 );
+
+-- ===== Fitbit, read from Google (server/src/fitbit.ts) =====
+-- One link a person: the Google sign-in their Fitbit lives in, as tokens
+-- sealed with the server's key. reconnect is set when Google stops honouring
+-- the refresh token, so the app can ask for a new sign-in.
+CREATE TABLE IF NOT EXISTS fitbit_links (
+  user_id        BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  refresh_token  TEXT,
+  access_token   TEXT,
+  access_expires TIMESTAMPTZ,
+  scopes         TEXT NOT NULL DEFAULT '',
+  reconnect      BOOLEAN NOT NULL DEFAULT FALSE,
+  linked_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_sync_at   TIMESTAMPTZ
+);
