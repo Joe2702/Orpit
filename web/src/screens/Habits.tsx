@@ -1,9 +1,11 @@
 import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
-import { Ring, Heat, HEAT_OPS } from '../lib/charts';
+import { Ring, HEAT_OPS } from '../lib/charts';
+import { HabitHeat } from '../HabitHeat';
+import { dayShares } from '../lib/habitDay';
 import { Card, DetailHeader, RangeSeg, SectionLabel, Pressable } from '../ui';
-import { dayLetter, dayName } from '../lib/period';
+import { dayLetter, dayName, startOfDay } from '../lib/period';
 import { dayKey, habitSubtitle } from '../lib/format';
 import { Reorderable } from '../Reorderable';
 import { api } from '../api';
@@ -25,6 +27,8 @@ export function Habits() {
   // The heatmap day tapped, to say how much of that day's habits got done.
   const [heatDay, setHeatDay] = React.useState<number | null>(null);
   const todayDow = new Date().getDay();
+  const heatFrom = h.period.range === 'All' ? startOfDay(h.firstCheckin ?? Date.now()) : h.period.start;
+  const heatUntil = h.period.range === 'All' ? startOfDay(Date.now()) + 1 : h.period.end;
   const sections = sectionsOf(state!.profile);
   const slotName = (hb: (typeof h.habits)[number]) => {
     const s = slotOf(sections, hb);
@@ -253,9 +257,17 @@ export function Habits() {
       </Card>
 
       <Card style={{ padding: 16, marginBottom: 16 }}>
-        <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('Last 12 weeks')}</div>
-        <Heat grid={h.grid} colorKey={areaKey('habits')} since={h.firstCheckin} picked={heatDay} onPick={(d) => setHeatDay((p) => (p === d ? null : d))} />
-        {heatDay != null && <HeatDaySummary day={heatDay} />}
+        {/* The same days the range control above is on, whichever it is. */}
+        <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('Tap a day to see how much of it you did')}</div>
+        <HabitHeat
+          state={state!}
+          from={heatFrom}
+          until={heatUntil}
+          calendar={h.period.range === 'Week' || h.period.range === 'Month'}
+          picked={heatDay}
+          onPick={(d) => setHeatDay((p) => (p === d ? null : d))}
+        />
+        {heatDay != null && heatDay >= heatFrom && heatDay < heatUntil && <HeatDaySummary day={heatDay} />}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 16, fontSize: 'var(--t-cap2)', color: 'var(--text2)' }}>
           <span>{t('Less')}</span>
           {legendSwatch('color-mix(in srgb,var(--text2) 12%,transparent)')}
@@ -269,24 +281,19 @@ export function Habits() {
   );
 }
 
-/**
- * Under the heatmap, for the day tapped on it: how many habits got checked off
- * and what share of all of them that is, the same measure the squares'
- * shades are cut from.
- */
+/** Under the heatmap, for the day tapped on it: how many of that day's habits got done, and the share. */
 function HeatDaySummary({ day }: { day: number }) {
   const { state } = useStore();
-  const key = dayKey(day);
-  const done = new Set(state!.checkins.filter((c) => c.day === key).map((c) => c.habitId)).size;
-  const total = state!.habits.length;
-  const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+  const { done, planned, pct } = dayShares(state!)(day);
   return (
-    <div role="status" style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 16, padding: '12px 16px', borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--surface2)' }}>
+    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '12px 16px', borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--surface2)' }}>
       <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', color: 'var(--text)' }}>
         {date(day, { weekday: 'long', day: 'numeric', month: 'long' })}
-        <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('{n} of {total} habits done', { n: num(done), total: num(total) })}</span>
+        <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>
+          {planned ? t('{n} of {total} habits done', { n: num(done), total: num(planned) }) : t('Nothing scheduled')}
+        </span>
       </span>
-      <span style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{num(pct)}%</span>
+      <span style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: planned ? 'var(--text)' : 'var(--text3)', fontVariantNumeric: 'tabular-nums' }}>{planned ? t('{n}%', { n: pct }) : '—'}</span>
     </div>
   );
 }

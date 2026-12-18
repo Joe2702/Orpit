@@ -217,6 +217,32 @@ export function installDigitShaper(root: HTMLElement): void {
   }).observe(root, { subtree: true, childList: true, characterData: true });
 }
 
+/**
+ * Run `fn` in another language, then put the app's back: for something made to
+ * be shared in a language of its own (the monthly recap card, in English or
+ * Arabic whatever the app is in). `fn` runs synchronously, so nothing else
+ * draws in between. Numbers keep the reader's digits setting.
+ */
+export async function inLanguage<T>(l: Lang, fn: () => T): Promise<T> {
+  let d: Dict | null = null;
+  let data: Record<string, string> | null = null;
+  if (l === 'ar') {
+    const m = await import('./ar');
+    d = m.AR;
+    data = m.AR_DATA;
+  }
+  const saved = { lang, dict, dataDict, rules };
+  lang = l;
+  dict = d;
+  dataDict = data;
+  rules = null;
+  try {
+    return fn();
+  } finally {
+    ({ lang, dict, dataDict, rules } = saved);
+  }
+}
+
 /** For tests: use a language without loading the real dictionary. */
 export function __setLangForTest(l: Lang, d: Dict | null = null, data: Record<string, string> | null = null, dg: Digits = 'latn'): void {
   lang = l;

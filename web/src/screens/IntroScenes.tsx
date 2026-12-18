@@ -11,6 +11,7 @@ import { money0 } from '../lib/format';
 import { FLAGS } from '../lib/flags';
 import { isRTL, t, tk } from '../i18n';
 import { Pressable } from '../ui';
+import { dayLetter } from '../lib/period';
 
 // One colour: the accent (which follows the person's choice in Profile), in a
 // few strengths, and white. The tour is space, not a paint box.
@@ -742,11 +743,11 @@ export function MoneyVisual() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Watch it add up: trends, stories, the morning brief
+// 7. Watch it add up: trends, stories, the monthly recap
 
 export function InsightsVisual() {
   const bars = [42, 64, 50, 78, 58, 88, 70];
-  const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const days = [0, 1, 2, 3, 4, 5, 6].map(dayLetter);
   const pts = bars.map((b, i) => `${18 + i * 34},${118 - b}`).join(' ');
   return (
     <div style={{ position: 'relative', width: 300, height: 290 }} aria-hidden>
@@ -792,13 +793,10 @@ export function InsightsVisual() {
           <div style={{ fontSize: 9.5, color: 'var(--ink3)', marginTop: 8, textAlign: 'center' }}>{t('this month')}</div>
         </div>
       )}
-      {/* The morning brief: a sun coming up. */}
+      {/* The monthly recap: a card rising, ready to share. */}
       <div style={{ position: 'absolute', insetInlineStart: 0, bottom: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px 9px 10px', borderRadius: 999, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.14)', animation: 'rise .55s cubic-bezier(.2,.8,.2,1) 1.2s both' }}>
-        <span style={{ position: 'relative', width: 26, height: 18, overflow: 'hidden', display: 'block' }}>
-          <span style={{ position: 'absolute', left: 4, bottom: -9, width: 18, height: 18, borderRadius: '50%', background: `radial-gradient(circle at 40% 35%, #fff, ${tone(45)})`, animation: 'sunrise 1.6s cubic-bezier(.2,.8,.2,1) 1.4s both' }} />
-          <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1.5, background: 'rgba(255,255,255,.6)' }} />
-        </span>
-        <span style={{ fontSize: 12.5, fontWeight: 650, color: 'var(--ink)' }}>{t('Your morning brief')}</span>
+        <span style={{ position: 'relative', width: 18, height: 22, display: 'block', borderRadius: 4, background: `linear-gradient(160deg, #fff, ${tone(45)})`, animation: 'popIn .7s cubic-bezier(.3,1.4,.5,1) 1.4s both' }} />
+        <span style={{ fontSize: 12.5, fontWeight: 650, color: 'var(--ink)' }}>{t('Your monthly recap')}</span>
       </div>
     </div>
   );

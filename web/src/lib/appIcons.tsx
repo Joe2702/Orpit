@@ -13,7 +13,8 @@ export type GlyphName =
   | 'star' | 'medal' | 'rocket' | 'target' | 'compass' | 'shield'
   | 'sparkle' | 'calendar' | 'camera' | 'crown' | 'trophy' | 'gift'
   | 'search' | 'lock' | 'plus' | 'bolt' | 'link' | 'alert' | 'zen'
-  | 'cash' | 'receipt' | 'trendUp' | 'planet' | 'pause' | 'play' | 'sun';
+  | 'cash' | 'receipt' | 'trendUp' | 'planet' | 'pause' | 'play' | 'sun'
+  | 'notebook' | 'pencil' | 'folder' | 'share';
 
 const P: Record<GlyphName, React.ReactNode> = {
   dumbbell: <><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" /></>,
@@ -55,6 +56,10 @@ const P: Record<GlyphName, React.ReactNode> = {
   pause: <><path d="M9 5v14M15 5v14" /></>,
   play: <><path d="M7 4.5l12 7.5-12 7.5z" /></>,
   sun: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v2.5M12 19v2.5M21.5 12H19M5 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3" /></>,
+  notebook: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 3v18M12 8h4M12 12h4" /></>,
+  pencil: <><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" /><path d="M13.5 7l3 3" /></>,
+  folder: <><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" /></>,
+  share: <><path d="M12 15V3.5M8 7.5l4-4 4 4" /><path d="M7 11H5.5v9.5h13V11H17" /></>,
 };
 
 export function Glyph({
@@ -81,15 +86,3 @@ export function Glyph({
   );
 }
 
-/**
- * The morning brief's sunrise, drawn on its own 22-unit grid. One mark for
- * the brief wherever it's offered (Today's header, its row on You), so it
- * never looks like Claude's row or anything else.
- */
-export function BriefIcon({ size = 20, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden style={{ display: 'block', flex: 'none', fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-      <path d="M3 15.5h16M6 15.5a5 5 0 0 1 10 0M11 4.5v2.2M4.6 8.1l1.5 1.5M17.4 8.1l-1.5 1.5M7 18.5h8" />
-    </svg>
-  );
-}

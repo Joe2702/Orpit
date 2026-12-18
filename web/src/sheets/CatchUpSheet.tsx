@@ -4,9 +4,9 @@ import { api } from '../api';
 import { dayKey } from '../lib/format';
 import { t, tData } from '../i18n';
 import { tickBlocked } from '../lib/sections';
+import { dayLetter } from '../lib/period';
 
 const D = 86400000;
-const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /**
  * Fill in the last 7 days for every habit at once — the fix for coming back
@@ -73,7 +73,7 @@ export function CatchUpSheet() {
                   const locked = scheduled && tickBlocked(state!, h.id, ds);
                   return (
                     <div key={tx} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                      <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, color: 'var(--text2)' }}>{WD[dt.getDay()]}</span>
+                      <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, color: 'var(--text2)' }}>{dayLetter(dt.getDay())}</span>
                       <div tabIndex={scheduled ? 0 : undefined}
                         onClick={() => scheduled && toggle(h.id, ds)}
                         className={scheduled ? 'press92' : undefined}

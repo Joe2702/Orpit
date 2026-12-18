@@ -20,6 +20,7 @@ import { fetchRates } from './fx.js';
 import { SCHEMA_SQL } from './schema.js';
 import { deletionPages, legalPage, legalRouter, pickLang } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
+import { journalRouter } from './journal.js';
 import { cleanSections, cleanSlot } from './sections.js';
 import { AppleKeys, AppleTokenError, appleClientIds, appleName, verifyAppleToken, type AppleIdentity } from './apple.js';
 
@@ -268,28 +269,33 @@ app.post(
 // trust anyone but Google.
 const GOOGLE_TOKENINFO =
   (process.env.NODE_ENV === 'test' && process.env.GOOGLE_TOKENINFO_URL) || 'https://oauth2.googleapis.com/tokeninfo';
+/** What Google says a credential (an ID token) is, once it's known to be Google's and issued for our app; or why not. */
+async function readGoogleToken(credential: string): Promise<{ payload: any } | { status: number; error: string }> {
+  if (!credential) return { status: 400, error: 'Missing Google credential' };
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) return { status: 500, error: 'Google sign-in is not configured' };
+  let payload: any;
+  try {
+    const r = await fetch(GOOGLE_TOKENINFO + '?id_token=' + encodeURIComponent(credential));
+    payload = await r.json();
+  } catch {
+    return { status: 401, error: 'Could not verify Google sign-in' };
+  }
+  const iss = payload?.iss;
+  if (payload?.aud !== clientId || !(iss === 'accounts.google.com' || iss === 'https://accounts.google.com')) {
+    return { status: 401, error: 'Invalid Google sign-in' };
+  }
+  return { payload };
+}
+
 app.post(
   '/api/auth/google',
   rateLimit('google', 30, 10 * 60 * 1000),
   wrap(async (req, res) => {
-    const credential = String(req.body.credential || '');
-    if (!credential) return res.status(400).json({ error: 'Missing Google credential' });
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    if (!clientId) return res.status(500).json({ error: 'Google sign-in is not configured' });
-
     // Verify the ID token with Google and confirm it was issued for our app.
-    let payload: any;
-    try {
-      const r = await fetch(GOOGLE_TOKENINFO + '?id_token=' + encodeURIComponent(credential));
-      payload = await r.json();
-    } catch {
-      return res.status(401).json({ error: 'Could not verify Google sign-in' });
-    }
-    const aud = payload.aud;
-    const iss = payload.iss;
-    if (aud !== clientId || !(iss === 'accounts.google.com' || iss === 'https://accounts.google.com')) {
-      return res.status(401).json({ error: 'Invalid Google sign-in' });
-    }
+    const token = await readGoogleToken(String(req.body.credential || ''));
+    if ('error' in token) return res.status(token.status).json({ error: token.error });
+    const { payload } = token;
     const email = String(payload.email || '').trim().toLowerCase();
     const googleId = String(payload.sub || '');
     const name = String(payload.name || email.split('@')[0] || 'Friend');
@@ -667,6 +673,32 @@ app.post(
     await query('UPDATE users SET email_verified = TRUE WHERE id = $1 AND email = $2', [row.user_id, row.email]);
     await query('DELETE FROM email_verifications WHERE user_id = $1', [row.user_id]);
     res.json({ ok: true });
+  })
+);
+
+// Confirm the address with Google instead of a link: the person, already
+// signed in here, signs in to the Google account with the same address, and
+// Google vouches that it's theirs. The same proof as opening the email, with
+// no email to send. It confirms the address and nothing else: Google isn't
+// linked as a way to sign in.
+app.post(
+  '/api/verify/google',
+  requireAuth,
+  rateLimit('verify-google', 20, 60 * 60 * 1000),
+  wrap(async (req, res) => {
+    const uid = req.userId!;
+    const token = await readGoogleToken(String(req.body.credential || ''));
+    if ('error' in token) return res.status(token.status).json({ error: token.error });
+    const { payload } = token;
+    const vouched = payload.email_verified === true || payload.email_verified === 'true';
+    const email = String(payload.email || '').trim().toLowerCase();
+    const u = await one<{ email: string }>('SELECT email FROM users WHERE id = $1', [uid]);
+    if (!u) return res.status(404).json({ error: 'Not found' });
+    if (!vouched || !email || email !== u.email.trim().toLowerCase())
+      return res.status(400).json({ error: 'That Google account has a different email' });
+    await query('UPDATE users SET email_verified = TRUE WHERE id = $1 AND lower(email) = $2', [uid, email]);
+    await query('DELETE FROM email_verifications WHERE user_id = $1', [uid]);
+    res.json(await buildState(uid));
   })
 );
 
@@ -2825,6 +2857,8 @@ app.post(
       await c.query('DELETE FROM todos WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM health_ignored WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM assistant_briefs WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM reflections WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM pages WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM todo_lists WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM habit_checkins WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM count_logs WHERE user_id = $1', [uid]);
@@ -3150,7 +3184,11 @@ const USAGE_NAMES = new Set([
   'budget_alert',
   'report_view',
   'partner_open',
+  // Sent by Orpit before the morning brief was taken out; kept so their counts still land.
   'brief_open',
+  'reflect_add',
+  'page_write',
+  'recap_share',
 ]);
 
 app.post(
@@ -3398,6 +3436,8 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
 
 // ---------------- Public legal pages ----------------
 app.use(partnerRouter);
+// The evening reflection and the notes journal (journal.ts).
+app.use(journalRouter);
 
 // Ahead of the SPA, so /privacy and /delete-account are real documents a Play
 // reviewer can read with no account, no sign-in and no JavaScript. Play requires

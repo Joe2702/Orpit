@@ -1,9 +1,10 @@
 import { Capacitor } from '@capacitor/core';
-import type { AppState, Habit, StepDay, Txn } from '../types';
+import type { AppState, Habit, Page, StepDay, Txn } from '../types';
 import { dayKey } from './format';
 import { serverError } from './serverError';
 import { STEP_GOAL } from './steps';
 import { toBackup } from './guestImport';
+import { cleanPage, isBlank, pageMeta } from './pages';
 import { t } from '../i18n';
 
 // Orpit without an account (audit IA-X1).
@@ -13,8 +14,8 @@ import { t } from '../i18n';
 // request api.ts would send goes to handleGuest() below instead, a small
 // stand-in for the server that keeps the account on the phone, in the same
 // shape the server sends (demo.ts showed the app runs happily that way). What
-// only the server can do (backup, the Claude brief, the partner, the website,
-// receipts, bank messages) answers AccountNeededError, which the app turns into
+// only the server can do (backup, the partner, the website, receipts, bank
+// messages) answers AccountNeededError, which the app turns into
 // a calm "Back up and sync to use this", never an error.
 //
 // When the person signs in, the copy here is uploaded through the server's
@@ -247,7 +248,8 @@ export function freshGuestState(now = Date.now()): AppState {
     todos: [],
     wTemplates: [],
     steps: [],
-    assistantBrief: null,
+    reflections: [],
+    pages: [],
     archive: { workouts: 0, nights: 0, txns: 0, countLogs: 0, checkins: 0, txnSum: 0, activeDays: 0, earliestTs: null, accSums: {}, windowDays: 400 },
   };
 }
@@ -256,8 +258,12 @@ export function freshGuestState(now = Date.now()): AppState {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Body = Record<string, any>;
-/** What the guest copy keeps beside the app state: health entries deleted here, so a sync doesn't bring them back. */
-type Db = AppState & { healthIgnored?: string[]; nextId?: number };
+/**
+ * What the guest copy keeps beside the app state: health entries deleted here,
+ * so a sync doesn't bring them back, and each page of Notes in full (the state
+ * carries only their outlines, as the server's does).
+ */
+export type Db = AppState & { healthIgnored?: string[]; nextId?: number; pageDocs?: Record<string, Page> };
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^\d{2}:\d{2}$/;
@@ -446,6 +452,8 @@ function tidy(db: Db): void {
   db.recurring.sort((a, b) => (a.nextTs ?? Infinity) - (b.nextTs ?? Infinity));
   db.todos.sort((a, b) => a.sort - b.sort || Number(a.id) - Number(b.id));
   (db.steps || []).sort((a, b) => (a.day < b.day ? -1 : 1));
+  (db.reflections || []).sort((a, b) => (a.day < b.day ? 1 : -1));
+  db.pages = Object.values(db.pageDocs || {}).map(pageMeta).sort((a, b) => (a.day < b.day ? 1 : -1));
 }
 
 /**
@@ -457,11 +465,41 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
   const done = (extra?: Record<string, unknown>) => {
     postDueRecurring(db, now);
     tidy(db);
-    return extra ? { ...db, ...extra } : db;
+    // The pages in full stay in the copy; the app gets their outlines, as from the server.
+    return { ...db, pageDocs: undefined, ...extra };
   };
   const find = <T extends { id: string }>(list: T[], id: string, missing: string): T => list.find((x) => x.id === id) ?? fail(missing);
   const route = `${method} /${p.map((s, i) => (i === 1 && /^\d+$/.test(s) ? ':id' : s)).join('/')}`;
   const id = p[1];
+
+  // ---- The evening reflection and the notes journal: one of each per day ----
+  if ((p[0] === 'reflections' || p[0] === 'pages') && p.length === 2) {
+    const day = p[1];
+    if (!DATE_ONLY.test(day)) fail('Pick a date');
+    if (p[0] === 'reflections') {
+      if (method !== 'PUT' && method !== 'DELETE') throw new AccountNeededError();
+      db.reflections = (db.reflections || []).filter((r) => r.day !== day);
+      if (method === 'PUT') {
+        const summary = text(String(b.summary ?? '').replace(/\s*\n\s*/g, ' '), 140);
+        const body = text(String(b.body ?? '').replace(/\r\n?/g, '\n'), 2000);
+        if (summary || body) db.reflections.push({ day, summary, body, ts: now });
+      }
+      return done();
+    }
+    const docs = (db.pageDocs ||= {});
+    // A day with no page answers null, where the server says 404.
+    if (method === 'GET') return docs[day] ?? null;
+    if (method === 'PUT') {
+      const page = cleanPage(day, b as Partial<Page>, now);
+      if (isBlank(page)) delete docs[day];
+      else docs[day] = page;
+      return done();
+    }
+    if (method === 'DELETE') {
+      delete docs[day];
+      return done();
+    }
+  }
 
   switch (route) {
     case 'GET /state':
@@ -498,7 +536,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     case 'POST /reset': {
       // Every entry goes; the person's settings stay, as on the server.
       const fresh = freshGuestState(now);
-      Object.assign(db, { ...fresh, profile: db.profile, healthIgnored: [] });
+      Object.assign(db, { ...fresh, profile: db.profile, healthIgnored: [], pageDocs: {} });
       return done();
     }
 
@@ -837,8 +875,8 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     }
   }
 
-  // The rest needs the server: receipts, bank messages, the partner, the
-  // Claude brief, feedback, web push, importing a file, account security.
+  // The rest needs the server: receipts, bank messages, the partner,
+  // feedback, web push, importing a file, account security.
   throw new AccountNeededError();
 }
 

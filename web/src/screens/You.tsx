@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
 import { computeBadges } from '../lib/badges';
-import { assistantSetUp } from '../lib/assistant';
-import { briefPrefs } from '../lib/brief';
 import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
 import { isIOS } from '../lib/platform';
-import { BriefIcon, Glyph } from '../lib/appIcons';
+import { nativeGoogleAvailable, nativeGoogleSignIn } from '../lib/googleAuth';
+import { Glyph } from '../lib/appIcons';
 import { Avatar, SectionLabel, Pressable } from '../ui';
 import { IconChevron } from '../icons';
 import { t } from '../i18n';
@@ -49,7 +48,8 @@ function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode;
 
 /**
  * The You tab (audit IA-03): who you are and the personal parts of Orpit,
- * the morning brief, the week review, achievements, a partner for someone
+ * your notes, the evening reflection, the monthly recap, the week review,
+ * achievements, a partner for someone
  * who already has one, and the apps you've connected, with every preference
  * one row down in Settings, grouped the way iOS Settings groups them. It
  * used to be a fifteen-section settings page called Profile with
@@ -242,17 +242,11 @@ export function You() {
           only one that involves another person, so it says plainly where
           things stand. */}
       <div style={card}>
-        {/* The brief's home now that it has left Today (IA-05): Orpit's own,
-            so it sits here rather than beside Claude, while it's switched on
-            or Claude has sent one. */}
-        {(briefPrefs().on || !!state!.assistantBrief) && (
-          <Row
-            icon={<BriefIcon size={19} color="var(--text2)" />}
-            title={t('Your morning brief')}
-            note={t('Last night, today’s plan and your money, in a minute.')}
-            onClick={() => go('brief')}
-          />
-        )}
+        {/* Notes and the evening reflection are written here; the recap
+            gathers a month of everything into one card to share. */}
+        <Row icon={<Glyph name="notebook" size={19} color="var(--text2)" />} title={t('Notes')} note={t('A page for every day')} onClick={() => go('notes')} />
+        <Row icon={<Glyph name="sprout" size={19} color="var(--text2)" />} title={t('Get better tomorrow')} note={t('A few lines at the end of each day')} onClick={() => go('reflections')} />
+        <Row icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month on one card, to share')} onClick={() => go('recap')} />
         <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
         <Row
           icon={<Glyph name="trophy" size={19} color="var(--text2)" />}
@@ -287,31 +281,25 @@ export function You() {
       </div>
 
       {/* Steps, sleep and workouts from the person's health app, by way of
-          Health Connect (Android) or Apple Health (iOS), and the morning
-          brief Claude writes. */}
-      <SectionLabel>{t('Connected apps')}</SectionLabel>
-      <div style={card}>
-        <Row
-          icon={<Glyph name="sparkle" size={19} color="var(--text2)" />}
-          title={t('Claude')}
-          note={assistantSetUp() ? t('Sends your morning brief here') : t('Get Claude’s morning brief in Orpit')}
-          onClick={() => (guest ? void needAccount() : open('assistant'))}
-          last={!healthSupported()}
-        />
-        {healthSupported() && (
-          <Row
-            icon={
-              <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
-                <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
-              </svg>
-            }
-            title={t('Health app')}
-            note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : isIOS() ? t('Steps, sleep and workouts from Apple Health') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
-            onClick={() => open('health')}
-            last
-          />
-        )}
-      </div>
+          Health Connect (Android) or Apple Health (iOS). */}
+      {healthSupported() && (
+        <>
+          <SectionLabel>{t('Connected apps')}</SectionLabel>
+          <div style={card}>
+            <Row
+              icon={
+                <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+                  <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
+                </svg>
+              }
+              title={t('Health app')}
+              note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : isIOS() ? t('Steps, sleep and workouts from Apple Health') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
+              onClick={() => open('health')}
+              last
+            />
+          </div>
+        </>
+      )}
 
       <div style={card}>
         <Row
@@ -336,11 +324,28 @@ export function You() {
  * every other card on You. Sending waits out a server that's asleep (up to a
  * minute on its free plan) instead of asking the person to try again, and a
  * reason the server gives ("Email isn't set up on the server yet") is shown as
- * it is.
+ * it is. In the app, someone whose address is a Google one can confirm it by
+ * signing in to that account instead: nothing to wait for in the inbox.
  */
 function ConfirmEmailCard() {
-  const { haptic, showToast } = useStore();
+  const { haptic, showToast, applyState } = useStore();
   const [sending, setSending] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const withGoogle = async () => {
+    if (asking) return;
+    haptic();
+    setAsking(true);
+    try {
+      applyState(await api.verifyWithGoogle(await nativeGoogleSignIn()));
+      showToast(t('Email confirmed'));
+    } catch (e) {
+      // Closing Google's sheet throws too, and isn't news.
+      const msg = e instanceof Error ? e.message : t('Google sign-in failed');
+      if (!/cancel|closed|dismiss/i.test(msg)) showToast(msg);
+    } finally {
+      setAsking(false);
+    }
+  };
   const waking = (e: unknown) => e instanceof ApiError && e.status >= 502 && e.status <= 504 && e.message === t('Orpit is waking up. Try again in a few seconds.');
   const send = async () => {
     if (sending) return;
@@ -364,26 +369,38 @@ function ConfirmEmailCard() {
       setSending(false);
     }
   };
+  const google = nativeGoogleAvailable();
+  const button = (label: string, onClick: () => void, busy: boolean, main: boolean) => (
+    <Pressable
+      onClick={onClick}
+      aria-disabled={busy || undefined}
+      className="press92"
+      style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: main ? 'var(--indigo)' : 'var(--surface2)', color: main ? 'var(--on-accent)' : 'var(--text)', opacity: busy ? 0.6 : 1, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: busy ? 'default' : 'pointer' }}
+    >
+      {label}
+    </Pressable>
+  );
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px 16px 16px', marginBottom: 24 }}>
-      <span style={iconBox}>
-        <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
-          <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
-          <path d="M2 5l7.5 5.5L17 5" />
-        </svg>
-      </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{t('So you can reset your password if you ever lose it.')}</div>
+    <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={iconBox}>
+          <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
+            <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
+            <path d="M2 5l7.5 5.5L17 5" />
+          </svg>
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{t('So you can reset your password if you ever lose it.')}</div>
+        </div>
+        {!google && button(sending ? t('Sending…') : t('Send link'), send, sending, true)}
       </div>
-      <Pressable
-        onClick={send}
-        aria-disabled={sending || undefined}
-        className="press92"
-        style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', opacity: sending ? 0.6 : 1, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: sending ? 'default' : 'pointer' }}
-      >
-        {sending ? t('Sending…') : t('Send link')}
-      </Pressable>
+      {google && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+          {button(asking ? t('Checking…') : t('Confirm with Google'), withGoogle, asking, true)}
+          {button(sending ? t('Sending…') : t('Send link'), send, sending, false)}
+        </div>
+      )}
     </div>
   );
 }

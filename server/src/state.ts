@@ -121,6 +121,26 @@ export async function buildState(userId: number) {
     [userId]
   );
 
+  // The evening reflection ("Get better tomorrow"), a row for each day one was written.
+  const reflectionsQ = query(
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body, ${TS('updated_at')}
+     FROM reflections WHERE user_id = $1 AND day > (now() - interval '400 days')::date ORDER BY day DESC`,
+    [userId]
+  );
+  // Every page of the notes journal, but only what the list of notes needs:
+  // its look, how long it is, and its first line. The text in full and the
+  // strokes drawn on it come with GET /api/pages/:day. No window: the folders
+  // go back to the first year written in.
+  const pagesQ = query(
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day, typeface, size, ink, paper,
+            char_length(body) AS chars,
+            CASE WHEN btrim(body) = '' THEN 0 ELSE array_length(regexp_split_to_array(btrim(body), '\\s+'), 1) END AS words,
+            left(btrim(body), 90) AS preview,
+            jsonb_array_length(strokes) AS marks, ${TS('updated_at')}
+     FROM pages WHERE user_id = $1 ORDER BY day DESC`,
+    [userId]
+  );
+
   const todoListsQ = query(
     `SELECT id::text, name, color, icon FROM todo_lists WHERE user_id = $1 ORDER BY sort, id`,
     [userId]
@@ -242,6 +262,8 @@ export async function buildState(userId: number) {
     todos,
     assistantBrief,
     steps,
+    reflections,
+    pages,
   ] = await Promise.all([
     profileQ,
     habitsQ,
@@ -265,6 +287,8 @@ export async function buildState(userId: number) {
     todosQ,
     assistantQ,
     stepsQ,
+    reflectionsQ,
+    pagesQ,
   ]);
 
   // claimed_badges is stored as a JSON string; hand the client a real array.
@@ -331,6 +355,8 @@ export async function buildState(userId: number) {
     todos,
     assistantBrief: assistantBrief ?? null,
     steps,
+    reflections,
+    pages,
     archive,
   };
 }

@@ -70,6 +70,9 @@ const QUEUEABLE: RegExp[] = [
   // Not /todos/order, which isn't idempotent-safe to replay out of order.
   /^\/todos(\/\d+)?$/,
   /^\/todos\/\d+\/done$/,
+  // A day's reflection and its page, each saved whole (PUT) or taken back.
+  /^\/reflections\/\d{4}-\d{2}-\d{2}$/,
+  /^\/pages\/\d{4}-\d{2}-\d{2}$/,
 ];
 
 export function isQueueable(path: string, method: string): boolean {
@@ -118,6 +121,13 @@ export function enqueue(op: QueuedOp): void {
   // A hard cap stops a device that's been offline for weeks from growing an
   // unbounded queue; the oldest entries go first.
   if (q.length >= 500) q.shift();
+  // A PUT saves something whole (a day's page, typed into offline and saved
+  // every few seconds), so only the newest copy needs to go: the older ones
+  // would be replaced the moment they landed, and a page's copies add up.
+  if (op.method === 'PUT') {
+    const older = q.findIndex((x) => x.method === 'PUT' && x.path === op.path);
+    if (older >= 0) q.splice(older, 1);
+  }
   q.push(op);
   write(q);
 }

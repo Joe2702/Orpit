@@ -5,7 +5,6 @@ import { date, isRTL, t } from '../i18n';
 import { useStore } from '../store';
 import { selectionEnd } from './haptics';
 import { bucketAt, seriesMean, seriesSummary } from './chartMath';
-import { addDays, daysBetween, monthShort, startOfDay, startOfWeek } from './period';
 
 let sparkId = 0;
 
@@ -183,128 +182,9 @@ export function sleepColor(h: number): string {
   return h >= 7 && h <= 9 ? 'var(--area-sleep)' : 'var(--text3)';
 }
 
-// Heatmap rendered from REAL per-day check-in levels (0-4). grid[col][row]:
-// a column per week, the last one this week, a row per weekday from Sunday.
-// Laid out in HTML, not a fixed-size SVG, so the squares share out the card's
-// whole width and the labels are real text: Mon, Wed and Fri down the side and
-// each month's name over the week it starts in (audit DAT-12).
-/** How strongly each heatmap level (1–4) is drawn; Habits' legend uses the
+/** How strongly each heatmap level (1–4) is drawn (HabitHeat.tsx); Habits' legend uses the
  *  same steps. The first is 40% so a light day still stands off an empty one. */
 export const HEAT_OPS = [0, 0.4, 0.6, 0.8, 1];
-
-export function Heat({
-  grid,
-  colorKey,
-  since,
-  now = Date.now(),
-  picked,
-  onPick,
-}: {
-  grid: number[][];
-  colorKey: string;
-  since?: number | null;
-  now?: number;
-  /** The day tapped, as its start; outlined. */
-  picked?: number | null;
-  /** Tapping a day (not one still to come) hands over its start. */
-  onPick?: (day: number) => void;
-}) {
-  const cols = grid.length;
-  const ops = HEAT_OPS;
-  const lastWeek = startOfWeek(startOfDay(now));
-  const weekStart = (c: number) => addDays(lastWeek, -7 * (cols - 1 - c));
-  // A month's name over the first week holding its 1st; the oldest week gets
-  // its month too, so the first column is never unnamed, unless the next
-  // month's name follows within two columns, where the two would collide.
-  const firstOf = (c: number): number | null => {
-    const s = weekStart(c);
-    for (let d = 0; d < 7; d++) {
-      const day = new Date(addDays(s, d));
-      if (day.getDate() === 1) return day.getMonth();
-    }
-    return null;
-  };
-  const monthLabel = (c: number): string => {
-    const m = firstOf(c);
-    if (m != null) return monthShort(m);
-    if (c !== 0 || firstOf(1) != null || firstOf(2) != null) return '';
-    return monthShort(new Date(weekStart(0)).getMonth());
-  };
-  /** The day in week `c` that sits on row `r` (its weekday). */
-  const dayAt = (c: number, r: number): number => {
-    const s = weekStart(c);
-    for (let d = 0; d < 7; d++) if (new Date(addDays(s, d)).getDay() === r) return addDays(s, d);
-    return s;
-  };
-  const dayRows: Record<number, string> = {
-    1: date(new Date(2026, 0, 5), { weekday: 'short' }),
-    3: date(new Date(2026, 0, 7), { weekday: 'short' }),
-    5: date(new Date(2026, 0, 9), { weekday: 'short' }),
-  };
-
-  // In words: how many days had a check-in, and the busiest and quietest week.
-  // Counted from the first check-in (`since`), and weeks are only ranked once
-  // they're over: this week, two days in, would always be the quietest.
-  const firstCol = since == null ? 0 : Math.max(0, cols - 1 - Math.round(daysBetween(startOfWeek(since), lastWeek) / 7));
-  const from = Math.max(weekStart(firstCol), since == null ? 0 : startOfDay(since));
-  const weekSums = grid.map((col) => col.reduce((a, v) => a + v, 0));
-  const daysWith = grid.reduce((a, col) => a + col.filter((v) => v > 0).length, 0);
-  const totalDays = Math.max(1, daysBetween(from, now) + 1);
-  const ranked = weekSums.map((v, c) => ({ v, c })).slice(firstCol, cols - 1);
-  const weekName = (c: number) => date(weekStart(c), { day: 'numeric', month: 'short' });
-  let said = daysWith ? t('Check-ins on {n} of {total} days in the last 12 weeks.', { n: daysWith, total: totalDays }) : t('No data yet');
-  if (daysWith && ranked.length > 1) {
-    const best = ranked.reduce((a, x) => (x.v > a.v ? x : a)).c;
-    const worst = ranked.reduce((a, x) => (x.v < a.v ? x : a)).c;
-    said += ' ' + t('Busiest: the week of {best}. Quietest: the week of {worst}.', { best: weekName(best), worst: weekName(worst) });
-  }
-
-  const label: React.CSSProperties = { fontSize: 'var(--t-cap2)', lineHeight: 'var(--lh-cap2)', color: 'var(--text3)', whiteSpace: 'nowrap' };
-  return (
-    <div role="img" aria-label={said} style={{ display: 'grid', gridTemplateColumns: `auto repeat(${cols}, minmax(0, 1fr))`, columnGap: 4, rowGap: 4, alignItems: 'center' }}>
-      <span />
-      {grid.map((_, c) => (
-        <span key={'m' + c} aria-hidden style={{ ...label, overflow: 'visible', minWidth: 0 }}>
-          {monthLabel(c)}
-        </span>
-      ))}
-      {Array.from({ length: 7 }, (_, r) => (
-        <React.Fragment key={r}>
-          <span aria-hidden style={{ ...label, paddingInlineEnd: 4 }}>
-            {dayRows[r] ?? ''}
-          </span>
-          {grid.map((col, c) => {
-            const iv = col[r] || 0;
-            // Days still to come this week are left empty.
-            const ahead = c === cols - 1 && r > new Date(now).getDay();
-            const day = dayAt(c, r);
-            const tappable = !!onPick && !ahead;
-            return (
-              <span
-                key={c}
-                role={tappable ? 'button' : undefined}
-                aria-label={tappable ? date(day, { weekday: 'long', day: 'numeric', month: 'long' }) : undefined}
-                onClick={tappable ? () => onPick!(day) : undefined}
-                style={{
-                  cursor: tappable ? 'pointer' : undefined,
-                  outline: picked != null && picked === day ? '2px solid var(--text)' : undefined,
-                  outlineOffset: 1,
-                  aspectRatio: '1',
-                  borderRadius: 'calc(3px * var(--sq))',
-                  background: ahead
-                    ? 'transparent'
-                    : iv === 0
-                      ? 'color-mix(in srgb, var(--text2) 12%, transparent)'
-                      : `color-mix(in srgb, ${cssVar(colorKey)} ${Math.round(ops[iv] * 100)}%, transparent)`,
-                }}
-              />
-            );
-          })}
-        </React.Fragment>
-      ))}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Time charts

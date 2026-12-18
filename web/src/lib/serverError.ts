@@ -41,6 +41,7 @@ tk('Quality must be between 0 and 10');
 tk('That night is gone');
 tk('This reset link is invalid or has expired');
 tk("Email isn't set up on the server yet");
+tk('That Google account has a different email');
 tk('This link is invalid or has expired');
 tk('That email is taken');
 tk('Name required');

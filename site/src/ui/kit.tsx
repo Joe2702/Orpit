@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
 import { t, isRTL } from '../i18n';
+import { PICK_COLORS } from '@core/lib/palette';
 import { useTickPop } from '@core/lib/tickPop';
 
 // The website's building blocks. Every overlay goes to <body> through a
@@ -447,8 +448,8 @@ export function Empty({ title, children, action, icon }: { title: string; childr
   );
 }
 
-/** The colour choices for habits, counters, lists and accounts: the same names the phone uses. */
-export const COLOR_KEYS = ['indigo', 'blue', 'cyan', 'teal', 'emerald', 'amber', 'coral', 'rose', 'pink', 'purple'] as const;
+// Every colour something may have been given before; the ones offered now are
+// the phone's seven (@core/lib/palette).
 const SWATCH: Record<string, string> = {
   indigo: '#6d78f7',
   blue: '#5b8cf0',
@@ -467,7 +468,7 @@ export const paint = (c: string | null | undefined): string => (c && c.startsWit
 export function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
     <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-      {COLOR_KEYS.map((c) => (
+      {PICK_COLORS.map((c) => (
         <span key={c} role="radio" aria-checked={value === c} aria-label={c} tabIndex={0} className={`swatch${value === c ? ' on' : ''}`} style={{ background: SWATCH[c], color: SWATCH[c] }} onClick={() => onChange(c)} onKeyDown={(e) => e.key === 'Enter' && onChange(c)} />
       ))}
     </div>

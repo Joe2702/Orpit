@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { query, one } from './db.js';
 import { STEP_GOAL } from './seed.js';
 import { cleanSections, cleanSlot, readSections } from './sections.js';
+import { cleanPage, cleanReflection, dayOk } from './journal.js';
 
 // "Download everything" and "Bring back an export".
 //
@@ -18,7 +19,7 @@ const TS = (col: string, as = 'ts') => `(EXTRACT(EPOCH FROM ${col}) * 1000)::flo
 
 /** The whole account, with no window, for the export file. */
 export async function readBackup(uid: number) {
-  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps] =
+  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages] =
     await Promise.all([
       one('SELECT name, email, day_sections AS "sectionsRaw", section_lock AS "sectionLock", (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
       query(
@@ -65,6 +66,8 @@ export async function readBackup(uid: number) {
       query('SELECT id::text, name, category_id::text AS "catId", dur, intensity FROM workout_templates WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(`SELECT title, sections, ${TS('created_at')} FROM assistant_briefs WHERE user_id = $1 ORDER BY created_at`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, count, source FROM steps WHERE user_id = $1 ORDER BY day`, [uid]),
+      query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body FROM reflections WHERE user_id = $1 ORDER BY day`, [uid]),
+      query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, body, typeface, size, ink, paper, strokes FROM pages WHERE user_id = $1 ORDER BY day`, [uid]),
     ]);
   // Times of day go in the file as a list, not the stored text.
   if (profile) {
@@ -75,7 +78,7 @@ export async function readBackup(uid: number) {
   return {
     version: BACKUP_VERSION,
     profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring,
-    counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps,
+    counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages,
     exportedAt: new Date().toISOString(),
   };
 }
@@ -518,6 +521,35 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
     },
     'steps',
     ['user_id', 'day', 'count', 'source']
+  );
+
+  // A day's reflection and its page, each only where the account has none
+  // for that day yet: what's already here stays as it is.
+  await batch(
+    list(d.reflections),
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day FROM reflections WHERE user_id = $1`,
+    (x) => x.day,
+    (x) => {
+      if (!dayOk(x.day)) return null;
+      const v = cleanReflection(x);
+      return v.summary || v.body ? { key: x.day, values: [uid, x.day, v.summary, v.body] } : null;
+    },
+    'reflections',
+    ['user_id', 'day', 'summary', 'body']
+  );
+
+  await batch(
+    list(d.pages),
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day FROM pages WHERE user_id = $1`,
+    (x) => x.day,
+    (x) => {
+      if (!dayOk(x.day)) return null;
+      const v = cleanPage(x);
+      if (!v.body.trim() && !v.strokes.length) return null;
+      return { key: x.day, values: [uid, x.day, v.body, v.typeface, v.size, v.ink, v.paper, JSON.stringify(v.strokes)] };
+    },
+    'pages',
+    ['user_id', 'day', 'body', 'typeface', 'size', 'ink', 'paper', 'strokes']
   );
 
   return r;

@@ -414,6 +414,17 @@ html[lang='ar'] .display {
 .orbit textarea {
   unicode-bidi: plaintext;
 }
+/* One line of someone's own words, with dir="auto": it's cut at the end of
+   what they wrote, whichever language that is, and sits on the app's side. */
+.own-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+[dir='rtl'] .own-line {
+  text-align: right;
+}
 /* Arrows and chevrons that mean "forward" or "back" point the other way. */
 [dir='rtl'] .flip-rtl {
   transform: scaleX(-1);
@@ -433,6 +444,19 @@ html[lang='ar'] .display {
 .orbit input,
 .orbit textarea {
   font-family: var(--font-ui);
+}
+/* iOS sizes its own date field as content plus padding, whatever box-sizing
+   says, so at width: 100% it ran past the sheet's edge and let the sheet slide
+   sideways. Drawn plainly it keeps to its width and reads from the start, like
+   the fields around it; the tap still opens the system calendar. */
+.orbit input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+.orbit input[type='date']::-webkit-date-and-time-value {
+  text-align: start;
 }
 /* The tap opens the system time picker anyway; the indicator only costs width. */
 .orbit input[type='time']::-webkit-calendar-picker-indicator {

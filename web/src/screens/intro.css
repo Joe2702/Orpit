@@ -190,14 +190,6 @@
     stroke-dashoffset: 0;
   }
 }
-@keyframes sunrise {
-  from {
-    transform: translateY(16px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
 @keyframes slotUp {
   from {
     opacity: 0;

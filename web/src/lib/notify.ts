@@ -111,7 +111,9 @@ export function listenForNotificationActions(handlers: {
           return;
         }
         const screen = (e.notification?.extra as { screen?: string } | undefined)?.screen;
-        if (e.actionId === 'tap' && screen) handlers.onOpen?.(screen);
+        // A morning brief already in Notification Center from before it was
+        // taken out of Orpit has no screen to open any more: Today instead.
+        if (e.actionId === 'tap' && screen) handlers.onOpen?.(screen === 'brief' ? 'home' : screen);
       });
       remove = () => h.remove();
     })
@@ -280,36 +282,18 @@ export async function scheduleExtras(
   }
 }
 
-// The morning brief: one notification per morning for the next two weeks,
-// each with its own line (that day's habits, a bill due that day). Written
-// ahead because a scheduled notification can't change its words when it
-// fires; every time Orpit opens they're written again from the latest data.
-// Someone who doesn't open Orpit for two weeks stops getting them, which is
-// the right point to stop.
+// The morning brief, taken out of Orpit, wrote a notification for each of the
+// next fourteen mornings under these ids. An update cancels any still waiting.
 const BRIEF_BASE = 4000;
 const BRIEF_SPAN = 100;
 
-export async function scheduleBriefs(mornings: { at: Date; body: string }[]): Promise<void> {
+export async function cancelBriefs(): Promise<void> {
   if (!isNative()) return;
   try {
     const { ln } = await LN();
-    // Never asks here: that happens when someone turns the brief on.
-    if ((await ln.checkPermissions()).display !== 'granted') return;
-    await ensureChannel(ln);
     const pending = await ln.getPending();
     const stale = pending.notifications.filter((n) => n.id >= BRIEF_BASE && n.id < BRIEF_BASE + BRIEF_SPAN).map((n) => ({ id: n.id }));
     if (stale.length) await ln.cancel({ notifications: stale });
-    if (!mornings.length) return;
-    await ln.schedule({
-      notifications: mornings.slice(0, BRIEF_SPAN).map((m, i) => ({
-        id: BRIEF_BASE + i,
-        title: t('Your morning brief'),
-        body: m.body,
-        extra: { screen: 'brief' },
-        schedule: { at: m.at, allowWhileIdle: true },
-        channelId: CHANNEL_ID,
-      })),
-    });
   } catch {
     /* best-effort, like every reminder */
   }

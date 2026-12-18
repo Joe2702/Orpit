@@ -189,11 +189,9 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Counters add things up: pages read, push-ups, glasses of water.": "العدّادات تجمع الأشياء: صفحات مقروءة، تمارين ضغط، أكواب ماء.",
   "Added {n}": "أُضيف {n}",
   "Other amount": "مقدار آخر",
-  "Habits done": "العادات المُتمّة",
   "Sleep a night": "النوم في الليلة",
   "Earlier": "الأقدم",
   "Later": "الأحدث",
-  "From Claude · {when}": "من Claude · {when}",
   "What Orpit noticed": "ما لاحظه Orpit",
   "Patterns across everything you track": "أنماط عبر كل ما تتتبّعه",
   "Keep logging for a couple of weeks and patterns will show up here.": "واصل التسجيل لأسبوعين وستظهر الأنماط هنا.",
@@ -209,8 +207,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "{greeting}, {name}": "{greeting}، {name}",
   "Safe to spend today": "المتاح للإنفاق اليوم",
   "{n} days left": { one: "يوم واحد متبقٍ", two: "يومان متبقيان", few: "{n} أيام متبقية", many: "{n} يومًا متبقيًا", other: "{n} يوم متبقٍ" },
-  "New from Claude": "جديد من Claude",
-  "Read it": "اقرأه",
   "{done} of {total} check-ins": "{done} من {total} إتمام",
   "Start with one small thing you want to do most days.": "ابدأ بشيء صغير تريد فعله معظم الأيام.",
   "Due now": "مستحقة الآن",
@@ -288,8 +284,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "All open": "كل المفتوحة",
   "Added to {place}": "أُضيفت إلى {place}",
   "Results": "النتائج",
-  // A change that was saved (the phone's "Saved" meant money put aside).
-  "Saved": "تم الحفظ",
   "{n} days with something done": { one: "يوم واحد أُنجز فيه شيء", two: "يومان أُنجز فيهما شيء", few: "{n} أيام أُنجز فيها شيء", many: "{n} يومًا أُنجز فيها شيء", other: "{n} يوم أُنجز فيه شيء" },
   "out of {n}": "من أصل {n}",
   "No lists yet": "لا قوائم بعد",
@@ -418,4 +412,9 @@ export const AR_SITE: Record<string, string | Plural> = {
   // The phone's + chooser now says "Bedtime and wake-up"; the website's
   // list of trackers still says this.
   "When you went to bed and woke up": "متى نمت ومتى استيقظت",
+  // The phone app said these in its morning brief, which is gone; the
+  // website still does.
+  "Slept": "النوم",
+  "Not logged": "غير مسجَّل",
+  "Habits today": "عادات اليوم",
 };

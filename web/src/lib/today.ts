@@ -2,8 +2,6 @@ import type { AppState, Habit, Night, Todo } from '../types';
 import { dayKey } from './format';
 import { enabled } from './modules';
 import { dueNow } from './todos';
-import { briefDue, hasBriefData, type BriefPrefs } from './brief';
-import { assistantUnread } from './assistant';
 
 // What the Today tab shows, worked out apart from the screen so it can be
 // tested: the habits on today's list, the late and due tasks, and the two
@@ -46,17 +44,6 @@ export type TodayTile = 'safe' | 'sleep';
  */
 export function todayTiles(s: AppState): TodayTile[] {
   return [...(enabled(s, 'finances') ? (['safe'] as const) : []), ...(enabled(s, 'sleep') ? (['sleep'] as const) : [])];
-}
-
-/**
- * Whether Today's header offers the morning brief: only while one has come in
- * today and is still unread. Otherwise the brief lives in You, under
- * Connected apps, and Today stays about today.
- */
-export function briefWaiting(s: AppState, prefs: BriefPrefs, now: number = Date.now()): boolean {
-  const ab = s.assistantBrief;
-  if (assistantUnread(ab) && dayKey(ab.ts) === dayKey(now)) return true;
-  return briefDue(now, prefs) && hasBriefData(s);
 }
 
 /** Today keeps at most two short nudges above Habits, the most urgent first. */

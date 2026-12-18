@@ -5,8 +5,8 @@ import { dayKey } from '../lib/format';
 import { date, t } from '../i18n';
 import { tickBlocked } from '../lib/sections';
 import { Pressable } from '../ui';
+import { dayLetter } from '../lib/period';
 
-const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // A month-by-month calendar of a single habit's check-ins, opened from Analytics.
@@ -85,7 +85,7 @@ export function HabitCalendarSheet() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 8, marginBottom: 8 }}>
-        {WD.map((d, i) => (
+        {[0, 1, 2, 3, 4, 5, 6].map(dayLetter).map((d, i) => (
           <div key={i} style={{ textAlign: 'center', fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text2)' }}>{d}</div>
         ))}
       </div>

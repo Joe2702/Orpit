@@ -8,7 +8,6 @@ import { derive } from '@core/lib/derive';
 import { dayCompleteLine } from '@core/lib/dayComplete';
 import { dayKey, greeting, hm, minutes, money, money0, moneyShort, moneySign, fmtClock } from '@core/lib/format';
 import { dueNow, lastList } from '@core/lib/todos';
-import { assistantUnread } from '@core/lib/assistant';
 import { byTime, sectionsOf, slotOf, tickBlocked } from '@core/lib/sections';
 import { FinIcon, guessFinIcon } from '@core/lib/iconPaths';
 import { isSpend } from '@core/lib/money';
@@ -86,7 +85,6 @@ export function Overview() {
     .sort((a, b) => (a.nextTs || 0) - (b.nextTs || 0))
     .slice(0, 5);
   const recent = [...s.txns].sort((a, b) => b.ts - a.ts).slice(0, 7);
-  const brief = assistantUnread(s.assistantBrief) ? s.assistantBrief : null;
 
   // Ticking today's last habit is the high point of the day here, as on the
   // phone: a banner with a small burst and one true line about the person.
@@ -186,16 +184,6 @@ export function Overview() {
           <span style={{ flex: 1 }}>
             <b>{t('Today’s list is done.')}</b> <span className="daydone-line">{dayLine.text}</span>
           </span>
-        </div>
-      )}
-
-      {brief && (
-        <div className="banner" style={{ marginBottom: 16, cursor: 'pointer' }} onClick={() => nav('/insights')}>
-          <Icon name="sunrise" size={18} style={{ color: 'var(--accent)' }} />
-          <span style={{ flex: 1 }}>
-            <b>{t('New from Claude')}:</b> {brief.title}
-          </span>
-          <span className="link">{t('Read it')}</span>
         </div>
       )}
 

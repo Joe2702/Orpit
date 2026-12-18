@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useData } from '../../store';
 import { useOpen } from '../../forms/host';
 import { derive } from '@core/lib/derive';
+import { catTone } from '@core/lib/catTone';
 import { money0 } from '@core/lib/format';
 import { FinIcon } from '@core/lib/iconPaths';
 import { t, tn, tData, date } from '../../i18n';
@@ -313,8 +314,8 @@ export function Categories() {
               <tr key={c.id} className="click" onClick={() => nav(`/money/transactions?cat=${encodeURIComponent(c.name)}`)}>
                 <td>
                   <span className="row" style={{ gap: 8 }}>
-                    <span style={{ width: 28, height: 28, borderRadius: 7, background: `color-mix(in srgb, ${paint(c.color)} 16%, transparent)`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <FinIcon icon={c.icon} color={paint(c.color)} size={15} />
+                    <span style={{ width: 28, height: 28, borderRadius: 7, background: `color-mix(in srgb, ${catTone(c.kind)} 16%, transparent)`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <FinIcon icon={c.icon} color={catTone(c.kind)} size={15} />
                     </span>
                     <span style={{ fontWeight: 500 }}>{tData(c.name)}</span>
                   </span>

@@ -18,7 +18,7 @@ export type Slide = {
   icon: React.ReactNode;
   title: React.ReactNode;
   text?: React.ReactNode;
-  /** One line, cut off with an ellipsis (for user text such as brief headings). */
+  /** One line, cut off with an ellipsis (for text someone wrote). */
   oneLine?: boolean;
   /** What the card is read out as, when the title alone doesn't say it. */
   label?: string;
@@ -139,6 +139,11 @@ export const SlideIcon = {
   bell: (
     <svg width="20" height="20" viewBox="0 0 22 22" style={stroke}>
       <path d="M6 15V10a5 5 0 0 1 10 0v5l1.5 2h-13zM9 19.5h4" />
+    </svg>
+  ),
+  reflect: (
+    <svg width="20" height="20" viewBox="0 0 22 22" style={stroke}>
+      <path d="M11 19v-6.5M11 12.5c0-2.8 1.8-4.6 4.6-4.6 0 2.8-1.8 4.6-4.6 4.6zM11 12.5c0-2.3-1.6-3.9-3.9-3.9 0 2.3 1.6 3.9 3.9 3.9z" />
     </svg>
   ),
   aim: (
