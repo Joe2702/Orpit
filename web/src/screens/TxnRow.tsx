@@ -6,6 +6,7 @@ import { UnsyncedDot } from '../UnsyncedDot';
 import type { Txn } from '../types';
 import { isRTL, t, tData } from '../i18n';
 import { Pressable } from '../ui';
+import { catTone } from '../lib/catTone';
 
 // The ledger row and the category lookup it uses, on their own so the Finances
 // tab can show recent entries without loading every finance screen with it.
@@ -49,7 +50,7 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
             <path d="M14 5v4h-4M6 15v-4h4" />
           </svg>
         ) : (
-          <FinIcon icon={fc.icon} color="var(--text2)" size={20} />
+          <FinIcon icon={fc.icon} color={catTone(tx.income ? 'income' : 'expense')} size={20} />
         )}
         {/* Waiting for a look: the category was a guess. A dot, not a badge,
             so a list with a few of them still reads as a list. */}

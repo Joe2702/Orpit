@@ -47,11 +47,12 @@ import { updateWidget } from './lib/widget';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
 import type { AppState, Todo } from './types';
-import { syncSms, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
+import { syncSms, importBankTexts, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
 import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
 import { Pressable } from './ui';
+import { NetWorthScreen } from './screens/NetWorthCard';
 
 // Screens and sheets that aren't needed to open the app and log something load
 // when first used, so a cold start parses less. A few seconds after launch the
@@ -100,6 +101,7 @@ const LOAD = {
   ProfileSheet: () => import('./sheets/ProfileSheet'),
   SmsFoundSheet: () => import('./sheets/SmsFoundSheet'),
   BankAskSheet: () => import('./sheets/BankAskSheet'),
+  IosBankSheet: () => import('./sheets/IosBankSheet'),
 };
 function warmLazyScreens(): void {
   Object.values(LOAD).forEach((load) => load().catch(() => {}));
@@ -154,6 +156,7 @@ const GoalSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ defau
 const RecurringSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ default: m.RecurringSheet }))));
 const SmsFoundSheet = lazy(loadFresh(() => LOAD.SmsFoundSheet().then((m) => ({ default: m.SmsFoundSheet }))));
 const BankAskSheet = lazy(loadFresh(() => LOAD.BankAskSheet().then((m) => ({ default: m.BankAskSheet }))));
+const IosBankSheet = lazy(loadFresh(() => LOAD.IosBankSheet().then((m) => ({ default: m.IosBankSheet }))));
 const WCatsSheet = lazy(loadFresh(() => LOAD.CategorySheets().then((m) => ({ default: m.WCatsSheet }))));
 const WCatSheet = lazy(loadFresh(() => LOAD.CategorySheets().then((m) => ({ default: m.WCatSheet }))));
 const ProfileSheet = lazy(loadFresh(() => LOAD.ProfileSheet().then((m) => ({ default: m.ProfileSheet }))));
@@ -206,6 +209,8 @@ function CurrentScreen() {
       return <FTxns />;
     case 'faccounts':
       return <FAccounts />;
+    case 'networth':
+      return <NetWorthScreen />;
     case 'fcats':
       return <FCats />;
     case 'fbudgets':
@@ -327,6 +332,8 @@ function SheetBody() {
       return <SmsFoundSheet />;
     case 'bankAsk':
       return <BankAskSheet />;
+    case 'iosBank':
+      return <IosBankSheet />;
     default:
       return null;
   }
@@ -411,7 +418,7 @@ function plusLabel(sheet: PlusSheet): string {
  * up, or tapping the bubble, opens it again.
  */
 function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null> }) {
-  const { screen, screenData, state, tab: litTab, go, open } = useStore();
+  const { screen, screenData, state, tab: litTab, go, open, haptic } = useStore();
   // Money's tab goes with the Money tracker: switched off in What you track,
   // it leaves the bar, as the tracker leaves everything else.
   const tabs = TABS.filter((x) => x.s !== 'finances' || !state || enabled(state, 'finances'));
@@ -427,6 +434,25 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   const shine = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ x: number; w: number } | null>(null);
   const [squish, setSquish] = useState(0);
+  // Dragging the droplet along the bar, as on the phone's own tab bar: it
+  // follows the finger, the tab under it lights, and letting go opens that tab.
+  const [dragX, setDragX] = useState<number | null>(null);
+  const dragGesture = useRef<{ id: number; x0: number; from: number; on: boolean; over: number } | null>(null);
+  const justDragged = useRef(false);
+  const tabAt = (x: number) => {
+    // The tab whose middle is nearest the droplet's middle.
+    let best = slot < 0 ? 0 : slot;
+    let bestD = Infinity;
+    tabRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - (x + (drop?.w ?? 0) / 2));
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return best;
+  };
 
   const place = React.useCallback(() => {
     const el = slot >= 0 ? tabRefs.current[slot] : null;
@@ -474,7 +500,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
 
   const spring = 'cubic-bezier(.3,1.2,.5,1)';
   const tab = (i: number, label: string, path: React.ReactNode, onClick: () => void) => {
-    const active = slot === i;
+    const active = dragX != null ? dragGesture.current?.over === i : slot === i;
     const shown = !folded || i === shownWhenFolded;
     return (
       <Pressable
@@ -531,13 +557,59 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
               e.stopPropagation();
               setFolded(false);
             }
+            // The click a drag ends with isn't a tap on whatever it ended over.
+            if (justDragged.current) {
+              e.stopPropagation();
+              justDragged.current = false;
+            }
+          }}
+          onPointerDown={(e) => {
+            if (folded || !drop) return;
+            dragGesture.current = { id: e.pointerId, x0: e.clientX, from: drop.x, on: false, over: slot };
           }}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             shine.current?.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            const g = dragGesture.current;
+            if (!g || g.id !== e.pointerId || !drop) return;
+            const dx = e.clientX - g.x0;
+            if (!g.on && Math.abs(dx) < 8) return;
+            if (!g.on) {
+              g.on = true;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                /* already gone */
+              }
+            }
+            const els = tabRefs.current.filter((el): el is HTMLButtonElement => !!el);
+            const min = els.length ? els[0].offsetLeft + 5 : 5;
+            const max = els.length ? els[els.length - 1].offsetLeft + 5 : 5;
+            const lo = Math.min(min, max);
+            const hi = Math.max(min, max);
+            const x = Math.max(lo - 6, Math.min(hi + 6, g.from + dx));
+            const over = tabAt(x);
+            if (over !== g.over) {
+              g.over = over;
+              haptic(4);
+            }
+            setDragX(x);
+          }}
+          onPointerUp={(e) => {
+            const g = dragGesture.current;
+            dragGesture.current = null;
+            if (!g || g.id !== e.pointerId || !g.on) return;
+            justDragged.current = true;
+            setDragX(null);
+            const to = tabs[g.over];
+            if (to && g.over !== slot) go(to.s);
+          }}
+          onPointerCancel={() => {
+            dragGesture.current = null;
+            setDragX(null);
           }}
           // The shadow lives here: the glass itself is clipped to its shape.
-          style={{ position: 'relative', pointerEvents: 'auto', borderRadius: 31, boxShadow: 'var(--glass-shadow)', flex: folded ? '0 0 62px' : '1 1 0%', minWidth: 62, transition: `flex .45s ${spring}` }}
+          style={{ position: 'relative', pointerEvents: 'auto', touchAction: 'none', borderRadius: 31, boxShadow: 'var(--glass-shadow)', flex: folded ? '0 0 62px' : '1 1 0%', minWidth: 62, transition: `flex .45s ${spring}` }}
         >
           {/* Glass layers are siblings, never nested: glass inside glass sees nothing behind. */}
           <div className="glass" data-lens="bar" style={{ position: 'absolute', inset: 0, borderRadius: 31 }} />
@@ -552,11 +624,11 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
               left: 0,
               width: drop?.w ?? 0,
               borderRadius: 'var(--r-pill)',
-              transform: `translateX(${drop?.x ?? 0}px)`,
+              transform: `translateX(${dragX ?? drop?.x ?? 0}px)${dragX != null ? ' scale(1.08)' : ''}`,
               opacity: folded || !drop ? 0 : 1,
               backdropFilter: 'blur(12px) saturate(190%)',
               WebkitBackdropFilter: 'blur(12px) saturate(190%)',
-              transition: `transform .55s cubic-bezier(.3,1.35,.45,1), width .4s ${spring}, opacity .25s`,
+              transition: dragX != null ? `width .4s ${spring}, opacity .25s` : `transform .55s cubic-bezier(.3,1.35,.45,1), width .4s ${spring}, opacity .25s`,
               pointerEvents: 'none',
             }}
           >
@@ -1169,6 +1241,12 @@ export function App() {
         const { body } = step;
         const tmp = { id: `tmp_${body.ts}`, ...body, amount: -body.amount, toAccId: null, adjust: false, photo: false };
         await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(body, opId));
+      } else if (step.do === 'sms') {
+        // A bank text from the Shortcuts automation: read and saved like one
+        // from Android's inbox; the server drops one it already has.
+        if (!cur) throw new Error('No state');
+        const r = await importBankTexts(cur, [{ sender: step.sender, body: step.text, ts: step.ts }], (items) => api.importSms(items), (base) => api.fx(base));
+        if (r.state) applyState(r.state);
       } else {
         let listId = step.listId ?? madeList;
         if (!listId) {
@@ -1452,11 +1530,10 @@ export function App() {
               <rect x="3.5" y="8" width="11" height="7.5" rx="1.8" />
               <path d="M6 8V6a3 3 0 0 1 6 0v2" />
             </svg>
-          ) : (
-            <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
-              <path d="M4 9.5l3.4 3.4L14 5" />
-            </svg>
-          )}
+          ) : null}
+          {/* No tick on ordinary messages: one on every toast said nothing
+              the words didn't, and read as a success mark on news that
+              wasn't one ("Orpit is waking up"). */}
           {toast}
           {toastUndo && (
             <Pressable inline
@@ -1491,7 +1568,7 @@ export function App() {
             <div data-sheet-handle="" aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px', flex: 'none', cursor: 'grab' }}>
               <div style={{ width: 38, height: 4, borderRadius: 'var(--r-pill)', background: 'var(--border)' }} />
             </div>
-            <div ref={sheetBody} style={{ overflowY: 'auto', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(var(--r-xl) * var(--sq)) calc(var(--r-xl) * var(--sq))' }}>
+            <div ref={sheetBody} style={{ overflowY: 'auto', overflowX: 'hidden', touchAction: 'pan-y', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(var(--r-xl) * var(--sq)) calc(var(--r-xl) * var(--sq))' }}>
               <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
                 <Suspense fallback={null}>
                   <SheetBody />

@@ -115,12 +115,16 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string, r
     throw new Error(networkMessage());
   }
 
-  if (isUnavailable(res.status) && path.startsWith('/auth/')) {
-    // A sign-in the server can't offer yet (Apple sign-in not configured
-    // answers 503 with a reason) isn't the server being down.
+  if (isUnavailable(res.status)) {
+    // A 503 that gives a reason is the server saying no on purpose, not the
+    // server being down: a sign-in it can't offer yet (Apple not configured),
+    // or email it can't send ("Email isn't set up on the server yet"). Say
+    // the reason. Only its own "Starting up" while the database wakes, and a
+    // gateway's page with nothing behind it, mean "waking up".
     try {
       const body = await res.clone().json();
-      if (body?.error) throw new ApiError(res.status, serverError(String(body.error)));
+      const reason = body?.error ? String(body.error) : '';
+      if (reason && !/^Starting up/.test(reason)) throw new ApiError(res.status, serverError(reason));
     } catch (e) {
       if (e instanceof ApiError) throw e;
     }

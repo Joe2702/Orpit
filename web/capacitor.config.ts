@@ -7,6 +7,11 @@ const config: CapacitorConfig = {
   // native shell. Rebuild (npm run build) before `npx cap sync`.
   webDir: 'dist',
   backgroundColor: '#0c0c0f',
+  ios: {
+    // The page is one fixed screen whose parts scroll themselves; the web
+    // view's own scrolling only let the whole app slide sideways.
+    scrollEnabled: false,
+  },
   plugins: {
     SplashScreen: {
       launchShowDuration: 600,

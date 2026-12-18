@@ -40,3 +40,8 @@
 "Read 20 pages" = "Read 20 pages";
 "Drink water" = "Drink water";
 "Stretch" = "Stretch";
+"Add bank message" = "Add bank message";
+"Reads a payment from a bank text message and adds it to Money." = "Reads a payment from a bank text message and adds it to Money.";
+"Message" = "Message";
+"Sender" = "Sender";
+"The message is empty." = "The message is empty.";

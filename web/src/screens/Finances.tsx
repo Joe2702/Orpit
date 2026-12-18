@@ -91,6 +91,21 @@ export function Finances() {
         </Card>
       )}
 
+      {/* On an iPhone, bank texts come in through a Shortcuts automation or
+          pasted by hand (sheets/IosBankSheet): always one tap away. */}
+      {ios && (
+        <Pressable block onClick={() => open('iosBank')} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', marginBottom: 16, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
+          <span aria-hidden style={{ width: 36, height: 36, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="18" height="18" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d="M4 4h12v9H8l-4 3V4Z" /><path d="M7.5 8.5h5" /></svg>
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Add payments from bank texts')}</span>
+            <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('Set up once in Shortcuts, or paste a text')}</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden style={{ fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }}><path className="flip-rtl" d="M8 4l6 6-6 6" /></svg>
+        </Pressable>
+      )}
+
       {offer && !ios && (
         <Card style={{ padding: '16px 16px', marginBottom: 16 }}>
           <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Track spending automatically')}</div>

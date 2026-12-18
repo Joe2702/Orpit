@@ -6,6 +6,7 @@ import { IconTrash } from '../icons';
 import { CIcon, CTR_ICONS } from '../lib/iconPaths';
 import { elapsed, formatElapsed } from '../lib/since';
 import { t } from '../i18n';
+import { PICK_COLORS } from '../lib/palette';
 
 const label = (text: string) => (
   <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
@@ -114,7 +115,7 @@ export function MilestoneSheet() {
 
       {label(t('Colour'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 20, paddingInlineStart: 2 }}>
-        {['indigo', 'teal', 'coral', 'blue', 'emerald', 'warning'].map((c) => (
+        {PICK_COLORS.map((c) => (
           <Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 34, height: 34 }} />
         ))}
       </div>

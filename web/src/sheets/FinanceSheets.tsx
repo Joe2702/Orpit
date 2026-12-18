@@ -8,6 +8,8 @@ import { chip, Pressable } from '../ui';
 import { IconTrash } from '../icons';
 import { FinIcon } from '../lib/iconPaths';
 import { t, tData } from '../i18n';
+import { catTone } from '../lib/catTone';
+import { PICK_COLORS } from '../lib/palette';
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
@@ -160,7 +162,7 @@ export function AccountSheet() {
       )}
       {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
-        {['emerald', 'blue', 'indigo', 'coral', 'teal'].map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
+        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add account')}</Pressable>
       {editId && <Pressable block onClick={del} className="press99" style={delBtn}><IconTrash />{t('Delete account')}</Pressable>}
@@ -174,7 +176,7 @@ export function FcatSheet() {
   const editId: string | null = sheetData?.id ?? null;
   const [name, setName] = useState(sheetData?.name ?? '');
   const [kind, setKind] = useState<'expense' | 'income'>(sheetData?.kind ?? 'expense');
-  const [color, setColor] = useState(sheetData?.color ?? 'coral');
+  const [color] = useState(sheetData?.color ?? 'coral');
   const [icon, setIcon] = useState(sheetData?.icon ?? 'food');
   const canSave = !!name.trim();
   const ICONS = ['food', 'coffee', 'cart', 'car', 'home', 'bolt', 'cash', 'bag', 'laptop', 'chart', 'gift', 'phone', 'heart', 'repeat', 'star', 'other'];
@@ -203,15 +205,13 @@ export function FcatSheet() {
       <div role="radiogroup" aria-label={t('Type')} style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         {(['expense', 'income'] as const).map((k) => (<Pressable role="radio" aria-checked={kind === k} key={k} onClick={() => setKind(k)} style={{ ...chip(kind === k, 'var(--indigo)'), flex: 1, textAlign: 'center' }}>{k === 'income' ? t('Income') : t('Expense')}</Pressable>))}
       </div>
-      {label(t('Color'))}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 20, paddingInlineStart: 2 }}>
-        {['coral', 'blue', 'indigo', 'teal', 'emerald', 'warning'].map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 36, height: 36 }} />))}
-      </div>
+      {/* No colour to pick: a category's icon is red for expenses and green
+          for income (lib/catTone). */}
       {label(t('Icon'))}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 8, marginBottom: 24 }}>
         {ICONS.map((ic) => (
           <Pressable aria-label={ic} aria-pressed={icon === ic} key={ic} onClick={() => setIcon(ic)} style={{ width: '100%', aspectRatio: '1', borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all .15s', border: `1px solid ${icon === ic ? `var(--${color})` : 'var(--border)'}`, background: icon === ic ? `color-mix(in srgb,var(--${color}) 12%,var(--surface))` : 'var(--surface)' }}>
-            <FinIcon icon={ic} color={icon === ic ? `var(--${color})` : 'var(--text2)'} size={22} />
+            <FinIcon icon={ic} color={icon === ic ? catTone(kind) : 'var(--text2)'} size={22} />
           </Pressable>
         ))}
       </div>
@@ -322,7 +322,7 @@ export function GoalSheet() {
       <input type="date" value={due} onChange={(e) => setDue(e.target.value)} style={{ ...input, marginBottom: 20, fontWeight: 600 }} />
       {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
-        {['indigo', 'coral', 'teal', 'blue', 'emerald'].map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
+        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add goal')}</Pressable>
       {editId && <Pressable block onClick={del} className="press99" style={delBtn}><IconTrash />{t('Delete goal')}</Pressable>}

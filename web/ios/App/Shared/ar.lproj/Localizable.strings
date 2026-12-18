@@ -40,3 +40,8 @@
 "Read 20 pages" = "قراءة 20 صفحة";
 "Drink water" = "اشرب الماء";
 "Stretch" = "الإطالة";
+"Add bank message" = "أضف رسالة البنك";
+"Reads a payment from a bank text message and adds it to Money." = "يقرأ عملية دفع من رسالة البنك ويضيفها إلى المال.";
+"Message" = "الرسالة";
+"Sender" = "المُرسِل";
+"The message is empty." = "الرسالة فارغة.";

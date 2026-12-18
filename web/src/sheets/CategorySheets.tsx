@@ -4,8 +4,9 @@ import { api } from '../api';
 import { IconPencil, IconTrash } from '../icons';
 import { t, tData } from '../i18n';
 import { Pressable } from '../ui';
+import { PICK_COLORS } from '../lib/palette';
 
-const COLORS = ['coral', 'indigo', 'teal', 'blue', 'emerald', 'purple', 'pink', 'amber', 'cyan', 'rose'];
+const COLORS = PICK_COLORS;
 
 // List of categories with add/edit affordances.
 export function WCatsSheet() {

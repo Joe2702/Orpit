@@ -7,6 +7,7 @@ import { dayKey, fmtDate } from './format';
 import { addDays, bucketOf, daysBetween, monthShort, period, startOfDay, startOfMonth, startOfWeek, type Bucket, type Period } from './period';
 import { t } from '../i18n';
 import { comparisonWindow, pctChange } from './chartMath';
+import { inNetWorth } from './nwExclude';
 
 const shades = [100, 72, 50, 33, 22, 15];
 
@@ -614,11 +615,12 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     const months = 6;
     for (let i = months - 1; i >= 0; i--) {
       const cutoff = i === 0 ? todayEnd : monthStart(i - 1, now); // end of that month, or of today
-      netWorthSeries.push(state.accounts.reduce((sum, a) => sum + accountBalance(a, ALL, accSums[a.id] || 0, cutoff), 0));
+      netWorthSeries.push(state.accounts.filter((a) => inNetWorth(a.id)).reduce((sum, a) => sum + accountBalance(a, ALL, accSums[a.id] || 0, cutoff), 0));
       netWorthLabels.push(monthShort(new Date(monthStart(i, now)).getMonth()));
     }
   }
-  const netWorth = accounts.reduce((s, a) => s + a.balance, 0);
+  // Without the accounts left out of it on the net worth screen.
+  const netWorth = accounts.filter((a) => inNetWorth(a.id)).reduce((s, a) => s + a.balance, 0);
 
   // A goal that follows an account moves with its balance (what the bank last
   // reported, plus anything since), not with a number typed in once.

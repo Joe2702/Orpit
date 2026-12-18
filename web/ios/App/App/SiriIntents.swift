@@ -73,6 +73,39 @@ struct LogExpenseIntent: AppIntent {
     }
 }
 
+/// A bank text, passed on by the Shortcuts automation "When I get a message
+/// from my bank → Add bank message". iOS lets no app read texts, so this is
+/// how Orpit hears of a payment on an iPhone. It runs without opening the app
+/// (an automation set to run immediately), queues the text in the App Group,
+/// and the app reads it with the same reader as Android's inbox when it next
+/// opens. The server drops a text it already has.
+struct AddBankMessageIntent: AppIntent {
+    static let title: LocalizedStringResource = "Add bank message"
+    static let description = IntentDescription("Reads a payment from a bank text message and adds it to Money.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Message")
+    var message: String
+
+    @Parameter(title: "Sender")
+    var sender: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Add bank message \(\.$message)") {
+            \.$sender
+        }
+    }
+
+    func perform() async throws -> some IntentResult {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw OrpitIntentError(localizedStringResource: "The message is empty.") }
+        var fields: [String: Any] = ["text": String(text.prefix(2000))]
+        if let from = sender?.trimmingCharacters(in: .whitespacesAndNewlines), !from.isEmpty { fields["sender"] = String(from.prefix(60)) }
+        guard OrpitStore.append(kind: "sms", fields) else { throw OrpitIntentError.notSaved }
+        return .result()
+    }
+}
+
 struct AddTodoIntent: AppIntent {
     static let title: LocalizedStringResource = "Add to-do"
     static let description = IntentDescription("Adds a task to your first to-do list.")

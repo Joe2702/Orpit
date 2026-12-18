@@ -2,6 +2,7 @@ import type { AppState, Todo } from '../types';
 import { dayKey } from './format';
 import { addDays } from './period';
 import { date, t } from '../i18n';
+import { PICK_COLORS } from './palette';
 
 // To-do lists: what's open, what's due, and how to say when.
 //
@@ -96,4 +97,4 @@ export function rememberList(id: string): void {
 }
 
 /** Colours a list can take. */
-export const LIST_COLORS = ['indigo', 'teal', 'coral', 'blue', 'emerald', 'amber', 'purple', 'pink'];
+export const LIST_COLORS = PICK_COLORS;

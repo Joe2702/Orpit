@@ -9,7 +9,7 @@ import { addDays, daysBetween, monthShort, startOfDay, startOfWeek } from './per
 
 let sparkId = 0;
 
-function smooth(pts: number[][]): string {
+export function smooth(pts: number[][]): string {
   if (pts.length < 2) return pts.length ? `M${pts[0][0]} ${pts[0][1]}` : '';
   let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -192,7 +192,23 @@ export function sleepColor(h: number): string {
  *  same steps. The first is 40% so a light day still stands off an empty one. */
 export const HEAT_OPS = [0, 0.4, 0.6, 0.8, 1];
 
-export function Heat({ grid, colorKey, since, now = Date.now() }: { grid: number[][]; colorKey: string; since?: number | null; now?: number }) {
+export function Heat({
+  grid,
+  colorKey,
+  since,
+  now = Date.now(),
+  picked,
+  onPick,
+}: {
+  grid: number[][];
+  colorKey: string;
+  since?: number | null;
+  now?: number;
+  /** The day tapped, as its start; outlined. */
+  picked?: number | null;
+  /** Tapping a day (not one still to come) hands over its start. */
+  onPick?: (day: number) => void;
+}) {
   const cols = grid.length;
   const ops = HEAT_OPS;
   const lastWeek = startOfWeek(startOfDay(now));
@@ -213,6 +229,12 @@ export function Heat({ grid, colorKey, since, now = Date.now() }: { grid: number
     if (m != null) return monthShort(m);
     if (c !== 0 || firstOf(1) != null || firstOf(2) != null) return '';
     return monthShort(new Date(weekStart(0)).getMonth());
+  };
+  /** The day in week `c` that sits on row `r` (its weekday). */
+  const dayAt = (c: number, r: number): number => {
+    const s = weekStart(c);
+    for (let d = 0; d < 7; d++) if (new Date(addDays(s, d)).getDay() === r) return addDays(s, d);
+    return s;
   };
   const dayRows: Record<number, string> = {
     1: date(new Date(2026, 0, 5), { weekday: 'short' }),
@@ -255,10 +277,18 @@ export function Heat({ grid, colorKey, since, now = Date.now() }: { grid: number
             const iv = col[r] || 0;
             // Days still to come this week are left empty.
             const ahead = c === cols - 1 && r > new Date(now).getDay();
+            const day = dayAt(c, r);
+            const tappable = !!onPick && !ahead;
             return (
               <span
                 key={c}
+                role={tappable ? 'button' : undefined}
+                aria-label={tappable ? date(day, { weekday: 'long', day: 'numeric', month: 'long' }) : undefined}
+                onClick={tappable ? () => onPick!(day) : undefined}
                 style={{
+                  cursor: tappable ? 'pointer' : undefined,
+                  outline: picked != null && picked === day ? '2px solid var(--text)' : undefined,
+                  outlineOffset: 1,
                   aspectRatio: '1',
                   borderRadius: 'calc(3px * var(--sq))',
                   background: ahead
