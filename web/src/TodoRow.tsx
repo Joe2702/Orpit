@@ -10,7 +10,7 @@ import { Pressable } from './ui';
 
 /**
  * Ticking a task off and deleting one, the same everywhere a task appears:
- * the list itself, Home, the brief. Both show at once and save behind.
+ * the list itself and Home. Both show at once and save behind.
  */
 export function useTodoActions() {
   const { state, mutate, mutateOpt, haptic, showToast } = useStore();
@@ -94,7 +94,7 @@ export function TodoRow({
       </span>
     );
   if (due) meta.push(<span key="d" style={{ color: dueColor, fontWeight: due.kind === 'late' || due.kind === 'today' ? 600 : 400 }}>{due.kind === 'late' ? t('Late · {when}', { when: due.text }) : due.text}</span>);
-  if (x.note) meta.push(<span key="n" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{x.note.split('\n')[0]}</span>);
+  if (x.note) meta.push(<span key="n" dir="auto" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{x.note.split('\n')[0]}</span>);
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4, borderBottom: border ? '1px solid var(--hairline)' : 'none', background: 'var(--surface)' }}>

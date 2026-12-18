@@ -202,3 +202,24 @@ test('the one-account-per-Google-ID index never stops the server starting', asyn
     await db.end();
   }
 });
+
+test('confirms an account’s address with the Google account that has it, and only that one', async () => {
+  const c = await new Client(on.base).signup();
+  assert.equal(c.state.profile.emailVerified, false);
+  const confirm = (claims: Record<string, unknown>) => c.call('/api/verify/google', 'POST', { credential: googleToken({ sub: unique(), ...claims }) });
+
+  // Someone else's Google account, one Google won't vouch for, one made for another app: nothing changes.
+  await assert.rejects(confirm({ email: `${unique()}@gmail.com` }), /400/);
+  await assert.rejects(confirm({ email: c.email, email_verified: 'false' }), /400/);
+  await assert.rejects(confirm({ email: c.email, aud: 'another-app' }), /401/);
+  await c.call('/api/state');
+  assert.equal(c.state.profile.emailVerified, false);
+
+  await confirm({ email: c.email.toUpperCase() });
+  assert.equal(c.state.profile.emailVerified, true);
+  // The password still works: confirming isn't linking.
+  assert.equal((await login(c.email)).status, 200);
+
+  const anon = await fetch(`${on.base}/api/verify/google`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(anon.status, 401);
+});

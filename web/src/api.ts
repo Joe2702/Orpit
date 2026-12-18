@@ -455,6 +455,8 @@ export const api = {
     request<{ ok: boolean }>('/partner/report', { method: 'POST', body: JSON.stringify(b) }),
 
   sendVerifyEmail: () => request<{ ok: boolean; already?: boolean }>('/verify/send', { method: 'POST' }),
+  /** Confirm the account's address by signing in to the Google account that has it. */
+  verifyWithGoogle: (credential: string) => request<AppState>('/verify/google', { method: 'POST', body: JSON.stringify({ credential }) }),
   confirmEmail: (token: string) =>
     request<{ ok: boolean }>('/verify/confirm', { method: 'POST', body: JSON.stringify({ token }) }),
 

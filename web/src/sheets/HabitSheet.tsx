@@ -9,9 +9,9 @@ import { Glyph } from '../lib/appIcons';
 import { t, tData } from '../i18n';
 import { sectionsOf } from '../lib/sections';
 import { PICK_COLORS } from '../lib/palette';
+import { dayLetter } from '../lib/period';
 
 const COLORS = PICK_COLORS;
-const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']; // Sun..Sat
 
 export function HabitSheet() {
   const { state, sheetData, open, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
@@ -175,7 +175,7 @@ export function HabitSheet() {
 
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Days of the week')}</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-        {DAY_LABELS.map((lbl, i) => {
+        {[0, 1, 2, 3, 4, 5, 6].map(dayLetter).map((lbl, i) => {
           const on = days[i] === '1';
           return (
             <Pressable

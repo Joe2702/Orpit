@@ -39,25 +39,6 @@ const noSms = (() => {
 
 let db: AppState = JSON.parse(JSON.stringify(seed));
 if (noSms) db = withoutBankMessages(db);
-// A sample of the brief Claude delivered, for the website's demo (the phone
-// app no longer shows it):
-// this morning at 9:48, or twenty minutes ago if it isn't 9:48 yet.
-{
-  const at = new Date();
-  at.setHours(9, 48, 0, 0);
-  db.assistantBrief = {
-    title: 'Morning brief',
-    ts: Math.min(at.getTime(), Date.now() - 20 * 60 * 1000),
-    sections: [
-      { heading: 'Today’s post', body: 'Reel: **three habits that survived exam week**.\n- Hook: “I stopped trying to be perfect in week 9.”\n- Cut at 0:07 to the gym shot\n- Caption ends on one question' },
-      { heading: 'Advocacy watch', body: 'Two accounts you follow posted about campus access. Worth a reply on the second one, it asks a direct question.' },
-      { heading: 'Yesterday’s post', body: 'Carousel did **2.1×** your usual saves. Most came from slide 4 (the checklist).' },
-      { heading: 'Markets yesterday', body: '- Stocks mostly flat\n- Gold a little higher\n- The pound unchanged against the dollar' },
-      { heading: 'Political news', body: 'A quiet day. One item to keep an eye on this week, summarised in two lines.' },
-      { heading: 'Trending news', body: 'A football transfer story and a new phone launch lead the feeds. Details: https://example.com/trending' },
-    ],
-  };
-}
 // "#intro" on the demo's address starts it with the first-run tour.
 try {
   if (typeof location !== 'undefined' && location.hash === '#intro') db.profile.introDone = false;

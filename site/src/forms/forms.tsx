@@ -5,6 +5,7 @@ import { accountBalance } from '@core/lib/ledger';
 import { derive, endOfToday } from '@core/lib/derive';
 import { savedTxnMessage, workoutLoggedMessage } from '@core/lib/endings';
 import { FIN_ICONS, FinIcon } from '@core/lib/iconPaths';
+import { catTone } from '@core/lib/catTone';
 import { api, type TxnBody } from '../api';
 import { useStore, useData } from '../store';
 import { t, tn, tData, date } from '../i18n';
@@ -945,7 +946,9 @@ export function FcatForm({ cat, onClose }: { cat?: FCat; onClose: () => void }) 
   const [name, setName] = useState(cat?.name || '');
   const [kind, setKind] = useState<'expense' | 'income'>(cat?.kind || 'expense');
   const [icon, setIcon] = useState(cat?.icon || 'other');
-  const [color, setColor] = useState(cat?.color || 'indigo');
+  // Not picked any more: the icon is red for spending and green for income,
+  // as on the phone. The one saved before is kept.
+  const color = cat?.color || (kind === 'income' ? 'emerald' : 'coral');
   const save = () => name.trim() && run(() => (cat ? api.editFcat(cat.id, { name: name.trim(), icon, color, kind }) : api.addFcat({ name: name.trim(), icon, color, kind })), t('Saved'), onClose);
   return (
     <Dialog
@@ -973,13 +976,10 @@ export function FcatForm({ cat, onClose }: { cat?: FCat; onClose: () => void }) 
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             {FIN_ICONS.map((ic) => (
               <button key={ic} type="button" className={`btn icon${icon === ic ? ' primary' : ''}`} onClick={() => setIcon(ic)} aria-pressed={icon === ic} aria-label={ic}>
-                <FinIcon icon={ic} color="currentColor" size={17} />
+                <FinIcon icon={ic} color={icon === ic ? 'currentColor' : catTone(kind)} size={17} />
               </button>
             ))}
           </div>
-        </Field>
-        <Field label={t('Colour')} full>
-          <Swatches value={color} onChange={setColor} />
         </Field>
       </div>
     </Dialog>

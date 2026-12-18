@@ -112,8 +112,8 @@ export function Reflections() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   {r ? (
                     <>
-                      <div style={{ fontSize: 'var(--t-body)', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.summary || r.body}</div>
-                      {r.summary && r.body && <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.body}</div>}
+                      <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-body)', color: 'var(--text)' }}>{r.summary || r.body}</div>
+                      {r.summary && r.body && <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>{r.body}</div>}
                     </>
                   ) : (
                     <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text3)' }}>{k === today ? t('Not written yet') : t('Skipped')}</div>

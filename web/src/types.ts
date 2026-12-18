@@ -390,13 +390,6 @@ export interface Page extends PageLook {
   ts: number;
 }
 
-/** A brief Claude delivered with a key made in an older Orpit. Only the website still shows it. */
-export interface AssistantBrief {
-  title: string;
-  sections: { heading: string; body: string }[];
-  ts: number;
-}
-
 export interface AppState {
   profile: Profile;
   habits: Habit[];
@@ -418,12 +411,6 @@ export interface AppState {
   wTemplates: WTemplate[];
   /** Steps a day, for the last 400 days. Optional so older states still load. */
   steps?: StepDay[];
-  /**
-   * The newest brief an assistant (Claude) delivered with a key made in an
-   * older Orpit, if one came in the last day and a half. Only the website
-   * shows it now. Optional so states from before it existed still load.
-   */
-  assistantBrief?: AssistantBrief | null;
   /** The evening reflections of the last 400 days, newest first. Optional so older states still load. */
   reflections?: Reflection[];
   /** Every page of the notes journal, as an outline, newest first. */

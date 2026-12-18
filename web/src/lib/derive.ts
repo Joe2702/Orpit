@@ -211,23 +211,6 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
     }
   });
 
-  // 12-week heatmap grid [col][row], levels 0-4, from real daily check-in counts.
-  const cols = 12;
-  const grid: number[][] = Array.from({ length: cols }, () => new Array(7).fill(0));
-  const curWeek = startOfWeek(today);
-  const total = state.habits.length || 1;
-  const counts = new Map<string, number>();
-  state.checkins.forEach((c) => counts.set(c.day, (counts.get(c.day) || 0) + 1));
-  counts.forEach((count, ds) => {
-    const t = new Date(ds + 'T00:00:00').getTime();
-    const wi = Math.round(daysBetween(startOfWeek(t), curWeek) / 7);
-    if (wi < 0 || wi >= cols) return;
-    const col = cols - 1 - wi;
-    const row = new Date(t).getDay();
-    const ratio = count / total;
-    grid[col][row] = count === 0 ? 0 : Math.min(4, Math.max(1, Math.round(ratio * 4)));
-  });
-
   // Progress over the selected period (Habits screen), and over this calendar
   // week so far (Home, Analytics, the widget). Both count only days that have
   // started, so a Monday doesn't read as a failed week.
@@ -336,7 +319,6 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
     habits,
     longestStreak,
     totalCompleted,
-    grid,
     // The first check-in's day, for the heatmap's summary; null before any.
     firstCheckin: state.checkins.length ? earliestMs : null,
     habitPct,

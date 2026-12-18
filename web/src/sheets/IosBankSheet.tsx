@@ -6,11 +6,17 @@ import { Pressable } from '../ui';
 import { t, tn } from '../i18n';
 
 // Bank texts on an iPhone. iOS lets no app read messages, so the automatic
-// way is the phone's own Shortcuts: an automation that runs when a text comes
-// from the bank and hands it to Orpit's "Add bank message" action
+// way is the phone's own Shortcuts: an automation that runs when a bank text
+// arrives and hands it to Orpit's "Add bank message" action
 // (ios/App/App/SiriIntents.swift), with nothing to tap. It's set up once, in
 // the Shortcuts app; this sheet says how. And any text can be pasted in by
 // hand, read by the same reader as Android's inbox.
+//
+// The automation goes by a word in the text, not by who sent it: a bank texts
+// under a name ("CIB"), and Shortcuts only lets a contact be picked as the
+// sender. The currency's code is in nearly every payment text, and one that
+// isn't a payment is skipped by the reader. The steps are iOS 27's, where an
+// automation is built inside a shortcut; before that it had a tab of its own.
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const field: React.CSSProperties = { width: '100%', borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
@@ -41,10 +47,13 @@ export function IosBankSheet() {
     }
   };
 
+  const code = state?.profile.currency || 'EGP';
   const steps = [
-    t('Open Shortcuts, tap Automation, then +.'),
-    t('Choose Message. Under Sender, pick your bank (for example CIB), and choose Run Immediately.'),
-    t('Tap New Blank Automation, add the action Orpit › Add bank message, and set Message to Shortcut Input.'),
+    t('Open Shortcuts and tap +. If it asks you to describe a shortcut, tap Edit.'),
+    t('Tap Automation, then Message.'),
+    t('Tap the blue Sender, change it to Message, then tap Text and type {code}.', { code }),
+    t('Search for Orpit and tap Add bank message.'),
+    t('Tap its Message box, tap Select Variable, and pick the Message under the green bubble.'),
     t('That’s it. Each bank text is added to Money when you next open Orpit.'),
   ];
 
@@ -62,6 +71,10 @@ export function IosBankSheet() {
           </li>
         ))}
       </ol>
+      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>
+        {t('If some of your bank’s texts are in Arabic, make a second one the same way and type جنيه instead.')}{' '}
+        {t('On iOS 26 or earlier, start from the Automation tab, choose Run Immediately, and use Shortcut Input as the Message.')}
+      </div>
       <Pressable
         block
         onClick={() => {

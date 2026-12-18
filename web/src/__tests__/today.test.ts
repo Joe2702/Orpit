@@ -18,7 +18,6 @@ const state = (over: Partial<AppState> = {}) =>
     checkins: [],
     txns: [],
     workouts: [],
-    assistantBrief: null,
     ...over,
   }) as unknown as AppState;
 

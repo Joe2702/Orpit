@@ -453,6 +453,8 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   // Dragging the droplet along the bar, as on the phone's own tab bar: it
   // follows the finger, the tab under it lights, and letting go opens that tab.
   const [dragX, setDragX] = useState<number | null>(null);
+  // Started off the droplet, it glides to the finger instead of jumping there.
+  const [glide, setGlide] = useState(false);
   const dragGesture = useRef<{ id: number; x0: number; from: number; on: boolean; over: number } | null>(null);
   const justDragged = useRef(false);
   const tabAt = (x: number) => {
@@ -580,8 +582,15 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
             }
           }}
           onPointerDown={(e) => {
+            // A touch drag ends with no click, so a new press starts clean;
+            // otherwise the next tap would be the one swallowed.
+            justDragged.current = false;
             if (folded || !drop) return;
-            dragGesture.current = { id: e.pointerId, x0: e.clientX, from: drop.x, on: false, over: slot };
+            // Pressed off the droplet, it comes to sit under the finger.
+            const at = e.clientX - e.currentTarget.getBoundingClientRect().left;
+            const held = at >= drop.x && at <= drop.x + drop.w;
+            setGlide(!held);
+            dragGesture.current = { id: e.pointerId, x0: e.clientX, from: held ? drop.x : at - drop.w / 2, on: false, over: slot };
           }}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
@@ -644,7 +653,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
               opacity: folded || !drop ? 0 : 1,
               backdropFilter: 'blur(12px) saturate(190%)',
               WebkitBackdropFilter: 'blur(12px) saturate(190%)',
-              transition: dragX != null ? `width .4s ${spring}, opacity .25s` : `transform .55s cubic-bezier(.3,1.35,.45,1), width .4s ${spring}, opacity .25s`,
+              transition: dragX != null ? `${glide ? 'transform .14s ease-out, ' : ''}width .4s ${spring}, opacity .25s` : `transform .55s cubic-bezier(.3,1.35,.45,1), width .4s ${spring}, opacity .25s`,
               pointerEvents: 'none',
             }}
           >
@@ -1562,9 +1571,14 @@ export function App() {
         <div aria-hidden={leaving || undefined} style={{ position: 'absolute', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: mobile ? '0 8px calc(8px + env(safe-area-inset-bottom))' : '0 8px 8px', pointerEvents: leaving ? 'none' : undefined }}>
           <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', willChange: 'opacity' }} />
           <div ref={sheetPanel} className="glass-strong" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(var(--r-xl) * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
-            {/* The handle: pull from here to close, whatever the content's scrolled to. */}
-            <div data-sheet-handle="" aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px', flex: 'none', cursor: 'grab' }}>
-              <div style={{ width: 38, height: 4, borderRadius: 'var(--r-pill)', background: 'var(--border)' }} />
+            {/* The handle: pull from here to close, whatever the content's scrolled to.
+                A sheet whose title stays put portals it in under the grabber
+                (TxnComposer), so it sits on the sheet's own glass. */}
+            <div data-sheet-handle="" style={{ flex: 'none', cursor: 'grab' }}>
+              <div aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px' }}>
+                <div style={{ width: 38, height: 4, borderRadius: 'var(--r-pill)', background: 'var(--border)' }} />
+              </div>
+              <div id="sheet-head" />
             </div>
             <div ref={sheetBody} style={{ overflowY: 'auto', overflowX: 'hidden', touchAction: 'pan-y', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(var(--r-xl) * var(--sq)) calc(var(--r-xl) * var(--sq))' }}>
               <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>

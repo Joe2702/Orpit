@@ -1,21 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { AppState, Range } from '@core/types';
 import { useData } from '../store';
 import { enabled } from '@core/lib/modules';
 import { period, type Bucket } from '@core/lib/period';
 import { buildInsights } from '@core/lib/insights';
-import { markAssistantRead } from '@core/lib/assistant';
-import { Markdown } from '@core/lib/md';
 import { dayKey, hm, minutes, money0, moneyShort } from '@core/lib/format';
 import { isSpend } from '@core/lib/money';
-import { t, date } from '../i18n';
+import { t } from '../i18n';
 import { Button, Delta, Seg } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { BarChart } from '../charts/charts';
 import { addDays, change, counts, plannedOn, startOfDay } from '../lib/series';
 
 // How a week, month or year went, against the one before; what Orpit noticed
-// across everything; and Claude's brief when there is one.
+// across everything.
 
 interface Totals {
   habits: number | null;
@@ -56,10 +54,6 @@ export function Insights() {
   const before = useMemo(() => measure(s, prev.start, prev.until), [s, prev]);
   const per = useMemo(() => P.buckets.map((b: Bucket) => ({ b, m: b.future ? null : measure(s, b.start, b.end) })), [s, P]);
   const found = useMemo(() => buildInsights(s), [s]);
-  const brief = s.assistantBrief;
-  useEffect(() => {
-    if (brief) markAssistantRead(brief);
-  }, [brief]);
 
   const chart = (pick: (m: Totals) => number | null, fmt: (v: number) => string, tip: (v: number | null) => string, opts: { minTop?: number } = {}) => (
     <BarChart
@@ -104,24 +98,6 @@ export function Insights() {
           <Button icon="chevRight" className="flip" title={t('Later')} onClick={() => setOffset(Math.max(0, offset - 1))} disabled={offset === 0} />
         </div>
       </div>
-
-      {brief && (
-        <div className="card" style={{ marginBottom: 16 }}>
-          <div className="card-head">
-            <Icon name="sunrise" size={17} style={{ color: 'var(--accent)' }} />
-            <span className="card-title">{brief.title}</span>
-            <span className="card-sub">{t('From Claude · {when}', { when: date(brief.ts, { weekday: 'long', hour: 'numeric', minute: '2-digit' }) })}</span>
-          </div>
-          <div className="card-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
-            {brief.sections.map((sec, i) => (
-              <div key={i}>
-                <div className="label" style={{ marginBottom: 8 }}>{sec.heading}</div>
-                <Markdown text={sec.body} size={14} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="grid" style={{ marginBottom: 16 }}>
         {cards.map((c) => (

@@ -250,7 +250,6 @@ export function freshGuestState(now = Date.now()): AppState {
     steps: [],
     reflections: [],
     pages: [],
-    assistantBrief: null,
     archive: { workouts: 0, nights: 0, txns: 0, countLogs: 0, checkins: 0, txnSum: 0, activeDays: 0, earliestTs: null, accSums: {}, windowDays: 400 },
   };
 }

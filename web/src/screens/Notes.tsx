@@ -70,7 +70,7 @@ function PageRow({ p, last }: { p: PageMeta; last: boolean }) {
       <Swatch p={p} day={p.day} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 'var(--t-body)', color: 'var(--text)' }}>{date(at, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="auto">
+        <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
           {p.preview || (p.marks ? t('A drawing') : '')}
         </div>
         <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', marginTop: 2 }}>
@@ -98,7 +98,7 @@ export function Notes() {
         <Swatch p={todays} day={today} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text)' }}>{todays ? t('Today’s page') : t('Start today’s page')}</div>
-          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="auto">
+          <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
             {todays ? todays.preview || t('A drawing') : date(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })}
           </div>
         </div>

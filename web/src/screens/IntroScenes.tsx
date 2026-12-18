@@ -11,6 +11,7 @@ import { money0 } from '../lib/format';
 import { FLAGS } from '../lib/flags';
 import { isRTL, t, tk } from '../i18n';
 import { Pressable } from '../ui';
+import { dayLetter } from '../lib/period';
 
 // One colour: the accent (which follows the person's choice in Profile), in a
 // few strengths, and white. The tour is space, not a paint box.
@@ -746,7 +747,7 @@ export function MoneyVisual() {
 
 export function InsightsVisual() {
   const bars = [42, 64, 50, 78, 58, 88, 70];
-  const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const days = [0, 1, 2, 3, 4, 5, 6].map(dayLetter);
   const pts = bars.map((b, i) => `${18 + i * 34},${118 - b}`).join(' ');
   return (
     <div style={{ position: 'relative', width: 300, height: 290 }} aria-hidden>

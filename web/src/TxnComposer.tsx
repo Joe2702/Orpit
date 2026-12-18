@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from './store';
 import { api } from './api';
 import { dayKey, fmtClock, fmtDate, money, moneySymbol } from './lib/format';
@@ -233,64 +234,59 @@ export function TxnComposer({
   const catList = fcats.filter((c) => c.kind === kind);
   const title = edit ? (isTransfer ? t('Edit transfer') : t('Edit transaction')) : t('Add transaction');
 
-  // The title and Save stay pinned at the sheet's top, on nothing while the
-  // form sits at rest (a band of glass there read as a cheap box behind the
-  // title), and on a soft fade only once the form scrolls under them.
-  const headRef = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
+  // In the sheet the title and Save sit above the part that scrolls, on the
+  // sheet's own glass. Pinned inside it they needed a band behind them to
+  // cover the form, which read as a cheap box behind the title. The form
+  // dissolves under them instead, once it's scrolled.
+  const formRef = useRef<HTMLSpanElement>(null);
+  const [head, setHead] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
     if (!inSheet) return;
-    let el: HTMLElement | null = headRef.current?.parentElement ?? null;
+    setHead(document.getElementById('sheet-head'));
+    let el: HTMLElement | null = formRef.current?.parentElement ?? null;
     while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
     if (!el) return;
     const scroller = el;
-    const on = () => setScrolled(scroller.scrollTop > 4);
+    const fade = (on: boolean) => {
+      const mask = on ? 'linear-gradient(to bottom, transparent, #000 20px)' : '';
+      scroller.style.setProperty('mask-image', mask);
+      scroller.style.setProperty('-webkit-mask-image', mask);
+    };
+    let was = false;
+    const on = () => {
+      const now = scroller.scrollTop > 4;
+      if (now !== was) fade((was = now));
+    };
     on();
     scroller.addEventListener('scroll', on, { passive: true });
-    return () => scroller.removeEventListener('scroll', on);
+    return () => {
+      scroller.removeEventListener('scroll', on);
+      fade(false);
+    };
   }, [inSheet]);
 
   return (
     <>
+      {inSheet && <span ref={formRef} hidden />}
       {inSheet ? (
-        // Pinned at the sheet's top. The negative margin spans the sheet's
-        // 20px side padding, so the fade (when there is one) reaches its edges.
-        <div
-          ref={headRef}
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 5,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            margin: '0 -20px 16px',
-            padding: '8px 20px 12px',
-            transition: 'background-color .2s',
-            ...(scrolled
-              ? {
-                  backgroundColor: 'color-mix(in srgb, var(--surface) 86%, transparent)',
-                  backdropFilter: 'blur(16px)',
-                  WebkitBackdropFilter: 'blur(16px)',
-                  maskImage: 'linear-gradient(to bottom, #000 72%, transparent)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, #000 72%, transparent)',
-                }
-              : { backgroundColor: 'transparent' }),
-          }}
-        >
-          <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)' }}>
-            {title}
-          </div>
-          <Pressable
-            aria-disabled={!transferOk}
-            aria-label={isTransfer ? t('Save transfer') : t('Save transaction')}
-            onClick={transferOk ? save : undefined}
-            className={transferOk ? 'press96' : undefined}
-            style={{ flex: 'none', display: 'flex', alignItems: 'center', height: 44, padding: '0 20px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: transferOk ? 'pointer' : 'default', color: 'var(--on-accent)', background: transferOk ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))' }}
-          >
-            {t('Save')}
-          </Pressable>
-        </div>
+        head &&
+        createPortal(
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 20px 12px' }}>
+            <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)' }}>
+              {title}
+            </div>
+            <Pressable
+              aria-disabled={!transferOk}
+              aria-label={isTransfer ? t('Save transfer') : t('Save transaction')}
+              onClick={transferOk ? save : undefined}
+              className={transferOk ? 'press96' : undefined}
+              style={{ flex: 'none', display: 'flex', alignItems: 'center', height: 44, padding: '0 20px', borderRadius: 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: transferOk ? 'pointer' : 'default', color: 'var(--on-accent)', background: transferOk ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))' }}
+            >
+              {t('Save')}
+            </Pressable>
+          </div>,
+          head
+        )
       ) : (
         header?.(title)
       )}
@@ -374,17 +370,18 @@ export function TxnComposer({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))', gap: 8, marginBottom: 24 }}>
             {catList.map((c) => {
               const active = cat === c.name;
+              const longWord = tData(c.name).split(' ').some((w) => w.length > 11);
               // Picked: a tint of the category's colour with its outline, the
               // name staying in the text colour. White on the colour itself was
               // unreadable on the dark theme's lighter hues.
               return (
-                <Pressable aria-pressed={active} key={c.id} onClick={() => (income ? setIncCat(c.name) : setExCat(c.name))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px', borderRadius: 'calc(var(--r-md) * var(--sq))', cursor: 'pointer', transition: 'all .15s', border: `1.5px solid ${active ? catTone(c.kind) : 'var(--border)'}`, background: active ? `color-mix(in srgb, ${catTone(c.kind)} 16%, var(--surface))` : 'var(--surface)' }}>
+                <Pressable aria-pressed={active} key={c.id} onClick={() => (income ? setIncCat(c.name) : setExCat(c.name))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 2px', borderRadius: 'calc(var(--r-md) * var(--sq))', cursor: 'pointer', transition: 'all .15s', border: `1.5px solid ${active ? catTone(c.kind) : 'var(--border)'}`, background: active ? `color-mix(in srgb, ${catTone(c.kind)} 16%, var(--surface))` : 'var(--surface)' }}>
                   <FinIcon icon={c.icon} color={catTone(c.kind)} size={22} />
-                  {/* Up to two lines, broken between words, before it's cut; a
-                      word too long for the tile breaks rather than being
-                      clipped. The line height is unitless (16px at 13px) so it
+                  {/* Up to two lines, broken between words, before it's cut. A
+                      long word ("Subscriptions") is set smaller to fit whole;
+                      one too long even so breaks rather than being clipped. The line height is unitless (16px at 13px) so it
                       grows with the text. */}
-                  <span style={{ fontSize: 'var(--t-foot)', lineHeight: 1.25, overflowWrap: 'anywhere', fontWeight: 600, color: 'var(--text)', maxWidth: '100%', overflow: 'hidden', textAlign: 'center', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{tData(c.name)}</span>
+                  <span style={{ fontSize: longWord ? 'var(--t-cap2)' : 'var(--t-foot)', lineHeight: 1.25, overflowWrap: 'anywhere', fontWeight: 600, color: 'var(--text)', maxWidth: '100%', overflow: 'hidden', textAlign: 'center', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{tData(c.name)}</span>
                 </Pressable>
               );
             })}

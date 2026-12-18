@@ -27,8 +27,6 @@ const ALLOW: { file: string; has?: string; numbers?: boolean; why: string }[] = 
   { file: 'screens/Settings.tsx', has: 'fontSize: 84', why: 'a faint decorative glyph behind a card' },
   { file: 'SleepDial.tsx', has: 'fontSize: 13', why: "the dial's hour labels are in SVG user units, scaled with the drawing" },
   { file: 'App.tsx', has: 'min(var(--t-cap2), 12px)', why: "tab-bar labels stop at 12px, as iOS's don't follow Dynamic Type: four tabs have no room to grow" },
-  { file: 'lib/md.tsx', has: 'rem(', why: 'Markdown takes a px size from the website and turns it into rem' },
-  { file: 'lib/md.tsx', has: "fontSize: '.9em'", why: 'inline code is a little smaller than the text around it, whatever that is' },
 ];
 const allowed = (file: string, line: string, why: string) =>
   ALLOW.some((a) => a.file === file && (!a.has || line.includes(a.has)) && (!a.numbers || why === 'number'));

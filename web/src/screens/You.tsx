@@ -5,6 +5,7 @@ import { computeBadges } from '../lib/badges';
 import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
 import { isIOS } from '../lib/platform';
+import { nativeGoogleAvailable, nativeGoogleSignIn } from '../lib/googleAuth';
 import { Glyph } from '../lib/appIcons';
 import { Avatar, SectionLabel, Pressable } from '../ui';
 import { IconChevron } from '../icons';
@@ -323,11 +324,28 @@ export function You() {
  * every other card on You. Sending waits out a server that's asleep (up to a
  * minute on its free plan) instead of asking the person to try again, and a
  * reason the server gives ("Email isn't set up on the server yet") is shown as
- * it is.
+ * it is. In the app, someone whose address is a Google one can confirm it by
+ * signing in to that account instead: nothing to wait for in the inbox.
  */
 function ConfirmEmailCard() {
-  const { haptic, showToast } = useStore();
+  const { haptic, showToast, applyState } = useStore();
   const [sending, setSending] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const withGoogle = async () => {
+    if (asking) return;
+    haptic();
+    setAsking(true);
+    try {
+      applyState(await api.verifyWithGoogle(await nativeGoogleSignIn()));
+      showToast(t('Email confirmed'));
+    } catch (e) {
+      // Closing Google's sheet throws too, and isn't news.
+      const msg = e instanceof Error ? e.message : t('Google sign-in failed');
+      if (!/cancel|closed|dismiss/i.test(msg)) showToast(msg);
+    } finally {
+      setAsking(false);
+    }
+  };
   const waking = (e: unknown) => e instanceof ApiError && e.status >= 502 && e.status <= 504 && e.message === t('Orpit is waking up. Try again in a few seconds.');
   const send = async () => {
     if (sending) return;
@@ -351,26 +369,38 @@ function ConfirmEmailCard() {
       setSending(false);
     }
   };
+  const google = nativeGoogleAvailable();
+  const button = (label: string, onClick: () => void, busy: boolean, main: boolean) => (
+    <Pressable
+      onClick={onClick}
+      aria-disabled={busy || undefined}
+      className="press92"
+      style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: main ? 'var(--indigo)' : 'var(--surface2)', color: main ? 'var(--on-accent)' : 'var(--text)', opacity: busy ? 0.6 : 1, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: busy ? 'default' : 'pointer' }}
+    >
+      {label}
+    </Pressable>
+  );
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px 16px 16px', marginBottom: 24 }}>
-      <span style={iconBox}>
-        <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
-          <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
-          <path d="M2 5l7.5 5.5L17 5" />
-        </svg>
-      </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{t('So you can reset your password if you ever lose it.')}</div>
+    <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: 16, marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={iconBox}>
+          <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
+            <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
+            <path d="M2 5l7.5 5.5L17 5" />
+          </svg>
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{t('So you can reset your password if you ever lose it.')}</div>
+        </div>
+        {!google && button(sending ? t('Sending…') : t('Send link'), send, sending, true)}
       </div>
-      <Pressable
-        onClick={send}
-        aria-disabled={sending || undefined}
-        className="press92"
-        style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', opacity: sending ? 0.6 : 1, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: sending ? 'default' : 'pointer' }}
-      >
-        {sending ? t('Sending…') : t('Send link')}
-      </Pressable>
+      {google && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+          {button(asking ? t('Checking…') : t('Confirm with Google'), withGoogle, asking, true)}
+          {button(sending ? t('Sending…') : t('Send link'), send, sending, false)}
+        </div>
+      )}
     </div>
   );
 }

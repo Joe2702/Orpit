@@ -18,7 +18,7 @@ export type Slide = {
   icon: React.ReactNode;
   title: React.ReactNode;
   text?: React.ReactNode;
-  /** One line, cut off with an ellipsis (for user text such as brief headings). */
+  /** One line, cut off with an ellipsis (for text someone wrote). */
   oneLine?: boolean;
   /** What the card is read out as, when the title alone doesn't say it. */
   label?: string;

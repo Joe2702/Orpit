@@ -415,7 +415,7 @@ export function PageEditor() {
 
   return (
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', animation: 'fadeIn .3s ease' }}>
-      <div style={{ position: 'sticky', top: 0, zIndex: 6, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px 8px', background: 'color-mix(in srgb, var(--bg) 82%, transparent)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 6, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px 8px', background: 'var(--bg)' }}>
         <BackButton onClick={back} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="display" style={{ fontSize: 'var(--t-title2)', lineHeight: 1.15, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{when}</div>
@@ -454,7 +454,8 @@ export function PageEditor() {
               ref={areaRef}
               defaultValue={page?.body ?? ''}
               readOnly={!page}
-              dir="auto"
+              // Empty, "auto" would be left to right, even in Arabic.
+              dir={page?.body ? 'auto' : undefined}
               aria-label={t('Page for {date}', { date: when })}
               placeholder={page ? t('Write anything…') : t('Opening…')}
               maxLength={PAGE_MAX}
@@ -521,7 +522,7 @@ export function PageEditor() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
                   {PAPERS.map((c) => swatch(c === 'white' ? 'ink' : c, look.paper === c, () => restyle({ paper: c }), c === 'white' ? t('White') : colourName(c), paperHex(c)))}
                 </div>
-                {meta && (
+                {(meta || !!page?.body || !!page?.strokes.length) && (
                   <Pressable onClick={() => void remove()} className="press96" style={{ minHeight: 36, display: 'inline-flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer' }}>
                     {t('Delete page')}
                   </Pressable>
