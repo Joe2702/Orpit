@@ -21,7 +21,9 @@ export type UsageName =
   | 'budget_alert'
   | 'report_view'
   | 'partner_open'
-  | 'brief_open';
+  | 'reflect_add'
+  | 'page_write'
+  | 'recap_share';
 
 const KEY = 'orbit_usage';
 let enabled = true;

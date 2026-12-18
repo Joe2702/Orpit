@@ -43,8 +43,13 @@ const PARENT: Record<string, string> = {
   partner: 'you',
   partnerThread: 'you',
   weekreview: 'you',
-  // The brief left Today's body for You's Connected apps (IA-05).
-  brief: 'you',
+  // Written things, and the month's recap, are kept under You.
+  notes: 'you',
+  notesYear: 'you',
+  notesMonth: 'you',
+  page: 'you',
+  reflections: 'you',
+  recap: 'you',
 };
 
 /** The tab a screen belongs to by default: itself for a tab, else its usual parent. */

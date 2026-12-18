@@ -190,10 +190,9 @@ describe('every core area works on the phone alone', () => {
 });
 
 describe('what needs an account', () => {
-  it('offers one instead of failing: Claude, the partner, feedback, bank messages, receipts, web push', async () => {
+  it('offers one instead of failing: the partner, feedback, bank messages, receipts, web push', async () => {
     startGuest(NOW);
     for (const call of [
-      () => api.makeAssistantKey(),
       () => api.partner(),
       () => api.sendFeedback('idea', 'hi'),
       () => api.importSms([]),

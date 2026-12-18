@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_TOUR?: string;
   /** Set only for the web demo build; swaps the server for an in-page stand-in. */
   readonly VITE_DEMO?: string;
+  /** Meta's App ID, which Instagram and Facebook stories want from the sharing app (lib/recapShare.ts). Without it the recap goes through the share sheet. */
+  readonly VITE_FB_APP_ID?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

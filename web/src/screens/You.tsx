@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
 import { computeBadges } from '../lib/badges';
-import { assistantSetUp } from '../lib/assistant';
-import { briefPrefs } from '../lib/brief';
 import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
 import { isIOS } from '../lib/platform';
-import { BriefIcon, Glyph } from '../lib/appIcons';
+import { Glyph } from '../lib/appIcons';
 import { Avatar, SectionLabel, Pressable } from '../ui';
 import { IconChevron } from '../icons';
 import { t } from '../i18n';
@@ -49,7 +47,8 @@ function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode;
 
 /**
  * The You tab (audit IA-03): who you are and the personal parts of Orpit,
- * the morning brief, the week review, achievements, a partner for someone
+ * your notes, the evening reflection, the monthly recap, the week review,
+ * achievements, a partner for someone
  * who already has one, and the apps you've connected, with every preference
  * one row down in Settings, grouped the way iOS Settings groups them. It
  * used to be a fifteen-section settings page called Profile with
@@ -242,17 +241,11 @@ export function You() {
           only one that involves another person, so it says plainly where
           things stand. */}
       <div style={card}>
-        {/* The brief's home now that it has left Today (IA-05): Orpit's own,
-            so it sits here rather than beside Claude, while it's switched on
-            or Claude has sent one. */}
-        {(briefPrefs().on || !!state!.assistantBrief) && (
-          <Row
-            icon={<BriefIcon size={19} color="var(--text2)" />}
-            title={t('Your morning brief')}
-            note={t('Last night, today’s plan and your money, in a minute.')}
-            onClick={() => go('brief')}
-          />
-        )}
+        {/* Notes and the evening reflection are written here; the recap
+            gathers a month of everything into one card to share. */}
+        <Row icon={<Glyph name="notebook" size={19} color="var(--text2)" />} title={t('Notes')} note={t('A page for every day')} onClick={() => go('notes')} />
+        <Row icon={<Glyph name="sprout" size={19} color="var(--text2)" />} title={t('Get better tomorrow')} note={t('A few lines at the end of each day')} onClick={() => go('reflections')} />
+        <Row icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month on one card, to share')} onClick={() => go('recap')} />
         <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
         <Row
           icon={<Glyph name="trophy" size={19} color="var(--text2)" />}
@@ -287,31 +280,25 @@ export function You() {
       </div>
 
       {/* Steps, sleep and workouts from the person's health app, by way of
-          Health Connect (Android) or Apple Health (iOS), and the morning
-          brief Claude writes. */}
-      <SectionLabel>{t('Connected apps')}</SectionLabel>
-      <div style={card}>
-        <Row
-          icon={<Glyph name="sparkle" size={19} color="var(--text2)" />}
-          title={t('Claude')}
-          note={assistantSetUp() ? t('Sends your morning brief here') : t('Get Claude’s morning brief in Orpit')}
-          onClick={() => (guest ? void needAccount() : open('assistant'))}
-          last={!healthSupported()}
-        />
-        {healthSupported() && (
-          <Row
-            icon={
-              <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
-                <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
-              </svg>
-            }
-            title={t('Health app')}
-            note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : isIOS() ? t('Steps, sleep and workouts from Apple Health') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
-            onClick={() => open('health')}
-            last
-          />
-        )}
-      </div>
+          Health Connect (Android) or Apple Health (iOS). */}
+      {healthSupported() && (
+        <>
+          <SectionLabel>{t('Connected apps')}</SectionLabel>
+          <div style={card}>
+            <Row
+              icon={
+                <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+                  <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
+                </svg>
+              }
+              title={t('Health app')}
+              note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : isIOS() ? t('Steps, sleep and workouts from Apple Health') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
+              onClick={() => open('health')}
+              last
+            />
+          </div>
+        </>
+      )}
 
       <div style={card}>
         <Row

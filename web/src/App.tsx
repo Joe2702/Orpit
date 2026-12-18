@@ -26,9 +26,7 @@ import { SleepSheet } from './sheets/SleepSheet';
 import { ExpenseSheet } from './sheets/ExpenseSheet';
 import { HabitSheet } from './sheets/HabitSheet';
 import { EditSheet } from './sheets/EditSheet';
-import { syncReminders, scheduleExtras, listenForNotificationActions, snoozeDaily, scheduleBriefs } from './lib/notify';
-import { briefSchedule, hasBriefData } from './lib/brief';
-import { awaitFirstBrief, awaitingSince, firstBriefArrived } from './lib/assistant';
+import { syncReminders, scheduleExtras, listenForNotificationActions, snoozeDaily, cancelBriefs } from './lib/notify';
 import { OrbitMark } from './OrbitMark';
 import { Wordmark } from './Wordmark';
 import { syncDue, syncHealth } from './lib/health';
@@ -79,7 +77,11 @@ const LOAD = {
   StoryReport: () => import('./screens/StoryReport'),
   VerifyEmail: () => import('./screens/VerifyEmail'),
   WeekReview: () => import('./screens/WeekReview'),
-  Brief: () => import('./screens/Brief'),
+  Notes: () => import('./screens/Notes'),
+  PageEditor: () => import('./screens/PageEditor'),
+  Reflections: () => import('./screens/Reflections'),
+  Recap: () => import('./screens/Recap'),
+  ReflectSheet: () => import('./sheets/ReflectSheet'),
   Welcome: () => import('./screens/Welcome'),
   CatchUpSheet: () => import('./sheets/CatchUpSheet'),
   CategorySheets: () => import('./sheets/CategorySheets'),
@@ -93,7 +95,6 @@ const LOAD = {
   StepsSheet: () => import('./sheets/StepsSheet'),
   TimesSheet: () => import('./sheets/TimesSheet'),
   ThemeSheet: () => import('./sheets/ThemeSheet'),
-  AssistantSheet: () => import('./sheets/AssistantSheet'),
   CurrencySheet: () => import('./sheets/CurrencySheet'),
   Todos: () => import('./screens/Todos'),
   TodoList: () => import('./screens/TodoList'),
@@ -134,7 +135,13 @@ const Intro = lazy(loadFresh(() => LOAD.Intro().then((m) => ({ default: m.Intro 
 const Partner = lazy(loadFresh(() => LOAD.Partner().then((m) => ({ default: m.Partner }))));
 const PartnerThread = lazy(loadFresh(() => LOAD.PartnerThread().then((m) => ({ default: m.PartnerThread }))));
 const WeekReview = lazy(loadFresh(() => LOAD.WeekReview().then((m) => ({ default: m.WeekReview }))));
-const Brief = lazy(loadFresh(() => LOAD.Brief().then((m) => ({ default: m.Brief }))));
+const Notes = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.Notes }))));
+const NotesYear = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.NotesYear }))));
+const NotesMonth = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.NotesMonth }))));
+const PageEditor = lazy(loadFresh(() => LOAD.PageEditor().then((m) => ({ default: m.PageEditor }))));
+const Reflections = lazy(loadFresh(() => LOAD.Reflections().then((m) => ({ default: m.Reflections }))));
+const Recap = lazy(loadFresh(() => LOAD.Recap().then((m) => ({ default: m.Recap }))));
+const ReflectSheet = lazy(loadFresh(() => LOAD.ReflectSheet().then((m) => ({ default: m.ReflectSheet }))));
 const CounterSheet = lazy(loadFresh(() => LOAD.CounterSheets().then((m) => ({ default: m.CounterSheet }))));
 const CountLogSheet = lazy(loadFresh(() => LOAD.CounterSheets().then((m) => ({ default: m.CountLogSheet }))));
 const CountPickSheet = lazy(loadFresh(() => LOAD.CounterSheets().then((m) => ({ default: m.CountPickSheet }))));
@@ -144,7 +151,6 @@ const HealthSheet = lazy(loadFresh(() => LOAD.HealthSheet().then((m) => ({ defau
 const StepsSheet = lazy(loadFresh(() => LOAD.StepsSheet().then((m) => ({ default: m.StepsSheet }))));
 const TimesSheet = lazy(loadFresh(() => LOAD.TimesSheet().then((m) => ({ default: m.TimesSheet }))));
 const ThemeSheet = lazy(loadFresh(() => LOAD.ThemeSheet().then((m) => ({ default: m.ThemeSheet }))));
-const AssistantSheet = lazy(loadFresh(() => LOAD.AssistantSheet().then((m) => ({ default: m.AssistantSheet }))));
 const CurrencySheet = lazy(loadFresh(() => LOAD.CurrencySheet().then((m) => ({ default: m.CurrencySheet }))));
 const TodoListSheet = lazy(loadFresh(() => LOAD.TodoSheets().then((m) => ({ default: m.TodoListSheet }))));
 const Todos = lazy(loadFresh(() => LOAD.Todos().then((m) => ({ default: m.Todos }))));
@@ -168,7 +174,7 @@ const PartnerReportSheet = lazy(loadFresh(() => LOAD.PartnerReportSheet().then((
 
 // Screens that keep the tab bar: the tabs and what's pushed under them. The
 // rest (forms, sign-in, the intro) take the whole screen.
-const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'brief', 'insights', 'weekreview', 'partner', 'search'];
+const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
 
 function CurrentScreen() {
   const { screen, emptyMode } = useStore();
@@ -225,8 +231,18 @@ function CurrentScreen() {
       return <FReview />;
     case 'weekreview':
       return <WeekReview />;
-    case 'brief':
-      return <Brief />;
+    case 'notes':
+      return <Notes />;
+    case 'notesYear':
+      return <NotesYear />;
+    case 'notesMonth':
+      return <NotesMonth />;
+    case 'page':
+      return <PageEditor />;
+    case 'reflections':
+      return <Reflections />;
+    case 'recap':
+      return <Recap />;
     case 'todos':
       return <Todos />;
     case 'todolist':
@@ -300,8 +316,8 @@ function SheetBody() {
       return <TimesSheet />;
     case 'theme':
       return <ThemeSheet />;
-    case 'assistant':
-      return <AssistantSheet />;
+    case 'reflect':
+      return <ReflectSheet />;
     case 'currency':
       return <CurrencySheet />;
     case 'todolistEdit':
@@ -840,29 +856,11 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remOn, habitsKey, billsKey, state?.profile.windDown]);
 
-  // A key made for Claude is only proven once a brief arrives with it, and that
-  // happens later, on Claude's schedule: say so the first time one syncs in.
-  const briefTs = state?.assistantBrief?.ts;
+  // The morning brief is gone: its notifications, written up to two weeks
+  // ahead by an older Orpit, are taken back so none fires after the update.
   useEffect(() => {
-    const since = awaitingSince();
-    // The server only syncs a recent brief, so a wait this old missed the
-    // first one: stop waiting rather than call a later brief the "first".
-    if (since != null && Date.now() - since > 7 * 864e5) return void awaitFirstBrief(null);
-    if (!firstBriefArrived(state?.assistantBrief, since)) return;
-    awaitFirstBrief(null);
-    showToast(t('Claude’s first brief arrived'));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [briefTs]);
-
-  // The morning brief's notifications, written again whenever what they'd say
-  // could have changed. Its own setting, independent of the evening reminder.
-  const hasData = !!state && hasBriefData(state);
-  const tasksKey = state ? state.todos.filter((x) => x.doneTs == null && x.due).map((x) => x.due).join(',') : '';
-  useEffect(() => {
-    if (authed && state) scheduleBriefs(briefSchedule(state));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authed, habitsKey, billsKey, tasksKey, hasData, state?.profile.modules]);
-
+    if (authed) void cancelBriefs();
+  }, [authed]);
 
   // Text size: the phone's, times the in-app choice (lib/textScale.ts), as
   // zoom on the app root up to a 320px-wide layout and the rest through the

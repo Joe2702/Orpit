@@ -8,8 +8,10 @@
 
 // @ts-expect-error plain-JS demo data shared with the screenshot tour
 import { state as seed } from '../../tools/richstate.mjs';
-import type { AppState } from './types';
+import type { AppState, Page } from './types';
 import { t } from './i18n';
+import { dayKey } from './lib/format';
+import { cleanPage, isBlank, pageMeta } from './lib/pages';
 
 /**
  * The demo as an iPhone would have it: the iPhone can't read bank messages,
@@ -37,7 +39,8 @@ const noSms = (() => {
 
 let db: AppState = JSON.parse(JSON.stringify(seed));
 if (noSms) db = withoutBankMessages(db);
-// A sample of the brief Claude delivers, so the demo shows where it lands:
+// A sample of the brief Claude delivered, for the website's demo (the phone
+// app no longer shows it):
 // this morning at 9:48, or twenty minutes ago if it isn't 9:48 yet.
 {
   const at = new Date();
@@ -55,7 +58,6 @@ if (noSms) db = withoutBankMessages(db);
     ],
   };
 }
-let assistantKey = false;
 // "#intro" on the demo's address starts it with the first-run tour.
 try {
   if (typeof location !== 'undefined' && location.hash === '#intro') db.profile.introDone = false;
@@ -64,6 +66,47 @@ try {
 }
 let nextId = 1;
 const newId = () => `demo${nextId++}`;
+
+// The evening reflection and Notes: a few weeks of reflections, most days
+// written, and some pages, one with a line highlighted and one drawn on.
+const pageDocs: Record<string, Page> = {};
+{
+  const ago = (n: number) => dayKey(Date.now() - n * 86_400_000);
+  const lines: [number, string, string | null][] = [
+    [1, 'Long day, but the run felt easy', 'Lay out the running kit tonight so the morning starts itself.'],
+    [2, 'Got the report out', 'Start with the hardest task before checking messages.'],
+    [4, 'Slow start, strong finish', null],
+    [5, 'Too much coffee, not enough water', 'A glass of water before each coffee.'],
+    [6, 'Family lunch, good talk with Dad', null],
+    [8, 'Skipped the gym, felt it', 'Pack the gym bag the night before.'],
+    [9, 'Quiet, steady day', null],
+    [11, 'Finished the book', 'Pick the next one before bed so there is no gap.'],
+    [12, 'Overspent on takeaway', 'Cook twice this week.'],
+    [15, 'Best sleep in weeks', 'Phone out of the bedroom again.'],
+  ];
+  db.reflections = lines.map(([n, summary, body]) => ({ day: ago(n), summary, body, ts: Date.now() - n * 86_400_000 }));
+  const put = (n: number, p: Partial<Page>) => (pageDocs[ago(n)] = cleanPage(ago(n), p, Date.now() - n * 86_400_000));
+  put(1, {
+    body: 'Morning pages\n\nRan 6k before work and the legs held up. Lunch with Sara: she wants to start the 30-day walking challenge too.\n\nTo remember: book the dentist, call the bank about the card.',
+    typeface: 'hand', size: 'lg', ink: 'indigo',
+    strokes: [
+      { t: 'hl', c: 'amber', w: 44, p: [40, 452, 700, 452] },
+      { t: 'pen', c: 'coral', w: 6, p: [60, 1150, 200, 1160, 360, 1150, 520, 1165] },
+    ],
+  });
+  put(3, { body: 'Ideas for the weekend: the coast, or finally sort the balcony plants.', typeface: 'serif', paper: 'teal' });
+  put(9, { body: 'Notes from the talk on habits: make it obvious, make it easy. Two minutes counts.', typeface: 'sans' });
+  put(35, { body: 'A long walk by the Nile, then koshary. Wrote down three things I want from next month: more sleep, fewer takeaways, one new book.', typeface: 'serif', paper: 'amber' });
+  db.pages = Object.values(pageDocs).map(pageMeta).sort((a, b) => (a.day < b.day ? 1 : -1));
+  // Two months of steps from the phone, for the recap, if the sample has none.
+  if (!db.steps?.length) {
+    db.steps = Array.from({ length: 60 }, (_, i) => {
+      const n = 60 - i;
+      const count = Math.round(6200 + 3800 * Math.sin(n * 1.7) * Math.cos(n * 0.6) + (n % 7 === 5 ? 3500 : 0));
+      return { day: ago(n), count: Math.max(1800, count), source: 'Apple Health' };
+    });
+  }
+}
 
 // URL segment → the state list it edits.
 const LISTS: Record<string, keyof AppState> = {
@@ -117,17 +160,24 @@ function handle(method: string, path: string, body: any): { status: number; json
   if (path.startsWith('/partner')) return ok(PARTNER);
   if (path.startsWith('/auth/')) return ok({ token: 'demo', state: db });
   if (path.startsWith('/push/')) return ok({ ok: true, sent: 0, key: '' });
-  if (path === '/assistant/key') {
-    if (method === 'POST') assistantKey = true;
-    if (method === 'DELETE') assistantKey = false;
-    const now = Date.now();
-    return ok(
-      method === 'POST'
-        ? { key: `orb_${'0123456789abcdef'.repeat(3)}`, createdAt: now, lastUsedAt: null }
-        : assistantKey
-          ? { exists: true, createdAt: now - 86400000, lastUsedAt: db.assistantBrief?.ts ?? null }
-          : { exists: false }
-    );
+  const daily = path.match(/^\/(reflections|pages)\/(\d{4}-\d{2}-\d{2})$/);
+  if (daily) {
+    const [, kind, d] = daily;
+    if (kind === 'reflections') {
+      const summary = String(body.summary ?? '').trim() || null;
+      const text = String(body.body ?? '').trim() || null;
+      const rest = (db.reflections || []).filter((r) => r.day !== d);
+      db = { ...db, reflections: method === 'PUT' && (summary || text) ? [{ day: d, summary, body: text, ts: Date.now() }, ...rest].sort((a, b) => (a.day < b.day ? 1 : -1)) : rest };
+      return ok();
+    }
+    if (method === 'GET') return pageDocs[d] ? ok(pageDocs[d]) : { status: 404, json: { error: 'No page for that day' } };
+    if (method === 'PUT') {
+      const p = cleanPage(d, body);
+      if (isBlank(p)) delete pageDocs[d];
+      else pageDocs[d] = p;
+    } else if (method === 'DELETE') delete pageDocs[d];
+    db = { ...db, pages: Object.values(pageDocs).map(pageMeta).sort((a, b) => (a.day < b.day ? 1 : -1)) };
+    return ok();
   }
 
   if (path === '/me' && method === 'PATCH') {

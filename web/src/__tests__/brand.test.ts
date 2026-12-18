@@ -6,7 +6,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MARK, OrbitMark } from '../OrbitMark';
 import { Wordmark } from '../Wordmark';
-import { claudeSetup } from '../lib/assistant';
 
 // One brand everywhere (audit VOI-02, VOI-07, VIS-09): the icon and wordmark
 // masters in brand/, the in-app mark drawn from the same numbers, and every
@@ -109,13 +108,5 @@ describe('store pictures', () => {
       for (const f of play) expect(png(`store/${lang}/${f}`)).toMatchObject({ w: 1080, h: 1920 });
       expect(png(`store/${lang}/feature-graphic.png`)).toMatchObject({ w: 1024, h: 500 });
     }
-  });
-});
-
-describe('the Claude setup', () => {
-  it('asks for the brief in the app’s language', () => {
-    expect(claudeSetup('k', 'https://x', 'ar')).toMatch(/in Arabic/);
-    expect(claudeSetup('k', 'https://x', 'en')).toMatch(/in English/);
-    expect(claudeSetup('k', 'https://x', 'en')).toContain('POST https://x/api/assistant/brief');
   });
 });

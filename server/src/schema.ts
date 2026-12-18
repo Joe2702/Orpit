@@ -660,4 +660,38 @@ BEGIN
     RAISE NOTICE 'users_google_id not made: some accounts share a google_id';
   END IF;
 END $$;
+
+-- ===== Get better tomorrow: a few lines at the end of each day =====
+-- One row for each day the person wrote one: a line that sums the day up,
+-- a few sentences on what would make tomorrow better, or both. A day with no
+-- row is a day skipped, and the monthly recap counts those. day is a bare
+-- DATE, the person's own calendar day, like a habit check-in's.
+CREATE TABLE IF NOT EXISTS reflections (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day        DATE NOT NULL,
+  summary    TEXT,
+  body       TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, day)
+);
+
+-- ===== Notes: a page for every day =====
+-- Free writing on paper, in the person's own font and colours, with what they
+-- drew on it by hand (highlighter and pencil) kept as vector strokes (JSON).
+-- One page per day. The state bundle carries only what the notes list needs
+-- (the page's look, its length and its first line); the text in full and the
+-- strokes come with GET /api/pages/:day, so a drawing never rides along with
+-- every save.
+CREATE TABLE IF NOT EXISTS pages (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day        DATE NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  typeface   TEXT NOT NULL DEFAULT 'serif',
+  size       TEXT NOT NULL DEFAULT 'md',
+  ink        TEXT NOT NULL DEFAULT 'ink',
+  paper      TEXT NOT NULL DEFAULT 'white',
+  strokes    JSONB NOT NULL DEFAULT '[]',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, day)
+);
 `;

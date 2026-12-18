@@ -20,6 +20,7 @@ import { fetchRates } from './fx.js';
 import { SCHEMA_SQL } from './schema.js';
 import { deletionPages, legalPage, legalRouter, pickLang } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
+import { journalRouter } from './journal.js';
 import { cleanSections, cleanSlot } from './sections.js';
 import { AppleKeys, AppleTokenError, appleClientIds, appleName, verifyAppleToken, type AppleIdentity } from './apple.js';
 
@@ -2825,6 +2826,8 @@ app.post(
       await c.query('DELETE FROM todos WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM health_ignored WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM assistant_briefs WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM reflections WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM pages WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM todo_lists WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM habit_checkins WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM count_logs WHERE user_id = $1', [uid]);
@@ -3150,7 +3153,11 @@ const USAGE_NAMES = new Set([
   'budget_alert',
   'report_view',
   'partner_open',
+  // Sent by Orpit before the morning brief was taken out; kept so their counts still land.
   'brief_open',
+  'reflect_add',
+  'page_write',
+  'recap_share',
 ]);
 
 app.post(
@@ -3398,6 +3405,8 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
 
 // ---------------- Public legal pages ----------------
 app.use(partnerRouter);
+// The evening reflection and the notes journal (journal.ts).
+app.use(journalRouter);
 
 // Ahead of the SPA, so /privacy and /delete-account are real documents a Play
 // reviewer can read with no account, no sign-in and no JavaScript. Play requires

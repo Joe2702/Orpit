@@ -137,8 +137,8 @@ export function Intro() {
       // The week, month and year stories are switched off (lib/flags.ts), so
       // the intro promises only what's there.
       body: FLAGS.storyReports
-        ? t('Charts in Trends, a story of every week, month and year, and a one-minute brief each morning.')
-        : t('Charts in Trends, a look back at every week, and a one-minute brief each morning.'),
+        ? t('Charts in Trends, a story of every week, month and year, and a recap of each month to share.')
+        : t('Charts in Trends, a look back at every week, and a recap of each month to share.'),
     },
     yours: { title: t('Make it yours'), body: t('Pick what you want to track. You can change it any time in Settings.') },
   };

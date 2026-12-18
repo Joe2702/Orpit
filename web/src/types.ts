@@ -338,6 +338,59 @@ export interface CountLog {
   ts: number;
 }
 
+/**
+ * The evening reflection, "Get better tomorrow": a line that sums the day up,
+ * a few sentences on what would make tomorrow better, or both. One per day;
+ * a day without one is a day skipped.
+ */
+export interface Reflection {
+  day: string; // YYYY-MM-DD
+  summary: string | null;
+  body: string | null;
+  /** When it was last saved. */
+  ts: number;
+}
+
+/** A line drawn on a page: the pencil (pen) or the highlighter (hl). */
+export interface Stroke {
+  t: 'pen' | 'hl';
+  /** 'ink' or one of the seven colours (lib/palette.ts). */
+  c: string;
+  /** Width, in page units (a page is 1000 across). */
+  w: number;
+  /** x0, y0, x1, y1, …: whole page units, from the page's top corner (the left one). */
+  p: number[];
+}
+
+/** How a page looks: lib/pages.ts has the choices. */
+export interface PageLook {
+  typeface: string;
+  size: string;
+  ink: string;
+  paper: string;
+}
+
+/** A day's page of the notes journal, as the list of notes sees it: no text in full, no strokes. */
+export interface PageMeta extends PageLook {
+  day: string; // YYYY-MM-DD
+  chars: number;
+  words: number;
+  /** The start of the text, for the list. */
+  preview: string;
+  /** How many strokes are drawn on it. */
+  marks: number;
+  ts: number;
+}
+
+/** A day's page, whole: fetched when it's opened. */
+export interface Page extends PageLook {
+  day: string;
+  body: string;
+  strokes: Stroke[];
+  ts: number;
+}
+
+/** A brief Claude delivered with a key made in an older Orpit. Only the website still shows it. */
 export interface AssistantBrief {
   title: string;
   sections: { heading: string; body: string }[];
@@ -366,11 +419,15 @@ export interface AppState {
   /** Steps a day, for the last 400 days. Optional so older states still load. */
   steps?: StepDay[];
   /**
-   * The newest morning brief the person's assistant (Claude) delivered with
-   * their key, if one came in the last day and a half. Optional so states
-   * from before it existed (and the demo) still load.
+   * The newest brief an assistant (Claude) delivered with a key made in an
+   * older Orpit, if one came in the last day and a half. Only the website
+   * shows it now. Optional so states from before it existed still load.
    */
   assistantBrief?: AssistantBrief | null;
+  /** The evening reflections of the last 400 days, newest first. Optional so older states still load. */
+  reflections?: Reflection[];
+  /** Every page of the notes journal, as an outline, newest first. */
+  pages?: PageMeta[];
   /**
    * Totals for history older than the state window. The raw rows aren't sent —
    * one habit tap would otherwise re-download years of entries — but every

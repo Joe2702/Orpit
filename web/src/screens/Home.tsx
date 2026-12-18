@@ -6,7 +6,7 @@ import { cNum, counterTotals, dayKey, money0, moneyShort, moneySign, relLabel } 
 import { missedRun } from '../lib/comeback';
 import { dayCompleteLine } from '../lib/dayComplete';
 import { currentIntention, reviewDue } from '../lib/weekReview';
-import { briefPrefs } from '../lib/brief';
+import { reflectionDue } from '../lib/reflection';
 import { TodoRow } from '../TodoRow';
 import { useReminderSlide } from '../ReminderOnboarding';
 import { ForYou, SlideButton, SlideDismiss, SlideIcon, type Slide } from '../ForYou';
@@ -17,14 +17,14 @@ import { Ring } from '../lib/charts';
 import { SectionLabel, editBtn, Pressable } from '../ui';
 import { enabled } from '../lib/modules';
 import { CIcon } from '../lib/iconPaths';
-import { BriefIcon, Glyph } from '../lib/appIcons';
+import { Glyph } from '../lib/appIcons';
 import { elapsed, formatElapsed } from '../lib/since';
 import { date, t, tData, tn } from '../i18n';
 import { StepsHabitRow } from '../StepsHabitRow';
 import { HabitCheck, LikePop, useSkin } from '../HabitCheck';
 import { groupByTime, isLocked, nextChange, sectionsOf, windowLabel, type TimeGroup } from '../lib/sections';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
-import { briefWaiting, habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
+import { habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
 import { FLAGS } from '../lib/flags';
 
 const bigNum: React.CSSProperties = { fontSize: 'clamp(var(--t-title2), 7vw, var(--t-title1))', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
@@ -180,12 +180,11 @@ export function Home() {
 
   // ---- The weekly review ----
   const weekDue = reviewDue() && (state!.txns.length > 0 || state!.checkins.length > 0);
-  // The one thing chosen in it: the review promises it for next week, and the
-  // brief that also shows it is off by default.
+  // The one thing chosen in it: the review promises it for next week.
   const intention = currentIntention();
-  // The morning brief left Today's body (IA-05): it lives in You, under
-  // Connected apps, and the header offers it only while today's is unread.
-  const briefNew = briefWaiting(state!, briefPrefs(), now);
+  // "Get better tomorrow": offered in the evening (and until four for
+  // yesterday), while that day has no reflection yet.
+  const reflectDay = reflectionDue(state!, Date.now());
 
   // ---- Never miss twice, and coming back ----
   // After one missed day, a gentle nudge (with the user's own reason) so a slip
@@ -562,6 +561,13 @@ export function Home() {
         </SlideButton>
       ),
     },
+    !!reflectDay && {
+      key: 'reflect-' + reflectDay,
+      icon: SlideIcon.reflect,
+      title: t('Get better tomorrow'),
+      text: reflectDay === todayKey ? t('A line about today, and one thing to do better tomorrow.') : t('Yesterday has no reflection yet. A line before bed?'),
+      onOpen: () => open('reflect', { day: reflectDay }),
+    },
     weekDue && {
       key: 'review',
       icon: SlideIcon.review,
@@ -601,11 +607,6 @@ export function Home() {
         <h1 className="display" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(var(--t-title1), 10vw, var(--t-large))', lineHeight: 1.05, color: 'var(--text)', margin: 0 }}>
           {t('Today')}
         </h1>
-        {briefNew && (
-          <Pressable onClick={() => go('brief')} className="press96 hit" aria-label={t('Morning brief')} style={headBtn}>
-            <BriefIcon size={20} color="var(--indigo)" />
-          </Pressable>
-        )}
         <Pressable onClick={() => go('search')} className="press96 hit" aria-label={t('Search')} style={headBtn}>
           <svg width="18" height="18" style={{ fill: 'none', stroke: 'var(--text)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
             <circle cx="8.5" cy="8.5" r="5.5" />

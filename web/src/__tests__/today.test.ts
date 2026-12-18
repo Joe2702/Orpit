@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { briefWaiting, habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
+import { habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
 import type { AppState, Night, Todo } from '../types';
 
 // The Today tab: habits due today, then late and due tasks, then the Safe to
@@ -78,26 +78,6 @@ describe('the tiles', () => {
     // Even a nap longer than a short night.
     const sick = state({ nights: [night('night', new Date(2026, 11, 3, 6, 30), 4), night('nap', new Date(2026, 11, 3, 16), 4.5)] });
     expect(lastNight(sick, new Date(2026, 11, 3, 18).getTime())?.id).toBe('night');
-  });
-});
-
-describe('the brief in the header', () => {
-  const off = { on: false, time: '08:00' };
-
-  it('shows only while a brief that came in today is unread', () => {
-    const today = { title: 'Brief', sections: [], ts: new Date(2026, 11, 3, 7).getTime() };
-    const yesterday = { ...today, ts: new Date(2026, 11, 2, 7).getTime() };
-    expect(briefWaiting(state({ assistantBrief: today }), off, NOW)).toBe(true);
-    expect(briefWaiting(state({ assistantBrief: yesterday }), off, NOW)).toBe(false);
-    expect(briefWaiting(state(), off, NOW)).toBe(false);
-  });
-
-  it('shows Orpit’s own brief in its morning window, once there’s something to say', () => {
-    const on = { on: true, time: '08:00' };
-    const logged = state({ checkins: [{ habitId: 'h', day: '2026-12-02' }] } as never);
-    expect(briefWaiting(logged, on, NOW)).toBe(true);
-    expect(briefWaiting(logged, on, new Date(2026, 11, 3, 16).getTime())).toBe(false);
-    expect(briefWaiting(state(), on, NOW)).toBe(false);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { AppState, WorkoutSet, PartnerState } from './types';
+import type { AppState, WorkoutSet, PartnerState, Page, PageLook, Stroke } from './types';
 import type { SmsRow } from './lib/ledger';
 import { track, type UsageName } from './lib/usage';
 import { serverError } from './lib/serverError';
@@ -56,6 +56,7 @@ export class ApiError extends Error {
  * replayed later (it carries an op id) isn't counted again.
  */
 function usageOf(path: string, method: string): UsageName | null {
+  if (method === 'PUT' && /^\/reflections\//.test(path)) return 'reflect_add';
   if (method !== 'POST') return null;
   if (/^\/habits\/[^/]+\/toggle$/.test(path)) return 'habit_check';
   if (path === '/workouts') return 'workout_add';
@@ -473,11 +474,17 @@ export const api = {
   healthImport: (b: { nights: unknown[]; workouts: unknown[] }) =>
     request<AppState & { imported?: { nights: number; workouts: number; skipped: number } }>('/health/import', { method: 'POST', body: JSON.stringify(b) }),
 
-  // The key Claude (or any assistant) uses to deliver a morning brief. The key
-  // itself is only ever in the answer to POST; afterwards just when it was made.
-  assistantKey: () => request<{ exists: boolean; createdAt?: number; lastUsedAt?: number | null }>('/assistant/key'),
-  makeAssistantKey: () => request<{ key: string; createdAt: number; lastUsedAt: number | null }>('/assistant/key', { method: 'POST' }),
-  revokeAssistantKey: () => request<{ ok: true }>('/assistant/key', { method: 'DELETE' }),
+  // "Get better tomorrow": a day's reflection, saved whole. Both parts empty takes it back.
+  saveReflection: (day: string, b: { summary: string | null; body: string | null }) =>
+    request<AppState>(`/reflections/${day}`, { method: 'PUT', body: JSON.stringify(b) }),
+  deleteReflection: (day: string) => request<AppState>(`/reflections/${day}`, { method: 'DELETE' }),
+
+  // Notes: a day's page in full (the state only carries its outline), saved
+  // whole. A page with nothing written or drawn on it isn't kept.
+  page: (day: string) => request<Page>(`/pages/${day}`),
+  savePage: (day: string, b: PageLook & { body: string; strokes: Stroke[] }) =>
+    request<AppState>(`/pages/${day}`, { method: 'PUT', body: JSON.stringify(b) }),
+  deletePage: (day: string) => request<AppState>(`/pages/${day}`, { method: 'DELETE' }),
 
   // To-do lists
   addTodoList: (b: { name: string; color: string; icon: string }) => request<AppState>('/todo-lists', { method: 'POST', body: JSON.stringify(b) }),

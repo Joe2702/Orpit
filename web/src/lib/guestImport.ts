@@ -1,4 +1,4 @@
-import type { AppState, Milestone, Profile } from '../types';
+import type { AppState, Milestone, Page, Profile } from '../types';
 import type { api } from '../api';
 
 // Moving what someone logged before signing up into their account.
@@ -55,6 +55,11 @@ export function toBackup(s: AppState, now = Date.now()) {
     wTemplates: s.wTemplates.map((w) => ({ id: w.id, name: w.name, catId: w.catId, dur: w.dur, intensity: w.intensity })),
     assistantBriefs: [],
     steps: (s.steps || []).map((d) => ({ day: d.day, count: d.count, source: d.source ?? null })),
+    reflections: (s.reflections || []).map((r) => ({ day: r.day, summary: r.summary, body: r.body })),
+    // The guest copy keeps each page whole beside the state (lib/guest.ts).
+    pages: Object.values((s as AppState & { pageDocs?: Record<string, Page> }).pageDocs || {}).map((p) => ({
+      day: p.day, body: p.body, typeface: p.typeface, size: p.size, ink: p.ink, paper: p.paper, strokes: p.strokes,
+    })),
     exportedAt: new Date(now).toISOString(),
   };
 }
@@ -82,7 +87,8 @@ export function hasEntries(s: AppState): boolean {
   const a = s.archive;
   return (
     s.checkins.length + s.workouts.length + s.nights.length + s.txns.length + s.countLogs.length + s.todos.length + s.todoLists.length +
-      s.milestones.length + s.counters.length + s.budgets.length + s.goals.length + s.recurring.length + s.wTemplates.length + (s.steps?.length ?? 0) >
+      s.milestones.length + s.counters.length + s.budgets.length + s.goals.length + s.recurring.length + s.wTemplates.length + (s.steps?.length ?? 0) +
+      (s.reflections?.length ?? 0) + (s.pages?.length ?? 0) >
       0 ||
     (!!a && a.workouts + a.nights + a.txns + a.countLogs + a.checkins > 0) ||
     beyond(s.habits, SEED.habits) ||

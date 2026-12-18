@@ -113,6 +113,8 @@ export function usePullToRefresh(o: {
       start = null;
       pulling = false;
       if (M.current.refreshing || e.touches.length !== 1 || sc.scrollTop > 0 || !latest.current.enabled()) return;
+      // A surface that takes the finger itself: a stroke drawn down a page of Notes.
+      if ((e.target as Element | null)?.closest?.('[data-no-pull]')) return;
       const t = e.touches[0];
       start = { x: t.clientX, y: t.clientY, id: t.identifier, from: e.target };
     };
