@@ -401,6 +401,46 @@ export async function syncSms(
 
 const PUSH_SIZE = 150;
 
+/**
+ * Bank messages handed to Orpit rather than read from the phone's inbox: on
+ * an iPhone, which lets no app read texts, by the Shortcuts automation that
+ * passes each bank text on as it arrives, or pasted in by hand. Read with the
+ * same reader as Android's inbox and saved the same way, so a message given
+ * twice (the automation run again, the same text pasted after it) is dropped
+ * by its key on the server.
+ */
+export async function importBankTexts(
+  state: AppState,
+  texts: { sender: string; body: string; ts: number }[],
+  push: (items: SmsRow[]) => Promise<AppState>,
+  getRates?: GetRates
+): Promise<{ added: number; read: number; skipped: string[]; state?: AppState }> {
+  const home = state.profile.currency || 'EGP';
+  const parsed: { p: ParsedSms; sender: string }[] = [];
+  const skipped: string[] = [];
+  const seen = new Set<string>();
+  for (const m of texts) {
+    const body = m.body.trim();
+    if (!body) continue;
+    const msg: SmsMessage = { id: 'given-' + m.ts, sender: m.sender.trim() || 'Bank', body, ts: m.ts };
+    const a = analyseSms(msg, home);
+    if (a.ok) {
+      if (!seen.has(a.parsed.key)) {
+        seen.add(a.parsed.key);
+        parsed.push({ p: a.parsed, sender: msg.sender });
+      }
+    } else skipped.push(SKIP_LABEL[a.reason]);
+  }
+  if (!parsed.length) return { added: 0, read: 0, skipped };
+  const fx = await ratesFor(home, parsed.map((x) => x.p.currency), getRates);
+  const rows = buildRows(parsed, { home, state, fx });
+  keepTexts(rows, parsed);
+  const had = new Set(state.txns.map((x) => x.id));
+  let next = state;
+  for (let i = 0; i < rows.length; i += PUSH_SIZE) next = await push(rows.slice(i, i + PUSH_SIZE));
+  return { added: next.txns.filter((x) => x.sms && !had.has(x.id)).length, read: parsed.length, skipped, state: next };
+}
+
 // ---------------------------------------------------------------------------
 // Exchange rates
 

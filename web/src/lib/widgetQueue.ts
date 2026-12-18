@@ -27,7 +27,9 @@ import type { AppState } from '../types';
 export type WidgetAction =
   | { id: string; at: number; kind: 'habit'; habitId: string; day: string; done: boolean }
   | { id: string; at: number; kind: 'expense'; amount: number; cat?: string; note?: string }
-  | { id: string; at: number; kind: 'todo'; title: string };
+  | { id: string; at: number; kind: 'todo'; title: string }
+  // A bank text passed on by the iPhone's Shortcuts automation ("Add bank message").
+  | { id: string; at: number; kind: 'sms'; text: string; sender: string };
 
 /** What applying one action takes. */
 export type Step =
@@ -37,7 +39,8 @@ export type Step =
       do: 'txn';
       body: { name: string; cat: string; amount: number; income: false; accId: string | null; note: string | null; ts: number };
     }
-  | { do: 'todo'; title: string; listId: string | null };
+  | { do: 'todo'; title: string; listId: string | null }
+  | { do: 'sms'; text: string; sender: string; ts: number };
 
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -62,6 +65,8 @@ export function parseActions(raw: unknown): WidgetAction[] {
       out.push({ id: a.id, at: a.at, kind: 'expense', amount: Math.round(a.amount * 100) / 100, ...(str(a.cat) ? { cat: a.cat } : {}), ...(str(a.note) ? { note: a.note.slice(0, 200) } : {}) });
     } else if (a.kind === 'todo' && str(a.title) && a.title.trim()) {
       out.push({ id: a.id, at: a.at, kind: 'todo', title: a.title.trim().slice(0, 200) });
+    } else if (a.kind === 'sms' && str(a.text) && a.text.trim()) {
+      out.push({ id: a.id, at: a.at, kind: 'sms', text: a.text.trim().slice(0, 2000), sender: str(a.sender) ? a.sender.trim().slice(0, 60) : '' });
     }
   }
   return out;
@@ -83,6 +88,7 @@ export function planAction(s: AppState, a: WidgetAction): Step {
     const cat = expense.find((c) => c.name === a.cat)?.name ?? expense[0]?.name ?? 'Food';
     return { do: 'txn', body: { name: cat, cat, amount: a.amount, income: false, accId: s.accounts[0]?.id ?? null, note: a.note ?? null, ts: a.at } };
   }
+  if (a.kind === 'sms') return { do: 'sms', text: a.text, sender: a.sender, ts: a.at };
   return { do: 'todo', title: a.title, listId: s.todoLists[0]?.id ?? null };
 }
 

@@ -7,8 +7,9 @@ import { CIcon, CTR_ICONS } from '../lib/iconPaths';
 import { cNum, counterTotals } from '../lib/format';
 import { COUNTER_PRESETS } from '../lib/presets';
 import { t } from '../i18n';
+import { PICK_COLORS } from '../lib/palette';
 
-const COLORS = ['indigo', 'coral', 'teal', 'blue', 'emerald', 'purple', 'pink', 'amber', 'cyan', 'rose'];
+const COLORS = PICK_COLORS;
 const UNITS = ['reps', 'pages', 'hours', 'min', 'km', 'cups'];
 const STEPS = [1, 5, 10, 25];
 

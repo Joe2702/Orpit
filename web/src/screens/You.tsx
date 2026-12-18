@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStore } from '../store';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { computeBadges } from '../lib/badges';
 import { assistantSetUp } from '../lib/assistant';
 import { briefPrefs } from '../lib/brief';
@@ -236,37 +236,7 @@ export function You() {
 
       {/* Unverified email. A nudge, never a wall — the account works either
           way; this only makes password recovery possible. */}
-      {!guest && !profile.emailVerified && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'color-mix(in srgb,var(--warning) 10%,var(--surface))', border: '1px solid color-mix(in srgb,var(--warning) 32%,var(--border))', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '16px 16px', marginBottom: 24 }}>
-          <span style={iconBox}>
-            <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--warning)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
-              <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
-              <path d="M2 5l7.5 5.5L17 5" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
-            <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>
-              {t('So you can reset your password if you ever lose it.')}
-            </div>
-          </div>
-          <Pressable
-            onClick={async () => {
-              haptic();
-              try {
-                const r = await api.sendVerifyEmail();
-                showToast(r.already ? t('Already confirmed') : t('Link sent. Check your inbox.'));
-              } catch (e) {
-                showToast(e instanceof Error ? e.message : t('Could not send the link'));
-              }
-            }}
-            className="press92"
-            style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--warning)', color: '#fff', display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: 'pointer' }}
-          >
-            {t('Send link')}
-          </Pressable>
-        </div>
-      )}
+      {!guest && !profile.emailVerified && <ConfirmEmailCard />}
 
       {/* The personal parts of Orpit. The partner, when there is one, is the
           only one that involves another person, so it says plainly where
@@ -356,6 +326,64 @@ export function You() {
           last
         />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Unverified email: a nudge, never a wall. The account works either way; this
+ * only makes password recovery possible. In the page's own card colours, like
+ * every other card on You. Sending waits out a server that's asleep (up to a
+ * minute on its free plan) instead of asking the person to try again, and a
+ * reason the server gives ("Email isn't set up on the server yet") is shown as
+ * it is.
+ */
+function ConfirmEmailCard() {
+  const { haptic, showToast } = useStore();
+  const [sending, setSending] = useState(false);
+  const waking = (e: unknown) => e instanceof ApiError && e.status >= 502 && e.status <= 504 && e.message === t('Orpit is waking up. Try again in a few seconds.');
+  const send = async () => {
+    if (sending) return;
+    haptic();
+    setSending(true);
+    try {
+      let r: { already?: boolean } | undefined;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          r = await api.sendVerifyEmail();
+          break;
+        } catch (e) {
+          if (!waking(e) || attempt >= 9) throw e;
+          await new Promise((ok) => setTimeout(ok, 6000));
+        }
+      }
+      showToast(r?.already ? t('Already confirmed') : t('Link sent. Check your inbox.'));
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : t('Could not send the link'));
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px 16px 16px', marginBottom: 24 }}>
+      <span style={iconBox}>
+        <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinejoin: 'round' }} aria-hidden>
+          <rect x="1.5" y="3.5" width="16" height="12" rx="2.5" />
+          <path d="M2 5l7.5 5.5L17 5" />
+        </svg>
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)' }}>{t('Confirm your email')}</div>
+        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{t('So you can reset your password if you ever lose it.')}</div>
+      </div>
+      <Pressable
+        onClick={send}
+        aria-disabled={sending || undefined}
+        className="press92"
+        style={{ flex: 'none', height: 38, padding: '0 16px', borderRadius: 'var(--r-pill)', background: 'var(--indigo)', color: 'var(--on-accent)', opacity: sending ? 0.6 : 1, display: 'flex', alignItems: 'center', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: sending ? 'default' : 'pointer' }}
+      >
+        {sending ? t('Sending…') : t('Send link')}
+      </Pressable>
     </div>
   );
 }

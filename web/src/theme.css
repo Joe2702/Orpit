@@ -12,6 +12,9 @@ body {
      the page and around it. App.tsx sets the theme's own colour once it
      knows it; until then it matches the launch screen. */
   background-color: #0c0c0f;
+  /* The app is one fixed screen whose parts scroll themselves; the page
+     itself never pans, sideways or otherwise. */
+  overflow: hidden;
   font-family: 'Geist Variable', 'Geist', 'Noto Sans Arabic Variable', system-ui, -apple-system, sans-serif;
   /* No browser pull-to-refresh / rubber-band bounce — behave like a native app. */
   overscroll-behavior: none;
@@ -190,6 +193,10 @@ body {
   --success: #23926a;
   --warning: #b97a14;
   --danger: #cc3f37;
+  /* Money categories: every expense icon a muted red, every income icon
+     green, whatever colour the category was saved with. */
+  --cat-expense: #b8615a;
+  --cat-income: #23926a;
   /* One colour per area, for its charts, icons and progress marks (audit
      VIS-07); the accent above stays for controls, links and selection. Each
      is 3:1 or better on the card and the page in every theme
@@ -277,6 +284,8 @@ body {
   --success: #4dbb8f;
   --warning: #e0ac55;
   --danger: #f2685e;
+  --cat-expense: #d98c84;
+  --cat-income: #4dbb8f;
   --area-habits: #56bfd8;
   --area-workouts: #ea8a76;
   /* Redder than --purple, which sits too near the blue accent. */

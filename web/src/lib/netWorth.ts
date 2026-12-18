@@ -3,6 +3,7 @@ import { addDays, startOfDay } from './period';
 import { endOfToday } from './derive';
 import { date, tk } from '../i18n';
 import type { AppState, Txn } from '../types';
+import { inNetWorth } from './nwExclude';
 
 // Net worth over any stretch of time, like a stock chart: the last week, month,
 // three months, six months, year, or two chosen days.
@@ -94,10 +95,11 @@ export function netWorthPoints(state: AppState, fromDay: number, toDay: number, 
 
   // Today's total, as the accounts show it.
   const accSums = state.archive?.accSums || {};
-  const total = state.accounts.reduce((s, a) => s + accountBalance(a, state.txns, accSums[a.id] || 0, todayEnd), 0);
+  const counted = state.accounts.filter((a) => inNetWorth(a.id));
+  const total = counted.reduce((s, a) => s + accountBalance(a, state.txns, accSums[a.id] || 0, todayEnd), 0);
   // What each payment did to the accounts that are still here (a transfer
   // between two of them does nothing at all).
-  const ids = new Set(state.accounts.map((a) => a.id));
+  const ids = new Set(counted.map((a) => a.id));
   const effect = (t: Txn) => (t.accId && ids.has(t.accId) ? t.amount : 0) + (t.toAccId && ids.has(t.toAccId) ? Math.abs(t.amount) : 0);
   const past = state.txns.filter((t) => t.ts < todayEnd).sort((a, b) => b.ts - a.ts);
 

@@ -28,6 +28,7 @@ const PARENT: Record<string, string> = {
   ftxns: 'finances',
   faddtx: 'finances',
   faccounts: 'finances',
+  networth: 'finances',
   fcats: 'finances',
   fbudgets: 'finances',
   fgoals: 'finances',

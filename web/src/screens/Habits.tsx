@@ -8,7 +8,7 @@ import { dayKey, habitSubtitle } from '../lib/format';
 import { Reorderable } from '../Reorderable';
 import { api } from '../api';
 import { Glyph } from '../lib/appIcons';
-import { num, t, tData, tn } from '../i18n';
+import { date, num, t, tData, tn } from '../i18n';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
 import { SwipeRow } from '../SwipeRow';
 import { FORMED } from '../lib/dayComplete';
@@ -22,6 +22,8 @@ export function Habits() {
   const { h } = useData();
   // Edit mode: the reorder handles show only after Edit is tapped.
   const [editing, setEditing] = React.useState(false);
+  // The heatmap day tapped, to say how much of that day's habits got done.
+  const [heatDay, setHeatDay] = React.useState<number | null>(null);
   const todayDow = new Date().getDay();
   const sections = sectionsOf(state!.profile);
   const slotName = (hb: (typeof h.habits)[number]) => {
@@ -252,7 +254,8 @@ export function Habits() {
 
       <Card style={{ padding: 16, marginBottom: 16 }}>
         <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('Last 12 weeks')}</div>
-        <Heat grid={h.grid} colorKey={areaKey('habits')} since={h.firstCheckin} />
+        <Heat grid={h.grid} colorKey={areaKey('habits')} since={h.firstCheckin} picked={heatDay} onPick={(d) => setHeatDay((p) => (p === d ? null : d))} />
+        {heatDay != null && <HeatDaySummary day={heatDay} />}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 16, fontSize: 'var(--t-cap2)', color: 'var(--text2)' }}>
           <span>{t('Less')}</span>
           {legendSwatch('color-mix(in srgb,var(--text2) 12%,transparent)')}
@@ -262,6 +265,28 @@ export function Habits() {
         </div>
       </Card>
 
+    </div>
+  );
+}
+
+/**
+ * Under the heatmap, for the day tapped on it: how many habits got checked off
+ * and what share of all of them that is, the same measure the squares'
+ * shades are cut from.
+ */
+function HeatDaySummary({ day }: { day: number }) {
+  const { state } = useStore();
+  const key = dayKey(day);
+  const done = new Set(state!.checkins.filter((c) => c.day === key).map((c) => c.habitId)).size;
+  const total = state!.habits.length;
+  const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+  return (
+    <div role="status" style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 16, padding: '12px 16px', borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--surface2)' }}>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', color: 'var(--text)' }}>
+        {date(day, { weekday: 'long', day: 'numeric', month: 'long' })}
+        <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{t('{n} of {total} habits done', { n: num(done), total: num(total) })}</span>
+      </span>
+      <span style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{num(pct)}%</span>
     </div>
   );
 }

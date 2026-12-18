@@ -8,8 +8,9 @@ import { toggleTrack, toggleKnob, Pressable } from '../ui';
 import { Glyph } from '../lib/appIcons';
 import { t, tData } from '../i18n';
 import { sectionsOf } from '../lib/sections';
+import { PICK_COLORS } from '../lib/palette';
 
-const COLORS = ['teal', 'indigo', 'coral', 'blue', 'emerald', 'purple', 'pink', 'amber', 'cyan', 'rose'];
+const COLORS = PICK_COLORS;
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']; // Sun..Sat
 
 export function HabitSheet() {
