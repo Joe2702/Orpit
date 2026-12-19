@@ -476,6 +476,13 @@ export const api = {
   healthImport: (b: { nights: unknown[]; workouts: unknown[] }) =>
     request<AppState & { imported?: { nights: number; workouts: number; skipped: number } }>('/health/import', { method: 'POST', body: JSON.stringify(b) }),
 
+  // Fitbit, read through Google by the server (server/src/fitbit.ts):
+  // where to sign in, bring in what's new, and forget the link.
+  fitbitConnect: (ret: 'app' | 'web') => request<{ url: string }>(`/fitbit/connect?ret=${ret}`),
+  fitbitSync: () =>
+    request<AppState & { imported?: { nights: number; workouts: number; steps: number } }>('/fitbit/sync', { method: 'POST' }),
+  fitbitDisconnect: () => request<AppState>('/fitbit', { method: 'DELETE' }),
+
   // "Get better tomorrow": a day's reflection, saved whole. Both parts empty takes it back.
   saveReflection: (day: string, b: { summary: string | null; body: string | null }) =>
     request<AppState>(`/reflections/${day}`, { method: 'PUT', body: JSON.stringify(b) }),

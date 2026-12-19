@@ -141,6 +141,12 @@ export async function buildState(userId: number) {
     [userId]
   );
 
+  // Fitbit, read from Google (fitbit.ts): whether it's linked, and when it last synced.
+  const fitbitQ = one<{ last_sync: number | null; reconnect: boolean }>(
+    `SELECT (EXTRACT(EPOCH FROM last_sync_at) * 1000)::float8 AS last_sync, reconnect FROM fitbit_links WHERE user_id = $1`,
+    [userId]
+  );
+
   const todoListsQ = query(
     `SELECT id::text, name, color, icon FROM todo_lists WHERE user_id = $1 ORDER BY sort, id`,
     [userId]
@@ -264,6 +270,7 @@ export async function buildState(userId: number) {
     steps,
     reflections,
     pages,
+    fitbitRow,
   ] = await Promise.all([
     profileQ,
     habitsQ,
@@ -289,6 +296,7 @@ export async function buildState(userId: number) {
     stepsQ,
     reflectionsQ,
     pagesQ,
+    fitbitQ,
   ]);
 
   // claimed_badges is stored as a JSON string; hand the client a real array.
@@ -357,6 +365,13 @@ export async function buildState(userId: number) {
     steps,
     reflections,
     pages,
+    // ready: the server has Google's client set up, so Fitbit can be offered at all.
+    fitbit: {
+      ready: !!(process.env.GOOGLE_HEALTH_CLIENT_ID && process.env.GOOGLE_HEALTH_CLIENT_SECRET),
+      linked: !!fitbitRow,
+      lastSync: fitbitRow?.last_sync ?? null,
+      reconnect: !!fitbitRow?.reconnect,
+    },
     archive,
   };
 }

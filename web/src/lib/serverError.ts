@@ -78,6 +78,11 @@ tk('Write a message first');
 tk('Nothing to send');
 tk('Wrong password');
 tk('Inbox not configured on the server');
+tk('Fitbit isn’t set up on the server yet');
+tk('Fitbit isn’t connected');
+tk('Connect Fitbit again to keep syncing');
+tk('Your Fitbit account isn’t in Google yet. Open the Fitbit app and move it to your Google account, then sync again.');
+tk('Couldn’t reach Fitbit just now. Try again in a moment.');
 
 /** A server error message, in the reader's language. */
 export function serverError(msg: string): string {

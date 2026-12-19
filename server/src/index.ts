@@ -21,6 +21,7 @@ import { SCHEMA_SQL } from './schema.js';
 import { deletionPages, legalPage, legalRouter, pickLang } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
 import { journalRouter } from './journal.js';
+import { fitbitRouter } from './fitbit.js';
 import { cleanSections, cleanSlot } from './sections.js';
 import { AppleKeys, AppleTokenError, appleClientIds, appleName, verifyAppleToken, type AppleIdentity } from './apple.js';
 
@@ -984,20 +985,36 @@ app.post(
     const days = rows
       .map((r) => ({ day: String(r?.day || ''), count: Math.round(Number(r?.count)), source: r?.source ? String(r.source).slice(0, 40) : null }))
       .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.day) && Number.isFinite(r.count) && r.count >= 0 && r.count <= 200_000);
-    const ticked = await tx(async (c) => {
-      for (const d of days)
-        await c.query(
-          `INSERT INTO steps (user_id, day, count, source) VALUES ($1,$2,$3,$4)
-           ON CONFLICT (user_id, day) DO UPDATE SET count = EXCLUDED.count, source = COALESCE(EXCLUDED.source, steps.source), updated_at = now()`,
-          [uid, d.day, d.count, d.source]
-        );
-      return autoTickSteps(c, uid);
-    });
+    const ticked = await saveSteps(uid, days);
     // The phone's background check only needs to know it landed.
     if (req.query.lean) return res.json({ ok: true, ticked });
     res.json({ ...(await buildState(uid)), ticked });
   })
 );
+
+/**
+ * Save each day's steps and tick the Steps habit where they reached its goal.
+ * A day counted by both the phone and a Fitbit keeps the higher of the two
+ * (each misses the steps taken without it), so the two syncs settle on one
+ * number instead of overwriting each other; a source correcting its own day
+ * always wins.
+ */
+async function saveSteps(uid: number, days: { day: string; count: number; source: string | null }[]): Promise<string[]> {
+  return tx(async (c) => {
+    for (const d of days)
+      await c.query(
+        `INSERT INTO steps (user_id, day, count, source) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (user_id, day) DO UPDATE SET
+           count = CASE WHEN (steps.source IS NOT DISTINCT FROM 'Fitbit') <> (EXCLUDED.source IS NOT DISTINCT FROM 'Fitbit')
+                        THEN GREATEST(steps.count, EXCLUDED.count) ELSE EXCLUDED.count END,
+           source = CASE WHEN (steps.source IS NOT DISTINCT FROM 'Fitbit') <> (EXCLUDED.source IS NOT DISTINCT FROM 'Fitbit') AND steps.count > EXCLUDED.count
+                         THEN steps.source ELSE COALESCE(EXCLUDED.source, steps.source) END,
+           updated_at = now()`,
+        [uid, d.day, d.count, d.source]
+      );
+    return autoTickSteps(c, uid);
+  });
+}
 
 // Persist a new habit order (drag-to-sort).
 app.patch(
@@ -2508,6 +2525,13 @@ app.post(
     const uid = req.userId!;
     const nights: any[] = Array.isArray(req.body.nights) ? req.body.nights.slice(0, 400) : [];
     const workouts: any[] = Array.isArray(req.body.workouts) ? req.body.workouts.slice(0, 400) : [];
+    const out = await importHealth(uid, nights, workouts);
+    res.json({ ...(await buildState(uid)), imported: out });
+  })
+);
+
+/** Save imported nights and workouts (from the phone, or from Fitbit by way of Google), each once. */
+async function importHealth(uid: number, nights: any[], workouts: any[]): Promise<{ nights: number; workouts: number; skipped: number }> {
     const ignored = new Set((await query<{ ext_id: string }>('SELECT ext_id FROM health_ignored WHERE user_id = $1', [uid])).map((r) => r.ext_id));
     const cats = new Set((await query<{ id: string }>('SELECT id::text FROM workout_categories WHERE user_id = $1', [uid])).map((r) => r.id));
     const out = { nights: 0, workouts: 0, skipped: 0 };
@@ -2569,9 +2593,8 @@ app.post(
       out.workouts += r.rowCount || 0;
     }
 
-    res.json({ ...(await buildState(uid)), imported: out });
-  })
-);
+    return out;
+}
 
 // ---------------- To-do lists ----------------
 // Lists ("Uni", "Training") and the tasks in them. Adding, ticking, editing
@@ -3438,6 +3461,7 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
 app.use(partnerRouter);
 // The evening reflection and the notes journal (journal.ts).
 app.use(journalRouter);
+app.use(fitbitRouter({ importHealth, saveSteps, rateLimit }));
 
 // Ahead of the SPA, so /privacy and /delete-account are real documents a Play
 // reviewer can read with no account, no sign-in and no JavaScript. Play requires
