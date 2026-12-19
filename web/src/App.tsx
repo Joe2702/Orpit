@@ -76,6 +76,7 @@ const LOAD = {
   You: () => import('./screens/You'),
   Signin: () => import('./screens/Signin'),
   StoryReport: () => import('./screens/StoryReport'),
+  RecapStory: () => import('./screens/RecapStory'),
   VerifyEmail: () => import('./screens/VerifyEmail'),
   WeekReview: () => import('./screens/WeekReview'),
   Notes: () => import('./screens/Notes'),
@@ -131,6 +132,7 @@ const Privacy = lazy(loadFresh(() => LOAD.Privacy().then((m) => ({ default: m.Pr
 const Insights = lazy(loadFresh(() => LOAD.Insights().then((m) => ({ default: m.Insights }))));
 const Search = lazy(loadFresh(() => LOAD.Search().then((m) => ({ default: m.Search }))));
 const VerifyEmail = lazy(loadFresh(() => LOAD.VerifyEmail().then((m) => ({ default: m.VerifyEmail }))));
+const RecapStory = lazy(loadFresh(() => LOAD.RecapStory().then((m) => ({ default: m.RecapStory }))));
 const StoryReport = lazy(loadFresh(() => LOAD.StoryReport().then((m) => ({ default: m.StoryReport }))));
 const Intro = lazy(loadFresh(() => LOAD.Intro().then((m) => ({ default: m.Intro }))));
 const Partner = lazy(loadFresh(() => LOAD.Partner().then((m) => ({ default: m.Partner }))));
@@ -1679,7 +1681,7 @@ export function App() {
 
       {report && state && (
         <Suspense fallback={null}>
-          <StoryReport kind={report.kind} offset={report.offset} onClose={closeReport} />
+          {report.kind === 'recap' ? <RecapStory year={report.year} month={report.month} onClose={closeReport} /> : <StoryReport kind={report.kind} offset={report.offset} onClose={closeReport} />}
         </Suspense>
       )}
     </>

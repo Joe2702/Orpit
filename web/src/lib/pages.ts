@@ -65,6 +65,19 @@ export const dotHex = (p: string): string => (p === 'white' || !HEX[p] ? '#c9cbd
 
 export const fontCss = (f: string): string => (PAGE_FONTS.find((x) => x.id === f) ?? PAGE_FONTS[0]).css;
 
+let fontsAsked = false;
+/** The handwriting and typewriter faces are only fetched once a page wants them. */
+export function loadPageFonts(typeface: string): void {
+  if (fontsAsked || (typeface !== 'hand' && typeface !== 'mono')) return;
+  fontsAsked = true;
+  void Promise.all([
+    import('@fontsource-variable/caveat'),
+    import('@fontsource/aref-ruqaa/arabic-400.css'),
+    import('@fontsource-variable/jetbrains-mono'),
+    import('@fontsource/ibm-plex-sans-arabic/arabic-400.css'),
+  ]).catch(() => (fontsAsked = false));
+}
+
 const pick = <T extends string>(v: unknown, from: readonly T[], def: T): T => (typeof v === 'string' && (from as readonly string[]).includes(v) ? (v as T) : def);
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -186,6 +199,13 @@ export function strokeNear(s: Stroke, x: number, y: number, r: number): boolean 
 
 /** How far down the page anything is drawn, in page units. */
 export const inkBottom = (strokes: Stroke[]): number => strokes.reduce((m, s) => { for (let i = 1; i < s.p.length; i += 2) m = Math.max(m, s.p[i] + s.w); return m; }, 0);
+
+/**
+ * How long the paper should be after scrolling down it, in px: another sheet
+ * (most of a screen) once the end is near, up to as far down as a page can be
+ * drawn on. `left` is how much there still is to scroll.
+ */
+export const morePaper = (h: number, left: number, screen: number, max: number): number => (left < screen * 0.4 ? Math.max(h, Math.min(max, h + screen * 0.9)) : h);
 
 // ---- The folders ----------------------------------------------------------------
 
