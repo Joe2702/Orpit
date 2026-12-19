@@ -1,66 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Orpit's icon, the master every size is made from (tools/brand/render-icons.mjs).
-       One orbit seen from above: a solid ring, lit from the top, and a planet in
-       the app's accent riding on it, cut free of the ring by a thin gap so it reads
-       as in front. The night sky behind is the welcome screen's (web/src/Space.tsx),
-       so the icon and the first screen tell one story.
+       The O written in one go on the dotted paper of Notes: the pen comes round,
+       and its tail passes over the line it has just drawn, like an orbit seen
+       from the side. Two strokes of one pen; the gap where they cross is cut
+       out of the first (#gap), so it shows whatever is behind.
        The layers have ids so the script can split them: Android's adaptive icon
        takes #background on its own, and the dark, tinted and themed versions
-       drop it. Geometry: web/src/OrbitMark.tsx draws the same numbers in the app
-       (__tests__/brand.test.ts keeps the two in step). -->
+       drop it. web/src/OrbitMark.tsx reads the two strokes from this file, so
+       the mark in the app is always this drawing. -->
   <defs>
-    <radialGradient id="sky" cx="512" cy="200" r="980" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1c1d33"/>
-      <stop offset="0.45" stop-color="#0e0e18"/>
-      <stop offset="1" stop-color="#06060a"/>
-    </radialGradient>
-    <radialGradient id="nebula" cx="512" cy="540" r="470" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7d97fb" stop-opacity="0.34"/>
-      <stop offset="0.6" stop-color="#7d97fb" stop-opacity="0.1"/>
-      <stop offset="1" stop-color="#7d97fb" stop-opacity="0"/>
-    </radialGradient>
-    <!-- The ring: white where the light falls, cool grey underneath. -->
-    <linearGradient id="ringLight" x1="0" y1="148" x2="0" y2="876" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.4" stop-color="#eceffa"/>
-      <stop offset="0.78" stop-color="#b3bbdf"/>
-      <stop offset="1" stop-color="#868fbd"/>
-    </linearGradient>
-    <!-- Rounds the ring's cross-section: darker at its inner and outer edges. -->
-    <radialGradient id="ringShade" cx="512" cy="512" r="364" gradientUnits="userSpaceOnUse">
-      <stop offset="0.604" stop-color="#1a1c46" stop-opacity="0.3"/>
-      <stop offset="0.72" stop-color="#1a1c46" stop-opacity="0"/>
-      <stop offset="0.88" stop-color="#1a1c46" stop-opacity="0"/>
-      <stop offset="1" stop-color="#1a1c46" stop-opacity="0.26"/>
-    </radialGradient>
-    <radialGradient id="planetLight" cx="690" cy="270" r="140" fx="680" fy="262" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e9edff"/>
-      <stop offset="0.32" stop-color="#a5b5ff"/>
-      <stop offset="0.72" stop-color="#7d97fb"/>
-      <stop offset="1" stop-color="#4c5bd6"/>
-    </radialGradient>
-    <filter id="blur" x="-1" y="-1" width="3" height="3">
-      <feGaussianBlur stdDeviation="34"/>
-    </filter>
-    <!-- The gap round the planet, cut out of the ring. -->
     <mask id="gap" maskUnits="userSpaceOnUse" x="-1024" y="-1024" width="3072" height="3072">
       <rect x="-1024" y="-1024" width="3072" height="3072" fill="#fff"/>
-      <circle cx="718.5" cy="305.5" r="126" fill="#000"/>
+      <path d="M452 400C596 372 720 394 850 260" fill="none" stroke="#000" stroke-width="152"/>
     </mask>
   </defs>
 
   <g id="background">
-    <!-- Oversized, so a crop wider than the icon (Android's adaptive canvas) is still sky. -->
-    <rect x="-1024" y="-1024" width="3072" height="3072" fill="url(#sky)"/>
-    <rect x="-1024" y="-1024" width="3072" height="3072" fill="url(#nebula)"/>
+    <!-- Oversized, so a crop wider than the icon (Android's adaptive canvas) is still paper. -->
+    <rect id="paper" width="1024" height="1024" rx="226" fill="#f7f6fd"/>
+    <!-- The grid, less the dots the ink covers or would crowd. -->
   </g>
 
-  <circle id="glow" cx="718.5" cy="305.5" r="104" fill="#7d97fb" opacity="0.55" filter="url(#blur)"/>
-
-  <g id="ring" mask="url(#gap)">
-    <circle cx="512" cy="512" r="292" fill="none" stroke="url(#ringLight)" stroke-width="144"/>
-    <circle class="shade" cx="512" cy="512" r="292" fill="none" stroke="url(#ringShade)" stroke-width="144"/>
+  <g id="mark" fill="none" stroke="#4a3bd1" stroke-width="100" stroke-linecap="round">
+    <path id="loop" mask="url(#gap)" d="M174 558C192 342 370 210 558 230C754 252 834 448 770 624C700 808 452 854 330 714C224 586 296 430 452 400"/>
+    <path id="tail" d="M452 400C596 372 720 394 850 260"/>
   </g>
-
-  <circle id="planet" cx="718.5" cy="305.5" r="100" fill="url(#planetLight)"/>
 </svg>

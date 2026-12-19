@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Retained for any density that falls back to a flat background; the
-         adaptive icon itself uses the gradient in mipmap/ic_launcher_background. -->
-    <color name="ic_launcher_background">#0E0E18</color>
+         adaptive icon itself uses the paper in mipmap/ic_launcher_background. -->
+    <color name="ic_launcher_background">#F7F6FD</color>
 </resources>

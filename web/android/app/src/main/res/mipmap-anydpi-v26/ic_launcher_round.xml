@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Orpit's launcher icon. The background is the brand gradient rather than a
-     flat colour, so the icon carries the same light as the splash screen it
-     hands over to. `monochrome` supplies the silhouette Android 13+ recolours
+<!-- Orpit's launcher icon. The background is the dotted paper of Notes,
+     under the ink of the foreground. `monochrome` supplies the silhouette Android 13+ recolours
      for themed icons; without it the launcher falls back to a flat blob. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background"/>

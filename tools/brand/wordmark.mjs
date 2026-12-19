@@ -4,7 +4,7 @@
 // same everywhere, whatever fonts a screen or a store page has loaded. Then
 // two deliberate changes make it a mark rather than typed text:
 //   - tighter, hand-set spacing (a display word, not running text);
-//   - the dot of the i is the orbiting planet from the icon, in the accent.
+//   - the dot of the i is larger, a small planet, in the icon's ink.
 //
 //   node tools/brand/wordmark.mjs        (writes brand/wordmark.svg)
 //
@@ -23,9 +23,9 @@ const OUT = path.join(ROOT, 'brand/wordmark.svg');
 const TRACK = { O: -26, r: -14, p: -18, i: -12, t: 0 };
 // The planet: a little larger than the serif's own dot, so it reads as a body.
 const DOT_SCALE = 1.34;
-// The default accent on the dark screens the mark is mostly seen on
-// (theme.css, --indigo in dark).
-const ACCENT = '#7d97fb';
+// The icon's ink, light enough for the dark screens the mark is mostly seen on
+// (web/src/OrbitMark.tsx, BRAND_LIGHT).
+const ACCENT = '#a59bff';
 
 function tables(woff) {
   const n = woff.readUInt16BE(12);
@@ -175,8 +175,8 @@ const vb = [bounds.x0 - pad, bounds.y0 - pad, bounds.x1 - bounds.x0 + pad * 2, b
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${vb[2]}" height="${vb[3]}" role="img" aria-label="Orpit">
   <!-- Orpit's wordmark. Drawn by tools/brand/wordmark.mjs from Instrument Serif
-       (OFL); the dot of the i is the icon's planet. Letters take the text
-       colour (currentColor); the planet is the accent. Baseline at y=0. -->
+       (OFL); the dot of the i is in the icon's ink. Letters take the text
+       colour (currentColor). Baseline at y=0. -->
   <path id="wordmark-letters" fill="currentColor" d="${letters}"/>
   <circle id="wordmark-planet" fill="${ACCENT}" cx="${r(dot.cx)}" cy="${r(dot.cy)}" r="${r(dot.r)}"/>
 </svg>

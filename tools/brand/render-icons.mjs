@@ -24,40 +24,49 @@ const WORDMARK = fs.readFileSync(path.join(ROOT, 'brand/wordmark.svg'), 'utf8');
 const LAUNCH_BG = '#0c0c0f';
 const INK = '#f0f0f3';
 
-// The mark's reach from the centre: the planet's far edge (292 + 100), in the
-// master's 1024 units. Android's adaptive icon must keep it inside the 66 dp
-// safe circle of its 108 dp canvas. At 27.5 dp the 72 dp a launcher shows is
-// the 1024 icon's own proportion (the ring about 71% across, as on iOS and the
-// legacy icons), so one phone never shows two sizes of the mark.
-const REACH = 392;
-const ADAPTIVE_HALF = (REACH * 54) / 27.5;
+// The mark in the master's 1024 units: half its width with a hair to spare, and its reach from the
+// centre (the end of the tail). Android's adaptive icon must keep it inside
+// the 66 dp safe circle of its 108 dp canvas. At 33 dp the 72 dp a launcher
+// shows is the 1024 icon's own proportion, as on iOS and the legacy icons, so
+// one phone never shows two sizes of the mark. A web app's maskable icon must
+// keep it inside 80% of its width, so there the paper runs a little wider.
+const HALF = 396;
+const REACH = 472;
+const ADAPTIVE_HALF = (REACH * 54) / 33;
+const MASKABLE_HALF = REACH / 0.8;
+/** The mark on dark (web/src/OrbitMark.tsx, BRAND_LIGHT). */
+const LIGHT = '#a59bff';
 const VB_FULL = '0 0 1024 1024';
 const VB_ADAPTIVE = `${512 - ADAPTIVE_HALF} ${512 - ADAPTIVE_HALF} ${2 * ADAPTIVE_HALF} ${2 * ADAPTIVE_HALF}`;
-const VB_MARK = `${512 - REACH} ${512 - REACH} ${2 * REACH} ${2 * REACH}`;
+const VB_MASKABLE = `${512 - MASKABLE_HALF} ${512 - MASKABLE_HALF} ${2 * MASKABLE_HALF} ${2 * MASKABLE_HALF}`;
+const VB_MARK = `${512 - HALF} ${512 - HALF} ${2 * HALF} ${2 * HALF}`;
 
 /** The icon SVG with another viewBox and some layers restyled. */
 function icon({ viewBox = VB_FULL, css = '' } = {}) {
   return ICON.replace(/<svg ([^>]*?)viewBox="[^"]*" width="\d+" height="\d+">/, `<svg $1viewBox="${viewBox}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"><style>${css}</style>`);
 }
-const NO_SKY = '#background{display:none}';
+const NO_PAPER = '#background{display:none}';
+/** Below a couple of hundred pixels the paper's dots are only noise. */
+const PLAIN = '#dots{display:none}';
+const ON_DARK = `${NO_PAPER} #mark{stroke:${LIGHT}}`;
 // Android's themed icon and the status bar want a flat silhouette.
-const SILHOUETTE = `${NO_SKY} #glow,.shade{display:none} #ring circle{stroke:#fff} #planet{fill:#fff}`;
-// iOS tints by brightness: the ring keeps its light, the planet goes white so it
-// stays the brightest thing, as it is in colour.
-const TINTED = `${NO_SKY} #glow{display:none} svg{filter:grayscale(1)} #planet{fill:#fff}`;
+const SILHOUETTE = `${NO_PAPER} #mark{stroke:#fff}`;
+// iOS tints by brightness: white ink takes the tint whole.
 
 const page = (body, bg = 'transparent') =>
   `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;background:${bg};overflow:hidden}</style></head><body>${body}</body></html>`;
 
 const VARIANTS = {
   full: () => page(icon()),
-  dark: () => page(icon({ css: NO_SKY })),
-  tinted: () => page(icon({ css: TINTED }), '#000'),
-  adaptiveBackground: () => page(icon({ viewBox: VB_ADAPTIVE, css: '#glow,#ring,#planet{display:none}' })),
-  adaptiveForeground: () => page(icon({ viewBox: VB_ADAPTIVE, css: NO_SKY })),
+  dark: () => page(icon({ css: ON_DARK })),
+  tinted: () => page(icon({ css: SILHOUETTE }), '#000'),
+  maskable: () => page(icon({ viewBox: VB_MASKABLE })),
+  small: () => page(icon({ css: PLAIN })),
+  adaptiveBackground: () => page(icon({ viewBox: VB_ADAPTIVE, css: '#mark{display:none}' })),
+  adaptiveForeground: () => page(icon({ viewBox: VB_ADAPTIVE, css: NO_PAPER })),
   monochrome: () => page(icon({ viewBox: VB_ADAPTIVE, css: SILHOUETTE })),
-  squircle: () => page(`<div style="width:100%;height:100%;border-radius:22%;overflow:hidden">${icon()}</div>`),
-  round: () => page(`<div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${icon()}</div>`),
+  squircle: () => page(`<div style="width:100%;height:100%;border-radius:22%;overflow:hidden">${icon({ css: PLAIN })}</div>`),
+  round: () => page(`<div style="width:100%;height:100%;border-radius:50%;overflow:hidden">${icon({ css: PLAIN })}</div>`),
 };
 
 /**
@@ -70,7 +79,7 @@ function splash(w, h) {
   const wm = WORDMARK.replace(/width="[\d.]+" height="[\d.]+"/, `height="${(40 * unit).toFixed(1)}"`);
   return page(
     `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${INK}">
-      <div style="width:${96 * unit}px;height:${96 * unit}px;margin-bottom:${32 * unit}px">${icon({ viewBox: VB_MARK, css: NO_SKY })}</div>
+      <div style="width:${96 * unit}px;height:${96 * unit}px;margin-bottom:${32 * unit}px">${icon({ viewBox: VB_MARK, css: ON_DARK })}</div>
       ${wm}
     </div>`,
     LAUNCH_BG
@@ -106,13 +115,13 @@ for (const [d, s] of Object.entries(DENS)) {
 }
 add(`${RES}/drawable/splash.png`, 480, 320, splash(480, 320), 'rgb');
 
-// The web app (PWA icons; 512 is also its maskable icon: the mark sits inside
-// the 80% safe circle), the website, and the Play Store (32-bit, opaque).
+// The web app (PWA icons; 512 is also its maskable icon), the website, and the
+// Play Store (32-bit, opaque).
 for (const dir of ['web/public', 'site/public']) {
-  add(`${dir}/icon-192.png`, 192, 192, VARIANTS.full(), 'rgba');
-  add(`${dir}/icon-512.png`, 512, 512, VARIANTS.full(), 'rgba');
+  add(`${dir}/icon-192.png`, 192, 192, VARIANTS.small(), 'rgba');
+  add(`${dir}/icon-512.png`, 512, 512, dir === 'web/public' ? VARIANTS.maskable() : VARIANTS.full(), 'rgba');
 }
-add('web/public/apple-touch-icon.png', 180, 180, VARIANTS.full(), 'rgba');
+add('web/public/apple-touch-icon.png', 180, 180, VARIANTS.small(), 'rgba');
 add('store/icon-512.png', 512, 512, VARIANTS.full(), 'rgba');
 
 const browser = await launch();
@@ -132,9 +141,11 @@ try {
     console.log(`  ${j.file}  ${j.w}x${j.h} ${j.mode}`);
   }
   // A vector favicon for browsers that take one; the PNGs stay for the rest.
+  // A tab is dark or light, so it keeps the paper, as a rounded tile.
+  const favicon = ICON.replace(/<rect id="paper"[^>]*\/>/, '<rect id="paper" width="1024" height="1024" rx="226" fill="#f7f6fd"/>').replace(/\s*<path id="dots"[^>]*\/>/, '');
   for (const dir of ['web/public', 'site/public']) {
     fs.mkdirSync(path.join(OUT, dir), { recursive: true });
-    fs.writeFileSync(path.join(OUT, dir, 'favicon.svg'), ICON);
+    fs.writeFileSync(path.join(OUT, dir, 'favicon.svg'), favicon);
     console.log(`  ${dir}/favicon.svg`);
   }
 } finally {
