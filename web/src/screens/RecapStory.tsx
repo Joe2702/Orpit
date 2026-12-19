@@ -6,6 +6,7 @@ import { BigValue, RisingWords } from '../Motion';
 import { Orbiting, StoryShell } from '../StoryShell';
 import { buildRecap, type Recap } from '../lib/recap';
 import { CARD_H, CARD_W, drawRecapCard } from '../lib/recapCard';
+import { drawSlide, slideGround, slideTitle, type SlideKey } from '../lib/recapSlide';
 import { shareRecap, type ShareTarget } from '../lib/recapShare';
 import { skipMessage } from '../lib/reflection';
 import { dotHex, fontCss, inkHex, loadPageFonts, paperHex } from '../lib/pages';
@@ -18,17 +19,11 @@ import type { PageMeta } from '../types';
 // each on a colour of its own, and at the end the picture with all of it on,
 // to share. The numbers are lib/recap.ts's, the picture is lib/recapCard.ts's.
 
-type Key = 'intro' | 'steps' | 'crowd' | 'money' | 'top' | 'habits' | 'note' | 'reflect' | 'card';
-/** Each slide's colour, one of the seven, deepened so white reads on it. */
-const COLOUR: Record<Key, string> = {
-  intro: 'indigo', steps: 'teal', crowd: 'emerald', money: 'amber', top: 'coral', habits: 'purple', note: 'rose', reflect: 'indigo', card: 'purple',
-};
-const ground = (k: Key) => `color-mix(in srgb, ${inkHex(COLOUR[k])} 72%, #07070f)`;
 const SOFT = 'rgba(255,255,255,.84)';
 
 /** What there is to show: a part of the month with nothing behind it has no slide. */
-export function recapSlides(r: Recap): Key[] {
-  const on: [Key, unknown][] = [
+export function recapSlides(r: Recap): SlideKey[] {
+  const on: [SlideKey, unknown][] = [
     ['intro', true],
     ['steps', r.steps],
     ['crowd', r.steps],
@@ -101,7 +96,7 @@ function Crowd({ percentile }: { percentile: number }) {
 // from one to the next while the colour changes under them.
 const PLACES = [[-18, -22], [26, 14], [-30, 24], [22, -28], [-24, 4], [30, 30], [0, -34]];
 
-function Sky({ k, i }: { k: Key; i: number }) {
+function Sky({ k, i }: { k: SlideKey; i: number }) {
   const [x, y] = PLACES[i % PLACES.length];
   const ring = (size: number, spin: string, dot: number, colour: string) => (
     <div style={{ position: 'absolute', left: '50%', top: '50%', width: size, height: size, margin: -size / 2, borderRadius: '50%', border: '2px solid rgba(255,255,255,.16)', animation: `storyOrbit ${spin} linear infinite` }}>
@@ -109,7 +104,7 @@ function Sky({ k, i }: { k: Key; i: number }) {
     </div>
   );
   return (
-    <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', background: ground(k), transition: 'background-color .7s ease' }}>
+    <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', background: slideGround(k), transition: 'background-color .7s ease' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `translate(${x}%, ${y}%)`, transition: 'transform 1.1s cubic-bezier(.3,.9,.3,1)' }}>
         <div style={{ position: 'absolute', left: '50%', top: '50%', width: 560, height: 560, margin: -280, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,.2), transparent 66%)' }} />
         {ring(420, '26s', 22, 'rgba(255,210,122,.4)')}
@@ -147,13 +142,15 @@ export function RecapStory({ year, month, onClose }: { year: number; month: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const send = async (target: ShareTarget) => {
-    if (!png || busy) return;
+  /** The whole month's picture, or one slide's own. */
+  const send = async (target: ShareTarget, k: SlideKey = 'card') => {
+    if (busy || (k === 'card' && !png)) return;
     haptic();
     setBusy(true);
     setSaid('');
     try {
-      const done = await shareRecap(target, png, `Orpit recap ${year}-${String(month + 1).padStart(2, '0')}.png`);
+      const picture = k === 'card' ? png! : await drawSlide(r, k, page);
+      const done = await shareRecap(target, picture, `Orpit ${k === 'card' ? 'recap' : k} ${year}-${String(month + 1).padStart(2, '0')}.png`);
       if (done !== 'cancelled') track('recap_share');
       if (done === 'saved') setSaid(t('Saved the card'));
     } catch {
@@ -163,23 +160,28 @@ export function RecapStory({ year, month, onClose }: { year: number; month: numb
     }
   };
 
-  const title: Record<Key, string> = {
-    intro: t('Your month in Orpit'), steps: t('Your steps'), crowd: t('Your steps'), money: t('You spent'), top: t('Most of it went on'),
-    habits: t('Habits done'), note: t('Longest note'), reflect: t('Get better tomorrow'), card: t('Monthly recap'),
-  };
   const btn: React.CSSProperties = { minHeight: 52, padding: '0 20px', borderRadius: 'var(--r-pill)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-headline)', fontWeight: 600, cursor: png ? 'pointer' : 'default', opacity: png && !busy ? 1 : 0.5 };
 
   return (
     <StoryShell
       count={slides.length}
-      label={(i) => title[slides[i]]}
+      label={(i) => slideTitle(slides[i])}
       onClose={onClose}
       ending="stay"
+      hold={busy}
       pad={(i) => (slides[i] === 'card' ? '8px 24px 16px' : undefined)}
       backdrop={(i) => <Sky k={slides[i]} i={i} />}
       showClose
       overlay={(i) =>
-        slides[i] === 'card' && (
+        slides[i] === 'intro' ? null : slides[i] !== 'card' ? (
+          <div style={{ position: 'relative', zIndex: 3, padding: '0 24px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <Pressable data-no-drag onClick={() => void send('more', slides[i])} aria-disabled={busy || undefined} className="press96" style={{ ...btn, minHeight: 48, background: 'rgba(255,255,255,.16)', color: '#fff', cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
+              <Glyph name="share" size={20} color="#fff" />
+              {t('Share')}
+            </Pressable>
+            <div role="status" style={{ minHeight: 20, marginTop: 8, textAlign: 'center', fontSize: 'var(--t-foot)', color: SOFT }}>{said}</div>
+          </div>
+        ) : (
           <div style={{ position: 'relative', zIndex: 3, padding: '0 24px 16px', ...rise(0.3) }}>
             <div data-no-drag style={{ display: 'flex', gap: 8, maxWidth: 420, marginInline: 'auto' }}>
               <Pressable onClick={() => void send('story')} aria-disabled={!png || busy || undefined} className="press96" style={{ ...btn, flex: 1, background: '#fff', color: '#1f2024' }}>
@@ -195,12 +197,12 @@ export function RecapStory({ year, month, onClose }: { year: number; month: numb
         )
       }
     >
-      {(i) => <Slide k={slides[i]} r={r} when={when} page={page} png={png} title={title[slides[i]]} />}
+      {(i) => <Slide k={slides[i]} r={r} when={when} page={page} png={png} title={slideTitle(slides[i])} />}
     </StoryShell>
   );
 }
 
-function Slide({ k, r, when, page, png, title }: { k: Key; r: Recap; when: string; page?: PageMeta; png: string | null; title: string }) {
+function Slide({ k, r, when, page, png, title }: { k: SlideKey; r: Recap; when: string; page?: PageMeta; png: string | null; title: string }) {
   if (k === 'intro')
     return (
       <>
@@ -306,7 +308,7 @@ function Slide({ k, r, when, page, png, title }: { k: Key; r: Recap; when: strin
       <>
         <Kicker>{title}</Kicker>
         <Arc frac={c.written / c.days}>
-          <span className="display" style={{ fontSize: 'var(--t-large)', color: '#fff' }}>
+          <span dir="ltr" className="display" style={{ fontSize: 'var(--t-large)', color: '#fff' }}>
             <BigValue text={`${num(c.written)}/${num(c.days)}`} delay={0.5} />
           </span>
         </Arc>

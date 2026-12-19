@@ -56,14 +56,17 @@ contact: **youssif_mohammed@aucegypt.edu**
 
 **Bank messages on iPhone (optional)**
 - Apple doesn't let apps read your messages, so Orpit can't. If you want bank
-  texts to become transactions, you make an automation in Apple's Shortcuts app
-  that hands matching texts to Orpit, or you paste one in.
+  payments to become transactions, you add Orpit's ready-made automation to
+  Apple's Shortcuts app and switch it on. It hands Orpit texts that contain
+  "EGP", "جنيه" or "مبلغ", and alerts from the apps of the banks it lists. Or
+  you paste a message in.
 - **The text stays on your iPhone and is never sent to our servers.** Orpit
   reads it on the phone and sends only what it found: the same details listed
   under Android below. Recent bank texts (up to 600) are kept on the phone, so
   you can see which message an entry was read from.
-- Your automation decides which texts Orpit receives. Delete it in Shortcuts
-  and Orpit receives none.
+- A text with one of those words that isn't a payment is ignored and not kept.
+  Switch the automation off or delete it in Shortcuts and Orpit receives
+  nothing.
 
 **Bank messages on Android (optional)**
 - If you turn on Profile → Bank messages → Import from SMS, the app first

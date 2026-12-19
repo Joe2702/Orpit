@@ -45,6 +45,7 @@ import { updateWidget } from './lib/widget';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
 import type { AppState, Todo } from './types';
+import { noteBankHeard } from './lib/bankSetup';
 import { syncSms, importBankTexts, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
 import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
@@ -1271,6 +1272,7 @@ export function App() {
         // A bank text from the Shortcuts automation: read and saved like one
         // from Android's inbox; the server drops one it already has.
         if (!cur) throw new Error('No state');
+        noteBankHeard(step.ts);
         const r = await importBankTexts(cur, [{ sender: step.sender, body: step.text, ts: step.ts }], (items) => api.importSms(items), (base) => api.fx(base));
         if (r.state) applyState(r.state);
       } else {

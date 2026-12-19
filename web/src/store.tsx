@@ -22,6 +22,7 @@ import { BADGES_ANNOUNCED_KEY } from './lib/badges';
 import { PARTNER_ROW_KEY } from './lib/flags';
 import { sweepExports } from './lib/exportCache';
 import { forgetPages } from './lib/pages';
+import { forgetBankHeard } from './lib/bankSetup';
 import { forgetWidgetQueue } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
 import { AccountNeededError, bootGuest, endGuest, guestMode, guestOwner, isGuest, parkGuest, readGuestState, recoverGuest, startGuest as beginGuest } from './lib/guest';
@@ -735,6 +736,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     clearCache();
     // Notes opened on this phone are kept beside it (lib/pages.ts).
     forgetPages();
+    forgetBankHeard();
     void sweepExports();
     // The iPhone's widgets and Siri: nothing waiting goes to the next account,
     // and the Home Screen stops showing this one's habits and money.

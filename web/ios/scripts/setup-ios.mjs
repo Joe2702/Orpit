@@ -345,3 +345,7 @@ try {
 const dist = fs.existsSync(path.join(WEB, 'dist/index.html'));
 execFileSync('npx', ['cap', dist ? 'sync' : 'update', 'ios'], { cwd: WEB, stdio: 'inherit' });
 if (!dist) console.log('  No web/dist yet: run `npm run build` and `npx cap sync ios` before building in Xcode.');
+// The ready-made bank automation names the app by its id (bank-shortcut.mjs).
+const projectId = kept(fs.readFileSync(path.join(APP, 'App.xcodeproj/project.pbxproj'), 'utf8'), 'ORPIT_BUNDLE_ID');
+const shortcutFor = fs.readFileSync(path.join(IOS, 'scripts/bank-shortcut.for'), 'utf8').trim();
+if (projectId !== shortcutFor) console.log(`  The bank payments shortcut is for ${shortcutFor}, not ${projectId}. Make it again: ORPIT_BUNDLE_ID=${projectId} node ios/scripts/bank-shortcut.mjs`);

@@ -1,7 +1,8 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { analyseSms, maskMessage, SKIP_LABEL, type SmsMessage, type ParsedSms } from './smsParse';
+import { analyseSms, basicNormalize, maskMessage, SKIP_LABEL, type SmsMessage, type ParsedSms } from './smsParse';
 import { buildRows, type Fx, type SmsRow } from './ledger';
 import type { AppState } from '../types';
+import { bankFrom } from './bankSetup';
 import { ensureNotificationPermission } from './notify';
 import { getLang, t, tk, tn } from '../i18n';
 
@@ -400,14 +401,18 @@ export async function syncSms(
 }
 
 const PUSH_SIZE = 150;
+/** The same words again within this long are the same message, given twice. */
+const SAME_TEXT = 3 * 60_000;
 
 /**
  * Bank messages handed to Orpit rather than read from the phone's inbox: on
  * an iPhone, which lets no app read texts, by the Shortcuts automation that
  * passes each bank text on as it arrives, or pasted in by hand. Read with the
- * same reader as Android's inbox and saved the same way, so a message given
- * twice (the automation run again, the same text pasted after it) is dropped
- * by its key on the server.
+ * same reader as Android's inbox and saved the same way. One text can be given
+ * twice within moments (it matches two of the automations, or is pasted in as
+ * well), so the same words again are dropped here; and the bank goes by one
+ * name, so its app's alert about a payment it also texted is seen to be the
+ * same one (lib/ledger.ts).
  */
 export async function importBankTexts(
   state: AppState,
@@ -418,11 +423,19 @@ export async function importBankTexts(
   const home = state.profile.currency || 'EGP';
   const parsed: { p: ParsedSms; sender: string }[] = [];
   const skipped: string[] = [];
+  let again = 0;
   const seen = new Set<string>();
+  const words = (s: string) => basicNormalize(s);
+  const before = Object.values(readTexts()).flatMap((x) => [x, ...(x.more || [])]);
   for (const m of texts) {
     const body = m.body.trim();
     if (!body) continue;
-    const msg: SmsMessage = { id: 'given-' + m.ts, sender: m.sender.trim() || 'Bank', body, ts: m.ts };
+    const msg: SmsMessage = { id: 'given-' + m.ts, sender: bankFrom(m.sender) || 'Bank', body, ts: m.ts };
+    if (before.some((x) => x.ts !== m.ts && Math.abs(x.ts - m.ts) <= SAME_TEXT && words(x.body) === words(body))) {
+      again++;
+      continue;
+    }
+    before.push({ sender: msg.sender, body, ts: m.ts });
     const a = analyseSms(msg, home);
     if (a.ok) {
       if (!seen.has(a.parsed.key)) {
@@ -431,7 +444,7 @@ export async function importBankTexts(
       }
     } else skipped.push(SKIP_LABEL[a.reason]);
   }
-  if (!parsed.length) return { added: 0, read: 0, skipped };
+  if (!parsed.length) return { added: 0, read: again, skipped };
   const fx = await ratesFor(home, parsed.map((x) => x.p.currency), getRates);
   const rows = buildRows(parsed, { home, state, fx });
   keepTexts(rows, parsed);

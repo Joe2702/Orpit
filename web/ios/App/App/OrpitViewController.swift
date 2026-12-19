@@ -12,6 +12,7 @@ class OrpitViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OrbitTextPlugin())
         bridge?.registerPluginInstance(OrbitWidgetsPlugin())
         bridge?.registerPluginInstance(OrbitSharePlugin())
+        bridge?.registerPluginInstance(OrbitBankPlugin())
     }
 
     /// How much of the screen the keyboard covers now; 0 when it's away.
