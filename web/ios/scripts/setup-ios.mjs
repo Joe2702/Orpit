@@ -117,7 +117,7 @@ function patchProject(pbx, existing) {
   const objects = {}; // section isa → text to add
   const add = (isa, text) => (objects[isa] = (objects[isa] || '') + text);
   const fileType = (f) =>
-    f.endsWith('.swift') ? 'sourcecode.swift' : f.endsWith('.strings') ? 'text.plist.strings' : f.endsWith('.entitlements') ? 'text.plist.entitlements' : 'text.plist.xml';
+    f.endsWith('.swift') ? 'sourcecode.swift' : f.endsWith('.strings') ? 'text.plist.strings' : f.endsWith('.entitlements') ? 'text.plist.entitlements' : f.endsWith('.xcprivacy') ? 'text.xml' : 'text.plist.xml';
 
   /** A file in a group; returns its reference id. */
   const fileRef = (groupPath, file) => {
@@ -168,6 +168,10 @@ function patchProject(pbx, existing) {
     appResources.push(buildFile('App', 'Resources', r, name));
   }
   appChildren.push([fileRef('App', 'App.entitlements'), 'App.entitlements']);
+  // What Apple asks every app to declare: the data it collects and why.
+  const privacy = fileRef('App', 'PrivacyInfo.xcprivacy');
+  appChildren.push([privacy, 'PrivacyInfo.xcprivacy']);
+  appResources.push(buildFile('App', 'Resources', privacy, 'PrivacyInfo.xcprivacy'));
 
   // -- Shared by the app and the widgets (Shared/)
   const widgetSources = [];

@@ -29,9 +29,8 @@ Nothing else changes: email and Google keep working exactly as before.
    open ios`) → target **App** → **Signing & Capabilities**, choose your team,
    and Xcode turns it on for the App ID (IOS.md, step 3). The plugin needs
    nothing else on iOS.
-3. Add Apple's data to `ios/App/App/PrivacyInfo.xcprivacy` (the plugin's
-   README asks for this): name and email address, linked to the user, for app
-   functionality.
+3. Apple's data (name, email address and user ID) is already declared in
+   `ios/App/App/PrivacyInfo.xcprivacy`.
 
 4. **Let Orpit's emails reach Hide My Email addresses.** Apple's relay drops
    mail from senders it doesn't know, so without this, people who hid their
