@@ -1683,7 +1683,7 @@ export function App() {
 
       {report && state && (
         <Suspense fallback={null}>
-          {report.kind === 'recap' ? <RecapStory year={report.year} month={report.month} onClose={closeReport} /> : <StoryReport kind={report.kind} offset={report.offset} onClose={closeReport} />}
+          {report.kind === 'recap' ? <RecapStory state={state} year={report.year} month={report.month} haptic={haptic} count={track} onClose={closeReport} /> : <StoryReport kind={report.kind} offset={report.offset} onClose={closeReport} />}
         </Suspense>
       )}
     </>

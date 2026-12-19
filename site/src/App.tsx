@@ -18,6 +18,7 @@ const Habits = lazy(loadFresh(() => import('./pages/Habits').then((m) => ({ defa
 const Fitness = lazy(loadFresh(() => import('./pages/Fitness').then((m) => ({ default: m.Fitness }))));
 const Money = lazy(loadFresh(() => import('./pages/money/Money').then((m) => ({ default: m.Money }))));
 const Tasks = lazy(loadFresh(() => import('./pages/Tasks').then((m) => ({ default: m.Tasks }))));
+const Journal = lazy(loadFresh(() => import('./pages/journal/Journal').then((m) => ({ default: m.Journal }))));
 const Insights = lazy(loadFresh(() => import('./pages/Insights').then((m) => ({ default: m.Insights }))));
 const Settings = lazy(loadFresh(() => import('./pages/Settings').then((m) => ({ default: m.Settings }))));
 const Auth = lazy(loadFresh(() => import('./pages/auth/Auth')));
@@ -69,6 +70,7 @@ function Gate() {
           <Route path="fitness/*" element={<Lazy el={<Fitness />} />} />
           <Route path="money/*" element={<Lazy el={<Money />} />} />
           <Route path="tasks/:listId?" element={<Lazy el={<Tasks />} />} />
+          <Route path="journal/*" element={<Lazy el={<Journal />} />} />
           <Route path="insights" element={<Lazy el={<Insights />} />} />
           <Route path="settings/:section?" element={<Lazy el={<Settings />} />} />
           <Route path="welcome" element={<Lazy el={<Settings setup />} />} />

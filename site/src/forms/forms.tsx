@@ -11,6 +11,7 @@ import { useStore, useData } from '../store';
 import { t, tn, tData, date } from '../i18n';
 import { Button, Dialog, Drawer, Field, FormFoot, Seg, Swatches, Switch, paint } from '../ui/kit';
 import { Icon } from '../ui/Icon';
+import { reflectionOn, REFLECTION_MAX, SUMMARY_MAX } from '@core/lib/reflection';
 import { DEFAULT_SECTIONS, MAX_SECTIONS, blankSection, clashes, sectionsOf, sectionsToSave, sectionsValid } from '@core/lib/sections';
 import type { DaySection } from '@core/types';
 
@@ -989,3 +990,49 @@ export function FcatForm({ cat, onClose }: { cat?: FCat; onClose: () => void }) 
 /** A small round mark in an item's own colour. */
 export const ColorDot = ({ c, size = 8 }: { c?: string | null; size?: number }) => <span className="dot" style={{ background: paint(c), width: size, height: size }} />;
 export { money, fmtClock };
+
+/* ---------------- The evening reflection ---------------- */
+
+/** A line about the day, and what would make tomorrow better: either or both. One a day. */
+export function ReflectForm({ day = dayKey(), onClose }: { day?: string; onClose: () => void }) {
+  const had = reflectionOn(useData(), day);
+  const { busy, run } = useSave();
+  const remove = useRemove();
+  const [summary, setSummary] = useState(had?.summary ?? '');
+  const [body, setBody] = useState(had?.body ?? '');
+  const without = (st: AppState) => (st.reflections || []).filter((r) => r.day !== day);
+  const erase = () => api.saveReflection(day, { summary: null, body: null });
+  const save = () => {
+    const s = summary.trim() || null;
+    const b = body.trim() || null;
+    if (!s && !b) {
+      if (had) void run(erase, t('Reflection removed'), onClose, (st) => ({ ...st, reflections: without(st) }));
+      else onClose();
+      return;
+    }
+    if (!had) void api.countUse(dayKey(), 'reflect_add').catch(() => {});
+    void run(() => api.saveReflection(day, { summary: s, body: b }), t('Saved. Here’s to tomorrow.'), onClose, (st) => ({
+      ...st,
+      reflections: [{ day, summary: s, body: b, ts: Date.now() }, ...without(st)].sort((x, y) => (x.day < y.day ? 1 : -1)),
+    }));
+  };
+  const when = date(new Date(`${day}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' });
+  return (
+    <Dialog
+      title={t('Get better tomorrow')}
+      onClose={onClose}
+      onSubmit={save}
+      footer={<FormFoot onCancel={onClose} busy={busy} left={had && <DeleteBtn onClick={() => remove(t('this reflection'), erase, onClose, (st) => ({ ...st, reflections: without(st) }))} />} />}
+    >
+      <div className="muted" style={{ marginBottom: 16 }}>{day === dayKey() ? t('Today, {date}', { date: when }) : when}</div>
+      <div className="form-grid">
+        <Field label={t('The day in one line')} full>
+          <input className="input lg" value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={SUMMARY_MAX} placeholder={t('e.g. Slow start, strong finish')} />
+        </Field>
+        <Field label={t('What would make tomorrow better?')} full hint={t('Only you see this. Skipped days show in your monthly recap.')}>
+          <textarea className="textarea" value={body} onChange={(e) => setBody(e.target.value)} maxLength={REFLECTION_MAX} rows={6} placeholder={t('A few sentences: what worked, what got in the way, one thing to change.')} />
+        </Field>
+      </div>
+    </Dialog>
+  );
+}

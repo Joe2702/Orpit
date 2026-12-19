@@ -32,6 +32,9 @@ export const PLACES: Place[] = [
   { to: '/money/bills', label: tk('Bills & subscriptions'), icon: 'repeat', mods: ['finances'], parent: tk('Money') },
   { to: '/money/categories', label: tk('Categories'), icon: 'tag', mods: ['finances'], parent: tk('Money') },
   { to: '/tasks', label: tk('Tasks'), icon: 'tasks', mods: ['todos'], key: 't', top: true },
+  { to: '/journal', label: tk('Journal'), icon: 'journal', key: 'j', top: true },
+  { to: '/journal/reflections', label: tk('Get better tomorrow'), icon: 'sprout', parent: tk('Journal') },
+  { to: '/journal/recap', label: tk('Monthly recap'), icon: 'play', key: 'r', parent: tk('Journal') },
   { to: '/insights', label: tk('Insights'), icon: 'insights', key: 'i', top: true },
   { to: '/settings', label: tk('Settings'), icon: 'settings', key: 's' },
 ];

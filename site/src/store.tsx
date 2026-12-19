@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '@core/types';
 import { dayKey, setCurrency } from '@core/lib/format';
+import { forgetPages } from '@core/lib/pages';
 import { skinOf, loadSkinFonts, type Skin } from '@core/lib/skins';
 import { api, ApiError, getToken, setToken, type Auth } from './api';
 import { t } from './i18n';
@@ -225,6 +226,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setStatus('in');
     },
     signOut: () => {
+      forgetPages();
       setToken(null);
       setState(null);
       setStatus('out');

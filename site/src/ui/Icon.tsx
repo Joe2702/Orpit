@@ -174,6 +174,14 @@ const P = {
       <path d="M4 7l8 6 8-6" />
     </>
   ),
+  journal: <path d="M6 4h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6zM6 4v16M4 8h3M4 12h3M4 16h3M10 9h5M10 13h3" />,
+  sprout: <path d="M12 21v-7M12 14c0-3 2-5 5-5 0 3-2 5-5 5zM12 14c0-2.5-1.7-4.2-4.2-4.2 0 2.5 1.7 4.2 4.2 4.2z" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  type: <path d="M5 5h14M12 5v14M9 19h6" />,
+  pencil: <path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3" />,
+  marker: <path d="M9 14l-4 4v2h5l3-3M9 14l7-9 4 3-7 9zM9 14l4 3" />,
+  eraser: <path d="M8 20h12M5.5 15.5l9-9a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L11 18H8z" />,
+  undo: <path className="flip-rtl" d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
   eye: (
     <>
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />

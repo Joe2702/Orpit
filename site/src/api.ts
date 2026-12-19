@@ -1,7 +1,7 @@
 // The website talks to the same server as the phone app, with the same sign-in
 // token, so someone already signed in on this browser stays signed in.
 
-import type { AppState, WorkoutSet } from '@core/types';
+import type { AppState, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
 import { getLang } from './i18n';
 import { serverError } from '@core/lib/serverError';
 import { serverMessage } from '@core/lib/offline';
@@ -89,6 +89,8 @@ export const api = {
   adminMetrics: (password: string) => req<AdminMetrics>('/admin/metrics', 'GET', undefined, { 'x-admin-password': password }),
   /** One more visit today, for the active-people numbers; the server drops it if they've turned usage counts off. */
   countOpen: (day: string) => req<{ ok: boolean }>('/usage', 'POST', { day, counts: { open: 1 } }),
+  /** Something done on the website that the phone counts too (web/src/lib/usage.ts). */
+  countUse: (day: string, name: 'page_write' | 'reflect_add' | 'report_view' | 'recap_share') => req<{ ok: boolean }>('/usage', 'POST', { day, counts: { [name]: 1 } }),
   importData: (data: unknown) => req<{ added: number; skipped: number; failed: number; state: AppState }>('/import', 'POST', { data }),
 
   // Profile
@@ -154,4 +156,9 @@ export const api = {
   editTodo: (id: Id, b: { title?: string; note?: string | null; due?: string | null; listId?: string }) => req(`/todos/${id}`, 'PATCH', b),
   setTodoDone: (id: Id, done: boolean) => req(`/todos/${id}/done`, 'POST', { done }),
   deleteTodo: (id: Id) => req(`/todos/${id}`, 'DELETE'),
+
+  // Journal. The state has only each page's outline; the page is fetched when it's opened.
+  saveReflection: (day: string, b: { summary: string | null; body: string | null }) => req(`/reflections/${day}`, 'PUT', b),
+  page: (day: string) => req<Page>(`/pages/${day}`),
+  savePage: (day: string, b: PageLook & { body: string; strokes: Stroke[] }) => req(`/pages/${day}`, 'PUT', b),
 };

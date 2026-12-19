@@ -118,6 +118,8 @@ export function Palette({ initial, onClose, showHelp }: { initial: string; onClo
       ['bill', t('New repeating payment'), 'repeat', 'finances', () => open({ kind: 'bill' })],
     ];
     for (const [id, label, icon, mod, run] of add) if (on(mod)) out.push({ id: `add${id}`, group: G.add, label, alt: 'new add create log', icon, run });
+    out.push({ id: 'addpage', group: G.add, label: t('Today’s page'), alt: 'note notes write draw journal', icon: 'journal', run: () => nav('/journal/notes') });
+    out.push({ id: 'addreflect', group: G.add, label: t('Today’s reflection'), alt: 'reflect journal get better tomorrow', icon: 'sprout', run: () => open({ kind: 'reflect' }) });
     if (on('counters'))
       for (const c of s.counters) out.push({ id: `cnt${c.id}`, group: G.add, label: t('Add to {name}', { name: tData(c.name) }), alt: 'counter', icon: 'counter', run: () => open({ kind: 'countlog', counter: c }) });
 

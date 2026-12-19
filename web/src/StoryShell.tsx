@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useStore } from './store';
 import { Glyph, type GlyphName } from './lib/appIcons';
 import { reducedMotion } from './Motion';
 import { t } from './i18n';
-import { Pressable } from './ui';
+import { Pressable } from './Pressable';
 
 // How long each slide stays before moving on by itself. Holding a finger
 // down pauses it, the way stories do.
@@ -17,7 +16,7 @@ const CLOSE_AT = 120; // px pulled down that counts as "close"
  * on each slide, and behind it, is the caller's.
  */
 export function StoryShell({
-  count, label, backdrop, corner, showClose, overlay, pad, hold = false, ending = 'close', ms = SLIDE_MS, onClose, children,
+  count, label, backdrop, corner, showClose, overlay, pad, hold = false, hint = true, ending = 'close', ms = SLIDE_MS, haptic, onClose, children,
 }: {
   count: number;
   /** What the slide is called, for VoiceOver. */
@@ -34,13 +33,16 @@ export function StoryShell({
   pad?: (i: number) => string | undefined;
   /** Stay on this slide for now: something over it is open. */
   hold?: boolean;
+  /** Say how to pull it closed, on the first slide. */
+  hint?: boolean;
   /** What going on from the last slide does. */
   ending?: 'close' | 'stay';
   ms?: number;
+  /** The phone's tap, where there is one. */
+  haptic?: (ms?: number) => void;
   onClose: () => void;
   children: (i: number) => React.ReactNode;
 }) {
-  const { haptic } = useStore();
   const [i, setI] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [held, setHeld] = useState(false);
@@ -52,7 +54,7 @@ export function StoryShell({
   const close = useCallback(() => {
     if (closing) return;
     setClosing(true);
-    haptic(8);
+    haptic?.(8);
     setTimeout(onClose, still ? 0 : 260);
   }, [closing, haptic, onClose, still]);
   const next = useCallback(() => {
@@ -247,7 +249,7 @@ export function StoryShell({
         {overlay?.(i)}
 
         {/* On the first slide, how to get out. */}
-        {i === 0 && (
+        {hint && i === 0 && (
           <div aria-hidden style={{ position: 'absolute', insetInline: 0, bottom: 'calc(env(safe-area-inset-bottom) + 22px)', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'rgba(240,240,243,.6)', animation: 'storyRise .6s ease 1.2s backwards', opacity: 1 - pull / 120 }}>
             <svg width="18" height="12" viewBox="0 0 18 12" style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', animation: 'storyHint 1.6s ease-in-out infinite' }}>
               <path d="M3 3l6 6 6-6" />

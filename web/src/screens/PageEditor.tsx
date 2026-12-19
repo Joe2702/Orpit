@@ -1,17 +1,17 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
 import { BackButton, Pressable } from '../ui';
+import { HL_W, PEN_W, Paper, type Tool } from '../Paper';
 import { OfflineQueuedError } from '../lib/offline';
 import { track } from '../lib/usage';
 import { dayKey } from '../lib/format';
 import { PICK_COLORS } from '../lib/palette';
 import {
-  DEFAULT_LOOK, INKS, PAGE_FONTS, PAGE_MAX, PAGE_MAX_Y, PAGE_SIZES, PAPERS, cachePage, cachedPage, cleanPage, dotHex, fontCss, inkBottom, inkHex,
-  isBlank, loadPageFonts, morePaper, pageMeta, paperHex, simplify, strokeNear, strokePath, uncachePage,
+  DEFAULT_LOOK, INKS, INK_NAMES, PAGE_FONTS, PAGE_SIZES, PAPERS, cachePage, cachedPage, cleanPage, fontCss, inkHex, isBlank, keepLook, lastLook, loadPageFonts, pageMeta, paperHex, uncachePage,
 } from '../lib/pages';
 import type { AppState, Page, PageLook, Stroke } from '../types';
-import { date, t, tk } from '../i18n';
+import { date, t } from '../i18n';
 
 // A day's page of Notes: paper with a dotted grid, typed on in a font and
 // colours of one's choosing, and drawn on by hand, with a finger or an Apple
@@ -22,43 +22,7 @@ import { date, t, tk } from '../i18n';
 // has each page's outline, so the page itself is fetched on opening and kept
 // on the phone (lib/pages.ts), to be read and written with no connection.
 
-type Tool = 'type' | 'pen' | 'hl' | 'eraser';
 type Status = 'idle' | 'saving' | 'saved' | 'queued' | 'error';
-
-const LOOK_KEY = 'orbit_page_look';
-const PEN_W = [5, 9, 16];
-/** The colours by name, for VoiceOver. */
-const COLOUR: Record<string, string> = {
-  ink: tk('Ink'), indigo: tk('Indigo'), teal: tk('Teal'), emerald: tk('Green'), amber: tk('Amber'), coral: tk('Coral'), rose: tk('Rose'), purple: tk('Purple'),
-};
-const HL_W = [28, 44, 60];
-
-/** The look the last page was given, for the next new one. */
-function lastLook(): PageLook {
-  try {
-    const v = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null');
-    if (!v || typeof v !== 'object') return DEFAULT_LOOK;
-    const c = cleanPage('', v);
-    return { typeface: c.typeface, size: c.size, ink: c.ink, paper: c.paper };
-  } catch {
-    return DEFAULT_LOOK;
-  }
-}
-function keepLook(l: PageLook) {
-  try {
-    localStorage.setItem(LOOK_KEY, JSON.stringify(l));
-  } catch {
-    /* the next page starts plain */
-  }
-}
-
-function scrollerOf(el: HTMLElement | null): HTMLElement | null {
-  for (let n = el?.parentElement; n; n = n.parentElement) {
-    const oy = getComputedStyle(n).overflowY;
-    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
-  }
-  return null;
-}
 
 export function PageEditor() {
   const { state, screenData, back, applyState, haptic, showToast, confirm } = useStore();
@@ -88,8 +52,6 @@ export function PageEditor() {
   const edited = useRef(false);
   const latest = useRef<Page | null>(null);
   latest.current = page;
-  const toolRef = useRef<Tool>('type');
-  toolRef.current = tool;
 
   // ---- Opening ----
   useEffect(() => {
@@ -199,173 +161,6 @@ export function PageEditor() {
     []
   );
 
-  // ---- The paper's size ----
-  const paperRef = useRef<HTMLDivElement>(null);
-  const areaRef = useRef<HTMLTextAreaElement>(null);
-  const [paperW, setPaperW] = useState(360);
-  const [textH, setTextH] = useState(0);
-  useLayoutEffect(() => {
-    const el = paperRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setPaperW(el.clientWidth || 360));
-    ro.observe(el);
-    setPaperW(el.clientWidth || 360);
-    return () => ro.disconnect();
-  }, [page != null]);
-  // The text area grows with what's written in it, so the page scrolls as one.
-  useLayoutEffect(() => {
-    const a = areaRef.current;
-    if (!a) return;
-    a.style.height = '0px';
-    a.style.height = `${a.scrollHeight}px`;
-    setTextH(a.scrollHeight);
-  }, [page?.body, page?.typeface, page?.size, paperW]);
-  // While typing, a finger scrolls the page but an Apple Pencil still draws:
-  // its touches (touchType 'stylus') are kept from scrolling, which leaves
-  // the pointer events below to draw with them.
-  useEffect(() => {
-    const el = paperRef.current;
-    if (!el) return;
-    // With the pencil, highlighter or eraser picked, no touch scrolls the
-    // page either (two fingers scroll it by hand, below), even in the moment
-    // before iOS has taken in the page's touch-action.
-    const stylus = (e: TouchEvent) => {
-      if (toolRef.current !== 'type' || Array.from(e.changedTouches).some((x) => (x as Touch & { touchType?: string }).touchType === 'stylus')) e.preventDefault();
-    };
-    el.addEventListener('touchstart', stylus, { passive: false });
-    el.addEventListener('touchmove', stylus, { passive: false });
-    return () => {
-      el.removeEventListener('touchstart', stylus);
-      el.removeEventListener('touchmove', stylus);
-    };
-  }, [page != null, unreadable]);
-  const unit = paperW / 1000; // px per page unit
-  const drawn = page ? inkBottom(page.strokes) * unit : 0;
-  // A screenful to begin with, and always room under what's written. The paper
-  // only ever gets longer while the page is open: taking back a line or
-  // rubbing one out leaves it as long as it was.
-  const [tall, setTall] = useState(0);
-  const minH = Math.max(tall, typeof window !== 'undefined' ? window.innerHeight : 720, textH + 96, drawn + (tool === 'type' ? 96 : 480));
-  useLayoutEffect(() => {
-    if (minH > tall) setTall(minH);
-  }, [minH, tall]);
-  // Scrolling down to the end of the paper adds another sheet to it, whether
-  // or not anything is written yet.
-  const paper = useRef({ h: minH, max: PAGE_MAX_Y * unit });
-  paper.current = { h: minH, max: PAGE_MAX_Y * unit };
-  useEffect(() => {
-    let last: number | null = null;
-    const onScroll = (e: Event) => {
-      const sc = scrollerOf(paperRef.current);
-      if (!sc || e.target !== sc) return;
-      const down = sc.scrollTop > (last ?? 0);
-      last = sc.scrollTop;
-      if (down) setTall((h) => Math.max(h, morePaper(paper.current.h, sc.scrollHeight - sc.clientHeight - sc.scrollTop, sc.clientHeight, paper.current.max)));
-    };
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', onScroll, { capture: true });
-  }, []);
-
-  // ---- Drawing ----
-  const livePath = useRef<SVGPathElement>(null);
-  const stroke = useRef<{ id: number; s: Stroke } | null>(null);
-  const erasing = useRef<number | null>(null);
-  const touches = useRef(new Map<number, number>());
-  const pan = useRef<number | null>(null);
-  const penSeen = useRef(0);
-
-  const at = (e: { clientX: number; clientY: number }) => {
-    const r = paperRef.current!.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * 1000, ((e.clientY - r.top) / r.width) * 1000];
-  };
-  const eraseAt = (x: number, y: number) =>
-    change((p) => {
-      const kept = p.strokes.filter((s) => !strokeNear(s, x, y, 14));
-      return kept.length === p.strokes.length ? p : { ...p, strokes: kept };
-    });
-
-  const down = (e: React.PointerEvent) => {
-    if (!page || unreadable) return;
-    // An Apple Pencil draws whatever is picked; a finger only once a pencil, highlighter or eraser is.
-    const pen = e.pointerType === 'pen';
-    if (pen) penSeen.current = Date.now();
-    const use: Tool | null = tool === 'type' ? (pen ? 'pen' : null) : tool;
-    if (!use) return;
-    // The side of a hand resting on the glass while the Pencil writes.
-    if (e.pointerType === 'touch' && Date.now() - penSeen.current < 1500) return;
-    if (e.pointerType === 'touch') {
-      touches.current.set(e.pointerId, e.clientY);
-      if (touches.current.size >= 2) {
-        // Two fingers: scroll, and the line the first one started isn't one.
-        stroke.current = null;
-        livePath.current?.setAttribute('d', '');
-        pan.current = [...touches.current.values()].reduce((a, b) => a + b, 0) / touches.current.size;
-        return;
-      }
-    }
-    e.preventDefault();
-    paperRef.current?.setPointerCapture(e.pointerId);
-    const [x, y] = at(e);
-    if (use === 'eraser') {
-      erasing.current = e.pointerId;
-      setUndo((u) => [...u.slice(-29), page.strokes]);
-      eraseAt(x, y);
-      return;
-    }
-    const s: Stroke = use === 'hl' ? { t: 'hl', c: hlColor, w: hlW, p: [x, y] } : { t: 'pen', c: tool === 'type' ? 'ink' : penColor, w: tool === 'type' ? PEN_W[0] : penW, p: [x, y] };
-    stroke.current = { id: e.pointerId, s };
-    const el = livePath.current;
-    if (el) {
-      el.setAttribute('d', strokePath(s.p));
-      el.setAttribute('stroke', inkHex(s.c));
-      el.setAttribute('stroke-width', String(s.w));
-      el.setAttribute('opacity', s.t === 'hl' ? '0.38' : '1');
-      el.setAttribute('stroke-linecap', s.t === 'hl' ? 'square' : 'round');
-    }
-  };
-
-  const move = (e: React.PointerEvent) => {
-    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, e.clientY);
-    if (pan.current != null && touches.current.size >= 2) {
-      const mid = [...touches.current.values()].reduce((a, b) => a + b, 0) / touches.current.size;
-      const sc = scrollerOf(paperRef.current);
-      if (sc) sc.scrollTop -= mid - pan.current;
-      pan.current = mid;
-      return;
-    }
-    if (erasing.current === e.pointerId) {
-      const [x, y] = at(e);
-      eraseAt(x, y);
-      return;
-    }
-    const cur = stroke.current;
-    if (!cur || cur.id !== e.pointerId) return;
-    const evs = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
-    for (const ev of evs.length ? evs : [e]) {
-      const [x, y] = at(ev);
-      const p = cur.s.p;
-      if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) >= 1.5) p.push(x, y);
-    }
-    livePath.current?.setAttribute('d', strokePath(cur.s.p));
-  };
-
-  const up = (e: React.PointerEvent) => {
-    touches.current.delete(e.pointerId);
-    if (touches.current.size < 2) pan.current = null;
-    if (erasing.current === e.pointerId) {
-      erasing.current = null;
-      return;
-    }
-    const cur = stroke.current;
-    if (!cur || cur.id !== e.pointerId) return;
-    stroke.current = null;
-    livePath.current?.setAttribute('d', '');
-    const s: Stroke = { ...cur.s, p: simplify(cur.s.p).map((v) => Math.round(v)) };
-    haptic(4);
-    setUndo((u) => [...u.slice(-29), page!.strokes]);
-    change((p) => ({ ...p, strokes: [...p.strokes, s] }));
-  };
-
   const takeBack = () => {
     const prev = undo[undo.length - 1];
     if (!prev) return;
@@ -397,7 +192,8 @@ export function PageEditor() {
         haptic(6);
         setTool(id);
         setStyling(false);
-        if (id !== 'type') areaRef.current?.blur();
+        // The keyboard goes with the typing.
+        if (id !== 'type') (document.activeElement as HTMLElement | null)?.blur?.();
       }}
       aria-pressed={tool === id}
       aria-label={label}
@@ -421,7 +217,7 @@ export function PageEditor() {
     </Pressable>
   );
   const sizeName = (i: number) => [t('Thin'), t('Medium'), t('Thick')][i];
-  const colourName = (c: string) => t(COLOUR[c] ?? c);
+  const colourName = (c: string) => t(INK_NAMES[c] ?? c);
 
   return (
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', animation: 'fadeIn .3s ease' }}>
@@ -445,61 +241,18 @@ export function PageEditor() {
             <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--t-foot)', color: '#5c5f6a', marginTop: 16 }}>{t('This page isn’t on this phone yet. Connect to open it.')}</div>
           </div>
         ) : (
-          <div
-            ref={paperRef}
-            data-no-pull
-            data-own-swipe={tool !== 'type' ? '' : undefined}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
-            style={{
-              position: 'relative', minHeight: minH, borderRadius: 'calc(var(--r-lg) * var(--sq))', overflow: 'hidden',
-              // backgroundColor, not the background shorthand: a change of paper would reset the dots' spacing.
-              backgroundColor: paperHex(look.paper), backgroundImage: `radial-gradient(circle, ${dotHex(look.paper)} 1.1px, transparent 1.5px)`, backgroundSize: '22px 22px', backgroundPosition: '11px 11px',
-              boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 8px 24px -12px rgba(0,0,0,.35)', touchAction: tool === 'type' ? 'auto' : 'none',
-              cursor: tool === 'type' ? 'text' : 'crosshair',
-            }}
-          >
-            <textarea
-              key={loadKey}
-              ref={areaRef}
-              defaultValue={page?.body ?? ''}
-              readOnly={!page}
-              // Empty, "auto" would be left to right, even in Arabic.
-              dir={page?.body ? 'auto' : undefined}
-              aria-label={t('Page for {date}', { date: when })}
-              placeholder={page ? t('Write anything…') : t('Opening…')}
-              maxLength={PAGE_MAX}
-              onChange={(e) => {
-                const v = e.target.value;
-                change((p) => ({ ...p, body: v }));
-              }}
-              style={{
-                position: 'relative', zIndex: 1, display: 'block', width: '100%', minHeight: 160, border: 'none', outline: 'none', resize: 'none', overflow: 'hidden',
-                background: 'transparent', padding: '24px 20px', color: inkHex(look.ink), fontFamily: fontCss(look.typeface),
-                fontSize: look.size === 'lg' ? 'var(--t-title2)' : look.size === 'sm' ? 'var(--t-callout)' : 'var(--t-title3)',
-                lineHeight: 1.55, pointerEvents: tool === 'type' ? 'auto' : 'none', caretColor: inkHex(look.ink),
-              }}
-            />
-            <svg
-              aria-hidden
-              viewBox={`0 0 1000 ${Math.max(1, (minH / unit) || 1)}`}
-              preserveAspectRatio="xMinYMin meet"
-              // Multiplied onto the paper, so a highlighter tints the words under it the way ink does.
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 2, pointerEvents: 'none', overflow: 'visible', mixBlendMode: 'multiply' }}
-            >
-              <g>
-                {page?.strokes.filter((s) => s.t === 'hl').map((s, i) => (
-                  <path key={`h${i}`} d={strokePath(s.p)} fill="none" stroke={inkHex(s.c)} strokeWidth={s.w} strokeLinecap="square" strokeLinejoin="round" opacity={0.38} />
-                ))}
-              </g>
-              {page?.strokes.filter((s) => s.t === 'pen').map((s, i) => (
-                <path key={`p${i}`} d={strokePath(s.p)} fill="none" stroke={inkHex(s.c)} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
-              ))}
-              <path ref={livePath} fill="none" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <Paper
+            page={page}
+            look={look}
+            loadKey={loadKey}
+            tool={tool}
+            pen={{ c: penColor, w: penW }}
+            hl={{ c: hlColor, w: hlW }}
+            label={t('Page for {date}', { date: when })}
+            change={change}
+            remember={(strokes) => setUndo((u) => [...u.slice(-29), strokes])}
+            haptic={haptic}
+          />
         )}
       </div>
 

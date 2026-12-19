@@ -11,7 +11,8 @@ import { t } from '../i18n';
 // chat; on the web, the browser's share where it can share a file, otherwise a
 // download.
 
-export type ShareTarget = 'story' | 'more';
+/** 'save' only keeps the picture, on a computer. */
+export type ShareTarget = 'story' | 'more' | 'save';
 export type ShareResult = 'shared' | 'cancelled' | 'saved';
 
 interface OrbitSharePlugin {
@@ -20,6 +21,15 @@ interface OrbitSharePlugin {
 }
 const OrbitShare = registerPlugin<OrbitSharePlugin>('OrbitShare');
 const FB_APP_ID = (import.meta.env.VITE_FB_APP_ID || '').trim();
+
+/** Whether this browser can pass a picture on to another app. */
+export const canShareFiles = (): boolean => {
+  try {
+    return !!navigator.canShare?.({ files: [new File([], 'a.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+};
 
 const cancelled = (e: unknown) => /cancel|abort/i.test(e instanceof Error ? `${e.name} ${e.message}` : String(e));
 
@@ -48,7 +58,7 @@ export async function shareRecap(target: ShareTarget, png: string, name: string)
   }
   const blob = await (await fetch(png)).blob();
   const file = new File([blob], name, { type: 'image/png' });
-  if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
+  if (target !== 'save' && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: t('My month in Orpit') });
       return 'shared';
