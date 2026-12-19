@@ -1,6 +1,6 @@
 # Orpit — Privacy Policy
 
-_Last updated: 11 December 2026_
+_Last updated: 19 December 2026_
 
 Orpit is a personal life-tracking app. This policy explains, in plain language,
 what the app stores, why, and what control you have over it.
@@ -28,6 +28,10 @@ contact: **youssif_mohammed@aucegypt.edu**
 **The data you enter**
 - Habits, check-ins, workouts, sleep entries, transactions, accounts, budgets,
   goals, recurring items, counters and their logs, and your to-do lists and tasks.
+- Your evening reflections ("Get better tomorrow") and your Notes pages, with
+  what you write and draw on them. They are saved to your account, so they are
+  there on your other devices. Other people using Orpit never see them.
+- Photos of receipts, if you attach them to a payment.
 - Your preferences: theme, currency, reminder time, timezone and dashboard layout.
 
 **Technical information**
@@ -50,7 +54,18 @@ contact: **youssif_mohammed@aucegypt.edu**
   messages. Turn it off in Profile → Data → Share usage counts, which also
   deletes what was already counted.
 
-**Bank messages (optional, Android only)**
+**Bank messages on iPhone (optional)**
+- Apple doesn't let apps read your messages, so Orpit can't. If you want bank
+  texts to become transactions, you make an automation in Apple's Shortcuts app
+  that hands matching texts to Orpit, or you paste one in.
+- **The text stays on your iPhone and is never sent to our servers.** Orpit
+  reads it on the phone and sends only what it found: the same details listed
+  under Android below. Recent bank texts (up to 600) are kept on the phone, so
+  you can see which message an entry was read from.
+- Your automation decides which texts Orpit receives. Delete it in Shortcuts
+  and Orpit receives none.
+
+**Bank messages on Android (optional)**
 - If you turn on Profile → Bank messages → Import from SMS, the app first
   explains what it will do, then asks Android for permission to read text
   messages and to be told when one arrives, so that payment alerts from your
@@ -84,7 +99,35 @@ contact: **youssif_mohammed@aucegypt.edu**
   turn it off at any time in Profile → Bank messages, or revoke the permission in
   Android's own settings. Entries already imported stay until you delete them.
 
-**Steps, sleep and workouts from Health Connect (optional, Android only)**
+**Steps, sleep and workouts from Apple Health (optional, iPhone)**
+- If you turn it on in Profile → Connected apps → Health app, Orpit asks Apple
+  Health for permission to read your steps, your sleep, your workouts, and the
+  distance and calories burned during them. It reads only what you allow.
+- Steps are saved to your account as one total a day. Sleep and workouts are
+  saved as your own nights and workouts: their times, duration, distance and
+  calories, a sleep quality estimated from your sleep stages, and which app
+  recorded them.
+- Orpit never writes to Apple Health, never shares this data, and never uses it
+  for advertising, marketing or research. It is used only to show your steps,
+  sleep and training in Orpit.
+- Stop at any time in the Health app: your picture → Apps → Orpit. What was
+  already imported stays until you delete it, or delete your account.
+
+**Fitbit, through Google (optional)**
+- If you choose Connect Fitbit, you sign in to Google and allow Orpit to read
+  your sleep, activity and fitness data from Google Health. Orpit can't change
+  anything there.
+- Orpit saves your nights, workouts and daily step totals as entries in your
+  account, the same way as above. The first time, it reads the last 30 days.
+- To keep reading, our server stores the access Google gives it, encrypted.
+  Disconnect Fitbit, in the same place, deletes it and asks Google to cancel the
+  access. You can also remove Orpit in your Google Account's connections.
+- Orpit's use and transfer of information received from Google APIs adheres to
+  the Google API Services User Data Policy, including the Limited Use
+  requirements. It is never sold or used for advertising, and people read it
+  only with your permission, for security, or where the law requires it.
+
+**Steps, sleep and workouts from Health Connect (optional, Android)**
 - If you turn it on in Profile → Connected apps, Orpit asks Android for
   permission to read, from Health Connect, your steps, your sleep sessions,
   your exercise sessions, and the distance and calories burned during them.
@@ -112,16 +155,11 @@ contact: **youssif_mohammed@aucegypt.edu**
   Health Connect's settings. What was already imported stays until you
   delete it, or delete your account.
 
-**A morning brief from Claude (optional)**
-- If you make a key in Profile → Connected apps → Claude and give it to your
-  own Claude scheduled task, that task can send Orpit the morning brief it
-  wrote for you. Orpit stores the brief's title, headings and text, and when it
-  arrived, and keeps your 14 most recent. It shows them only to you.
-- Orpit keeps only a fingerprint (hash) of the key, never the key itself. The
-  key can only add a brief: it can't read or change anything in your account.
-- Data goes one way: Orpit sends nothing to Claude or to Anthropic.
-- Turn it off in Profile → Connected apps → Claude, which stops the key working
-  at once. Briefs are deleted with Reset all data and with your account.
+**A morning brief from Claude (no longer offered)**
+- Earlier versions could show a morning brief sent by your own Claude task. If
+  you used that, up to 14 briefs may still be stored with your account, along
+  with a fingerprint (hash) of the key. Reset all data, or deleting your
+  account, removes the briefs.
 
 **Accountability partners (optional, 18+)**
 - Your date of birth, if you give it. It is used only to check that you are 18
@@ -140,9 +178,10 @@ contact: **youssif_mohammed@aucegypt.edu**
 - Ending a partnership deletes the sharing settings and stops all access at once.
 
 **What we do NOT collect:** we do not use advertising or third-party analytics SDKs, we do
-not track your location, we do not read your contacts, photos, or any data from
-other apps, and we do not build advertising profiles. We do not read, store or
-transmit the content of your text messages.
+not track your location, we do not read your contacts, or any photos or data from
+other apps beyond what you choose to give Orpit as described above, and we do not
+build advertising profiles. The content of your text messages is never sent to us,
+except a masked example you choose to send, as described above.
 
 ## Why we store it
 
@@ -165,7 +204,7 @@ using ordinary infrastructure providers acting on our behalf:
 - **Neon** — the PostgreSQL database
 - **Brevo** — sending password-reset and feedback emails
 - **Apple** — only if you choose "Sign in with Apple"
-- **Google** — only if you choose "Sign in with Google"
+- **Google** — only if you choose "Sign in with Google" or connect Fitbit
 
 ## How long we keep it
 
@@ -191,9 +230,11 @@ routine backups for a short period before being overwritten.
 - **End a partnership**: Profile → Accountability partner → End partnership. All
   sharing stops immediately and you will not be matched with that person again.
 - **Report a partner**: Profile → Accountability partner → Report.
-- **Turn off bank message importing**: Profile → Bank messages → Import from SMS.
+- **Turn off bank message importing**: on Android, Profile → Bank messages →
+  Import from SMS. On iPhone, delete the automation in the Shortcuts app.
   Transactions already imported stay until you delete them.
-- **Stop Claude's morning brief**: Profile → Connected apps → Claude → Turn off.
+- **Disconnect Fitbit**: Profile → Connected apps → Health app → Disconnect
+  Fitbit.
 
 ## Security
 
