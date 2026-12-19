@@ -1,13 +1,13 @@
 import React from 'react';
 import { t } from './i18n';
-import { BRAND_PLANET } from './OrbitMark';
+import { BRAND_LIGHT } from './OrbitMark';
 import source from '../../brand/wordmark.svg?raw';
 
 // Orpit's one wordmark (brand/wordmark.svg, drawn once from the display serif
 // by tools/brand/wordmark.mjs). It is a drawing, not text, so it looks the
 // same in English and Arabic, in every skin and before any font has loaded;
 // the launch images and store pictures are made from the same file. The
-// letters take the text colour; the dot of the i is the icon's planet, fixed
+// letters take the text colour; the dot of the i is in the icon's ink, fixed
 // like OrbitMark's on the always-dark brand screens. Pass `planet` (say
 // var(--indigo)) where it sits on a themed surface.
 
@@ -22,7 +22,7 @@ const LETTERS = attr('path', 'd');
 const DOT = { cx: attr('circle', 'cx'), cy: attr('circle', 'cy'), r: attr('circle', 'r') };
 
 /** `height` in px; the width follows. */
-export function Wordmark({ height = 40, planet = BRAND_PLANET, style }: { height?: number; planet?: string; style?: React.CSSProperties }) {
+export function Wordmark({ height = 40, planet = BRAND_LIGHT, style }: { height?: number; planet?: string; style?: React.CSSProperties }) {
   return (
     <svg role="img" aria-label={t('Orpit')} viewBox={VIEW} height={height} width={(height * VW) / VH} style={{ display: 'block', flex: 'none', ...style }}>
       <path d={LETTERS} fill="currentColor" />

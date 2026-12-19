@@ -775,7 +775,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', animation: 'fadeUp .6s ease' }}>
-        {/* The mark from the launcher icon, its planet going round while it
+        {/* The mark from the launcher icon, writing itself again while it
             loads, over the wordmark: the native launch image draws the same two
             at the same sizes (tools/brand/render-icons.mjs), so it hands over
             without a jump. */}

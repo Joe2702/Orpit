@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MARK, OrbitMark } from '../OrbitMark';
+import { BRAND_INK, BRAND_LIGHT, MARK, OrbitMark } from '../OrbitMark';
 import { Wordmark } from '../Wordmark';
 
 // One brand everywhere (audit VOI-02, VOI-07, VIS-09): the icon and wordmark
@@ -22,44 +22,41 @@ function png(p: string) {
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), type: b[25] };
 }
 
+const draw = (props: React.ComponentProps<typeof OrbitMark> = {}) => renderToStaticMarkup(React.createElement(OrbitMark, props));
+/** Every stroke of the pen in a drawing, leaving out the paper's dots. */
+const drawings = (svg: string) => [...svg.replace(/<path id="dots"[^>]*>/, '').matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]);
+
 describe('the mark', () => {
-  const num = (re: RegExp) => Number(icon.match(re)![1]);
-  it('draws the in-app mark with the icon master’s geometry', () => {
-    expect(num(/<circle cx="512" cy="512" r="(\d+)" fill="none" stroke="url\(#ringLight\)"/)).toBe(MARK.ring);
-    expect(num(/stroke="url\(#ringLight\)" stroke-width="(\d+)"/)).toBe(MARK.width);
-    expect(num(/<circle id="planet"[^>]* r="(\d+)"/)).toBe(MARK.planet);
-    expect(num(/<mask id="gap"[\s\S]*?<circle[^>]* r="(\d+)"/)).toBe(MARK.gap);
-    const cx = num(/<circle id="planet" cx="([\d.]+)"/);
-    const cy = num(/<circle id="planet" cx="[\d.]+" cy="([\d.]+)"/);
-    const a = (MARK.angle * Math.PI) / 180;
-    expect(cx).toBeCloseTo(MARK.c + MARK.ring * Math.sin(a), 0);
-    expect(cy).toBeCloseTo(MARK.c - MARK.ring * Math.cos(a), 0);
+  it('draws in the app the two strokes of the icon master, with its pen and its gap', () => {
+    // The loop, the tail, and the tail again as the gap.
+    expect(new Set(drawings(draw()))).toEqual(new Set(drawings(icon)));
+    expect(new Set(drawings(icon)).size).toBe(2);
+    expect(icon).toContain(`stroke="#000" stroke-width="${MARK.gap}"`);
+    expect(icon).toMatch(new RegExp(`<g id="mark"[^>]*stroke="${BRAND_INK}" stroke-width="${MARK.pen}"`));
   });
 
-  it('keeps the ring about 14% of the icon and solid', () => {
-    expect(MARK.width / 1024).toBeGreaterThan(0.13);
-    expect(MARK.width / 1024).toBeLessThan(0.15);
-    expect(icon).not.toMatch(/id="ring"[^>]*opacity/);
+  it('draws the same strokes in Android’s status bar', () => {
+    const stat = read('web/android/app/src/main/res/drawable/ic_stat_orbit.xml').toString();
+    const nums = (d: string) => d.match(/\d+/g)!.join(' ');
+    const there = [...stat.matchAll(/android:pathData="([^"]+)"/g)].map((m) => nums(m[1]));
+    expect(new Set(there)).toEqual(new Set(drawings(icon).map(nums)));
   });
 
-  it('has no gold left in it', () => {
-    expect(icon.toLowerCase()).not.toMatch(/#ffd28f|#ffb05e/);
-  });
-
-  it('keeps the icon’s planet on the dark brand screens, whatever the theme or skin', () => {
-    expect(icon.toLowerCase()).toContain('#7d97fb');
-    for (const html of [renderToStaticMarkup(React.createElement(OrbitMark, { spin: true })), renderToStaticMarkup(React.createElement(Wordmark))]) {
+  it('writes in the brand’s ink on the dark brand screens, whatever the theme or skin', () => {
+    for (const html of [draw({ spin: true }), renderToStaticMarkup(React.createElement(Wordmark))]) {
       expect(html).not.toContain('var(--indigo');
-      expect(html).toContain('#7d97fb');
+      expect(html).toContain(BRAND_LIGHT);
     }
-    expect(renderToStaticMarkup(React.createElement(OrbitMark, { tone: 'accent' }))).toContain('var(--indigo');
+    expect(read('brand/wordmark.svg').toString()).toContain(BRAND_LIGHT);
+    expect(draw({ tone: 'accent' })).toContain('var(--indigo');
   });
 
-  it('spins the gap and the planet together with SMIL, which WebKit repaints in a mask', () => {
-    const html = renderToStaticMarkup(React.createElement(OrbitMark, { spin: true }));
-    expect(html.match(/<animateTransform/g)).toHaveLength(2);
-    expect(html).not.toContain('orbitSpin');
-    expect(renderToStaticMarkup(React.createElement(OrbitMark))).not.toContain('animateTransform');
+  it('writes itself with SMIL, which WebKit repaints in a mask, from the whole mark', () => {
+    const html = draw({ spin: true });
+    // The loop, the tail, and the gap that goes with the tail.
+    expect(html.match(/<animate /g)).toHaveLength(3);
+    for (const m of html.matchAll(/values="([^"]+)"/g)) expect(m[1].startsWith('0;') && m[1].endsWith(';0')).toBe(true);
+    expect(draw()).not.toContain('<animate');
   });
 });
 
