@@ -3,16 +3,15 @@ import { t } from '../i18n';
 
 // Sending the monthly recap card somewhere.
 //
-// On an iPhone, Instagram and Facebook open their story composer with the
-// card as its background, through their story URL schemes (OrbitShare.swift),
-// when the build has a Facebook App ID to send them (VITE_FB_APP_ID): both
-// refuse a story without one. Snapchat and WhatsApp have no scheme that takes
-// a picture, and without an App ID neither do the other two, so those go
-// through the share sheet, where each app offers its own story or chat. On
-// Android it's the share sheet for all of them; on the web, the browser's
-// share where it can share a file, otherwise a download.
+// "Share to my story" opens Instagram's story composer on an iPhone with the
+// card as its background, or Facebook's where there's no Instagram, through
+// their story URL schemes (OrbitShare.swift). Both refuse a story from a build
+// with no Facebook App ID (VITE_FB_APP_ID). Without one, on Android, and for
+// "More", it's the phone's share sheet, where each app offers its own story or
+// chat; on the web, the browser's share where it can share a file, otherwise a
+// download.
 
-export type ShareTarget = 'instagram' | 'snapchat' | 'facebook' | 'whatsapp' | 'more';
+export type ShareTarget = 'story' | 'more';
 export type ShareResult = 'shared' | 'cancelled' | 'saved';
 
 interface OrbitSharePlugin {
@@ -22,20 +21,17 @@ interface OrbitSharePlugin {
 const OrbitShare = registerPlugin<OrbitSharePlugin>('OrbitShare');
 const FB_APP_ID = (import.meta.env.VITE_FB_APP_ID || '').trim();
 
-/** Whether a target opens its own story composer here, rather than the share sheet. */
-export const directStory = (target: ShareTarget): boolean =>
-  !!FB_APP_ID && Capacitor.getPlatform() === 'ios' && (target === 'instagram' || target === 'facebook');
-
 const cancelled = (e: unknown) => /cancel|abort/i.test(e instanceof Error ? `${e.name} ${e.message}` : String(e));
 
 export async function shareRecap(target: ShareTarget, png: string, name: string): Promise<ShareResult> {
   const base64 = png.slice(png.indexOf(',') + 1);
-  if (directStory(target)) {
-    try {
-      const r = await OrbitShare.story({ app: target as 'instagram' | 'facebook', image: base64, appId: FB_APP_ID });
-      if (r.opened) return 'shared';
-    } catch {
-      /* the app isn't there or said no: the sheet below */
+  if (target === 'story' && FB_APP_ID && Capacitor.getPlatform() === 'ios') {
+    for (const app of ['instagram', 'facebook'] as const) {
+      try {
+        if ((await OrbitShare.story({ app, image: base64, appId: FB_APP_ID })).opened) return 'shared';
+      } catch {
+        /* the app isn't there or said no: the next, then the sheet below */
+      }
     }
   }
   if (Capacitor.isNativePlatform()) {

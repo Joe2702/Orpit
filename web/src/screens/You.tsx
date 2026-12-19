@@ -5,6 +5,7 @@ import { computeBadges } from '../lib/badges';
 import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
 import { healthPrefs, healthSupported } from '../lib/health';
 import { isIOS } from '../lib/platform';
+import { defaultRecapMonth } from '../lib/recap';
 import { nativeGoogleAvailable, nativeGoogleSignIn } from '../lib/googleAuth';
 import { Glyph } from '../lib/appIcons';
 import { Avatar, SectionLabel, Pressable } from '../ui';
@@ -56,7 +57,7 @@ function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode;
  * achievements and the partner under all of it.
  */
 export function You() {
-  const { state, go, open, haptic, showToast, guest, guestPending, needAccount, addGuestEntries, dropGuestEntries, setAuthMode } = useStore();
+  const { state, go, open, openRecap, haptic, showToast, guest, guestPending, needAccount, addGuestEntries, dropGuestEntries, setAuthMode } = useStore();
   const [adding, setAdding] = React.useState(false);
   // "Not now" hides the waiting-entries card until the next launch; the entries stay.
   const [later, setLater] = React.useState(false);
@@ -246,7 +247,7 @@ export function You() {
             gathers a month of everything into one card to share. */}
         <Row icon={<Glyph name="notebook" size={19} color="var(--text2)" />} title={t('Notes')} note={t('A page for every day')} onClick={() => go('notes')} />
         <Row icon={<Glyph name="sprout" size={19} color="var(--text2)" />} title={t('Get better tomorrow')} note={t('A few lines at the end of each day')} onClick={() => go('reflections')} />
-        <Row icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month on one card, to share')} onClick={() => go('recap')} />
+        <Row icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month as a story, to share')} onClick={() => { const m = defaultRecapMonth(); go('recap'); openRecap(m.year, m.month); }} />
         <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
         <Row
           icon={<Glyph name="trophy" size={19} color="var(--text2)" />}

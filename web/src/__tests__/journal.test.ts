@@ -14,6 +14,7 @@ const mem = new Map<string, string>();
 
 const { reflectionDay, reflectionDue, skippedDays, skipMessage } = await import('../lib/reflection');
 const { buildRecap, defaultRecapMonth, stepPercentile } = await import('../lib/recap');
+const { recapSlides } = await import('../screens/RecapStory');
 const P = await import('../lib/pages');
 const { freshGuestState, handleGuest } = await import('../lib/guest');
 const { toBackup, hasEntries } = await import('../lib/guestImport');
@@ -138,6 +139,10 @@ describe('the monthly recap', () => {
     const empty = buildRecap(base(), 2026, 10, at(2026, 11, 5));
     expect([empty.steps, empty.money, empty.note]).toEqual([null, null, null]);
   });
+  it('tells it a slide at a time, the picture last, skipping what there’s nothing behind', () => {
+    expect(recapSlides(r)).toEqual(['intro', 'steps', 'crowd', 'money', 'top', 'habits', 'note', 'reflect', 'card']);
+    expect(recapSlides({ ...r, steps: null, money: null, habits: [], note: null })).toEqual(['intro', 'reflect', 'card']);
+  });
   it('opens on last month for the first days of a new one', () => {
     expect(defaultRecapMonth(at(2026, 11, 2))).toEqual({ year: 2026, month: 10 });
     expect(defaultRecapMonth(at(2027, 0, 1))).toEqual({ year: 2026, month: 11 });
@@ -146,6 +151,13 @@ describe('the monthly recap', () => {
 });
 
 describe('pages', () => {
+  it('adds a sheet of paper near the end, and only there', () => {
+    expect(P.morePaper(800, 500, 800, 9000)).toBe(800);
+    expect(P.morePaper(800, 100, 800, 9000)).toBe(1520);
+    // No further than a page can be drawn on, and never shorter.
+    expect(P.morePaper(8900, 0, 800, 9000)).toBe(9000);
+    expect(P.morePaper(9500, 0, 800, 9000)).toBe(9500);
+  });
   it('keeps strokes on the page, in whole units, within the limits', () => {
     const out = P.cleanStrokes([
       { t: 'hl', c: 'rose', w: 30, p: [1.4, 2.6, 2000, -5] },

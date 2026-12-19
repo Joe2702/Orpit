@@ -29,6 +29,9 @@ import { importPlan, uploadGuest, withGuestPrefs } from './lib/guestImport';
 import type { AppState, Range } from './types';
 import { t, tn } from './i18n';
 
+/** What plays full screen over the app: a report, or a month's recap. */
+export type StoryOpen = { kind: 'week' | 'month' | 'year'; offset: number } | { kind: 'recap'; year: number; month: number };
+
 export type Screen =
   | 'welcome'
   | 'signin'
@@ -208,9 +211,10 @@ interface StoreCtx {
   askPassword: (opts: PasswordOpts) => Promise<string | null>;
   passwordState: (PasswordOpts & { resolve: (v: string | null) => void }) | null;
   closePassword: (v: string | null) => void;
-  // Full-screen story report; offset 0 = current period, 1 = previous, …
-  report: { kind: 'week' | 'month' | 'year'; offset: number } | null;
+  // Full-screen story: a report (offset 0 = current period, 1 = previous, …) or a month's recap (month 0 to 11).
+  report: StoryOpen | null;
   openReport: (k: 'week' | 'month' | 'year', offset?: number) => void;
+  openRecap: (year: number, month: number) => void;
   closeReport: () => void;
   // fire device vibration when the user has haptics enabled (no-op otherwise)
   haptic: (pattern?: Pattern) => void;
@@ -499,8 +503,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (fromServer) setCachedOnly(false);
   }, []);
 
-  const [report, setReport] = useState<{ kind: 'week' | 'month' | 'year'; offset: number } | null>(null);
+  const [report, setReport] = useState<StoryOpen | null>(null);
   const openReport = useCallback((kind: 'week' | 'month' | 'year', offset = 0) => setReport({ kind, offset }), []);
+  const openRecap = useCallback((year: number, month: number) => setReport({ kind: 'recap', year, month }), []);
   const closeReport = useCallback(() => setReport(null), []);
 
   const [confirmState, setConfirmState] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
@@ -1151,6 +1156,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     closeConfirm,
     report,
     openReport,
+    openRecap,
     closeReport,
     haptic,
   };

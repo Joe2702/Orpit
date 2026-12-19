@@ -7,8 +7,8 @@ import { track } from '../lib/usage';
 import { dayKey } from '../lib/format';
 import { PICK_COLORS } from '../lib/palette';
 import {
-  DEFAULT_LOOK, INKS, PAGE_FONTS, PAGE_MAX, PAGE_SIZES, PAPERS, cachePage, cachedPage, cleanPage, dotHex, fontCss, inkBottom, inkHex,
-  isBlank, pageMeta, paperHex, simplify, strokeNear, strokePath, uncachePage,
+  DEFAULT_LOOK, INKS, PAGE_FONTS, PAGE_MAX, PAGE_MAX_Y, PAGE_SIZES, PAPERS, cachePage, cachedPage, cleanPage, dotHex, fontCss, inkBottom, inkHex,
+  isBlank, loadPageFonts, morePaper, pageMeta, paperHex, simplify, strokeNear, strokePath, uncachePage,
 } from '../lib/pages';
 import type { AppState, Page, PageLook, Stroke } from '../types';
 import { date, t, tk } from '../i18n';
@@ -50,19 +50,6 @@ function keepLook(l: PageLook) {
   } catch {
     /* the next page starts plain */
   }
-}
-
-let fontsAsked = false;
-/** The handwriting and typewriter faces are only fetched once a page wants them. */
-function loadPageFonts(typeface: string) {
-  if (fontsAsked || (typeface !== 'hand' && typeface !== 'mono')) return;
-  fontsAsked = true;
-  void Promise.all([
-    import('@fontsource-variable/caveat'),
-    import('@fontsource/aref-ruqaa/arabic-400.css'),
-    import('@fontsource-variable/jetbrains-mono'),
-    import('@fontsource/ibm-plex-sans-arabic/arabic-400.css'),
-  ]).catch(() => (fontsAsked = false));
 }
 
 function scrollerOf(el: HTMLElement | null): HTMLElement | null {
@@ -254,7 +241,30 @@ export function PageEditor() {
   }, [page != null, unreadable]);
   const unit = paperW / 1000; // px per page unit
   const drawn = page ? inkBottom(page.strokes) * unit : 0;
-  const minH = Math.max(typeof window !== 'undefined' ? window.innerHeight * 0.72 : 520, textH + 96, drawn + (tool === 'type' ? 96 : 480));
+  // A screenful to begin with, and always room under what's written. The paper
+  // only ever gets longer while the page is open: taking back a line or
+  // rubbing one out leaves it as long as it was.
+  const [tall, setTall] = useState(0);
+  const minH = Math.max(tall, typeof window !== 'undefined' ? window.innerHeight : 720, textH + 96, drawn + (tool === 'type' ? 96 : 480));
+  useLayoutEffect(() => {
+    if (minH > tall) setTall(minH);
+  }, [minH, tall]);
+  // Scrolling down to the end of the paper adds another sheet to it, whether
+  // or not anything is written yet.
+  const paper = useRef({ h: minH, max: PAGE_MAX_Y * unit });
+  paper.current = { h: minH, max: PAGE_MAX_Y * unit };
+  useEffect(() => {
+    let last: number | null = null;
+    const onScroll = (e: Event) => {
+      const sc = scrollerOf(paperRef.current);
+      if (!sc || e.target !== sc) return;
+      const down = sc.scrollTop > (last ?? 0);
+      last = sc.scrollTop;
+      if (down) setTall((h) => Math.max(h, morePaper(paper.current.h, sc.scrollHeight - sc.clientHeight - sc.scrollTop, sc.clientHeight, paper.current.max)));
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
 
   // ---- Drawing ----
   const livePath = useRef<SVGPathElement>(null);
@@ -380,7 +390,7 @@ export function PageEditor() {
   const when = date(new Date(`${day}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' });
   const look = page ?? { ...DEFAULT_LOOK, ...(meta ?? {}) };
   const said =
-    status === 'saving' ? t('Saving…') : status === 'saved' ? t('Saved') : status === 'queued' ? t('On this phone · syncs when online') : status === 'error' ? t('Not saved') : '';
+    status === 'saving' ? t('Saving…') : status === 'queued' ? t('On this phone · syncs when online') : status === 'error' ? t('Not saved') : tool !== 'type' ? t('Scroll with two fingers') : status === 'saved' ? t('Saved') : '';
   const toolBtn = (id: Tool, label: string, icon: React.ReactNode) => (
     <Pressable
       onClick={() => {
@@ -416,6 +426,8 @@ export function PageEditor() {
   return (
     <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', animation: 'fadeIn .3s ease' }}>
       <div style={{ position: 'sticky', top: 0, zIndex: 6, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px 8px', background: 'var(--bg)' }}>
+        {/* Over the status bar too, or the paper scrolling by shows through above the header. */}
+        <div aria-hidden style={{ position: 'absolute', insetInline: 0, bottom: '100%', height: 'env(safe-area-inset-top)', background: 'var(--bg)' }} />
         <BackButton onClick={back} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="display" style={{ fontSize: 'var(--t-title2)', lineHeight: 1.15, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{when}</div>

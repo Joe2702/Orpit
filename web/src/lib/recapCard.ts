@@ -1,10 +1,10 @@
 import type { Recap } from './recap';
 import { skipMessage } from './reflection';
 import { money0 } from './format';
-import { date, inLanguage, num, t, tData, tn, type Lang } from '../i18n';
+import { date, getLang, num, t, tData, tn } from '../i18n';
 
-// The monthly recap as a picture: 1080 × 1920, a story's shape, in English or
-// Arabic whatever the app is in, drawn on a canvas so it comes out the same on
+// The monthly recap as a picture: 1080 × 1920, a story's shape, in the
+// language the app is in, drawn on a canvas so it comes out the same on
 // every phone and can be handed to any app as a PNG. Laid out from the reading
 // edge, so in Arabic everything mirrors: text from the right, bars filling
 // from the right.
@@ -25,7 +25,7 @@ const shade = (c: string) => SHADE[c] ?? SHADE.indigo;
 const UI = (ar: boolean) => (ar ? "'Noto Sans Arabic Variable', 'Geist Variable', system-ui, sans-serif" : "'Geist Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif");
 const DISPLAY = (ar: boolean) => (ar ? "'Noto Naskh Arabic Variable', 'Noto Naskh Latin', Georgia, serif" : "'Instrument Serif', 'Noto Naskh Arabic Variable', Georgia, serif");
 
-/** The words on the card, worked out in the card's language. */
+/** The words on the card. */
 interface Words {
   kicker: string;
   title: string;
@@ -90,16 +90,15 @@ export function textDir(s: string): 'ltr' | 'rtl' {
 }
 
 /** A picture of the recap, as a PNG data URL. */
-export async function drawRecapCard(r: Recap, lang: Lang): Promise<string> {
-  const ar = lang === 'ar';
+export async function drawRecapCard(r: Recap): Promise<string> {
+  const ar = getLang() === 'ar';
   await loadFonts(ar);
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('No canvas');
-  // Everything worked out and drawn in the card's language, in one go.
-  await inLanguage(lang, () => paint(ctx, words(r), ar, r.year * 12 + r.month));
+  paint(ctx, words(r), ar, r.year * 12 + r.month);
   return canvas.toDataURL('image/png');
 }
 
