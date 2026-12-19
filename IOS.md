@@ -218,9 +218,11 @@ client id as a URL scheme).
   camera, photos, Health and Face ID prompts, which are in `Info.plist` with
   Arabic in `App/ar.lproj/InfoPlist.strings`.
 - **Not in this version:** Live Activities, StandBy layouts, FinanceKit (Apple
-  Card) and App Store submission. Before submitting, add a privacy manifest
-  (`PrivacyInfo.xcprivacy`; APPLE_SIGNIN.md lists what Sign in with Apple needs
-  in it) and the App Store's privacy answers.
+  Card) and App Store submission. The privacy manifest is in
+  `App/PrivacyInfo.xcprivacy`; the privacy answers in App Store Connect must
+  say the same.
+- **No Facebook SDK:** the sign-in plugin would bring it in, so every
+  `npm install` takes it out (`ios/scripts/no-facebook.mjs`).
 - **Where things are:**
   - `web/ios/App/App/Plugins/`: the local plugins: OrbitLock (Face ID), OrbitText
     (Text Size) and OrbitWidgets (the widgets' data and the Siri queue).

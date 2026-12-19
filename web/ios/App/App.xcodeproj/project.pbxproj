@@ -25,6 +25,7 @@
 		59D7348D73F86133CAD4E641 /* OrbitWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532C2DEAC1AAD6618AA007BA /* OrbitWidgets.swift */; };
 		6008434BC90DD98BD1624200 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8243235250B93AB96AB4E347 /* AppShortcuts.strings */; };
 		635CE99461F59B631B6B26BF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 99E9552D618692FC3F66EDAF /* InfoPlist.strings */; };
+		C0896C312E7A51B472524DF3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2EA5A0FAD39BAB428A007DBB /* PrivacyInfo.xcprivacy */; };
 		66D04F94838301F75429C547 /* OrpitIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE384EE0153E49D260398C2 /* OrpitIntents.swift */; };
 		05096F620CA9A780614DB73E /* OrpitIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE384EE0153E49D260398C2 /* OrpitIntents.swift */; };
 		B97378A07CFD3A77046883FF /* OrpitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEDC503A6539A45E6DDD2BB /* OrpitStore.swift */; };
@@ -84,6 +85,7 @@
 		8CABE6DBFAA9FBB88EBDFE72 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		06A6637FC52CA54616869794 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		CC8BA6BC1910752713791BA4 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		2EA5A0FAD39BAB428A007DBB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0EE384EE0153E49D260398C2 /* OrpitIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitIntents.swift; sourceTree = "<group>"; };
 		BEEDC503A6539A45E6DDD2BB /* OrpitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitStore.swift; sourceTree = "<group>"; };
 		1D895CA339B96DF19498FE9F /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -155,6 +157,7 @@
 				8243235250B93AB96AB4E347 /* AppShortcuts.strings */,
 				99E9552D618692FC3F66EDAF /* InfoPlist.strings */,
 				CC8BA6BC1910752713791BA4 /* App.entitlements */,
+				2EA5A0FAD39BAB428A007DBB /* PrivacyInfo.xcprivacy */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -290,6 +293,7 @@
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				6008434BC90DD98BD1624200 /* AppShortcuts.strings in Resources */,
 				635CE99461F59B631B6B26BF /* InfoPlist.strings in Resources */,
+				C0896C312E7A51B472524DF3 /* PrivacyInfo.xcprivacy in Resources */,
 				5B27A961B34065D42A59DD8F /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

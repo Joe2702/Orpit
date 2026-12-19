@@ -13,6 +13,11 @@ const config: CapacitorConfig = {
     scrollEnabled: false,
   },
   plugins: {
+    // Only what Orpit offers. This leaves Facebook's SDK, with its ad and
+    // analytics code, out of Android; ios/scripts/no-facebook.mjs does iOS.
+    SocialLogin: {
+      providers: { google: true, apple: true, facebook: false, twitter: false },
+    },
     SplashScreen: {
       launchShowDuration: 600,
       backgroundColor: '#0c0c0f',

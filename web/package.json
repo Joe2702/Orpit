@@ -12,7 +12,8 @@
     "mobile:open:android": "cap open android",
     "mobile:open:ios": "cap open ios",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "postinstall": "node ios/scripts/no-facebook.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",
