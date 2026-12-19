@@ -1,19 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useStore } from '../store';
-import { Pressable } from '../ui';
+import { Pressable } from '../Pressable';
 import { Glyph } from '../lib/appIcons';
 import { BigValue, RisingWords } from '../Motion';
 import { Orbiting, StoryShell } from '../StoryShell';
 import { buildRecap, type Recap } from '../lib/recap';
 import { CARD_H, CARD_W, drawRecapCard } from '../lib/recapCard';
 import { drawSlide, slideGround, slideTitle, type SlideKey } from '../lib/recapSlide';
-import { shareRecap, type ShareTarget } from '../lib/recapShare';
+import { canShareFiles, shareRecap, type ShareTarget } from '../lib/recapShare';
 import { skipMessage } from '../lib/reflection';
 import { dotHex, fontCss, inkHex, loadPageFonts, paperHex } from '../lib/pages';
 import { money0 } from '../lib/format';
-import { track } from '../lib/usage';
 import { date, num, t, tData, tn } from '../i18n';
-import type { PageMeta } from '../types';
+import type { AppState, PageMeta } from '../types';
 
 // The monthly recap, played as a story: one thing about the month a slide,
 // each on a colour of its own, and at the end the picture with all of it on,
@@ -114,19 +112,25 @@ function Sky({ k, i }: { k: SlideKey; i: number }) {
   );
 }
 
-export function RecapStory({ year, month, onClose }: { year: number; month: number; onClose: () => void }) {
-  const { state, haptic } = useStore();
+/**
+ * `desktop`: on the website there's no phone to open a story on, so the
+ * picture is saved, or shared where the computer can. `count` is told of what
+ * the usage numbers want to know.
+ */
+export function RecapStory({ state, year, month, desktop = false, haptic, count, onClose }: {
+  state: AppState; year: number; month: number; desktop?: boolean; haptic?: (ms?: number) => void; count?: (what: 'report_view' | 'recap_share') => void; onClose: () => void;
+}) {
   // As it stood on opening: a sync halfway through doesn't reshuffle the slides.
-  const [r] = useState(() => buildRecap(state!, year, month));
+  const [r] = useState(() => buildRecap(state, year, month));
   const slides = useMemo(() => recapSlides(r), [r]);
-  const page = r.note ? (state!.pages || []).find((p) => p.day === r.note!.day) : undefined;
+  const page = r.note ? (state.pages || []).find((p) => p.day === r.note!.day) : undefined;
   const when = date(new Date(year, month, 15), { month: 'long', year: 'numeric' });
 
   const [png, setPng] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   useEffect(() => {
-    track('report_view');
+    count?.('report_view');
     if (page) loadPageFonts(page.typeface);
     let alive = true;
     // Ready long before the last slide, but not while the first is opening.
@@ -145,13 +149,13 @@ export function RecapStory({ year, month, onClose }: { year: number; month: numb
   /** The whole month's picture, or one slide's own. */
   const send = async (target: ShareTarget, k: SlideKey = 'card') => {
     if (busy || (k === 'card' && !png)) return;
-    haptic();
+    haptic?.();
     setBusy(true);
     setSaid('');
     try {
       const picture = k === 'card' ? png! : await drawSlide(r, k, page);
       const done = await shareRecap(target, picture, `Orpit ${k === 'card' ? 'recap' : k} ${year}-${String(month + 1).padStart(2, '0')}.png`);
-      if (done !== 'cancelled') track('recap_share');
+      if (done !== 'cancelled') count?.('recap_share');
       if (done === 'saved') setSaid(t('Saved the card'));
     } catch {
       setSaid(t('Couldn’t open the share sheet. Try again.'));
@@ -167,7 +171,9 @@ export function RecapStory({ year, month, onClose }: { year: number; month: numb
       count={slides.length}
       label={(i) => slideTitle(slides[i])}
       onClose={onClose}
+      haptic={haptic}
       ending="stay"
+      hint={!desktop}
       hold={busy}
       pad={(i) => (slides[i] === 'card' ? '8px 24px 16px' : undefined)}
       backdrop={(i) => <Sky k={slides[i]} i={i} />}
@@ -175,22 +181,22 @@ export function RecapStory({ year, month, onClose }: { year: number; month: numb
       overlay={(i) =>
         slides[i] === 'intro' ? null : slides[i] !== 'card' ? (
           <div style={{ position: 'relative', zIndex: 3, padding: '0 24px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Pressable data-no-drag onClick={() => void send('more', slides[i])} aria-disabled={busy || undefined} className="press96" style={{ ...btn, minHeight: 48, background: 'rgba(255,255,255,.16)', color: '#fff', cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
-              <Glyph name="share" size={20} color="#fff" />
-              {t('Share')}
+            <Pressable data-no-drag onClick={() => void send(desktop ? 'save' : 'more', slides[i])} aria-disabled={busy || undefined} className="press96" style={{ ...btn, minHeight: 48, background: 'rgba(255,255,255,.16)', color: '#fff', cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
+              {!desktop && <Glyph name="share" size={20} color="#fff" />}
+              {desktop ? t('Save picture') : t('Share')}
             </Pressable>
             <div role="status" style={{ minHeight: 20, marginTop: 8, textAlign: 'center', fontSize: 'var(--t-foot)', color: SOFT }}>{said}</div>
           </div>
         ) : (
           <div style={{ position: 'relative', zIndex: 3, padding: '0 24px 16px', ...rise(0.3) }}>
             <div data-no-drag style={{ display: 'flex', gap: 8, maxWidth: 420, marginInline: 'auto' }}>
-              <Pressable onClick={() => void send('story')} aria-disabled={!png || busy || undefined} className="press96" style={{ ...btn, flex: 1, background: '#fff', color: '#1f2024' }}>
-                {t('Share to my story')}
+              <Pressable onClick={() => void send(desktop ? 'save' : 'story')} aria-disabled={!png || busy || undefined} className="press96" style={{ ...btn, flex: 1, background: '#fff', color: '#1f2024' }}>
+                {desktop ? t('Save picture') : t('Share to my story')}
               </Pressable>
-              <Pressable onClick={() => void send('more')} aria-disabled={!png || busy || undefined} className="press96" style={{ ...btn, background: 'rgba(255,255,255,.16)', color: '#fff' }}>
+              {(!desktop || canShareFiles()) && <Pressable onClick={() => void send('more')} aria-disabled={!png || busy || undefined} className="press96" style={{ ...btn, background: 'rgba(255,255,255,.16)', color: '#fff' }}>
                 <Glyph name="share" size={20} color="#fff" />
-                {t('More')}
-              </Pressable>
+                {desktop ? t('Share') : t('More')}
+              </Pressable>}
             </div>
             <div role="status" style={{ minHeight: 20, marginTop: 8, textAlign: 'center', fontSize: 'var(--t-foot)', color: SOFT }}>{said}</div>
           </div>

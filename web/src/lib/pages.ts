@@ -34,6 +34,30 @@ export const INKS = ['ink', ...PICK_COLORS] as const;
 export const PAPERS = ['white', ...PICK_COLORS] as const;
 
 export const DEFAULT_LOOK: PageLook = { typeface: 'serif', size: 'md', ink: 'ink', paper: 'white' };
+/** The colours by name, for a screen reader. */
+export const INK_NAMES: Record<string, string> = {
+  ink: tk('Ink'), indigo: tk('Indigo'), teal: tk('Teal'), emerald: tk('Green'), amber: tk('Amber'), coral: tk('Coral'), rose: tk('Rose'), purple: tk('Purple'),
+};
+
+const LOOK_KEY = 'orbit_page_look';
+/** The look the last page was given, for the next new one. */
+export function lastLook(): PageLook {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null');
+    if (!v || typeof v !== 'object') return DEFAULT_LOOK;
+    const c = cleanPage('', v);
+    return { typeface: c.typeface, size: c.size, ink: c.ink, paper: c.paper };
+  } catch {
+    return DEFAULT_LOOK;
+  }
+}
+export function keepLook(l: PageLook): void {
+  try {
+    localStorage.setItem(LOOK_KEY, JSON.stringify(l));
+  } catch {
+    /* the next page starts plain */
+  }
+}
 
 // The seven colours as they're printed on paper: their light-theme shades,
 // fixed, since paper is always light whatever the app's theme or look.

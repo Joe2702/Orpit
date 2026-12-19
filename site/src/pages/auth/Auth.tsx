@@ -58,7 +58,7 @@ function GoogleSignIn() {
 function Showcase() {
   const points: [IconName, string, string][] = [
     ['habits', t('Habits that stick'), t('A week at a glance, streaks that forgive one bad day, a year of check-ins on one screen.')],
-    ['money', t('Money, down to the pound'), t('Every account and budget, with your bank texts read for you on Android.')],
+    ['money', t('Money, down to the pound'), t('Every account and budget, with your bank payments added by your phone.')],
     ['fitness', t('Workouts and sleep'), t('See how the hours you sleep and your workouts move together.')],
     ['keyboard', t('Built for a keyboard'), t('Search everything with Ctrl K. Log anything in two keystrokes.')],
   ];

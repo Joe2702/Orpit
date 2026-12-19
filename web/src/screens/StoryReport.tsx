@@ -13,7 +13,7 @@ import { Pressable } from '../ui';
  * slide's number rolls into place and its words rise in.
  */
 export function StoryReport({ kind, offset = 0, onClose }: { kind: 'week' | 'month' | 'year'; offset?: number; onClose: () => void }) {
-  const { state } = useStore();
+  const { state, haptic } = useStore();
   const [slides] = useState(() => buildReport(state!, kind, offset));
   useEffect(() => {
     track('report_view');
@@ -43,6 +43,7 @@ export function StoryReport({ kind, offset = 0, onClose }: { kind: 'week' | 'mon
       count={slides.length}
       label={(i) => slides[i].headline}
       onClose={onClose}
+      haptic={haptic}
       corner={() => (
         <Pressable data-no-drag onClick={share} className="press92 hit" aria-label={t('Share this report')} style={{ width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', pointerEvents: 'auto' }}>
               <svg width="20" height="20" style={{ fill: 'none', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>

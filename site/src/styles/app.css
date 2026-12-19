@@ -1372,3 +1372,337 @@ tr:hover .row-actions,
     animation-delay: 0s !important;
   }
 }
+
+/* ---------- Journal: notes, reflections, the monthly recap ---------- */
+.notes {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.notes-list {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  max-height: calc(100vh - var(--nav-h) - 48px);
+  overflow-y: auto;
+  padding: 8px;
+}
+.note-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: var(--r);
+}
+.note-row:hover {
+  background: var(--panel-2);
+}
+.note-row.active {
+  background: var(--accent-soft);
+}
+.note-corner {
+  flex: none;
+  width: 32px;
+  height: 40px;
+  border-radius: 4px;
+  background-size: 8px 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+.note-month {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.note-month:hover {
+  color: var(--text);
+}
+.note-desk {
+  min-width: 0;
+}
+.note-tools {
+  position: sticky;
+  top: calc(var(--nav-h) + 8px);
+  z-index: 10;
+  padding: 8px;
+  box-shadow: var(--pop-shadow);
+}
+.tool {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tool:hover {
+  background: var(--panel-2);
+}
+.tool.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.note-tray {
+  flex-wrap: wrap;
+}
+.note-sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line);
+}
+/* Over the paper, so opening it never moves what's being worked on. */
+.note-style {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  padding: 16px;
+  box-shadow: var(--pop-shadow);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: center;
+}
+.note-style .row {
+  flex-wrap: wrap;
+}
+.note-pick {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.note-pick.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ink-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 140, 0.45);
+  cursor: pointer;
+}
+.ink-dot.on {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--dot) 70%, var(--text));
+}
+.note-sheet {
+  margin: 24px auto 0;
+  /* The sizes the paper's text is set in, as on the phone (web/src/theme.css). */
+  --sq: 1;
+  --r-lg: 20px;
+  --t-title2: 22px;
+  --t-title3: 20px;
+  --t-callout: 16px;
+}
+.note-sheet textarea {
+  font-feature-settings: normal;
+}
+.note-sheet textarea::placeholder {
+  color: #7a7d88;
+}
+.note-when {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.reflect-row {
+  width: 100%;
+  border-inline: 0;
+  border-top: 0;
+  background: none;
+  text-align: start;
+  align-items: flex-start;
+  gap: 16px;
+}
+/* Someone's own words: each line reads in its own direction, along the
+   reader's side of the page. */
+.own-words {
+  display: block;
+  unicode-bidi: plaintext;
+  text-align: left;
+}
+[dir='rtl'] .own-words {
+  text-align: right;
+}
+.reflect-day {
+  flex: none;
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.recap-hero {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+  padding: 32px;
+  border: 0;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  cursor: pointer;
+}
+.recap-month {
+  position: relative;
+  font-family: 'Instrument Serif', 'Noto Naskh Arabic Variable', Georgia, serif;
+  font-size: 40px;
+  line-height: 1.2;
+}
+.recap-orbit {
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  animation: storyOrbit 26s linear infinite;
+}
+.recap-orbit::after {
+  content: '';
+  position: absolute;
+  left: 56px;
+  top: 56px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffd27a;
+}
+.recap-play {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2024;
+  font-weight: 600;
+}
+.recap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.recap-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+.recap-tile:hover {
+  border-color: var(--accent-line);
+}
+.scrim.story-scrim {
+  z-index: 200;
+  background: rgba(6, 6, 10, 0.78);
+}
+/* The transform makes this box, not the window, what the story fills. The
+   names below are the phone's (web/src/theme.css), at its sizes. */
+.story-frame {
+  position: fixed;
+  z-index: 201;
+  top: 50%;
+  left: 50%;
+  width: 400px;
+  height: min(800px, calc(100vh - 32px));
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  border-radius: 28px;
+  outline: none;
+  font-family: 'Geist Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif;
+  font-feature-settings: normal;
+  --sq: 1;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+  --t-hero2: 72px;
+  --t-hero: 56px;
+  --t-large: 40px;
+  --t-title2: 22px;
+  --t-title3: 20px;
+  --t-headline: 17px;
+  --t-callout: 16px;
+  --t-foot: 13px;
+  --t-cap: 12px;
+}
+.story-frame .display {
+  font-family: 'Instrument Serif', 'Noto Naskh Arabic Variable', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+[lang='ar'] .story-frame * {
+  letter-spacing: 0 !important;
+}
+[lang='ar'] .story-frame .display {
+  font-family: 'Noto Naskh Arabic Variable', serif;
+  line-height: 1.4 !important;
+}
+.story-frame .pressable {
+  appearance: none;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+}
+@media (max-width: 960px) {
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notes-list {
+    position: static;
+    max-height: 280px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recap-orbit {
+    animation: none;
+  }
+}

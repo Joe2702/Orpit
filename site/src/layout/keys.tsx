@@ -14,7 +14,7 @@ const typing = (el: EventTarget | null) => {
   const n = el as HTMLElement | null;
   return !!n && (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable);
 };
-const overlayOpen = () => !!document.querySelector('.dialog, .drawer, .palette, .menu');
+const overlayOpen = () => !!document.querySelector('.dialog, .drawer, .palette, .menu, .story-frame');
 
 export function useShortcuts(h: { palette: () => void; create: () => void; help: () => void; blocked: boolean }) {
   const s = useData();

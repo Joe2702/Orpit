@@ -49,6 +49,8 @@ export function Shell() {
     on('todos') && { label: t('Task'), icon: 'tasks' as const, run: () => open({ kind: 'task' }), hint: <Kbd>K</Kbd> },
     on('habits') && { label: t('Habit'), icon: 'habits' as const, run: () => open({ kind: 'habit' }), hint: <Kbd>H</Kbd> },
     on('counters') && { label: t('Counter'), icon: 'counter' as const, run: () => open({ kind: 'counter' }) },
+    { label: t('Today’s page'), icon: 'journal' as const, run: () => nav('/journal/notes') },
+    { label: t('Today’s reflection'), icon: 'sprout' as const, run: () => open({ kind: 'reflect' }) },
   ].filter(Boolean) as { label: string; icon: 'money'; run: () => void; hint?: React.ReactNode }[];
 
   return (

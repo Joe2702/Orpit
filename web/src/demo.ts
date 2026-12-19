@@ -71,7 +71,7 @@ const pageDocs: Record<string, Page> = {};
     body: 'Morning pages\n\nRan 6k before work and the legs held up. Lunch with Sara: she wants to start the 30-day walking challenge too.\n\nTo remember: book the dentist, call the bank about the card.',
     typeface: 'hand', size: 'lg', ink: 'indigo',
     strokes: [
-      { t: 'hl', c: 'amber', w: 44, p: [40, 452, 700, 452] },
+      { t: 'hl', c: 'amber', w: 44, p: [40, 484, 660, 484] },
       { t: 'pen', c: 'coral', w: 6, p: [60, 1150, 200, 1160, 360, 1150, 520, 1165] },
     ],
   });

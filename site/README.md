@@ -6,13 +6,18 @@ the Android app bundles.
 
 - **Pages:** Overview, Habits (and Counters), Fitness (Workouts and Sleep),
   Money (Overview, Transactions, Accounts, Budgets, Goals, Bills, Categories),
-  Tasks, Insights, Settings, and sign-in/sign-up/password reset.
+  Tasks, Journal (Notes, Get better tomorrow, Monthly recap), Insights,
+  Settings, and sign-in/sign-up/password reset.
 - **Desktop interactions:** real page addresses, a command menu (Ctrl/⌘ K),
   keyboard shortcuts (`?` lists them), side panels for details, dialogs for
   forms, tables with sorting, bulk actions and CSV export.
 - **Shared with the phone app:** the arithmetic (balances, streaks, safe to
   spend, dates, money formatting) and the Arabic for words both apps use, imported
-  from `web/src` as `@core/...`. Nothing visual is shared.
+  from `web/src` as `@core/...`. Three things are shared as drawn, so they look
+  and behave the same on both: the logo, the paper of a Notes page
+  (`web/src/Paper.tsx`) and the monthly recap's story
+  (`web/src/screens/RecapStory.tsx`). Those three take what they need as props and
+  must not import the phone app's store.
 - **Arabic:** the website's own phrases are in `src/i18n-ar.ts`; `npm test`
   fails if any phrase is missing.
 

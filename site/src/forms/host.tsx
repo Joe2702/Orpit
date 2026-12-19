@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import type { Account, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
 import type { HabitDraft } from './forms';
-import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, TaskForm, TimesForm, TxnForm, WCatForm, WorkoutForm } from './forms';
+import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, ReflectForm, TaskForm, TimesForm, TxnForm, WCatForm, WorkoutForm } from './forms';
 
 // Any page, shortcut or the command menu can open any form: open('txn'),
 // open('habit', habit). One is open at a time.
@@ -17,6 +17,7 @@ type Open =
   | { kind: 'counter'; counter?: Counter }
   | { kind: 'countlog'; counter: Counter }
   | { kind: 'task'; task?: Todo; listId?: string }
+  | { kind: 'reflect'; day?: string }
   | { kind: 'list'; list?: TodoList }
   | { kind: 'account'; account?: Account }
   | { kind: 'budget'; budget?: Budget }
@@ -43,6 +44,7 @@ export function FormHost({ children }: { children: React.ReactNode }) {
       {o?.kind === 'counter' && <CounterForm counter={o.counter} onClose={close} />}
       {o?.kind === 'countlog' && <CountLogForm counter={o.counter} onClose={close} />}
       {o?.kind === 'task' && <TaskForm task={o.task} listId={o.listId} onClose={close} onNewList={() => setOpen({ kind: 'list' })} />}
+      {o?.kind === 'reflect' && <ReflectForm key={o.day || 'today'} day={o.day} onClose={close} />}
       {o?.kind === 'list' && <ListForm list={o.list} onClose={close} />}
       {o?.kind === 'account' && <AccountForm account={o.account} onClose={close} />}
       {o?.kind === 'budget' && <BudgetForm budget={o.budget} onClose={close} />}

@@ -8,6 +8,7 @@ import { derive } from '@core/lib/derive';
 import { dayCompleteLine } from '@core/lib/dayComplete';
 import { dayKey, greeting, hm, minutes, money, money0, moneyShort, moneySign, fmtClock } from '@core/lib/format';
 import { dueNow, lastList } from '@core/lib/todos';
+import { reflectionDue } from '@core/lib/reflection';
 import { byTime, sectionsOf, slotOf, tickBlocked } from '@core/lib/sections';
 import { FinIcon, guessFinIcon } from '@core/lib/iconPaths';
 import { isSpend } from '@core/lib/money';
@@ -131,6 +132,7 @@ export function Overview() {
     kpis.push({ key: 'w', icon: 'fitness', label: t('Training this week'), value: minutes(wk.minutes), sub: <span className="row" style={{ gap: 8 }}><Delta pct={change(wk.minutes, prev4)} />{t('vs. your 4-week average')}</span>, spark: weeks.map((w) => w.minutes), to: '/fitness' });
 
   const finOn = on('finances');
+  const reflectDay = reflectionDue(s, now);
   const showCounters = on('counters') && s.counters.length > 0;
   const nothingOn = !['habits', 'finances', 'sleep', 'workouts', 'todos'].some(on) && !showCounters;
   const counterRows = (
@@ -184,6 +186,16 @@ export function Overview() {
           <span style={{ flex: 1 }}>
             <b>{t('Today’s list is done.')}</b> <span className="daydone-line">{dayLine.text}</span>
           </span>
+        </div>
+      )}
+
+      {reflectDay && (
+        <div className="banner" style={{ marginBottom: 16 }}>
+          <Icon name="sprout" size={18} style={{ color: 'var(--accent)' }} />
+          <span style={{ flex: 1 }}>
+            <b>{t('Get better tomorrow')}</b> {t('A line about the day, and what would make tomorrow better.')}
+          </span>
+          <Button size="sm" kind="primary" onClick={() => open({ kind: 'reflect', day: reflectDay })}>{t('Write')}</Button>
         </div>
       )}
 

@@ -517,7 +517,7 @@ export const AR: Dict = {
   "{year} so far": "{year} حتى الآن",
   "Look back": "نظرة إلى الوراء",
   "Open insights": "فتح الملاحظات",
-  "Insights": "ملاحظات",
+  "Insights": "التحليلات",
   "How your trackers affect each other": "كيف تؤثر متتبعاتك في بعضها",
   "Open {label} report": "فتح تقرير {label}",
   // screens/Counters.tsx
@@ -1949,6 +1949,7 @@ export const AR: Dict = {
   "Watch your month": "شاهد شهرك",
   "Close story": "إغلاق القصة",
   "Share": "مشاركة",
+  "Save picture": "احفظ الصورة",
   "Share to my story": "شارك في قصتي",
   "Your month in Orpit": "شهرك في Orpit",
   "Let’s look back.": "لنلقِ نظرة إلى الوراء.",
