@@ -1,0 +1,20 @@
+[
+  { "name": "CIB", "app": "com.cibeg.dxp.mobile.app.prod", "appName": "CIB Mobile Banking App", "says": ["CIB"] },
+  { "name": "NBE", "app": "com.ofss.obdx.ios.nbe.com.eg", "appName": "NBE Mobile", "says": ["NBE", "AHLY", "ALAHLYBANK"] },
+  { "name": "Banque Misr", "app": "Com.BanqueMisr.MobileBanking", "appName": "BM Online", "says": ["BANQUEMISR", "BANKMISR", "BMONLINE"] },
+  { "name": "QNB", "app": "eg.com.qnb.eazymobile", "appName": "QNB Egypt Mobile Banking", "says": ["QNB"] },
+  { "name": "Banque du Caire", "app": "com.bdc.bdconline", "appName": "BDC Digital Banking", "says": ["BDC", "BANQUEDUCAIRE"] },
+  { "name": "AAIB", "app": "com.aaib.app", "appName": "AAIB Mobile", "says": ["AAIB"] },
+  { "name": "ALEXBANK", "app": "hr.asseco.ios.intesa.isbd.mbanking.alex", "appName": "ALEXBANK Mobile Banking", "says": ["ALEXBANK"] },
+  { "name": "HSBC", "app": "com.htsu.hsbcpersonalbanking", "appName": "HSBC EG", "says": ["HSBC"] },
+  { "name": "ADIB", "app": "com.adib.prodmobile", "appName": "ADIB Egypt Mobile Banking", "says": ["ADIB"] },
+  { "name": "Al Baraka", "app": "com.albarakaeg.ret", "appName": "alBaraka Bank Mobile", "says": ["ALBARAKA"] },
+  { "name": "Faisal Islamic Bank", "app": "com.fibe.mobile", "appName": "FIBE ONLINE", "says": ["FIBE", "FAISAL"] },
+  { "name": "Credit Agricole", "app": "com.CA.Push", "appName": "banki Mobile", "says": ["CREDITAGRICOLE", "CAEGYPT", "BANKIMOBILE"] },
+  { "name": "Emirates NBD", "app": "com.emiratesnbd.egyptretail", "appName": "Emirates NBD Egypt", "says": ["EMIRATESNBD", "ENBD"] },
+  { "name": "Emirates NBD", "app": "com.enbd.EgyptMobileBanking", "appName": "ENBD X Egypt", "says": ["EMIRATESNBD", "ENBD"] },
+  { "name": "FABMISR", "app": "com.bankaudi.eg", "appName": "FABMISR Mobile", "says": ["FABMISR"] },
+  { "name": "KFH", "app": "com.aub.mobilebanking.phone.eg", "appName": "KFH Egypt Mobile Banking", "says": ["KFH"] },
+  { "name": "Bank NXT", "app": "com.aiBank.RetailMobile", "appName": "Bank NXT Mobile", "says": ["BANKNXT", "AIBANK"] },
+  { "name": "Telda", "app": "io.telda.app", "appName": "Telda", "says": ["TELDA"] }
+]

@@ -225,6 +225,15 @@ function handle(method: string, path: string, body: any): { status: number; json
     db = { ...db, txns: db.txns.map((t) => (ids.includes(t.id) ? { ...t, cat: String(body.cat), review: false, auto: false } : t)) };
     return ok();
   }
+  // Bank payments, as simply as a demo needs: into the account they name, or the first.
+  if (path === '/txns/sms' && method === 'POST') {
+    for (const it of (body.items || []) as any[]) {
+      if (it.dupOf || db.txns.some((x) => x.smsKey === it.key)) continue;
+      const acc = db.accounts.find((a) => (a.smsLinks || []).some((l) => l.sender.toLowerCase() === String(it.link?.sender).toLowerCase())) ?? db.accounts[0];
+      db = { ...db, txns: [{ id: newId(), name: it.name, cat: it.cat, amount: it.income || it.refund ? it.amount : -it.amount, income: !!it.income, accId: acc?.id ?? null, toAccId: null, adjust: false, note: it.note ?? null, photo: false, ts: it.ts, sms: true, smsKey: it.key, review: !!it.review } as any, ...db.txns] };
+    }
+    return ok();
+  }
   if (parts[0] === 'txns' && parts[2] === 'same') {
     const row = db.txns.find((t) => t.id === parts[1]);
     const typed = row?.dupOf ? db.txns.find((t) => t.id === row.dupOf) : undefined;

@@ -22,8 +22,8 @@ const SHADE: Record<string, string> = {
 };
 const shade = (c: string) => SHADE[c] ?? SHADE.indigo;
 
-const UI = (ar: boolean) => (ar ? "'Noto Sans Arabic Variable', 'Geist Variable', system-ui, sans-serif" : "'Geist Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif");
-const DISPLAY = (ar: boolean) => (ar ? "'Noto Naskh Arabic Variable', 'Noto Naskh Latin', Georgia, serif" : "'Instrument Serif', 'Noto Naskh Arabic Variable', Georgia, serif");
+export const UI = (ar: boolean) => (ar ? "'Noto Sans Arabic Variable', 'Geist Variable', system-ui, sans-serif" : "'Geist Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif");
+export const DISPLAY = (ar: boolean) => (ar ? "'Noto Naskh Arabic Variable', 'Noto Naskh Latin', Georgia, serif" : "'Instrument Serif', 'Noto Naskh Arabic Variable', Georgia, serif");
 
 /** The words on the card. */
 interface Words {
@@ -102,7 +102,7 @@ export async function drawRecapCard(r: Recap): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
-async function loadFonts(ar: boolean): Promise<void> {
+export async function loadFonts(ar: boolean): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.load) return;
   const sample = ar ? 'أبج 123' : 'Abc 123';
   const wait = Promise.all([

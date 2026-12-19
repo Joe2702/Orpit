@@ -1,32 +1,40 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
 import { importBankTexts } from '../lib/smsSync';
+import { BANK_NAMES, OrbitBank, bankHeardAt, bankSetupSupported } from '../lib/bankSetup';
+import { ago, listSep } from '../lib/format';
 import { Pressable } from '../ui';
-import { t, tn } from '../i18n';
+import { t, tData, tn } from '../i18n';
 
-// Bank texts on an iPhone. iOS lets no app read messages, so the automatic
-// way is the phone's own Shortcuts: an automation that runs when a bank text
-// arrives and hands it to Orpit's "Add bank message" action
-// (ios/App/App/SiriIntents.swift), with nothing to tap. It's set up once, in
-// the Shortcuts app; this sheet says how. And any text can be pasted in by
-// hand, read by the same reader as Android's inbox.
-//
-// The automation goes by a word in the text, not by who sent it: a bank texts
-// under a name ("CIB"), and Shortcuts only lets a contact be picked as the
-// sender. The currency's code is in nearly every payment text, and one that
-// isn't a payment is skipped by the reader. The steps are iOS 27's, where an
-// automation is built inside a shortcut; before that it had a tab of its own.
+// Automatic bank payments on an iPhone. iOS lets no app read texts, so a
+// ready-made automation passes the bank's ones on (lib/bankSetup.ts): add it
+// with one button, switch it on with another. And any text can be pasted in
+// by hand, read by the same reader as Android's inbox.
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const field: React.CSSProperties = { width: '100%', borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '12px 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
+const big = (main: boolean): React.CSSProperties => ({
+  height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: main ? 'none' : '1px solid var(--border)', background: main ? 'var(--indigo)' : 'var(--surface)', color: main ? 'var(--on-accent)' : 'var(--text)',
+  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer',
+});
 
 export function IosBankSheet() {
-  const { state, applyState, showToast, haptic } = useStore();
+  const { state, applyState, showToast, haptic, guest, needAccount } = useStore();
+  const [ready, setReady] = useState<boolean | null>(null);
   const [text, setText] = useState('');
   const [sender, setSender] = useState('');
   const [busy, setBusy] = useState(false);
   const canAdd = !!text.trim() && !busy;
+  const heard = bankHeardAt();
+
+  useEffect(() => {
+    let alive = true;
+    void bankSetupSupported().then((ok) => alive && setReady(ok));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const add = async () => {
     if (!canAdd || !state) return;
@@ -47,46 +55,60 @@ export function IosBankSheet() {
     }
   };
 
-  const code = state?.profile.currency || 'EGP';
-  const steps = [
-    t('Open Shortcuts and tap +. If it asks you to describe a shortcut, tap Edit.'),
-    t('Tap Automation, then Message.'),
-    t('Tap the blue Sender, change it to Message, then tap Text and type {code}.', { code }),
-    t('Search for Orpit and tap Add bank message.'),
-    t('Tap its Message box, tap Select Variable, and pick the Message under the green bubble.'),
-    t('That’s it. Each bank text is added to Money when you next open Orpit.'),
-  ];
+  const hand = async () => {
+    haptic();
+    // The server files bank payments into the account: without one, offer it.
+    if (guest) return void needAccount();
+    const r = await OrbitBank.add().catch(() => ({ offered: false }));
+    if (!r.offered) showToast(t('Couldn’t open Shortcuts. Is it installed?'));
+  };
+  const turnOn = async () => {
+    haptic();
+    const r = await OrbitBank.openShortcuts().catch(() => ({ opened: false }));
+    if (!r.opened) showToast(t('Couldn’t open Shortcuts. Is it installed?'));
+  };
+
+  const step = (n: number, title: string, body: string, action: React.ReactNode) => (
+    <li style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+      <span aria-hidden style={{ width: 24, height: 24, flex: 'none', borderRadius: '50%', background: 'var(--surface2)', color: 'var(--text)', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 'var(--t-callout)', fontWeight: 600, color: 'var(--text)', lineHeight: 1.4 }}>{title}</div>
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.45, margin: '4px 0 12px' }}>{body}</div>
+        {action}
+      </div>
+    </li>
+  );
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>{t('Bank texts on iPhone')}</div>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>{t('Automatic bank payments')}</div>
       <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>
-        {t('iPhone doesn’t let any app read your messages. One Shortcuts automation hands each bank text to Orpit as it arrives, with nothing to tap.')}
+        {t('When your bank texts you or its app sends an alert, the payment goes into Money by itself. Set it up once, in about a minute.')}
       </div>
-      <ol style={{ listStyle: 'none', margin: '0 0 20px', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {steps.map((s, i) => (
-          <li key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-            <span aria-hidden style={{ width: 24, height: 24, flex: 'none', borderRadius: '50%', background: 'var(--surface2)', color: 'var(--text)', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
-            <span style={{ fontSize: 'var(--t-sub)', color: 'var(--text)', lineHeight: 1.45, paddingTop: 2 }}>{s}</span>
-          </li>
-        ))}
-      </ol>
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 20 }}>
-        {t('If some of your bank’s texts are in Arabic, make a second one the same way and type جنيه instead.')}{' '}
-        {t('On iOS 26 or earlier, start from the Automation tab, choose Run Immediately, and use Shortcut Input as the Message.')}
-      </div>
-      <Pressable
-        block
-        onClick={() => {
-          haptic();
-          // The app's web view hands a scheme it can't load to iOS, which opens Shortcuts.
-          window.location.href = 'shortcuts://';
-        }}
-        className="press99"
-        style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: 'pointer', marginBottom: 28 }}
-      >
-        {t('Open Shortcuts')}
-      </Pressable>
+
+      {heard > 0 && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', marginBottom: 20, borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'color-mix(in srgb,var(--success) 14%,transparent)', color: 'var(--text)', fontSize: 'var(--t-sub)', fontWeight: 600 }}>
+          <span aria-hidden style={{ width: 8, height: 8, flex: 'none', borderRadius: '50%', background: 'var(--success)' }} />
+          {t('It’s working. Last heard from your bank {when}.', { when: ago(heard) })}
+        </div>
+      )}
+
+      {ready && (
+        <>
+          <ol style={{ listStyle: 'none', margin: '0 0 20px', padding: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {step(1, t('Add it'), t('Tap the button, pick Shortcuts, then Add Shortcut.'), <Pressable block onClick={() => void hand()} className="press99" style={big(true)}>{t('Add to my iPhone')}</Pressable>)}
+            {step(2, t('Switch it on'), t('In the Automation list, turn on the four that say Orpit bank payments.'), <Pressable block onClick={() => void turnOn()} className="press99" style={big(false)}>{t('Open the list')}</Pressable>)}
+          </ol>
+          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 28 }}>
+            {t('Payments show when you next open Orpit. It listens for texts with EGP, جنيه or مبلغ in them, and for alerts from {banks}. Everything is read on your iPhone; anything that isn’t a payment is ignored.', { banks: BANK_NAMES.map((b) => tData(b)).join(listSep()) })}
+          </div>
+        </>
+      )}
+      {ready === false && (
+        <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 28 }}>
+          {t('This needs iOS 27. Update in Settings → General → Software Update, then come back here. Until then, paste your bank’s messages below.')}
+        </div>
+      )}
 
       {label(t('Or paste a bank message'))}
       <textarea
@@ -97,13 +119,7 @@ export function IosBankSheet() {
         style={{ ...field, resize: 'none', lineHeight: 1.4, marginBottom: 12, fontFamily: 'inherit' }}
       />
       <input value={sender} onChange={(e) => setSender(e.target.value)} placeholder={t('From (your bank, e.g. CIB)')} style={{ ...field, height: 48, marginBottom: 16 }} />
-      <Pressable
-        block
-        aria-disabled={!canAdd}
-        onClick={add}
-        className={canAdd ? 'press99' : undefined}
-        style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--surface)', color: canAdd ? 'var(--text)' : 'var(--text3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 700, cursor: canAdd ? 'pointer' : 'default' }}
-      >
+      <Pressable block aria-disabled={!canAdd} onClick={add} className={canAdd ? 'press99' : undefined} style={{ ...big(false), color: canAdd ? 'var(--text)' : 'var(--text3)', cursor: canAdd ? 'pointer' : 'default' }}>
         {busy ? t('Reading…') : t('Add payment')}
       </Pressable>
     </div>

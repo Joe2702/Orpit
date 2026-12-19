@@ -17,7 +17,7 @@ const CLOSE_AT = 120; // px pulled down that counts as "close"
  * on each slide, and behind it, is the caller's.
  */
 export function StoryShell({
-  count, label, backdrop, corner, showClose, overlay, pad, ending = 'close', ms = SLIDE_MS, onClose, children,
+  count, label, backdrop, corner, showClose, overlay, pad, hold = false, ending = 'close', ms = SLIDE_MS, onClose, children,
 }: {
   count: number;
   /** What the slide is called, for VoiceOver. */
@@ -32,6 +32,8 @@ export function StoryShell({
   overlay?: (i: number) => React.ReactNode;
   /** A slide's own padding, where the usual doesn't suit. */
   pad?: (i: number) => string | undefined;
+  /** Stay on this slide for now: something over it is open. */
+  hold?: boolean;
   /** What going on from the last slide does. */
   ending?: 'close' | 'stay';
   ms?: number;
@@ -134,7 +136,7 @@ export function StoryShell({
   };
 
   const pull = Math.min(dy, 500);
-  const paused = held || dragging || closing;
+  const paused = hold || held || dragging || closing;
 
   return (
     <>

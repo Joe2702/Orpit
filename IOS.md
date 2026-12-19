@@ -183,6 +183,25 @@ To change what Orpit can read later, open the **Health** app, tap your picture,
 then **Apps → Orpit**. Health never tells an app what it was refused, so
 Orpit can't tell you.
 
+## Bank payments, by themselves
+
+iOS lets no app read texts, so Orpit brings a ready-made automation for
+Apple's Shortcuts app (iOS 27 and later): Money → Automatic bank payments →
+**Add to my iPhone**, then switch on its four automations. It passes on texts
+with EGP, جنيه or مبلغ in them, and alerts from the banks' apps listed in
+`web/src/lib/egyptBanks.json`.
+
+The file, `web/public/orpit-bank-payments.shortcut`, names the app by its
+bundle id. **After changing the bundle id or the list of banks, make it again**
+on a Mac signed in to iCloud (Apple signs it), from `web/`:
+
+```
+ORPIT_BUNDLE_ID=com.example.orpit node ios/scripts/bank-shortcut.mjs
+```
+
+`setup-ios.mjs` says so when the two don't match. Anyone who added the old one
+has to add the new one.
+
 ## 8. What needs a paid Apple Developer account ($99 a year)
 
 | | Free Apple ID ("Personal Team") | Apple Developer Program |
