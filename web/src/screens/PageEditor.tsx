@@ -259,7 +259,8 @@ export function PageEditor() {
       {/* The tools, above the keyboard when it's up. */}
       {!unreadable && (
         <div style={{ position: 'sticky', bottom: 0, zIndex: 6, padding: '8px 16px calc(8px + env(safe-area-inset-bottom))' }}>
-          <div className="glass-strong" data-lens="toolbar" style={{ borderRadius: 'calc(var(--r-xl) * var(--sq))', padding: 8, boxShadow: 'var(--shadow)' }}>
+          {/* Clear glass over the paper; its own shadow and lit rim (theme.css). */}
+          <div className="glass glass-on-paper" data-lens="toolbar" style={{ position: 'relative', borderRadius: 'calc(var(--r-xl) * var(--sq))', padding: 8 }}>
             {styling && (
               <div style={{ padding: '8px 8px 12px', borderBottom: '1px solid var(--hairline)', marginBottom: 8 }}>
                 <div style={{ fontSize: 'var(--t-cap)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Font')}</div>

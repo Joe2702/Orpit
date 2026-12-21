@@ -1169,7 +1169,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Screenshot tours (tools/tour.mjs) drive navigation through this handle.
   // VITE_TOUR is only set for those builds, so a release bundle compiles the
   // whole block away.
-  if (import.meta.env.VITE_TOUR) (window as any).__orbit = { go, open, openReport, closeReport, setRange, closeSheet };
+  if (import.meta.env.VITE_TOUR) (window as any).__orbit = { go, open, openReport, closeReport, setRange, closeSheet, showToast };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

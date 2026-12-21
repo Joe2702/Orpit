@@ -44,6 +44,7 @@ export const LENS = {
   drop: { scale: 60, band: 14, split: 1.2, blur: 0.5, sat: 1.5 },
   fab: { scale: 60, band: 20, split: 1.2, blur: 1, sat: 1.5, tint: 'clear' },
   toast: { scale: 60, band: 20, split: 1.2, blur: 1, sat: 1.5, tint: 'clear' },
+  toolbar: { scale: 60, band: 20, split: 1.2, blur: 1, sat: 1.5, tint: 'clear' },
   sheet: { scale: 60, band: 26, split: 1.2, blur: 7.5, sat: 1.5, tint: 'strong' },
   dialog: { scale: 60, band: 26, split: 1.2, blur: 7.5, sat: 1.5, tint: 'strong' },
 } satisfies Record<string, LensCfg>;
@@ -217,7 +218,7 @@ export function attachLens(el: HTMLElement, cfg: LensCfg): () => void {
 }
 
 /**
- * Gives every element marked `data-lens="bar|drop|fab|toast|sheet|dialog"`
+ * Gives every element marked `data-lens="bar|drop|fab|toast|toolbar|sheet|dialog"`
  * under `root` its bend, as it appears, and takes it away when it goes.
  * Toasts, sheets and dialogs come and go all the time; this way none of them
  * has to remember to ask.
