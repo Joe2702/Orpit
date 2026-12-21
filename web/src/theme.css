@@ -229,15 +229,16 @@ body {
   /* Glass: the floating things (tab bar, sheets, dialogs, toasts) are
      translucent and blur what's behind them, with a lit top edge. */
   /* Liquid glass, "clear" (Apple's .glassEffect(.clear)): the tab bar, the +
-     button, messages and the Notes toolbar. No colour of its own, only a
-     breath of white; the strong blur and saturation of what's behind it
-     (--glass-frost) is what keeps labels readable. */
-  --glass-bg: rgba(255, 255, 255, 0.12);
-  --glass-frost: blur(20px) saturate(190%) brightness(1.06);
+     button, messages and the Notes toolbar. No colour of its own and hardly
+     any frost: what's behind stays recognisable, only softened, the way
+     iPhone draws it. A glow behind the labels (--glass-label-glow) keeps
+     them readable over it. */
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-frost: blur(2px) saturate(160%);
   /* The faint shade along the bottom of the rim, and the light caught just
      inside it. */
   --glass-under: rgba(0, 0, 0, 0.12);
-  --glass-edge: rgba(255, 255, 255, 0.22);
+  --glass-edge: rgba(255, 255, 255, 0.1);
   /* Sheets and dialogs keep a fill: they sit over the dimmed page and are
      full of text, and clear glass there would put dark words on grey. */
   --glass-bg-strong: rgba(255, 255, 255, 0.7);
@@ -247,8 +248,8 @@ body {
   --glass-shadow: 0 10px 30px -10px rgba(10, 12, 30, 0.35);
   --glass-drop: rgba(255, 255, 255, 0.16);
   --glass-drop-glow: rgba(255, 255, 255, 0.6);
-  --glass-label-glow: 0 0 6px rgba(255, 255, 255, 0.85);
-  --glass-shine: rgba(255, 255, 255, 0.3);
+  --glass-label-glow: 0 0 4px rgba(255, 255, 255, 0.95);
+  --glass-shine: rgba(255, 255, 255, 0.1);
   --glass-hi: rgba(255, 255, 255, 0.95);
   /* Where the bend is drawn (lib/liquid.ts), the glass is Apple's "Clear":
      barely tinted, so the bend does the work. Sheets and dialogs, full of
@@ -314,12 +315,12 @@ body {
   --shadow: none;
   --shadow-sm: none;
   --shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.85);
-  /* Clear: a breath of white over a slightly dimmed blur, so light labels
-     keep their contrast over whatever passes beneath. */
-  --glass-bg: rgba(255, 255, 255, 0.05);
-  --glass-frost: blur(20px) saturate(170%) brightness(0.92);
+  /* Clear: no fill, hardly any frost, and what's behind dimmed a touch so
+     light labels keep their contrast over it. */
+  --glass-bg: rgba(255, 255, 255, 0.02);
+  --glass-frost: blur(2px) saturate(150%) brightness(0.9);
   --glass-under: rgba(0, 0, 0, 0.3);
-  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-edge: rgba(255, 255, 255, 0.05);
   --glass-bg-strong: rgba(28, 28, 34, 0.74);
   --glass-glow: rgba(255, 255, 255, 0.12);
   --glass-rim-a: rgba(255, 255, 255, 0.55);
@@ -327,8 +328,8 @@ body {
   --glass-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
   --glass-drop: rgba(255, 255, 255, 0.09);
   --glass-drop-glow: rgba(255, 255, 255, 0.24);
-  --glass-label-glow: 0 1px 4px rgba(0, 0, 0, 0.7);
-  --glass-shine: rgba(255, 255, 255, 0.12);
+  --glass-label-glow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  --glass-shine: rgba(255, 255, 255, 0.06);
   --glass-hi: rgba(255, 255, 255, 0.22);
   --glass-clear: rgba(28, 28, 34, 0.06);
   --glass-clear-strong: rgba(28, 28, 34, 0.28);
@@ -372,12 +373,12 @@ body {
   --hairline: rgba(19, 19, 32, 0.065);
   --on-accent: #ffffff;
   --seg-thumb: var(--surface);
-  --glass-bg: rgba(255, 255, 255, 0.12);
-  --glass-frost: blur(20px) saturate(190%) brightness(1.06);
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-frost: blur(2px) saturate(160%);
   --glass-under: rgba(0, 0, 0, 0.12);
-  --glass-edge: rgba(255, 255, 255, 0.22);
+  --glass-edge: rgba(255, 255, 255, 0.1);
   --glass-clear: rgba(255, 255, 255, 0.06);
-  --glass-label-glow: 0 0 6px rgba(255, 255, 255, 0.85);
+  --glass-label-glow: 0 0 4px rgba(255, 255, 255, 0.95);
   --glass-shadow: 0 10px 30px -10px rgba(10, 12, 30, 0.35);
   color: var(--text);
   color-scheme: light;
@@ -671,10 +672,10 @@ html[lang='ar'] .display {
   height: calc(110px + var(--tab-lift, 0px));
   z-index: 39;
   pointer-events: none;
-  background: linear-gradient(to top, var(--bg), transparent);
-  background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* Soft, so the page still shows faintly through the clear tab bar. */
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
   mask-image: linear-gradient(to top, #000 55%, transparent);
 }
