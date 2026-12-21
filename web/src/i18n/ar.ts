@@ -731,6 +731,7 @@ export const AR: Dict = {
   "Connected": "متصل",
   "Last synced {when}": "آخر مزامنة {when}",
   "Not synced yet": "لم تتم المزامنة بعد",
+  "Reading your sleep, workouts and steps": "يقرأ نومك وتمارينك وخطواتك",
   "Orpit syncs whenever you open it. Sleep quality for an imported night is estimated from its sleep stages; edit the night to change it.": "يزامن Orpit كلما فتحته. جودة النوم لليلة المستوردة تُقدَّر من مراحل نومها؛ عدّل الليلة لتغييرها.",
   "Syncing…": "جارٍ المزامنة…",
   "Sync now": "زامن الآن",

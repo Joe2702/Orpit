@@ -5,7 +5,7 @@ import { ago, dayKey } from '../lib/format';
 import { connectHealth, healthAvailable, healthGranted, healthPrefs, openHealthSettings, setHealthPrefs, syncHealth, type HealthGrant } from '../lib/health';
 import { STEP_GOAL, backgroundStatus, configureStepAlerts, requestBackground, stepPrefs, stepsHabit, stepsOn, syncSteps } from '../lib/steps';
 import { num, t, tn } from '../i18n';
-import { Pressable } from '../ui';
+import { ConnectedBadge, Pressable } from '../ui';
 import { isIOS } from '../lib/platform';
 import { connectFitbit, importedNote, syncFitbit } from '../lib/fitbit';
 
@@ -298,7 +298,10 @@ function FitbitCard() {
   const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', margin: '8px 0 8px' };
   return (
     <div style={{ marginTop: 32 }}>
-      <div style={{ fontSize: 'var(--t-title3)', fontWeight: 700, color: 'var(--text)', margin: '0 2px 8px' }}>Fitbit</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '0 2px 8px' }}>
+        <div style={{ fontSize: 'var(--t-title3)', fontWeight: 700, color: 'var(--text)' }}>Fitbit</div>
+        {f.linked && !f.reconnect && <ConnectedBadge />}
+      </div>
       {!f.linked ? (
         <>
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.55, margin: '0 2px 12px' }}>
@@ -314,11 +317,15 @@ function FitbitCard() {
       ) : (
         <>
           <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: f.reconnect ? 'var(--danger)' : 'var(--success)' }} />
-              <span style={{ fontSize: 'var(--t-body)', color: 'var(--text)' }}>{f.reconnect ? t('Sign in again to keep syncing') : t('Connected')}</span>
-            </div>
-            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 4, lineHeight: 1.5 }}>
+            {f.reconnect ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--danger)' }} />
+                <span style={{ fontSize: 'var(--t-body)', color: 'var(--text)' }}>{t('Sign in again to keep syncing')}</span>
+              </div>
+            ) : (
+              <div style={{ fontSize: 'var(--t-body)', color: 'var(--text)', marginBottom: 4 }}>{t('Reading your sleep, workouts and steps')}</div>
+            )}
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', lineHeight: 1.5 }}>
               {f.lastSync ? t('Last synced {when}', { when: ago(f.lastSync) }) : t('Not synced yet')}
             </div>
           </div>
