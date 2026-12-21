@@ -9,6 +9,10 @@
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #09090b;
+  /* The top bar is clear glass, as in the phone app: hardly any frost, what
+     passes under it dimmed a touch, and a shadow behind its words. */
+  --bar-frost: blur(2px) saturate(150%) brightness(0.9);
+  --bar-glow: 0 1px 4px rgba(0, 0, 0, 0.85);
   --bg-2: #0d0d10;
   --panel: #111114;
   --panel-2: #17171b;
@@ -31,6 +35,8 @@
 [data-theme='light'] {
   color-scheme: light;
   --bg: #f7f7f8;
+  --bar-frost: blur(2px) saturate(160%);
+  --bar-glow: 0 0 4px rgba(255, 255, 255, 0.95);
   --bg-2: #f1f1f3;
   --panel: #ffffff;
   --panel-2: #f4f4f6;
@@ -137,9 +143,20 @@ textarea {
   align-items: center;
   gap: 4px;
   padding: 0 24px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: saturate(160%) blur(14px);
+  /* Clear glass: the page shows through as it scrolls under the bar. */
+  background: color-mix(in srgb, var(--bg) 8%, transparent);
+  -webkit-backdrop-filter: var(--bar-frost);
+  backdrop-filter: var(--bar-frost);
   border-bottom: 1px solid var(--line);
+  text-shadow: var(--bar-glow);
+}
+/* "Reduce transparency": a solid bar. */
+@media (prefers-reduced-transparency: reduce) {
+  .topbar {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .brand {
   display: flex;
