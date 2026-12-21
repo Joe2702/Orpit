@@ -42,7 +42,7 @@ Habits, money, sleep, to-dos
 **Promotional text** (170 max)
 
 ```
-Today on one screen: the habits due, the tasks running late, what's safe to spend and how you slept. Tick things off in one tap, or from a widget.
+Today on one screen: the habits due, the tasks running late, what's safe to spend and how you slept. Tick things off in one tap, and habits from a widget.
 ```
 
 **Keywords** (100 bytes max, so about 50 Arabic letters; commas, no spaces, none of the words already in the name)
@@ -58,7 +58,7 @@ Orpit shows what today needs and lets you log it in one tap: your habits, to-dos
 
 TODAY
 • Habits due, then late and due tasks, then what's safe to spend and last night's sleep, on one screen
-• Tick a habit or a task straight from the Home Screen widget, without opening the app
+• Tick a habit straight from the Home Screen widget, without opening the app
 • Say "Log an expense in Orpit" to Siri, or put it on the Action button
 
 HABITS
@@ -107,7 +107,7 @@ Orpit: تتبّع يومك
 **Promotional text** (170 max)
 
 ```
-يومك في شاشة واحدة: العادات المستحقة، والمهام المتأخرة، والمتاح للإنفاق، وكيف نمت. أنجزها بلمسة واحدة، أو من أداة على الشاشة الرئيسية.
+يومك في شاشة واحدة: العادات المستحقة، والمهام المتأخرة، والمتاح للإنفاق، وكيف نمت. أنجزها بلمسة واحدة، وعاداتك من أداة على الشاشة الرئيسية.
 ```
 
 **Keywords** (100 bytes max: an Arabic letter takes two)
@@ -123,7 +123,7 @@ Orpit: تتبّع يومك
 
 اليوم
 • العادات المستحقة، ثم المهام المتأخرة والمستحقة، ثم المتاح للإنفاق ونوم الليلة الماضية، في شاشة واحدة
-• أنجز عادة أو مهمة من أداة الشاشة الرئيسية مباشرة، دون أن تفتح التطبيق
+• أنجز عادة من أداة الشاشة الرئيسية مباشرة، دون أن تفتح التطبيق
 • قل لـ Siri «سجّل مصروفًا في Orpit»، أو اجعله على زر الإجراءات
 
 العادات

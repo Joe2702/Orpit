@@ -795,7 +795,7 @@ export const AR: Dict = {
   "Tap a habit when it’s done. Say when and where you’ll do each one, and you’re far more likely to.": "اضغط على العادة عندما تنجزها. حدّد متى وأين ستفعل كل واحدة، فتزيد فرصتك في فعلها كثيرًا.",
   "Put what matters first": "ضع الأهم أولًا",
   "Tap Edit, then drag a card by its ⋮⋮ handle to reorder Today, Trends, your habits and your to-do lists.": "اضغط تعديل، ثم اسحب البطاقة من مقبضها ⋮⋮ لترتيب شاشة اليوم والاتجاهات وعاداتك وقوائم مهامك كما تحب.",
-  "Counters keep a running tally of whatever you choose, with a daily goal if you want one. One tap adds one.": "العدّادات تحسب أي شيء تختاره، ولها هدف يومي إن أردت. ضغطة واحدة تضيف واحدًا.",
+  "Counters keep a running tally of whatever you choose. One tap adds one.": "العدّادات تحسب أي شيء تختاره. ضغطة واحدة تضيف واحدًا.",
   "Money, sorted": "أموالك، مرتّبة",
   "Orpit can read your bank’s payment alerts and log spending by itself, leaving out declined payments. Turn it on in Money when you’re ready. The messages never leave your phone.": "يستطيع Orpit قراءة رسائل الدفع من بنكك وتسجيل إنفاقك تلقائيًا، مع استبعاد العمليات المرفوضة. فعّل ذلك من قسم المال متى كنت مستعدًا. الرسائل لا تغادر هاتفك أبدًا.",
   "Log a payment in seconds. Budgets and what’s safe to spend today keep up by themselves.": "سجّل أي دفعة في ثوانٍ. الميزانيات وما يمكنك إنفاقه اليوم بأمان تتحدث تلقائيًا.",

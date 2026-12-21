@@ -65,7 +65,7 @@ MONEY
 
 TODAY
 • Habits due, then late and due tasks, then what's safe to spend and last night's sleep, on one screen
-• Tick a habit or a task in one tap, from the app or a home-screen widget
+• Tick a habit or a task in one tap, and see your day at a glance on a home-screen widget
 
 HABITS
 • Weekly targets: a week counts at 70%, so one slow day doesn't break your run
@@ -129,7 +129,7 @@ Orpit: تتبّع يومك
 
 اليوم
 • العادات المستحقة، ثم المهام المتأخرة والمستحقة، ثم المتاح للإنفاق ونوم الليلة الماضية، في شاشة واحدة
-• أنجز عادة أو مهمة بلمسة واحدة، من التطبيق أو من أداة على الشاشة الرئيسية
+• أنجز عادة أو مهمة بلمسة واحدة، وشاهد يومك بنظرة على أداة في الشاشة الرئيسية
 
 العادات
 • أهداف أسبوعية: الأسبوع يُحسب عند 70%، فلا يكسر يوم بطيء سلسلتك
