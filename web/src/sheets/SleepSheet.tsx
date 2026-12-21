@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { parseClock } from '../lib/format';
+import { hm, parseClock } from '../lib/format';
+import { sameNight } from '../lib/nights';
 import { SleepDial, fmtClock } from '../SleepDial';
 import { date, t } from '../i18n';
 import { Pressable } from '../ui';
@@ -14,7 +15,7 @@ function todayISO(): string {
 }
 
 export function SleepSheet() {
-  const { closeSheet, mutateOpt, haptic } = useStore();
+  const { state, closeSheet, mutateOpt, haptic } = useStore();
   const [quality, setQuality] = useState(7);
   // Fractional hours rather than "HH:MM" strings: the dial works in angles, and
   // round-tripping through text on every drag frame is both slower and lossier.
@@ -27,15 +28,22 @@ export function SleepSheet() {
 
   // Duration is derived from bedtime → wake-up.
   const hours = ((wakeH - bedH) % 24 + 24) % 24;
-  const durLabel = `${Math.floor(hours)}h ${String(Math.round((hours % 1) * 60)).padStart(2, '0')}m`;
+
+  // Timestamp the night at the wake-up moment on the chosen morning.
+  const ts = new Date(`${day}T${wake || '08:00'}`).getTime();
+  // Logged already (by hand, or by the health app): this puts that one right
+  // instead of counting the night twice.
+  const logged = sameNight(state!.nights, ts);
 
   const save = () => {
     haptic();
-    // Timestamp the night at the wake-up moment on the chosen morning.
-    const ts = new Date(`${day}T${wake || '08:00'}`).getTime();
+    const night = { hours, quality, bedH, wakeH, note: note.trim() || null, ts };
     const tempId = 'tmp_' + Date.now();
     mutateOpt(
-      (s) => ({ ...s, nights: [...s.nights, { id: tempId, hours, quality, bedH, wakeH, note: note.trim() || null, ts }] }),
+      (s) => {
+        const same = sameNight(s.nights, ts);
+        return { ...s, nights: same ? s.nights.map((n) => (n === same ? { ...n, ...night, note: night.note ?? n.note } : n)) : [...s.nights, { id: tempId, ...night }] };
+      },
       () => api.addNight({ hours, quality, bedH, wakeH, note: note.trim() || null, ts }),
       t('Sleep logged')
     ).catch(() => {});
@@ -82,7 +90,7 @@ export function SleepSheet() {
 
       <div style={{ textAlign: 'center', marginBottom: 8 }}>
         <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 2 }}>{t('Time asleep')}</div>
-        <span style={{ fontSize: 'var(--t-large)', fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{durLabel}</span>
+        <span style={{ fontSize: 'var(--t-large)', fontWeight: 700, letterSpacing: '-.03em', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{hm(hours)}</span>
       </div>
 
       <SleepDial bed={bedH} wake={wakeH} onChange={(b, w) => { setBedH(b); setWakeH(w); }} haptic={haptic} />
@@ -118,6 +126,11 @@ export function SleepSheet() {
         style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: 24 }}
       />
 
+      {logged && (
+        <div role="status" style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', textAlign: 'center', marginBottom: 12 }}>
+          {t('You already logged {duration} for this night. Saving replaces it.', { duration: hm(logged.hours) })}
+        </div>
+      )}
       <Pressable block onClick={save} className="press" style={{ background: 'var(--indigo)', color: 'var(--on-accent)', height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', boxShadow: '0 12px 20px -10px rgba(40,36,28,.22)' }}>{t('Save sleep')}</Pressable>
     </div>
   );

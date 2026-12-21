@@ -1,5 +1,10 @@
 import type pg from 'pg';
+import { Router } from 'express';
+import { requireAuth } from './auth.js';
 import { query, one } from './db.js';
+import { cleanDueDay } from './due.js';
+import { cleanPhoto } from './photo.js';
+import { wrapper } from './wrap.js';
 import { STEP_GOAL } from './seed.js';
 import { cleanSections, cleanSlot, readSections } from './sections.js';
 import { cleanPage, cleanReflection, dayOk } from './journal.js';
@@ -19,11 +24,12 @@ const TS = (col: string, as = 'ts') => `(EXTRACT(EPOCH FROM ${col}) * 1000)::flo
 
 /** The whole account, with no window, for the export file. */
 export async function readBackup(uid: number) {
-  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages] =
+  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, ignored] =
     await Promise.all([
-      one('SELECT name, email, day_sections AS "sectionsRaw", section_lock AS "sectionLock", (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
+      one('SELECT name, email, currency, day_sections AS "sectionsRaw", section_lock AS "sectionLock", (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
       query(
-        `SELECT id::text, name, color, target, days, why, cue, reminder_time AS "reminderTime", paused, archived, locked, auto, goal, slot, ${TS('created_at', 'createdAt')}
+        `SELECT id::text, name, color, target, days, why, cue, reminder_time AS "reminderTime", paused, archived, locked, auto, goal, slot, ${TS('created_at', 'createdAt')},
+                to_char(COALESCE(since, created_at::date), 'YYYY-MM-DD') AS since
          FROM habits WHERE user_id = $1 ORDER BY sort, id`,
         [uid]
       ),
@@ -37,11 +43,18 @@ export async function readBackup(uid: number) {
       query(`SELECT id::text, hours, quality, bed_h AS "bedH", wake_h AS "wakeH", note, source, ext_id AS "extId", ${TS('ts')} FROM nights WHERE user_id = $1 ORDER BY ts`, [uid]),
       query(
         `SELECT id::text, name, cat, amount, income, acc_id::text AS "accId", to_acc_id::text AS "toAccId", adjust, note, review,
-                recurring_id::text AS "recurringId", ${TS('ts')}
+                recurring_id::text AS "recurringId", sms_key AS "smsKey", pair_key AS "pairKey", auto, ${TS('ts')}
          FROM txns WHERE user_id = $1 ORDER BY ts`,
         [uid]
       ),
-      query('SELECT id::text, name, type, color, opening FROM accounts WHERE user_id = $1 ORDER BY sort, id', [uid]),
+      query(
+        `SELECT a.id::text, a.name, a.type, a.color, a.opening,
+                a.sms_balance AS "smsBalance", (EXTRACT(EPOCH FROM a.sms_balance_ts) * 1000)::float8 AS "smsBalanceTs",
+                COALESCE((SELECT json_agg(json_build_object('sender', l.sender, 'card', NULLIF(l.card, '')) ORDER BY l.sender, l.card)
+                          FROM account_links l WHERE l.acc_id = a.id), '[]'::json) AS "smsLinks"
+         FROM accounts a WHERE a.user_id = $1 ORDER BY a.sort, a.id`,
+        [uid]
+      ),
       query('SELECT id::text, name, icon, color, kind FROM fcats WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query('SELECT id::text, cat, limit_amt AS "limit", rollover FROM budgets WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(
@@ -50,12 +63,13 @@ export async function readBackup(uid: number) {
         [uid]
       ),
       query(
-        `SELECT id::text, name, cat, acc_id::text AS "accId", amount, freq, income, (EXTRACT(EPOCH FROM next_ts) * 1000)::float8 AS "nextTs"
+        `SELECT id::text, name, cat, acc_id::text AS "accId", amount, freq, income, (EXTRACT(EPOCH FROM next_ts) * 1000)::float8 AS "nextTs", due_day AS "dueDay"
          FROM recurring WHERE user_id = $1 ORDER BY sort, id`,
         [uid]
       ),
       query('SELECT id::text, name, unit, color, icon, step FROM counters WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(`SELECT id::text, counter_id::text AS "counterId", amount, ${TS('ts')} FROM count_logs WHERE user_id = $1 ORDER BY ts`, [uid]),
+      query(`SELECT id::text, name, to_char(since, 'YYYY-MM-DD') AS since, color, icon FROM milestones WHERE user_id = $1 ORDER BY sort, id`, [uid]),
       query('SELECT id::text, name, color, icon FROM todo_lists WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(
         `SELECT id::text, list_id::text AS "listId", title, note, to_char(due, 'YYYY-MM-DD') AS due,
@@ -68,6 +82,13 @@ export async function readBackup(uid: number) {
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, count, source FROM steps WHERE user_id = $1 ORDER BY day`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body FROM reflections WHERE user_id = $1 ORDER BY day`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, body, typeface, size, ink, paper, strokes FROM pages WHERE user_id = $1 ORDER BY day`, [uid]),
+      // What was thrown away, so the next look through bank messages or the
+      // health app doesn't bring it back.
+      query(
+        `SELECT 'sms' AS kind, sms_key AS key FROM sms_ignored WHERE user_id = $1
+         UNION ALL SELECT 'health', ext_id FROM health_ignored WHERE user_id = $1`,
+        [uid]
+      ),
     ]);
   // Times of day go in the file as a list, not the stored text.
   if (profile) {
@@ -78,10 +99,34 @@ export async function readBackup(uid: number) {
   return {
     version: BACKUP_VERSION,
     profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring,
-    counters, countLogs, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages,
+    counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, ignored,
     exportedAt: new Date().toISOString(),
   };
 }
+
+/** How many receipts travel at once: a few megabytes, whatever they hold. */
+const RECEIPTS_AT_ONCE = 20;
+
+/**
+ * Receipts, a few at a time. They're most of what an account weighs, so they
+ * stay out of the file's first request and the app asks for them after it
+ * (web/src/lib/backupFile.ts), rather than the server holding hundreds of
+ * photos at once.
+ */
+export const backupRouter = Router();
+backupRouter.get(
+  '/api/export/receipts',
+  requireAuth,
+  wrapper('[backup]')(async (req, res) => {
+    const after = /^\d{1,18}$/.test(String(req.query.after)) ? String(req.query.after) : '0';
+    const receipts = await query<{ txnId: string; data: string }>(
+      `SELECT p.txn_id::text AS "txnId", p.data FROM txn_photos p JOIN txns t ON t.id = p.txn_id
+       WHERE t.user_id = $1 AND p.txn_id > $2 ORDER BY p.txn_id LIMIT $3`,
+      [req.userId!, after, RECEIPTS_AT_ONCE]
+    );
+    res.json({ receipts, next: receipts.length === RECEIPTS_AT_ONCE ? receipts[receipts.length - 1].txnId : null });
+  })
+);
 
 export interface RestoreReport {
   /** Entries put back. */
@@ -142,7 +187,7 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
   const accMap = new Map<string, string>();
   {
     const have = await c.query(
-      `SELECT a.id::text, a.name, a.opening,
+      `SELECT a.id::text, a.name, a.opening, a.sms_balance AS reported,
               EXISTS (SELECT 1 FROM txns t WHERE t.user_id = a.user_id AND (t.acc_id = a.id OR t.to_acc_id = a.id)) AS used
        FROM accounts a WHERE a.user_id = $1`,
       [uid]
@@ -156,23 +201,39 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
         continue;
       }
       const opening = num(a.opening);
+      // The balance the bank last reported (or the person typed in), and when:
+      // together they are the account's balance, whatever its opening was.
+      const reportedAt = when(a.smsBalanceTs);
+      const reported = reportedAt ? numOrNull(a.smsBalance) : null;
+      const links = list(a.smsLinks).filter((l) => text(l.sender));
+      const link = async (id: string) => {
+        for (const l of links)
+          await c.query('INSERT INTO account_links (user_id, acc_id, sender, card) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [
+            uid, id, str(l.sender).trim().slice(0, 40), str(l.card).trim().slice(0, 40),
+          ]);
+      };
       const found = byName.get(key(name));
       if (found) {
         accMap.set(str(a.id), found.id);
+        await link(found.id);
         // A new account starts with Orpit's own empty "Cash" and "Bank". If the
         // one here has never been used, the backup's opening balance is the
         // right one; one that's been used keeps its own.
         if (!found.used && num(found.opening) === 0 && opening !== 0) {
           await c.query('UPDATE accounts SET opening = $1 WHERE id = $2 AND user_id = $3', [opening, found.id, uid]);
         }
+        if (!found.used && found.reported === null && reported !== null) {
+          await c.query('UPDATE accounts SET sms_balance = $1, sms_balance_ts = $2 WHERE id = $3 AND user_id = $4', [reported, reportedAt, found.id, uid]);
+        }
         r.skipped++;
         continue;
       }
       const row = await c.query(
-        'INSERT INTO accounts (user_id, name, type, color, opening, sort) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id::text',
-        [uid, name, str(a.type, 'Bank'), str(a.color, 'blue'), opening, sort++]
+        'INSERT INTO accounts (user_id, name, type, color, opening, sms_balance, sms_balance_ts, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::text',
+        [uid, name, str(a.type, 'Bank'), str(a.color, 'blue'), opening, reported, reported === null ? null : reportedAt, sort++]
       );
       accMap.set(str(a.id), row.rows[0].id);
+      await link(row.rows[0].id);
       byName.set(key(name), { id: row.rows[0].id, opening, used: true });
       r.added++;
     }
@@ -200,9 +261,12 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
     }
   }
 
-  // ---- Times of day: taken from the file only if this account has none yet ----
+  // ---- Currency, while nothing here has an amount in another one; times of day, if this account has none yet ----
   {
     const p = (d.profile && typeof d.profile === 'object' ? d.profile : {}) as Row;
+    if (typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency)) {
+      await c.query('UPDATE users SET currency = $1 WHERE id = $2 AND NOT EXISTS (SELECT 1 FROM txns WHERE user_id = $2)', [p.currency, uid]);
+    }
     const sections = p.sections === undefined ? null : cleanSections(p.sections);
     if (sections && sections.length) {
       await c.query('UPDATE users SET day_sections = $1 WHERE id = $2 AND day_sections IS NULL', [JSON.stringify(sections), uid]);
@@ -238,12 +302,12 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       }
       const goal = auto ? Math.round(num(h.goal, STEP_GOAL)) : null;
       const row = await c.query(
-        `INSERT INTO habits (user_id, name, color, target, days, why, cue, reminder_time, paused, archived, sort, auto, goal, created_at, slot)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14, now()),$15) RETURNING id::text`,
+        `INSERT INTO habits (user_id, name, color, target, days, why, cue, reminder_time, paused, archived, sort, auto, goal, created_at, slot, since)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14, now()),$15,$16) RETURNING id::text`,
         [
           uid, name, str(h.color, 'teal'), str(h.target, 'Daily'), /^[01]{7}$/.test(h.days) ? h.days : '1111111',
           text(h.why), text(h.cue), /^\d{2}:\d{2}$/.test(h.reminderTime) ? h.reminderTime : null, !!h.paused, !!h.archived,
-          sort++, auto, goal, when(h.createdAt), cleanSlot(h.slot) ?? null,
+          sort++, auto, goal, when(h.createdAt), cleanSlot(h.slot) ?? null, dayOk(h.since) ? h.since : null,
         ]
       );
       habitMap.set(str(h.id), row.rows[0].id);
@@ -320,8 +384,8 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       }
       const a = acc(x.accId);
       const row = await c.query(
-        'INSERT INTO recurring (user_id, name, cat, acc_id, amount, freq, next_ts, income, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id::text',
-        [uid, name, str(x.cat, 'Other'), a ?? null, num(x.amount), str(x.freq, 'Monthly'), when(x.nextTs), !!x.income, sort++]
+        'INSERT INTO recurring (user_id, name, cat, acc_id, amount, freq, next_ts, income, sort, due_day) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text',
+        [uid, name, str(x.cat, 'Other'), a ?? null, num(x.amount), str(x.freq, 'Monthly'), when(x.nextTs), !!x.income, sort++, cleanDueDay(x.dueDay)]
       );
       recurringMap.set(str(x.id), row.rows[0].id);
       have.set(k, row.rows[0].id);
@@ -365,6 +429,28 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       }
       await c.query('INSERT INTO budgets (user_id, cat, limit_amt, rollover, sort) VALUES ($1,$2,$3,$4,$5)', [uid, cat, num(x.limit), !!x.rollover, sort++]);
       have.add(key(cat));
+      r.added++;
+    }
+  }
+
+  // ---- "Counting since" dates ----
+  {
+    const have = new Set((await c.query(`SELECT name, to_char(since, 'YYYY-MM-DD') AS since FROM milestones WHERE user_id = $1`, [uid])).rows.map((x) => `${key(x.name)}|${x.since}`));
+    let sort = await sortFrom('milestones');
+    for (const x of list(d.milestones)) {
+      const name = text(x.name)?.slice(0, 60);
+      // Any real date: people count from long before Orpit, and to days ahead.
+      const since = DAY.test(x.since) && !Number.isNaN(Date.parse(`${x.since}T00:00:00Z`)) ? x.since : null;
+      if (!name || !since) {
+        r.failed++;
+        continue;
+      }
+      if (have.has(`${key(name)}|${since}`)) {
+        r.skipped++;
+        continue;
+      }
+      await c.query('INSERT INTO milestones (user_id, name, since, color, icon, sort) VALUES ($1,$2,$3,$4,$5,$6)', [uid, name, since, str(x.color, 'indigo'), str(x.icon, 'star'), sort++]);
+      have.add(`${key(name)}|${since}`);
       r.added++;
     }
   }
@@ -449,10 +535,14 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
     ['user_id', 'hours', 'quality', 'bed_h', 'wake_h', 'note', 'source', 'ext_id', 'ts']
   );
 
+  const TXNS = `SELECT id::text, ${TS('ts')}, name, amount, income, acc_id::text AS a, to_acc_id::text AS b, sms_key AS "smsKey" FROM txns WHERE user_id = $1`;
+  const txnKey = (x: Row) => `${ms(x.ts)}|${key(x.name)}|${num(x.amount)}|${!!x.income}|${x.a ?? ''}|${x.b ?? ''}`;
+  /** Each entry in the file by its old id, as it's told apart here: what receipts are hung on. */
+  const fileTxns = new Map<string, { key: string; sms: string | null }>();
   await batch(
     list(d.txns),
-    `SELECT ${TS('ts')}, name, amount, income, acc_id::text AS a, to_acc_id::text AS b FROM txns WHERE user_id = $1`,
-    (x) => `${ms(x.ts)}|${key(x.name)}|${num(x.amount)}|${!!x.income}|${x.a ?? ''}|${x.b ?? ''}`,
+    TXNS,
+    txnKey,
     (x) => {
       const ts = when(x.ts);
       const amount = numOrNull(x.amount);
@@ -467,17 +557,50 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       // Files from before Orpit wrote `income` down: a positive amount was income.
       const income = !transfer && !adjust && (typeof x.income === 'boolean' ? x.income : amount > 0);
       const name = text(x.name) ?? 'Entry';
+      const k = `${ts.getTime()}|${key(name)}|${amount}|${income}|${from ?? ''}|${to ?? ''}`;
+      const sms = text(x.smsKey)?.slice(0, 200) ?? null;
+      fileTxns.set(str(x.id), { key: k, sms });
       return {
-        key: `${ts.getTime()}|${key(name)}|${amount}|${income}|${from ?? ''}|${to ?? ''}`,
+        key: k,
         values: [
           uid, name, transfer ? 'Transfer' : adjust ? 'Adjustment' : str(x.cat, 'Other'), amount, income, from, to, adjust,
-          text(x.note), !!x.review, recurringMap.get(str(x.recurringId)) ?? null, ts,
+          text(x.note), !!x.review, recurringMap.get(str(x.recurringId)) ?? null, sms,
+          sms ? (text(x.pairKey)?.slice(0, 200) ?? null) : null, !!sms && !!x.auto, ts,
         ],
       };
     },
     'txns',
-    ['user_id', 'name', 'cat', 'amount', 'income', 'acc_id', 'to_acc_id', 'adjust', 'note', 'review', 'recurring_id', 'ts']
+    ['user_id', 'name', 'cat', 'amount', 'income', 'acc_id', 'to_acc_id', 'adjust', 'note', 'review', 'recurring_id', 'sms_key', 'pair_key', 'auto', 'ts']
   );
+
+  // ---- Receipts, onto the entry each belongs to; one that already has its own keeps it ----
+  const receipts = list(d.receipts);
+  if (receipts.length) {
+    const byKey = new Map<string, string>();
+    const bySms = new Map<string, string>();
+    for (const x of (await c.query(TXNS, [uid])).rows) {
+      byKey.set(txnKey(x), x.id);
+      if (x.smsKey) bySms.set(x.smsKey, x.id);
+    }
+    const rows: unknown[][] = [];
+    for (const x of receipts) {
+      const f = fileTxns.get(str(x.txnId));
+      const id = f && (byKey.get(f.key) ?? (f.sms ? bySms.get(f.sms) : undefined));
+      const data = cleanPhoto(x.data);
+      if (!id || !data) r.failed++;
+      else rows.push([id, uid, data]);
+    }
+    const n = await insertMany(c, 'txn_photos', ['txn_id', 'user_id', 'data'], rows);
+    r.added += n;
+    r.skipped += rows.length - n;
+  }
+
+  for (const x of list(d.ignored)) {
+    const k = text(x.key)?.slice(0, 200);
+    if (!k) continue;
+    if (x.kind === 'sms') await c.query('INSERT INTO sms_ignored (user_id, sms_key) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, k]);
+    if (x.kind === 'health') await c.query('INSERT INTO health_ignored (user_id, ext_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, k]);
+  }
 
   await batch(
     list(d.countLogs),

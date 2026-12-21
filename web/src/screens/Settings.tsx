@@ -5,8 +5,7 @@ import { ago } from '../lib/format';
 import { currencyFlag, currencyName, currencySymbol } from '../lib/currencies';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { exportStepLabel, useDeleteAccount, useExportData } from '../lib/dataActions';
-import { EXPORT_JSON } from '../lib/exportFiles';
-import { unzipStored } from '../lib/zip';
+import { importBackup, readBackupFile } from '../lib/backupFile';
 import { setUsageSharing } from '../lib/usage';
 import { lockAvailable, lockEnabled, setLockEnabled, unlock } from '../lib/appLock';
 import { BackButton, Pressable, SectionLabel, Segmented, toggleTrack, toggleKnob, chip } from '../ui';
@@ -318,11 +317,7 @@ export function Settings() {
       if (!file) return;
       try {
         // The export zip as it is, or the JSON file inside it.
-        const isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip';
-        const json = isZip ? unzipStored(new Uint8Array(await file.arrayBuffer()), EXPORT_JSON) : null;
-        if (isZip && !json) throw new Error(t('That file couldn\'t be read'));
-        const parsed = JSON.parse(json ? new TextDecoder().decode(json) : await file.text());
-        const r = await api.importData(parsed);
+        const r = await importBackup(readBackupFile(new Uint8Array(await file.arrayBuffer())), api.importData);
         applyState(r.state);
         const said = r.added ? t('Imported {added} items', { added: r.added }) : t('Nothing new to import');
         showToast(r.failed ? `${said} · ${tn(r.failed, '{n} entry couldn’t be read', '{n} entries couldn’t be read')}` : said);

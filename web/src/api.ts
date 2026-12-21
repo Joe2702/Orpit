@@ -1,6 +1,7 @@
 import type { AppState, WorkoutSet, PartnerState, Page, PageLook, Stroke } from './types';
 import type { SmsRow } from './lib/ledger';
 import { track, type UsageName } from './lib/usage';
+import { dayKey } from './lib/format';
 import { serverError } from './lib/serverError';
 
 export interface AdminMetrics {
@@ -63,7 +64,7 @@ export const whenSessionOver = (fn: () => void) => void (onSessionOver = fn);
  * rest leave room for the server to wake; and a few move years of entries.
  */
 function patience(path: string, queueable: boolean): number {
-  if (/^\/(export|import|txns\/sms|health\/import|fitbit\/sync)$/.test(path)) return 300_000;
+  if (/^\/(export|import|txns\/sms|health\/import|fitbit\/sync)\b/.test(path)) return 300_000;
   return queueable ? 25_000 : 75_000;
 }
 
@@ -131,6 +132,8 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string, r
           'Content-Type': 'application/json',
           // So the server writes its emails in the app's language.
           'X-Orpit-Lang': getLang(),
+          // The day it is here: a habit made at 1 a.m. starts today, not on the server's yesterday.
+          'X-Orpit-Day': dayKey(),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(id ? { 'x-orbit-op-id': id } : {}),
           ...(opts.headers || {}),
@@ -320,6 +323,7 @@ export const api = {
    * export before deleting their account.
    */
   exportAll: () => request<Record<string, unknown>>('/export'),
+  exportReceipts: (after: string) => request<{ receipts: { txnId: string; data: string }[]; next: string | null }>(`/export/receipts?after=${after}`),
 
   updateMe: (
     patch: Partial<
@@ -583,7 +587,7 @@ export const api = {
 
   addRecurring: (b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number | null }) =>
     request<AppState>('/recurring', { method: 'POST', body: JSON.stringify(b) }),
-  editRecurring: (id: string, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean }) =>
+  editRecurring: (id: string, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number }) =>
     request<AppState>(`/recurring/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
   deleteRecurring: (id: string) => request<AppState>(`/recurring/${id}`, { method: 'DELETE' }),
 

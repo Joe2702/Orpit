@@ -73,7 +73,7 @@ function page(title: string, body: string, lang: Lang = 'en'): string {
 <body>
 <a class="lang" href="?lang=${ar ? 'en' : 'ar'}" lang="${ar ? 'en' : 'ar'}">${ar ? 'English' : 'العربية'}</a>
 ${body}
-<div class="foot">Orpit · <a href="/privacy${q}">${ar ? 'سياسة الخصوصية' : 'Privacy policy'}</a> · <a href="/delete-account${q}">${ar ? 'حذف حسابك' : 'Delete your account'}</a> · <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></div>
+<div class="foot">Orpit · <a href="/support${q}">${ar ? 'المساعدة' : 'Support'}</a> · <a href="/privacy${q}">${ar ? 'سياسة الخصوصية' : 'Privacy policy'}</a> · <a href="/delete-account${q}">${ar ? 'حذف حسابك' : 'Delete your account'}</a> · <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></div>
 </body>
 </html>`;
 }
@@ -195,8 +195,8 @@ app or from this page.</p>
     <li>Open Orpit and sign in.</li>
     <li>Go to <strong>Profile</strong> (the last tab).</li>
     <li>Scroll to the end and tap <strong>Delete my account</strong>.</li>
-    <li>Confirm, then enter your password. The account is deleted straight away
-        and you are signed out.</li>
+    <li>Confirm, with your password if you have one. The account is deleted
+        straight away and you are signed out.</li>
   </ul>
 </div>
 
@@ -250,7 +250,7 @@ const DELETE_AR = `
     <li>افتح Orpit وسجّل الدخول.</li>
     <li>اذهب إلى <strong>حسابي</strong> (آخر تبويب).</li>
     <li>انزل إلى النهاية واضغط <strong>حذف حسابي</strong>.</li>
-    <li>أكّد، ثم أدخل كلمة المرور. يُحذف الحساب فورًا ويُسجَّل خروجك.</li>
+    <li>أكّد، بكلمة المرور إن كانت لديك واحدة. يُحذف الحساب فورًا ويُسجَّل خروجك.</li>
   </ul>
 </div>
 
@@ -314,6 +314,49 @@ export function deletionPages(lang: Lang) {
   };
 }
 
+/** Help for anyone, with or without an account: the support address both stores ask for. */
+export function supportPages(lang: Lang) {
+  const ar = lang === 'ar';
+  const q = ar ? '?lang=ar' : '';
+  const field = 'style="flex:1 1 100%;box-sizing:border-box;font:inherit;padding:11px 14px;border-radius:12px;border:1px solid #cfcce3;background:transparent;color:inherit"';
+  const form = (email: string, message: string, send: string) => `<div class="box">
+  <form method="post" action="/support/send${q}">
+    <input type="email" name="email" required maxlength="200" placeholder="you@example.com" autocomplete="email" aria-label="${email}">
+    <textarea name="message" required maxlength="4000" rows="6" placeholder="${message}" aria-label="${message}" ${field}></textarea>
+    <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+    <button type="submit">${send}</button>
+  </form>
+</div>`;
+  return {
+    title: ar ? 'المساعدة' : 'Support',
+    form: ar
+      ? `<h1>كيف نساعدك؟</h1>
+<p>اكتب لنا ما حدث أو ما تحتاجه، وسنرد على بريدك.</p>
+${form('البريد الإلكتروني', 'رسالتك', 'إرسال')}
+<h2>إجابات سريعة</h2>
+<ul>
+  <li><strong>نسيت كلمة المرور؟</strong> اضغط «نسيت كلمة المرور» في شاشة تسجيل الدخول، وسنرسل إليك رابطًا.</li>
+  <li><strong>تريد نسخة من بياناتك؟</strong> يمكنك تصدير كل شيء من إعدادات التطبيق أو الموقع.</li>
+  <li><strong>تريد حذف حسابك؟</strong> من التطبيق، أو من <a href="/delete-account${q}">هذه الصفحة</a>.</li>
+</ul>`
+      : `<h1>How can we help?</h1>
+<p>Tell us what happened or what you need, and we'll answer by email.</p>
+${form('Email', 'Your message', 'Send')}
+<h2>Quick answers</h2>
+<ul>
+  <li><strong>Forgot your password?</strong> Use the forgot password link on the sign-in screen and we'll email you a link.</li>
+  <li><strong>Want a copy of your data?</strong> Export everything from Settings, in the app or on the website.</li>
+  <li><strong>Want to delete your account?</strong> Do it in the app, or from <a href="/delete-account${q}">this page</a>.</li>
+</ul>`,
+    sent: ar
+      ? `<h1>وصلتنا رسالتك</h1><p>شكرًا لك. سنرد على البريد الذي كتبته.</p>`
+      : `<h1>We've got your message</h1><p>Thank you. We'll answer at the email address you gave.</p>`,
+    incomplete: ar
+      ? `<h1>لم تُرسل رسالتك</h1><p>نحتاج إلى بريد إلكتروني صحيح ورسالة. <a href="/support${q}">حاول مرة أخرى</a>.</p>`
+      : `<h1>Your message wasn't sent</h1><p>We need a valid email address and a message. <a href="/support${q}">Try again</a>.</p>`,
+  };
+}
+
 /** A full page in the reader's language, for routes outside this router. */
 export const legalPage = (lang: Lang, title: string, body: string): string => page(title, body, lang);
 
@@ -334,3 +377,4 @@ legalRouter.get('/privacy', privacy);
 legalRouter.get('/privacy-policy', privacy);
 legalRouter.get('/delete-account', deletion);
 legalRouter.get('/account-deletion', deletion);
+legalRouter.get('/support', serve(['Support', 'المساعدة'], (lang) => supportPages(lang).form));

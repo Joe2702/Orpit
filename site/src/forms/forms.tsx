@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import type { Account, AppState, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
-import { daysLabel, dayKey, fmtClock, money, parseClock } from '@core/lib/format';
+import { dueTs, firstDue } from '@core/lib/due';
+import { daysLabel, dayKey, fmtClock, hm, money, parseClock } from '@core/lib/format';
+import { sameNight } from '@core/lib/nights';
 import { accountBalance } from '@core/lib/ledger';
 import { derive, endOfToday } from '@core/lib/derive';
 import { savedTxnMessage, workoutLoggedMessage } from '@core/lib/endings';
@@ -311,6 +313,7 @@ export function WorkoutForm({ workout, onClose }: { workout?: Workout; onClose: 
 }
 
 export function NightForm({ night, onClose }: { night?: Night; onClose: () => void }) {
+  const s = useData();
   const { busy, run } = useSave();
   const remove = useRemove();
   const [day, setDay] = useState(dayKey(night?.ts ?? Date.now()));
@@ -321,8 +324,11 @@ export function NightForm({ night, onClose }: { night?: Night; onClose: () => vo
   const bedH = fromHHMM(bed);
   const wakeH = fromHHMM(wake);
   const hours = (((wakeH - bedH) % 24) + 24) % 24;
+  const ts = new Date(`${day}T${wake || '07:00'}`).getTime();
+  // Logged already (by hand, or by the health app): the server puts that one
+  // right instead of counting the night twice.
+  const logged = night ? undefined : sameNight(s.nights, ts);
   const save = () => {
-    const ts = new Date(`${day}T${wake || '07:00'}`).getTime();
     const body = { hours: Math.round(hours * 100) / 100, quality, bedH, wakeH, note: note.trim() || null, ts };
     // One change to the same night: it keeps where it came from, and a failed
     // save leaves it exactly as it was.
@@ -358,6 +364,11 @@ export function NightForm({ night, onClose }: { night?: Night; onClose: () => vo
         <Field label={t('Note')} full>
           <textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
+        {logged && (
+          <div className="full muted" role="status" style={{ fontSize: 14 }}>
+            {t('You already logged {duration} for this night. Saving replaces it.', { duration: hm(logged.hours) })}
+          </div>
+        )}
       </div>
     </Dialog>
   );
@@ -867,12 +878,15 @@ export function BillForm({ bill, onClose }: { bill?: Recurring; onClose: () => v
   const [cat, setCat] = useState(bill?.cat || cats[0]?.name || 'Other');
   const [accId, setAccId] = useState(bill?.accId || '');
   const [freq, setFreq] = useState<string>(bill?.freq || 'Monthly');
-  const [next, setNext] = useState(bill?.nextTs ? dayKey(bill.nextTs) : dayKey(Date.now()));
+  // The date it stands on, until another is picked; a new one starts a period from today.
+  const due = bill?.nextTs ? dayKey(bill.nextTs) : null;
+  const [picked, setPicked] = useState<string | null>(null);
+  const next = picked ?? due ?? firstDue(freq);
   const save = () => {
     const a = positive(amount);
     if (!name.trim() || !a) return;
-    const body = { name: name.trim(), cat, accId: accId || null, amount: a, freq, income };
-    run(() => (bill ? api.editBill(bill.id, body) : api.addBill({ ...body, nextTs: new Date(`${next}T09:00`).getTime() })), t('Saved'), onClose);
+    const body = { name: name.trim(), cat, accId: accId || null, amount: a, freq, income, ...(next === due ? {} : { nextTs: dueTs(next) }) };
+    run(() => (bill ? api.editBill(bill.id, body) : api.addBill(body)), t('Saved'), onClose);
   };
   return (
     <Dialog
@@ -912,11 +926,9 @@ export function BillForm({ bill, onClose }: { bill?: Recurring; onClose: () => v
             ))}
           </select>
         </Field>
-        {!bill && (
-          <Field label={t('Next one')}>
-            <input className="input" type="date" value={next} onChange={(e) => setNext(e.target.value)} />
-          </Field>
-        )}
+        <Field label={t('Next one')}>
+          <input className="input" type="date" value={next} min={dayKey()} onChange={(e) => e.target.value && setPicked(e.target.value)} />
+        </Field>
         <Field label={t('Category')}>
           <select className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
             {[...new Set([cat, ...cats.map((c) => c.name)])].map((c) => (
@@ -944,13 +956,15 @@ export function BillForm({ bill, onClose }: { bill?: Recurring; onClose: () => v
 export function FcatForm({ cat, onClose }: { cat?: FCat; onClose: () => void }) {
   const { busy, run } = useSave();
   const remove = useRemove();
-  const [name, setName] = useState(cat?.name || '');
+  // Orpit's own categories show in the reader's language; left alone, the name stays the one it was.
+  const shown = cat ? tData(cat.name) : '';
+  const [name, setName] = useState(shown);
   const [kind, setKind] = useState<'expense' | 'income'>(cat?.kind || 'expense');
   const [icon, setIcon] = useState(cat?.icon || 'other');
   // Not picked any more: the icon is red for spending and green for income,
   // as on the phone. The one saved before is kept.
   const color = cat?.color || (kind === 'income' ? 'emerald' : 'coral');
-  const save = () => name.trim() && run(() => (cat ? api.editFcat(cat.id, { name: name.trim(), icon, color, kind }) : api.addFcat({ name: name.trim(), icon, color, kind })), t('Saved'), onClose);
+  const save = () => name.trim() && run(() => (cat ? api.editFcat(cat.id, { name: name.trim() === shown ? cat.name : name.trim(), icon, color, kind }) : api.addFcat({ name: name.trim(), icon, color, kind })), t('Saved'), onClose);
   return (
     <Dialog
       title={cat ? t('Edit category') : t('New category')}

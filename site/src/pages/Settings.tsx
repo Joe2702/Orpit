@@ -3,7 +3,10 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { useStore, useData } from '../store';
 import { SKINS, loadSkinFonts } from '@core/lib/skins';
 import { api, setToken } from '../api';
+import { fetchBackup, importBackup, readBackupFile, receiptFiles } from '@core/lib/backupFile';
 import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
+import { buildExportZip, exportName } from '@core/lib/exportFiles';
+import { dayKey } from '@core/lib/format';
 import { getDigits, setDigits } from '@core/i18n';
 import { t, tk, tn, getLang, setLangPref } from '../i18n';
 import { Avatar, Button, Dialog, Field, FormFoot, Seg, Switch } from '../ui/kit';
@@ -319,23 +322,29 @@ function Data() {
   const { toast, replace, signOut } = useStore();
   const file = useRef<HTMLInputElement>(null);
   const [del, setDel] = useState(false);
-  const json = async () => {
+  const [saving, setSaving] = useState(false);
+  // The same zip the phone app saves (web/src/lib/backupFile.ts).
+  const everything = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
-      const data = await api.exportAll();
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const { all, receipts } = await fetchBackup(api);
+      const zip = buildExportZip(all, { wCats: s.wCats, habits: s.habits }, Date.now(), receiptFiles(receipts, all.txns || [], dayKey));
+      const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `orbit-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = exportName();
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : t('That didn’t work'), { bad: true });
+    } catch {
+      toast(t('Couldn’t get your whole history, so nothing was saved. Check your connection and try again.'), { bad: true });
     }
+    setSaving(false);
   };
   const csv = (k: ExportKind) => saveCsv(k, s, toast);
   const restore = async (f: File) => {
     try {
-      const r = await api.importData(JSON.parse(await f.text()));
+      const r = await importBackup(readBackupFile(new Uint8Array(await f.arrayBuffer())), api.importData);
       replace(r.state);
       const said = r.added ? t('Added {n} entries', { n: r.added }) : t('Nothing new to import');
       toast(r.failed ? `${said} · ${tn(r.failed, '{n} entry couldn’t be read', '{n} entries couldn’t be read')}` : said, { bad: r.failed > 0 });
@@ -345,8 +354,8 @@ function Data() {
   };
   return (
     <>
-      <Row title={t('Download everything')} sub={t('Your whole history in one file, readable by any program.')}>
-        <Button size="sm" icon="download" onClick={json}>JSON</Button>
+      <Row title={t('Download everything')} sub={t('Your whole history in one zip: spreadsheets, receipts, and a file Orpit can bring back.')}>
+        <Button size="sm" icon="download" onClick={everything} disabled={saving}>{saving ? t('Getting your history…') : t('Download')}</Button>
       </Row>
       <Row title={t('Spreadsheets')} sub={t('Open in Excel, Numbers or Google Sheets.')}>
         <Button size="sm" onClick={() => csv('txns')}>{t('Transactions')}</Button>
@@ -354,8 +363,12 @@ function Data() {
         <Button size="sm" onClick={() => csv('sleep')}>{t('Sleep')}</Button>
         <Button size="sm" onClick={() => csv('habits')}>{t('Habits')}</Button>
       </Row>
-      <Row title={t('Bring back an export')} sub={t('Adds what’s missing from an Orpit JSON file. Never deletes anything.')}>
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+      <Row title={t('Bring back an export')} sub={t('Adds what’s missing from an Orpit export. Never deletes anything.')}>
+        <input ref={file} type="file" accept="application/json,.json,application/zip,.zip" hidden onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = ''; // so the same file can be chosen again
+          if (f) void restore(f);
+        }} />
         <Button size="sm" icon="upload" onClick={() => file.current?.click()}>{t('Choose file')}</Button>
       </Row>
       <Row title={t('Delete your account')} sub={t('Everything goes, on every device, for good. Download it first if you want to keep it.')}>

@@ -3,6 +3,7 @@
 
 import type { AppState, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
 import { getLang } from './i18n';
+import { dayKey } from '@core/lib/format';
 import { serverError } from '@core/lib/serverError';
 import { networkMessage, serverMessage, sessionEnded, TOKEN_KEY as TOKEN } from '@core/lib/offline';
 
@@ -32,7 +33,7 @@ export class ApiError extends Error {
 }
 
 /** How long to wait for an answer: long enough for the server to wake, and for years of entries to move. */
-const patience = (path: string) => (/^\/(export|import)$/.test(path) ? 300_000 : 75_000);
+const patience = (path: string) => (/^\/(export|import)\b/.test(path) ? 300_000 : 75_000);
 
 async function req<T = AppState>(path: string, method = 'GET', body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const token = getToken();
@@ -48,6 +49,8 @@ async function req<T = AppState>(path: string, method = 'GET', body?: unknown, h
       headers: {
         'Content-Type': 'application/json',
         'X-Orpit-Lang': getLang(),
+        // The day it is here: a habit made at 1 a.m. starts today, not on the server's yesterday.
+        'X-Orpit-Day': dayKey(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
@@ -103,6 +106,7 @@ export const api = {
   sendVerify: () => req<{ ok: boolean; already?: boolean }>('/verify/send', 'POST'),
   state: () => req('/state'),
   exportAll: () => req<Record<string, unknown>>('/export'),
+  exportReceipts: (after: string) => req<{ receipts: { txnId: string; data: string }[]; next: string | null }>(`/export/receipts?after=${after}`),
   /** The developer's numbers (orpitapp.com/admin), behind the admin password. */
   adminMetrics: (password: string) => req<AdminMetrics>('/admin/metrics', 'GET', undefined, { 'x-admin-password': password }),
   /** One more visit today, for the active-people numbers; the server drops it if they've turned usage counts off. */
@@ -157,7 +161,7 @@ export const api = {
   editGoal: (id: Id, b: { name: string; target: number; current: number; color: string; dueTs: number | null; accId?: string | null }) => req(`/goals/${id}`, 'PATCH', b),
   deleteGoal: (id: Id) => req(`/goals/${id}`, 'DELETE'),
   addBill: (b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number | null }) => req('/recurring', 'POST', b),
-  editBill: (id: Id, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean }) => req(`/recurring/${id}`, 'PATCH', b),
+  editBill: (id: Id, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number }) => req(`/recurring/${id}`, 'PATCH', b),
   deleteBill: (id: Id) => req(`/recurring/${id}`, 'DELETE'),
 
   // Counters

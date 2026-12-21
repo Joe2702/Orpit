@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import type { AppState, Habit, Page, StepDay, Txn } from '../types';
+import { nextDue } from './due';
 import { dayKey } from './format';
+import { sameNight } from './nights';
 import { serverError } from './serverError';
 import { STEP_GOAL } from './steps';
 import { toBackup } from './guestImport';
@@ -275,6 +277,14 @@ const fail = (msg: string): never => {
   throw new GuestError(serverError(msg));
 };
 
+/** The due date someone picked, and the day of the month it aims for from then on; null when none was sent. */
+function dueFields(b: Body, now: number): { nextTs: number; dueDay: number } | null {
+  if (b.nextTs == null || b.nextTs === '') return null;
+  const ms = Number(b.nextTs);
+  if (!Number.isFinite(ms) || ms < now - 32 * 86_400_000) fail('Pick a date');
+  return { nextTs: ms, dueDay: new Date(ms).getDate() };
+}
+
 /** Every list with ids, for the next free one. */
 const ID_LISTS = ['habits', 'wCats', 'workouts', 'nights', 'txns', 'accounts', 'fcats', 'budgets', 'goals', 'recurring', 'counters', 'countLogs', 'milestones', 'todoLists', 'todos', 'wTemplates'] as const;
 // Numeric like the server's, so nothing that checks an id's shape treats these differently.
@@ -404,14 +414,6 @@ function autoTickSteps(db: Db): string[] {
   return ticked;
 }
 
-function advance(from: number, freq: string): number {
-  const d = new Date(from);
-  if (freq === 'Weekly') d.setDate(d.getDate() + 7);
-  else if (freq === 'Yearly') d.setFullYear(d.getFullYear() + 1);
-  else d.setMonth(d.getMonth() + 1);
-  return d.getTime();
-}
-
 const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /**
  * Bills and income that fell due become entries, unless one that matches is
@@ -436,7 +438,8 @@ function postDueRecurring(db: Db, now: number): void {
           id: newId(db), name: r.name, cat: r.cat, amount: r.income ? amt : -amt, income: !!r.income, accId: r.accId, toAccId: null, adjust: false,
           note: 'Recurring', photo: false, review: false, auto: false, recurringId: r.id, ts: next,
         });
-      next = advance(next, r.freq);
+      r.dueDay ??= new Date(next).getDate();
+      next = nextDue(next, r.freq, r.dueDay);
     }
     r.nextTs = next;
   }
@@ -507,6 +510,9 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     case 'GET /export':
       postDueRecurring(db, now);
       return toBackup(db, now);
+    // A receipt needs an account to be kept in, so there are none here.
+    case 'GET /export/receipts':
+      return { receipts: [], next: null };
 
     case 'PATCH /me': {
       const pr = db.profile;
@@ -635,12 +641,16 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       (db as any)[key] = (db[key] as { id: string }[]).filter((x) => x.id !== id);
       return done();
     }
-    case 'POST /nights':
-      db.nights.push({
-        id: newId(db), hours: numOr(b.hours), quality: numOr(b.quality), bedH: b.bedH != null ? Number(b.bedH) : null,
-        wakeH: b.wakeH != null ? Number(b.wakeH) : null, note: text(b.note), source: null, ts: tsOf(b.ts, now),
-      });
+    case 'POST /nights': {
+      const night = {
+        hours: numOr(b.hours), quality: numOr(b.quality), bedH: b.bedH != null ? Number(b.bedH) : null,
+        wakeH: b.wakeH != null ? Number(b.wakeH) : null, note: text(b.note), ts: tsOf(b.ts, now),
+      };
+      const same = sameNight(db.nights, night.ts);
+      if (same) Object.assign(same, night, { note: night.note ?? same.note });
+      else db.nights.push({ id: newId(db), ...night, source: null });
       return done();
+    }
     case 'PATCH /nights/:id': {
       const hours = Number(b.hours);
       const quality = Number(b.quality);
@@ -763,8 +773,39 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       return done();
     }
     case 'POST /recurring':
-      db.recurring.push({ id: newId(db), ...(shape(db, 'recurring', b, now) as any), nextTs: b.nextTs ? Number(b.nextTs) : now + 30 * 86_400_000 });
+      db.recurring.push({ id: newId(db), ...(shape(db, 'recurring', b, now) as any), ...(dueFields(b, now) ?? { nextTs: now + 30 * 86_400_000, dueDay: null }) });
       return done();
+    case 'PATCH /recurring/:id': {
+      const r = db.recurring.find((x) => x.id === id);
+      if (r) {
+        const next = shape(db, 'recurring', b, now) as unknown as typeof r;
+        // Another rhythm starts from the date it stands on; a date they picked is the day it aims for.
+        Object.assign(r, next.freq === r.freq ? {} : { dueDay: null }, next, dueFields(b, now));
+      }
+      return done();
+    }
+
+    // Entries, budgets and bills hold the category's name, so they follow it.
+    case 'POST /fcats':
+    case 'PATCH /fcats/:id': {
+      const f = shape(db, 'fcats', b, now) as unknown as AppState['fcats'][number];
+      const was = method === 'PATCH' ? find(db.fcats, id, 'Not found') : null;
+      if ((!was || was.name !== f.name || was.kind !== f.kind) && db.fcats.some((c) => c !== was && c.kind === f.kind && c.name.toLowerCase() === f.name.toLowerCase()))
+        fail('You already have a category with that name');
+      if (!was) {
+        db.fcats.push({ ...f, id: newId(db) });
+        return done();
+      }
+      if (f.name !== was.name) {
+        const twin = db.fcats.some((c) => c !== was && c.name === was.name);
+        const mine = (income: boolean) => !twin || income === (was.kind === 'income');
+        for (const x of db.txns) if (x.cat === was.name && !x.toAccId && !x.adjust && mine(x.income)) x.cat = f.name;
+        for (const r of db.recurring) if (r.cat === was.name && mine(!!r.income)) r.cat = f.name;
+        if (mine(false)) for (const x of db.budgets) if (x.cat === was.name) x.cat = f.name;
+      }
+      Object.assign(was, f);
+      return done();
+    }
 
     // ---- Counters and tasks ----
     case 'POST /counters/:id/log': {

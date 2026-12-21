@@ -278,6 +278,8 @@ export interface Recurring {
   freq: 'Weekly' | 'Monthly' | 'Yearly';
   income: boolean;
   nextTs: number | null;
+  /** The day of the month it aims for: the 31st, even when next is 28 February. Null before one was kept. */
+  dueDay?: number | null;
 }
 
 export interface WTemplate {

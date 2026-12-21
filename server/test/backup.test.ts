@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { fetchBackup, importBackup, importParts } from '../../web/src/lib/backupFile';
 import { startServer, Client, type Server } from './harness';
 
 let server: Server;
@@ -88,9 +89,39 @@ async function fullAccount(): Promise<Client> {
   await q(`INSERT INTO todos (user_id, list_id, title, note, due, created_at) VALUES ($1,$2,'Post office','Parcel',$3,$4)`, [errands, at(-2).toISOString().slice(0, 10), at(6)]);
   await q(`INSERT INTO todos (user_id, list_id, title, done_at, created_at) VALUES ($1,$2,'Pay internet',$3,$4)`, [errands, at(1), at(7)]);
 
+  // What the bank last said the balance is, and the messages it goes by.
+  await q(`UPDATE accounts SET sms_balance = 31500.5, sms_balance_ts = $2 WHERE user_id = $1 AND id = $3`, [at(2, 18), bank]);
+  await q(`INSERT INTO account_links (user_id, acc_id, sender, card) VALUES ($1,$2,'CIB','1234'), ($1,$2,'CIB','')`, [bank]);
+  // From a bank message; another one was thrown away, and so was a night from the health app.
+  const uber = await id(
+    `INSERT INTO txns (user_id, name, cat, amount, income, acc_id, sms_key, auto, ts) VALUES ($1,'Uber','Transport',-85,false,$2,'key-uber',true,$3) RETURNING id`,
+    [bank, at(0, 8)]
+  );
+  await q(`INSERT INTO sms_ignored (user_id, sms_key) VALUES ($1,'key-gone')`);
+  await q(`INSERT INTO health_ignored (user_id, ext_id) VALUES ($1,'night-gone')`);
+  const groceries = await id(`SELECT id FROM txns WHERE user_id = $1 AND name = 'Groceries'`);
+  await q(`INSERT INTO txn_photos (txn_id, user_id, data) VALUES ($2,$1,$3), ($4,$1,$5)`, [groceries, PHOTO('groceries'), uber, PHOTO('uber')]);
+  await q(`INSERT INTO milestones (user_id, name, since, color, icon, sort) VALUES ($1,'Since born','1998-05-03','indigo','star',0), ($1,'No sugar','2026-11-30','teal','drop',1)`);
+  await q(`UPDATE recurring SET due_day = 31 WHERE user_id = $1 AND name = 'Rent'`);
+  await q(`UPDATE habits SET since = $2 WHERE user_id = $1 AND name = 'Stretch'`, [at(29).toISOString().slice(0, 10)]);
+  await q(`UPDATE users SET currency = 'USD' WHERE id = $1`);
+
   await c.call('/api/state');
   return c;
 }
+
+const PHOTO = (name: string) => `data:image/jpeg;base64,${Buffer.from(name).toString('base64')}`;
+
+/** Everything the app saves: the entries, then the receipts page by page (web/src/lib/backupFile.ts). */
+const save = async (c: Client) => {
+  const { all, receipts } = await fetchBackup({
+    exportAll: () => c.call<Any>('/api/export'),
+    exportReceipts: (after) => c.call(`/api/export/receipts?after=${after}`),
+  });
+  return { ...all, receipts } as Any;
+};
+/** And how it sends them back. */
+const bring = (c: Client, file: Any) => importBackup(file, (data) => c.call('/api/import', 'POST', { data }));
 
 /** An export with every id swapped for the name of what it points at, so two accounts can be compared. */
 function comparable(e: Any) {
@@ -124,23 +155,27 @@ function comparable(e: Any) {
     todos: sort(e.todos.map((x: Any) => ({ ...strip(x), listId: name(e.todoLists, x.listId) }))),
     wTemplates: sort(e.wTemplates.map((x: Any) => ({ ...strip(x), catId: name(e.wCats, x.catId) }))),
     steps: sort(e.steps),
+    milestones: sort(e.milestones.map(strip)),
+    ignored: sort(e.ignored),
+    receipts: sort((e.receipts || []).map((x: Any) => ({ of: name(e.txns, x.txnId), data: x.data }))),
+    currency: e.profile.currency,
   };
 }
 
 test('restoring a download into a new account gives back the same account', async () => {
   const a = await fullAccount();
-  const file = await a.call<Any>('/api/export');
+  const file = await save(a);
   assert.equal(file.version, 2);
-  for (const k of ['budgets', 'goals', 'recurring', 'wTemplates', 'counters', 'countLogs', 'todoLists', 'todos', 'accounts']) {
+  for (const k of ['milestones', 'receipts', 'ignored', 'budgets', 'goals', 'recurring', 'wTemplates', 'counters', 'countLogs', 'todoLists', 'todos', 'accounts']) {
     assert.ok(file[k].length > 0, `the download has ${k}`);
   }
 
   const b = await new Client(server.base).signup('Restored');
-  const r = await b.call<Report>('/api/import', 'POST', { data: file });
+  const r = await bring(b, file);
   assert.equal(r.failed, 0);
   assert.ok(r.added > 20, `added ${r.added}`);
 
-  const back = await b.call<Any>('/api/export');
+  const back = await save(b);
   const want = comparable(file);
   const got = comparable(back);
   for (const k of Object.keys(want) as (keyof typeof want)[]) assert.deepEqual(got[k], want[k], k);
@@ -157,16 +192,55 @@ test('restoring a download into a new account gives back the same account', asyn
 
 test('restoring the same file again adds nothing', async () => {
   const a = await fullAccount();
-  const file = await a.call<Any>('/api/export');
+  const file = await save(a);
   const b = await new Client(server.base).signup();
-  const first = await b.call<Report>('/api/import', 'POST', { data: file });
-  const again = await b.call<Report>('/api/import', 'POST', { data: file });
+  const first = await bring(b, file);
+  const again = await bring(b, file);
   assert.equal(again.added, 0);
   assert.equal(again.failed, 0);
-  assert.equal(again.skipped, first.added + first.skipped);
+  assert.equal(again.skipped, first.added - file.receipts.length + first.skipped);
   // And into the account it came from: everything is already there.
-  const self = await a.call<Report>('/api/import', 'POST', { data: file });
+  const self = await bring(a, file);
   assert.equal(self.added, 0);
+});
+
+test('a restored account keeps what is its own: its currency, its reported balance, its receipts', async () => {
+  const file = await save(await fullAccount());
+  const c = await new Client(server.base).signup('Has its own');
+  const cib = (await c.call('/api/accounts', 'POST', { name: 'CIB', type: 'Bank', color: 'blue', opening: 0 })).accounts.find((x) => x.name === 'CIB')!;
+  await c.call('/api/txns', 'POST', { name: 'Lunch', cat: 'Food', amount: 100, accId: cib.id });
+  await c.call(`/api/accounts/${cib.id}`, 'PATCH', { name: 'CIB', type: 'Bank', color: 'blue', opening: 0, balanceNow: 777 });
+  assert.equal((await bring(c, file)).failed, 0);
+  await c.call('/api/state');
+  assert.equal(c.state.profile.currency, 'EGP');
+  assert.equal(c.state.accounts.find((x) => x.name === 'CIB')!.smsBalance, 777);
+  // A receipt someone attached here isn't replaced by the file's.
+  const groceries = c.state.txns.find((x) => x.name === 'Groceries')!;
+  await c.call(`/api/txns/${groceries.id}/photo`, 'PUT', { photo: PHOTO('mine') });
+  await bring(c, file);
+  assert.equal((await c.call<{ photo: string }>(`/api/txns/${groceries.id}/photo`)).photo, PHOTO('mine'));
+});
+
+test('receipts come a page at a time, and only your own', async () => {
+  const a = await new Client(server.base).signup('Many receipts');
+  const uid = (await db.query('SELECT id FROM users WHERE email = $1', [a.email])).rows[0].id;
+  await db.query(
+    `WITH t AS (INSERT INTO txns (user_id, name, cat, amount, ts) SELECT $1, 'Shop ' || n, 'Food', -n, now() - n * interval '1 hour' FROM generate_series(1, 45) n RETURNING id, name)
+     INSERT INTO txn_photos (txn_id, user_id, data) SELECT id, $1, 'data:image/jpeg;base64,' || encode(name::bytea, 'base64') FROM t`,
+    [uid]
+  );
+  assert.equal((await a.call<Any>('/api/export/receipts?after=0')).receipts.length, 20);
+  const file = await save(a);
+  assert.equal(file.receipts.length, 45);
+  const b = await new Client(server.base).signup('Someone else');
+  assert.deepEqual((await save(b)).receipts, []);
+  // Sent back in small pieces, every one lands on its own entry.
+  const parts = importParts(file, 200);
+  assert.ok(parts.length > 5);
+  let added = 0;
+  for (const data of parts) added += (await b.call<Report>('/api/import', 'POST', { data })).added;
+  assert.equal(added, 90);
+  assert.deepEqual(comparable(await save(b)).receipts, comparable(file).receipts);
 });
 
 test('a big file comes back whole, and broken entries are counted, not hidden', async () => {

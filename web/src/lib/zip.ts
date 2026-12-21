@@ -121,12 +121,16 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-/**
- * One file out of a zip this module wrote (stored, not compressed), by name;
- * null if it isn't there or was compressed by something else. Lets Import
- * data take the export zip as it is, without unzipping it first.
- */
-export function unzipStored(zip: Uint8Array, name: string): Uint8Array | null {
+/** The other way: base64 back into bytes. */
+export function fromBase64(text: string): Uint8Array {
+  const bin = atob(text);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** Every file in a zip's directory: its name, and its bytes unless something else compressed them. */
+function* zipFiles(zip: Uint8Array): Generator<{ name: string; data: Uint8Array | null }> {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   // The end-of-directory record is the last 22 bytes when there's no comment;
   // search back a little in case another tool added one.
@@ -137,22 +141,39 @@ export function unzipStored(zip: Uint8Array, name: string): Uint8Array | null {
       break;
     }
   }
-  if (end < 0) return null;
+  if (end < 0) return;
   const dec = new TextDecoder();
   let at = view.getUint32(end + 16, true);
   for (let n = view.getUint16(end + 10, true); n > 0 && at + 46 <= zip.length; n--) {
-    if (view.getUint32(at, true) !== 0x02014b50) return null;
+    if (view.getUint32(at, true) !== 0x02014b50) return;
     const method = view.getUint16(at + 10, true);
     const size = view.getUint32(at + 20, true);
     const nameLen = view.getUint16(at + 28, true);
     const skip = nameLen + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
     const local = view.getUint32(at + 42, true);
-    if (dec.decode(zip.subarray(at + 46, at + 46 + nameLen)) === name) {
-      if (method !== 0 || view.getUint32(local, true) !== 0x04034b50) return null;
+    let data: Uint8Array | null = null;
+    if (method === 0 && local + 30 <= zip.length && view.getUint32(local, true) === 0x04034b50) {
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
-      return zip.subarray(start, start + size);
+      data = zip.subarray(start, start + size);
     }
+    yield { name: dec.decode(zip.subarray(at + 46, at + 46 + nameLen)), data };
     at += 46 + skip;
   }
+}
+
+/**
+ * One file out of a zip this module wrote (stored, not compressed), by name;
+ * null if it isn't there or was compressed by something else. Lets Import
+ * data take the export zip as it is, without unzipping it first.
+ */
+export function unzipStored(zip: Uint8Array, name: string): Uint8Array | null {
+  for (const f of zipFiles(zip)) if (f.name === name) return f.data;
   return null;
+}
+
+/** Every stored file under a folder ("receipts/"). */
+export function unzipFolder(zip: Uint8Array, folder: string): { name: string; data: Uint8Array }[] {
+  const out: { name: string; data: Uint8Array }[] = [];
+  for (const f of zipFiles(zip)) if (f.data && f.name.startsWith(folder)) out.push({ name: f.name, data: f.data });
+  return out;
 }

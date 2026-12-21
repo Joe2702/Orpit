@@ -11,7 +11,7 @@ const mem: Record<string, string> = {};
 };
 
 import { freshGuestState, handleGuest } from '../lib/guest';
-import { BACKUP_VERSION, guestPrefs, hasEntries, importPlan, milestonesToAdd, toBackup, uploadGuest, withGuestPrefs } from '../lib/guestImport';
+import { BACKUP_VERSION, guestPrefs, hasEntries, importPlan, toBackup, uploadGuest, withGuestPrefs } from '../lib/guestImport';
 import type { AppState } from '../types';
 
 // From the phone's copy into an account (lib/guestImport.ts). The file must be
@@ -124,12 +124,6 @@ describe('what to do when someone signs in', () => {
     expect(guestPrefs(phone, { ...account, name: '' }).name).toBe('Phone');
   });
 
-  it('“Counting since” dates go up one by one, skipping ones already there', () => {
-    const phone = busyPhone();
-    expect(milestonesToAdd(phone, fresh())).toHaveLength(1);
-    expect(milestonesToAdd(phone, phone)).toHaveLength(0);
-  });
-
   it('a new account shows the phone’s settings at once, intro done, without losing its own fields', () => {
     const phone = fresh();
     phone.profile = { ...phone.profile, introDone: true, theme: 'light', modules: ['habits'], layout: null };
@@ -147,29 +141,19 @@ describe('what to do when someone signs in', () => {
 describe('sending it up', () => {
   const server = () => ({
     importData: vi.fn(async (_d: unknown) => ({ added: 9, skipped: 0, failed: 0, state: freshGuestState(NOW) })),
-    addMilestone: vi.fn(async () => freshGuestState(NOW)),
     updateMe: vi.fn(async () => freshGuestState(NOW)),
   });
 
-  it('sends the settings when asked to, then the export file, then the dates', async () => {
+  it('sends the settings when asked to, then everything in one file', async () => {
     const api = server();
     const phone = busyPhone();
     const r = await uploadGuest(phone, freshGuestState(NOW), true, api as any);
     expect(api.importData).toHaveBeenCalledWith(expect.objectContaining({ version: 2, habits: expect.any(Array) }));
-    expect(api.addMilestone).toHaveBeenCalledTimes(1);
+    expect(api.importData).toHaveBeenCalledWith(expect.objectContaining({ milestones: [expect.objectContaining({ name: 'No smoking', since: '2026-01-01' })] }));
     expect(api.updateMe).toHaveBeenCalledTimes(1);
     // Settings first, so the intro is marked done even if the import fails.
     expect(api.updateMe.mock.invocationCallOrder[0]).toBeLessThan(api.importData.mock.invocationCallOrder[0]);
     expect(r.failed).toBe(0);
-  });
-
-  it('skips dates an earlier, interrupted attempt already added', async () => {
-    const api = server();
-    const phone = busyPhone();
-    // The import's answer is the account now, which already holds the date.
-    api.importData.mockResolvedValueOnce({ added: 0, skipped: 9, failed: 0, state: { ...freshGuestState(NOW), milestones: phone.milestones } });
-    await uploadGuest(phone, freshGuestState(NOW), false, api as any);
-    expect(api.addMilestone).not.toHaveBeenCalled();
   });
 
   it('leaves the account’s settings alone when it has its own', async () => {
@@ -188,7 +172,6 @@ describe('sending it up', () => {
     const api = server();
     api.importData.mockRejectedValueOnce(new Error('offline'));
     await expect(uploadGuest(busyPhone(), freshGuestState(NOW), true, api as any)).rejects.toThrow('offline');
-    expect(api.addMilestone).not.toHaveBeenCalled();
     // The settings went first and are in: sending them again is harmless.
     expect(api.updateMe).toHaveBeenCalledTimes(1);
   });

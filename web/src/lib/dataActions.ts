@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useStore } from '../store';
 import { api } from '../api';
-import { buildExportZip, exportName, fileSize, type FullExport } from './exportFiles';
+import { fetchBackup, receiptFiles } from './backupFile';
+import { buildExportZip, exportName, fileSize } from './exportFiles';
+import { dayKey } from './format';
 import { toBase64 } from './zip';
 import { removeExport, sweepExports } from './exportCache';
 import { t } from '../i18n';
@@ -37,10 +39,9 @@ export function useExportData() {
       // Fetched from the server rather than assembled from state: the client
       // only holds a rolling window, so building the file locally would quietly
       // drop everything older.
-      let all: FullExport & Record<string, unknown>;
+      let got: Awaited<ReturnType<typeof fetchBackup>>;
       try {
-        all = (await api.exportAll()) as FullExport & Record<string, unknown>;
-        if (!all || !Array.isArray(all.txns)) throw new Error('incomplete');
+        got = await fetchBackup(api);
       } catch {
         throw new ExportError(t('Couldn’t get your whole history, so nothing was saved. Check your connection and try again.'));
       }
@@ -52,7 +53,7 @@ export function useExportData() {
       const name = exportName(now);
       let zip: Uint8Array;
       try {
-        zip = buildExportZip(all, { wCats: state.wCats, habits: state.habits }, now);
+        zip = buildExportZip(got.all, { wCats: state.wCats, habits: state.habits }, now, receiptFiles(got.receipts, got.all.txns || [], dayKey));
       } catch {
         throw new ExportError(t('Couldn’t build the export file. Try again.'));
       }

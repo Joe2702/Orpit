@@ -55,6 +55,7 @@ tk('That image is too large — try a smaller photo');
 tk('Amount required');
 tk('Those two can’t be one transfer');
 tk('Category required');
+tk('You already have a category with that name');
 tk('Pick another account');
 tk('Account not found');
 tk('Currency required');

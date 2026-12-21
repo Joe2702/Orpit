@@ -5,7 +5,7 @@
 
 import type { Txn } from '../types';
 import { csvDate, toCsv, type Cell } from './csv';
-import { zipStore } from './zip';
+import { zipStore, type ZipEntry } from './zip';
 import { currentCurrency, dayKey, fmtClock } from './format';
 import { t, tData } from '../i18n';
 
@@ -119,10 +119,10 @@ export const exportName = (now: number = Date.now()) => `Orpit export ${dayKey(n
 
 /**
  * The zip: the server's JSON as it came (the file Import data reads back),
- * then one spreadsheet per area. File names stay English and plain so they
- * sort and open the same on every system.
+ * then one spreadsheet per area, then the receipts (lib/backupFile.ts). File
+ * names stay English and plain so they sort and open the same on every system.
  */
-export function buildExportZip(all: FullExport & Record<string, unknown>, fallback: { wCats: { id: string; name: string }[]; habits: { id: string; name: string }[] }, now: number = Date.now()): Uint8Array {
+export function buildExportZip(all: FullExport & Record<string, unknown>, fallback: { wCats: { id: string; name: string }[]; habits: { id: string; name: string }[] }, now: number = Date.now(), receipts: ZipEntry[] = []): Uint8Array {
   const csv = (x: Table) => toCsv(x.header, x.rows);
   return zipStore(
     [
@@ -133,6 +133,7 @@ export function buildExportZip(all: FullExport & Record<string, unknown>, fallba
       { name: 'money-transactions.csv', data: csv(txnRows(all.txns || [], all.accounts || [])) },
       { name: 'todos.csv', data: csv(todoRows(all)) },
       { name: 'counters.csv', data: csv(counterRows(all)) },
+      ...receipts,
     ],
     new Date(now)
   );

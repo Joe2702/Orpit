@@ -124,7 +124,7 @@ export function Transactions() {
   const download = async () => {
     if (!selRows.length && !filtered) return saveCsv('txns', s, toast, (n) => tn(n, '{n} row saved as a spreadsheet', '{n} rows saved as a spreadsheet'));
     const { header, rows: r } = txnRows(selRows.length ? selRows : rows, s.accounts);
-    downloadCsv(`orbit-transactions-${dayKey()}.csv`, toCsv(header, r));
+    downloadCsv(`orpit-transactions-${dayKey()}.csv`, toCsv(header, r));
     toast(tn(r.length, '{n} row saved as a spreadsheet', '{n} rows saved as a spreadsheet'));
   };
 

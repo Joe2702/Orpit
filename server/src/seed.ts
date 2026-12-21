@@ -7,23 +7,24 @@ export const STEP_GOAL = 8000;
  * Seed a freshly-created user with a *clean* starting point:
  * a few starter habits (with NO history), the structural categories and one
  * account the app needs to function — and no dummy workouts/sleep/transactions.
- * Everything the user then adds is their own real data.
+ * Everything the user then adds is their own real data. `since` is the day it
+ * is where they are, which the habits count from (null: the server's day).
  */
-export async function seedUser(c: PoolClient, userId: number) {
+export async function seedUser(c: PoolClient, userId: number, since: string | null = null) {
   // --- Permanent "Daily Check-In" habit (locked: can't be edited or deleted) ---
   await c.query(
-    `INSERT INTO habits (user_id, name, color, target, days, locked, sort)
-     VALUES ($1,$2,$3,$4,$5,TRUE,$6)`,
-    [userId, 'Daily Check-In', 'indigo', 'Daily', '1111111', -1]
+    `INSERT INTO habits (user_id, name, color, target, days, locked, sort, since)
+     VALUES ($1,$2,$3,$4,$5,TRUE,$6,$7)`,
+    [userId, 'Daily Check-In', 'indigo', 'Daily', '1111111', -1, since]
   );
 
   // --- Steps: ticked by Orpit when the day's steps reach the goal (from the
   // phone's health app). Added for everyone like Daily Check-In, but it can be
   // removed, and the flag stops it coming back once it has been.
   await c.query(
-    `INSERT INTO habits (user_id, name, color, target, days, sort, auto, goal)
-     VALUES ($1,'Steps','emerald','Daily','1111111',-1,'steps',$2)`,
-    [userId, STEP_GOAL]
+    `INSERT INTO habits (user_id, name, color, target, days, sort, auto, goal, since)
+     VALUES ($1,'Steps','emerald','Daily','1111111',-1,'steps',$2,$3)`,
+    [userId, STEP_GOAL, since]
   );
   await c.query('UPDATE users SET steps_habit_added = TRUE WHERE id = $1', [userId]);
 
@@ -37,8 +38,8 @@ export async function seedUser(c: PoolClient, userId: number) {
   let sort = 0;
   for (const h of habits) {
     await c.query(
-      `INSERT INTO habits (user_id, name, color, target, days, sort) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [userId, h.name, h.color, h.target, '1111111', sort++]
+      `INSERT INTO habits (user_id, name, color, target, days, sort, since) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [userId, h.name, h.color, h.target, '1111111', sort++, since]
     );
   }
 

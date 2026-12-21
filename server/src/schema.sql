@@ -245,6 +245,10 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- A message from the support page comes from someone who may have no account.
+ALTER TABLE feedback ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS email TEXT;
+
 -- Achievement badges the user has claimed (JSON array of ids), so the reveal
 -- state follows the account across devices instead of living in localStorage.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS claimed_badges TEXT;
