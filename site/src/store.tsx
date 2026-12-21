@@ -113,7 +113,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setState(s);
       setStatus('in');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
+      if (e instanceof ApiError && e.over) {
         setToken(null);
         setState(null);
         setStatus('out');
@@ -202,9 +202,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // all back puts the screen right instead.
         if (seq.current === mine && optimistic && !crossed.current) setState(before);
         settle();
-        const msg = e instanceof ApiError && e.status === 0 ? t('You’re offline. Nothing was saved.') : e instanceof Error ? e.message : t('That didn’t save.');
+        const msg = e instanceof ApiError && e.status === 0 && navigator.onLine === false ? t('You’re offline. Nothing was saved.') : e instanceof Error ? e.message : t('That didn’t save.');
         toast(msg, { bad: true });
-        if (e instanceof ApiError && e.status === 401) {
+        if (e instanceof ApiError && e.over) {
           setToken(null);
           setStatus('out');
         }

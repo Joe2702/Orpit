@@ -1,8 +1,9 @@
 import express from 'express';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { query, one } from './db.js';
+import { isDbDown, query, one } from './db.js';
 import { requireAuth, signNote, readNote, type AuthedRequest } from './auth.js';
 import { buildState } from './state.js';
+import { answerError } from './wrap.js';
 import { pickLang } from './legal.js';
 
 // Fitbit, read straight from Google. Fitbit keeps sleep and workouts to
@@ -362,6 +363,7 @@ export function fitbitRouter(deps: { importHealth: Import; saveSteps: SaveSteps;
     (fn: (req: AuthedRequest, res: express.Response) => Promise<unknown>) =>
     (req: AuthedRequest, res: express.Response) =>
       fn(req, res).catch((e) => {
+        if (isDbDown(e)) return answerError(e, res, '[fitbit]');
         console.error('[fitbit]', e instanceof GoogleError ? `${e.status} ${e.body.slice(0, 300)}` : e);
         if (!res.headersSent) res.status(502).json({ error: 'Couldn’t reach Fitbit just now. Try again in a moment.' });
       });

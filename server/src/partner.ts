@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, one, tx } from './db.js';
-import { requireAuth, type AuthedRequest } from './auth.js';
+import { requireAuth } from './auth.js';
+import { wrapper } from './wrap.js';
 
 // Accountability partners.
 //
@@ -28,13 +29,7 @@ import { requireAuth, type AuthedRequest } from './auth.js';
 
 export const partnerRouter = express.Router();
 
-const wrap =
-  (fn: (req: AuthedRequest, res: express.Response) => Promise<any>) =>
-  (req: AuthedRequest, res: express.Response) =>
-    fn(req, res).catch((e) => {
-      console.error('[partner]', e);
-      res.status(500).json({ error: 'Server error' });
-    });
+const wrap = wrapper('[partner]');
 
 // ---------------------------------------------------------------------------
 // Shared vocabulary. Mirrors web/src/lib/partner.ts, which is where the same

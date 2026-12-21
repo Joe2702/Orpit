@@ -106,11 +106,11 @@ export function useExportData() {
 
 /**
  * Permanently delete the account (app-store requirement, and the honest
- * counterpart to "your data is yours"). Two confirmations and the password,
- * then sign out.
+ * counterpart to "your data is yours"). Two confirmations and the password (if
+ * the account has one), then sign out.
  */
 export function useDeleteAccount() {
-  const { confirm, askPassword, showToast, signOut } = useStore();
+  const { state, confirm, askPassword, showToast, signOut } = useStore();
   return async () => {
     const ok = await confirm({
       title: t('Delete your account?'),
@@ -125,19 +125,28 @@ export function useDeleteAccount() {
     });
     if (!sure) return;
     // Final gate: prove it's really you. A phone left unlocked on a table
-    // shouldn't be two taps away from erasing the account.
-    const password = await askPassword({
-      title: t('Enter your password'),
-      message: t('Confirm your password to permanently delete this account.'),
-      confirmLabel: t('Delete account'),
-    });
-    if (!password) return;
-    try {
-      await api.deleteMyAccount(password);
-      showToast(t('Account deleted'));
-      signOut();
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : t('Could not delete the account'));
+    // shouldn't be two taps away from erasing the account. Someone who signs in
+    // with Google or Apple has no password to give, so the two questions above
+    // are all there is to ask.
+    if (state?.profile.hasPassword === false) {
+      try {
+        await api.deleteMyAccount('');
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : t('Could not delete the account'));
+        return;
+      }
+    } else {
+      const done = await askPassword({
+        title: t('Enter your password'),
+        message: t('Confirm your password to permanently delete this account.'),
+        confirmLabel: t('Delete account'),
+        ask: 'current',
+        danger: true,
+        submit: ({ current }) => api.deleteMyAccount(current),
+      });
+      if (!done) return;
     }
+    showToast(t('Account deleted'));
+    signOut();
   };
 }

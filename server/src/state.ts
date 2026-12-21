@@ -22,6 +22,7 @@ export async function buildState(userId: number) {
             claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone",
             accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage",
             email_verified AS "emailVerified",
+            (password_hash IS NOT NULL) AS "hasPassword",
             (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt"
      FROM users WHERE id = $1`,
     [userId]

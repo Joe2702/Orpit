@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { deepStack, nextHistory, owningTab } from './lib/nav';
-import { api, flushQueue, getToken, setToken, clearToken, ApiError, probeServer } from './api';
+import { api, flushQueue, getToken, setToken, clearToken, ApiError, probeServer, whenSessionOver } from './api';
 import {
   OfflineQueuedError,
+  account,
   cacheState as cacheOffline,
   readCachedState,
   clearCache,
+  clearCachedState,
   pending as pendingOps,
   subscribe as subscribeOffline,
   isOnline,
@@ -209,9 +211,10 @@ interface StoreCtx {
   confirmState: (ConfirmOpts & { resolve: (v: boolean) => void }) | null;
   closeConfirm: (v: boolean) => void;
   // Password re-entry, for actions too destructive to take on a tap alone.
-  askPassword: (opts: PasswordOpts) => Promise<string | null>;
-  passwordState: (PasswordOpts & { resolve: (v: string | null) => void }) | null;
-  closePassword: (v: string | null) => void;
+  /** Asks in a masked dialog; true once `submit` went through, false if they changed their mind. */
+  askPassword: (opts: PasswordOpts) => Promise<boolean>;
+  passwordState: (PasswordOpts & { resolve: (v: boolean) => void }) | null;
+  closePassword: (v: boolean) => void;
   // Full-screen story: a report (offset 0 = current period, 1 = previous, …) or a month's recap (month 0 to 11).
   report: StoryOpen | null;
   openReport: (k: 'week' | 'month' | 'year', offset?: number) => void;
@@ -248,6 +251,12 @@ export interface PasswordOpts {
   title: string;
   message?: string;
   confirmLabel?: string;
+  /** Which passwords to ask for: the current one, a new one, or both. */
+  ask: 'current' | 'new' | 'both';
+  /** What's asked can't be undone, so its button is red. */
+  danger?: boolean;
+  /** Does it. A failure is shown in the dialog, which stays open to try again. */
+  submit: (a: { current: string; next: string }) => Promise<unknown>;
 }
 
 const Ctx = createContext<StoreCtx | null>(null);
@@ -278,6 +287,20 @@ const initialVerifyToken =
   typeof window !== 'undefined' && window.location.pathname === '/verify'
     ? new URLSearchParams(window.location.search).get('token')
     : null;
+
+/** Whose sign-in ran out on this phone, until someone signs in again. */
+const LAST_ACCOUNT_KEY = 'orbit_last_account';
+
+/** What an account leaves on the phone beside its cached copy. */
+function forgetLast(): void {
+  // Notes opened on this phone are kept beside it (lib/pages.ts).
+  forgetPages();
+  forgetBankHeard();
+  void sweepExports();
+  // The iPhone's widgets and Siri: nothing waiting goes to the next account,
+  // and the Home Screen stops showing this one's habits and money.
+  forgetWidgetQueue(isIOS());
+}
 
 /** Fill in lists that a cached or older-server state may not have. */
 export function withDefaults(s: AppState | null): AppState | null {
@@ -324,6 +347,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // change; once the last is back, the account is fetched again (settle).
   const inFlight = useRef(0);
   const crossed = useRef(false);
+  /** `sync`, defined further down, for what runs before it. */
+  const syncRef = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
@@ -362,6 +387,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /**
+   * The server no longer accepts this phone's sign-in: it ran out, the password
+   * was changed, or the account is gone. Back to signing in, said plainly. What
+   * was logged and not sent yet stays on the phone, marked as this account's
+   * (lib/offline), and goes up when the same person signs in again.
+   */
+  const sessionOver = useCallback(() => {
+    if (!getToken()) return; // already dealt with
+    const waiting = pendingOps();
+    try {
+      const who = account();
+      if (who) localStorage.setItem(LAST_ACCOUNT_KEY, who);
+    } catch {
+      /* private mode */
+    }
+    clearToken();
+    clearCachedState();
+    seqRef.current++; // an answer still on its way isn't shown to nobody
+    setState(null);
+    setCachedOnly(false);
+    setSheet(null);
+    // A fresh stack: nothing to go (or swipe) back to from here.
+    hist.current = [];
+    setAuthMode('signin');
+    setScreen('signin');
+    showToast(
+      waiting
+        ? tn(waiting, 'Please sign in again. {n} entry is kept on this phone and will sync after.', 'Please sign in again. {n} entries are kept on this phone and will sync after.')
+        : t('Please sign in again')
+    );
+  }, [showToast]);
+  useEffect(() => {
+    whenSessionOver(sessionOver);
+  }, [sessionOver]);
+
+  /**
    * Quietly bring the cached state up to date after a cache-first open.
    *
    * Retries while the free host wakes, but never blocks the UI and never shows
@@ -378,24 +438,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       for (const wait of delays) {
         if (wait) await new Promise((r) => setTimeout(r, wait));
         if (!getToken()) return; // signed out while we waited
+        // Entries waiting from before go first: the account fetched without them
+        // would take them off the screen.
+        if (pendingOps() > 0) await syncRef.current();
+        if (pendingOps() > 0) continue; // still waiting: keep showing them
+        const at = seqRef.current;
+        const busy = inFlight.current > 0;
         try {
           const s = await api.getState();
-          const mySeq = ++seqRef.current;
-          setState((cur) => (seqRef.current === mySeq ? s : cur));
+          // A save crossed this: its own answer is newer, or the next try is.
+          if (busy || seqRef.current !== at) continue;
+          setState(s);
           cacheState(s);
           setCachedOnly(false);
           return;
         } catch (e) {
-          if (e instanceof ApiError && e.status === 401) {
-            clearToken();
-            clearCache();
-            setState(null);
-            setCachedOnly(false);
-            // A fresh stack: nothing to go (or swipe) back to from Welcome.
-            hist.current = [];
-            setScreen('welcome');
-            return;
-          }
+          if (e instanceof ApiError && e.status === 401) return; // sessionOver has it
         }
       }
     } finally {
@@ -466,8 +524,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // Only an explicit "bad token" logs the user out; everything else
         // (server waking up, network blip) is retried.
         if (e instanceof ApiError && e.status === 401) {
-          clearToken();
-          setBooting(false);
+          setBooting(false); // sessionOver has signed out and shows Sign in
           setReady(true);
           return;
         }
@@ -514,12 +571,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (opts: ConfirmOpts) => new Promise<boolean>((resolve) => setConfirmState({ ...opts, resolve })),
     []
   );
-  const [passwordState, setPasswordState] = useState<(PasswordOpts & { resolve: (v: string | null) => void }) | null>(null);
+  const [passwordState, setPasswordState] = useState<(PasswordOpts & { resolve: (v: boolean) => void }) | null>(null);
   const askPassword = useCallback(
-    (opts: PasswordOpts) => new Promise<string | null>((resolve) => setPasswordState({ ...opts, resolve })),
+    (opts: PasswordOpts) => new Promise<boolean>((resolve) => setPasswordState({ ...opts, resolve })),
     []
   );
-  const closePassword = useCallback((v: string | null) => {
+  const closePassword = useCallback((v: boolean) => {
     setPasswordState((cur) => {
       cur?.resolve(v);
       return null;
@@ -644,6 +701,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // marked as this account's.
       if (fromGuest === 'on') parkGuest(s.profile.email);
       setToken(token);
+      // After a sign-in that ran out, someone else may be the one signing in:
+      // nothing the last person left on this phone is shown to them.
+      try {
+        const last = localStorage.getItem(LAST_ACCOUNT_KEY);
+        if (last && last !== account()) forgetLast();
+        localStorage.removeItem(LAST_ACCOUNT_KEY);
+      } catch {
+        /* private mode: nothing was kept */
+      }
       setGuest(false);
       const mine = !!fromGuest && ownsGuest(s);
       // A new account shows the phone's settings (intro done, the look) at
@@ -658,6 +724,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       adoptTried.current = true;
       setGuestPending(mine);
       if (mine) void adoptGuest(s, 'ask');
+      // Logged before the last sign-in ran out, and waiting for this one.
+      void syncRef.current();
     },
     [adoptGuest]
   );
@@ -730,17 +798,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(() => {
     const email = stateRef.current?.profile.email;
-    clearToken();
     // Never leave one account's cached data (or unsent writes) on a device
-    // where someone else might sign in next.
+    // where someone else might sign in next. Before the token goes: it says
+    // whose writes they are.
     clearCache();
-    // Notes opened on this phone are kept beside it (lib/pages.ts).
-    forgetPages();
-    forgetBankHeard();
-    void sweepExports();
-    // The iPhone's widgets and Siri: nothing waiting goes to the next account,
-    // and the Home Screen stops showing this one's habits and money.
-    forgetWidgetQueue(isIOS());
+    clearToken();
+    forgetLast();
     try {
       if (email) {
         localStorage.removeItem(BADGES_ANNOUNCED_KEY + email);
@@ -765,7 +828,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [pendingCount, setPendingCount] = useState<number>(() => pendingOps());
   const [connection, setConnection] = useState<Connectivity>(() => connectivity());
   const online = connection === 'online';
-  const syncing = useRef(false);
+  const syncing = useRef<Promise<void> | null>(null);
   // Reactive counterpart to the `syncing` ref, so the status pill can say
   // "syncing" only while a flush is genuinely in flight.
   const [isSyncing, setIsSyncing] = useState(false);
@@ -783,9 +846,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const sync = useCallback(async () => {
-    if (syncing.current || !getToken() || pendingOps() === 0) return;
-    syncing.current = true;
+  const runSync = useCallback(async () => {
     setIsSyncing(true);
     // A flush returns the server's view as of its last replayed request. If the
     // user logged something while it was running, that snapshot is already
@@ -819,11 +880,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* still unreachable — the queue keeps everything for the next attempt */
     } finally {
-      syncing.current = false;
       setIsSyncing(false);
       setPendingCount(pendingOps());
     }
   }, [showToast]);
+  /** Send what's waiting. Asked again while it runs, it's the same run. */
+  const sync = useCallback((): Promise<void> => {
+    if (syncing.current) return syncing.current;
+    if (!getToken() || pendingOps() === 0) return Promise.resolve();
+    syncing.current = runSync().finally(() => (syncing.current = null));
+    return syncing.current;
+  }, [runSync]);
+  syncRef.current = sync;
 
   // Flush on every signal that the connection may be usable again.
   //
@@ -987,8 +1055,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const mySeq = ++seqRef.current;
       const prev = stateRef.current;
       if (++inFlight.current > 1) crossed.current = true;
-      // Apply the predicted state immediately for instant feedback.
-      setState((cur) => (cur ? optimistic(cur) : cur));
+      // Apply the predicted state immediately for instant feedback, and keep it:
+      // an app closed before the server answers opens again with the entry there
+      // (it's waiting in the queue, lib/offline).
+      setState((cur) => {
+        const next = cur ? optimistic(cur) : cur;
+        if (next) cacheState(next);
+        return next;
+      });
       try {
         const s = await fn();
         // Reconcile with the server only if we're still the latest mutation.
@@ -1016,7 +1090,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // before may itself be out of date, and the fetch once they're all back
         // puts the screen right.
         const alone = !crossed.current;
-        setState((cur) => (seqRef.current === mySeq && alone ? prev : cur));
+        setState((cur) => {
+          if (seqRef.current !== mySeq || !alone) return cur;
+          if (prev) cacheState(prev);
+          return prev;
+        });
         if (e instanceof AccountNeededError) {
           void needAccountRef.current();
           throw e;

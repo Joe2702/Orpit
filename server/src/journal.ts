@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, one } from './db.js';
-import { requireAuth, type AuthedRequest } from './auth.js';
+import { requireAuth } from './auth.js';
+import { wrapper } from './wrap.js';
 import { buildState } from './state.js';
 
 // The two things written rather than logged: the evening reflection ("Get
@@ -14,18 +15,7 @@ import { buildState } from './state.js';
 
 export const journalRouter = express.Router();
 
-/** Postgres data and integrity errors (an impossible date, say) are the request's fault: a 400, so the offline queue drops it. */
-const isClientDataError = (e: unknown): boolean =>
-  typeof (e as { code?: string })?.code === 'string' && /^(22|23)/.test((e as { code: string }).code);
-
-const wrap =
-  (fn: (req: AuthedRequest, res: express.Response) => Promise<unknown>) =>
-  (req: AuthedRequest, res: express.Response) =>
-    fn(req, res).catch((e) => {
-      console.error('[journal]', e);
-      if (isClientDataError(e)) return res.status(400).json({ error: 'That entry could not be saved' });
-      res.status(500).json({ error: 'Server error' });
-    });
+const wrap = wrapper('[journal]');
 
 // ---- The shared vocabulary ----------------------------------------------------
 

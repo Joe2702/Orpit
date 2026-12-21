@@ -46,7 +46,7 @@ export const MODULE_OPTS = [
 const TEXT_LABELS = [tk('Smaller'), tk('Default'), tk('Larger'), tk('Largest')];
 
 export function Settings() {
-  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, applyState, guest, needAccount } = useStore();
+  const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState, guest, needAccount } = useStore();
   const skin = useSkin();
   const profile = state!.profile;
   // The phone's own text size, said beside the picker when it isn't 100%.
@@ -333,17 +333,23 @@ export function Settings() {
     input.click();
   };
 
+  // Someone who signs in with Google or Apple has no password yet, and can set one.
+  const hasPassword = profile.hasPassword !== false;
   const changePassword = async () => {
-    const current = window.prompt(t('Current password (leave blank if you signed up with Google)')) ?? null;
-    if (current === null) return;
-    const next = window.prompt(t('New password (at least 8 characters)')) ?? null;
-    if (next === null) return;
-    try {
-      await api.changePassword(current, next);
-      showToast(t('Password changed'));
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : t('Could not change password'));
-    }
+    const done = await askPassword({
+      title: hasPassword ? t('Change password') : t('Set a password'),
+      message: hasPassword ? t('Every other phone or browser signed into this account will be signed out.') : t('So you can also sign in with your email.'),
+      confirmLabel: t('Save'),
+      ask: hasPassword ? 'both' : 'new',
+      submit: async ({ current, next }) => {
+        const r = await api.changePassword(current, next);
+        // The old sign-in stopped working with the old password; this one is new.
+        if (r.token) setToken(r.token);
+      },
+    });
+    if (!done) return;
+    if (!hasPassword) applyState({ ...state!, profile: { ...state!.profile, hasPassword: true } }, false);
+    showToast(hasPassword ? t('Password changed') : t('Password saved'));
   };
 
   const signOutOthers = async () => {
@@ -894,8 +900,8 @@ export function Settings() {
             </svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Change password')}</div>
-            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Without the email round-trip')}</div>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{hasPassword ? t('Change password') : t('Set a password')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{hasPassword ? t('Signs out your other devices') : t('So you can also sign in with your email.')}</div>
           </div>
           <IconChevron />
         </Pressable>

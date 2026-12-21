@@ -243,10 +243,12 @@ function Trackers() {
 function Security() {
   const { toast } = useStore();
   const [pw, setPw] = useState(false);
+  // Someone who signs in with Google or Apple has no password until they set one.
+  const has = useData().profile.hasPassword !== false;
   return (
     <>
-      <Row title={t('Password')} sub={t('If you signed up with Google, use “Forgot it?” on the sign-in page to set one.')}>
-        <Button size="sm" onClick={() => setPw(true)}>{t('Change password')}</Button>
+      <Row title={t('Password')} sub={has ? t('A new password signs out every other browser and phone.') : t('You sign in with Google or Apple. Set a password to sign in with your email too.')}>
+        <Button size="sm" onClick={() => setPw(true)}>{has ? t('Change password') : t('Set a password')}</Button>
       </Row>
       <Row title={t('Other devices')} sub={t('Signs out every other browser and phone. This one stays signed in.')}>
         <Button
@@ -270,32 +272,39 @@ function Security() {
 }
 
 function PasswordDialog({ onClose }: { onClose: () => void }) {
-  const { toast } = useStore();
+  const { toast, replace } = useStore();
+  const s = useData();
+  const has = s.profile.hasPassword !== false;
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Dialog
-      title={t('Change password')}
+      title={has ? t('Change password') : t('Set a password')}
       onClose={onClose}
       onSubmit={async () => {
         setBusy(true);
         try {
-          await api.changePassword(cur, next);
-          toast(t('Password changed'));
+          const r = await api.changePassword(cur, next);
+          // The old sign-in stopped working with the old password; this one is new.
+          if (r.token) setToken(r.token);
+          if (!has) replace({ ...s, profile: { ...s.profile, hasPassword: true } });
+          toast(has ? t('Password changed') : t('Password saved'));
           onClose();
         } catch (e) {
           setErr(e instanceof Error ? e.message : t('That didn’t work'));
         }
         setBusy(false);
       }}
-      footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={t('Change password')} />}
+      footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={has ? t('Change password') : t('Save')} />}
     >
       <div style={{ display: 'grid', gap: 16 }}>
-        <Field label={t('Current password')}>
-          <input className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required />
-        </Field>
+        {has && (
+          <Field label={t('Current password')}>
+            <input className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required />
+          </Field>
+        )}
         <Field label={t('New password')} hint={t('At least 8 characters.')}>
           <input className="input" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
         </Field>
@@ -358,6 +367,8 @@ function Data() {
 }
 
 function DeleteDialog({ onClose, done }: { onClose: () => void; done: () => void }) {
+  // With no password on the account there's none to ask for; the button alone confirms.
+  const has = useData().profile.hasPassword !== false;
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   return (
@@ -382,9 +393,11 @@ function DeleteDialog({ onClose, done }: { onClose: () => void; done: () => void
     >
       <div style={{ display: 'grid', gap: 16 }}>
         <div className="muted">{t('Your habits, workouts, sleep, money and tasks are deleted from Orpit’s server. This can’t be undone.')}</div>
-        <Field label={t('Your password, to confirm')}>
-          <input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} required />
-        </Field>
+        {has && (
+          <Field label={t('Your password, to confirm')}>
+            <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required />
+          </Field>
+        )}
         {err && <div style={{ color: 'var(--bad)', fontSize: 14 }}>{err}</div>}
       </div>
     </Dialog>

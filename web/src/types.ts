@@ -38,6 +38,8 @@ export interface Profile {
   // Confirmed via an emailed link. Never gates anything — it only makes
   // password recovery reliable, so the app nudges instead of blocking.
   emailVerified: boolean;
+  /** False for someone who only signs in with Google or Apple. Missing in a copy kept by an older version. */
+  hasPassword?: boolean;
   // Whether the first-run intro has been completed.
   introDone: boolean;
   createdAt: number;

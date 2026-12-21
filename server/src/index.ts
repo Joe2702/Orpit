@@ -10,9 +10,11 @@ import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import webpush from 'web-push';
 
 import type { PoolClient } from 'pg';
-import { pool, query, one, tx } from './db.js';
+import { DB_ASLEEP, pool, query, one, tx } from './db.js';
 import { pickView, isFileRequest } from './view.js';
-import { signToken, requireAuth, type AuthedRequest } from './auth.js';
+import { RENEWED, signToken, requireAuth, type AuthedRequest } from './auth.js';
+import { clientIp, forget, rateLimit, take, tooMany } from './limits.js';
+import { wrapper } from './wrap.js';
 import { seedUser, STEP_GOAL } from './seed.js';
 import { buildState } from './state.js';
 import { readBackup, restoreBackup } from './backup.js';
@@ -62,6 +64,9 @@ app.use(
   cors({
     origin: (origin, cb) =>
       cb(null, !origin || allowedOrigins.includes(origin)),
+    // The phone apps run on their own address, and a script there can't read an
+    // answer's header unless it's named here.
+    exposedHeaders: [RENEWED],
   })
 );
 // Every save answers with the whole account as JSON, which is mostly repeated
@@ -81,31 +86,10 @@ let dbError: string | null = null;
 
 app.use('/api', (req, res, next) => {
   if (dbReady || req.path === '/health') return next();
-  res.status(503).json({ error: 'Starting up — the database is still waking. Try again in a moment.' });
+  res.status(503).json({ error: DB_ASLEEP });
 });
 
-/**
- * Postgres classes 22 (data exception) and 23 (integrity violation) mean the
- * request itself was malformed — a non-numeric id landing in a bigint column,
- * NaN in a numeric one, a foreign key that doesn't exist. Those are the
- * client's fault and will fail identically every time.
- *
- * Reporting them as 500 was quietly serious: the offline queue treats 5xx as
- * "the server is having a moment" and retries forever, so one bad op blocked
- * every entry behind it indefinitely. As a 400 the client drops it and the
- * queue drains.
- */
-const isClientDataError = (e: unknown): boolean =>
-  typeof (e as { code?: string })?.code === 'string' && /^(22|23)/.test((e as { code: string }).code);
-
-const wrap =
-  (fn: (req: AuthedRequest, res: express.Response) => Promise<any>) =>
-  (req: AuthedRequest, res: express.Response) =>
-    fn(req, res).catch((e) => {
-      console.error(e);
-      if (isClientDataError(e)) return res.status(400).json({ error: 'That entry could not be saved' });
-      res.status(500).json({ error: 'Server error' });
-    });
+const wrap = wrapper();
 
 /**
  * Idempotency for mutations replayed from the offline queue.
@@ -116,31 +100,46 @@ const wrap =
  *
  * The key is claimed *before* the handler runs, so two concurrent replays of the
  * same op can't both execute; if the handler then fails, the claim is released
- * so a genuine retry still works.
+ * so a genuine retry still works. It counts as applied only once the handler has
+ * answered: an app that gave up waiting and asks again while the first try is
+ * still running is told to come back, not that it's saved, since that try may
+ * yet fail. A claim nobody finished (the server was restarted halfway) is taken
+ * over after OP_STALE.
  */
+const OP_STALE = '2 minutes';
 async function idempotency(req: AuthedRequest, res: express.Response, next: express.NextFunction) {
   const opId = req.headers['x-orbit-op-id'];
   if (!dbReady || typeof opId !== 'string' || !opId || opId.length > 64) return next();
   const uid = req.userId!;
   try {
     const claim = await pool.query(
-      'INSERT INTO client_ops (op_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
-      [opId, uid]
+      `INSERT INTO client_ops (op_id, user_id, done) VALUES ($1,$2,FALSE)
+       ON CONFLICT (user_id, op_id) DO UPDATE SET created_at = now()
+         WHERE NOT client_ops.done AND client_ops.created_at < now() - $3::interval`,
+      [opId, uid, OP_STALE]
     );
     if (claim.rowCount === 0) {
+      const op = await one<{ done: boolean }>('SELECT done FROM client_ops WHERE op_id = $1 AND user_id = $2', [opId, uid]);
+      // Still being saved, or that try has just failed and let go of it.
+      if (!op?.done) return res.status(503).json({ error: DB_ASLEEP });
       // Already applied — hand back current state so the client converges.
       return res.json(await buildState(uid));
     }
   } catch {
     return next(); // never let bookkeeping block a real write
   }
-  // Release the claim if the write didn't actually succeed.
-  const done = res.json.bind(res);
+  // Mark it applied, or release the claim if the write didn't actually succeed,
+  // before the answer goes out: the app may send it again the moment it hears.
+  const answer = res.json.bind(res);
   res.json = (body: any) => {
-    if (res.statusCode >= 400) {
-      query('DELETE FROM client_ops WHERE op_id = $1 AND user_id = $2', [opId, uid]).catch(() => {});
-    }
-    return done(body);
+    const sql =
+      res.statusCode >= 400
+        ? 'DELETE FROM client_ops WHERE op_id = $1 AND user_id = $2'
+        : 'UPDATE client_ops SET done = TRUE WHERE op_id = $1 AND user_id = $2';
+    query(sql, [opId, uid])
+      .catch(() => {})
+      .finally(() => answer(body));
+    return res;
   };
   next();
 }
@@ -153,33 +152,6 @@ const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
 /** The app's themes (web/src/lib/skins.ts); anything else is ignored. */
 const SKINS = new Set(['classic', 'terminal', 'kawaii', 'notebook', 'calm', 'chalk']);
-
-// ---- Simple in-memory rate limiting ----
-// Enough to stop password guessing and signup spam on a single instance.
-const hits = new Map<string, { n: number; until: number }>();
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of hits) if (v.until < now) hits.delete(k);
-}, 60_000).unref?.();
-
-function rateLimit(bucket: string, max: number, windowMs: number) {
-  return (req: AuthedRequest, res: express.Response, next: express.NextFunction) => {
-    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
-    const key = `${bucket}:${ip}`;
-    const now = Date.now();
-    const cur = hits.get(key);
-    if (!cur || cur.until < now) {
-      hits.set(key, { n: 1, until: now + windowMs });
-      return next();
-    }
-    cur.n++;
-    if (cur.n > max) {
-      const secs = Math.ceil((cur.until - now) / 1000);
-      return res.status(429).json({ error: `Too many attempts. Try again in ${secs}s.` });
-    }
-    next();
-  };
-}
 
 // ---- Web Push (daily reminders) ----
 // Public key is safe to ship; only the private key must be a secret env var.
@@ -208,7 +180,9 @@ const REMINDER_MESSAGES = [
 
 app.post(
   '/api/auth/signup',
-  rateLimit('signup', 10, 60 * 60 * 1000),
+  // Per address, and a whole campus or mobile network can share one: enough
+  // for a room of people to join at once, not for a script to fill the database.
+  rateLimit('signup', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
@@ -244,22 +218,33 @@ app.post(
       return id;
     });
 
-    res.json({ token: signToken(user), state: await buildState(user) });
+    res.json({ token: signToken(user, 0), state: await buildState(user) });
   })
 );
 
+const LOGIN_WINDOW = 10 * 60 * 1000;
 app.post(
   '/api/auth/login',
-  rateLimit('login', 10, 10 * 60 * 1000),
+  rateLimit('login', 200, LOGIN_WINDOW),
   wrap(async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
+    // Wrong passwords are counted for the account being tried: ten from one
+    // place, and a hundred from everywhere together, so guessing from many
+    // addresses gets nowhere while a stranger's guesses don't soon lock out the
+    // owner. Counted before the password is checked, so a burst sent at once
+    // can't slip through, and whether or not the account exists.
+    const who = email.slice(0, 200);
+    const here = `login:${who}:${clientIp(req)}`;
+    const wait = take(here, 10, LOGIN_WINDOW) || take(`login:${who}`, 100, LOGIN_WINDOW);
+    if (wait) return tooMany(res, wait);
     const u = await one<{ id: number; password_hash: string | null; token_version: number }>(
       'SELECT id, password_hash, token_version FROM users WHERE email = $1',
       [email]
     );
     if (!u || !u.password_hash || !(await bcrypt.compare(password, u.password_hash)))
       return res.status(401).json({ error: 'Incorrect email or password' });
+    forget(here);
     res.json({ token: signToken(u.id, u.token_version ?? 0), state: await buildState(u.id) });
   })
 );
@@ -291,7 +276,7 @@ async function readGoogleToken(credential: string): Promise<{ payload: any } | {
 
 app.post(
   '/api/auth/google',
-  rateLimit('google', 30, 10 * 60 * 1000),
+  rateLimit('google', 200, 10 * 60 * 1000),
   wrap(async (req, res) => {
     // Verify the ID token with Google and confirm it was issued for our app.
     const token = await readGoogleToken(String(req.body.credential || ''));
@@ -370,7 +355,7 @@ app.post(
 const appleKeys = new AppleKeys();
 app.post(
   '/api/auth/apple',
-  rateLimit('apple', 30, 10 * 60 * 1000),
+  rateLimit('apple', 200, 10 * 60 * 1000),
   wrap(async (req, res) => {
     const clientIds = appleClientIds();
     if (!clientIds.length) return res.status(503).json({ error: 'Apple sign-in is not configured' });
@@ -504,8 +489,8 @@ const mailButton = (link: string, label: string, ar = false) =>
   `<p><a href="${link}" style="display:inline-block;background:#5c57c9;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:600">${label}</a></p>
    <p style="color:#807a70;font-size:13px">${ar ? 'أو الصق هذا الرابط:' : 'Or paste this link:'} <span dir="ltr">${link}</span></p>`;
 
-/** The app sends its language with each request, so its emails can match it. */
-const wantsArabic = (req: express.Request) => req.get('x-orbit-lang') === 'ar';
+/** Both apps send their language with each request, so its emails can match it. (Older versions of the app named the header after its old name.) */
+const wantsArabic = (req: express.Request) => (req.get('x-orpit-lang') || req.get('x-orbit-lang')) === 'ar';
 const mailWrap = (ar: boolean, inner: string) =>
   `<div dir="${ar ? 'rtl' : 'ltr'}" style="font-family:sans-serif;font-size:15px;color:#211f1b">${inner}</div>`;
 
@@ -537,10 +522,13 @@ const sendResetEmail = (to: string, link: string, ar = false) =>
 // Request a reset link (always responds ok, so it can't be used to probe emails).
 app.post(
   '/api/auth/request-reset',
-  rateLimit('reset', 5, 60 * 60 * 1000),
+  rateLimit('reset', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     if (emailOk(email)) {
+      // Per inbox, so nobody can be sent a pile of them. Counted for any address, so it doesn't say which have accounts.
+      const wait = take(`reset-to:${email.slice(0, 200)}`, 5, 60 * 60 * 1000);
+      if (wait) return tooMany(res, wait);
       const u = await one<{ id: number; password_hash: string | null }>(
         'SELECT id, password_hash FROM users WHERE email = $1',
         [email]
@@ -571,7 +559,7 @@ app.post(
 // Set a new password from a reset token, and log the user in.
 app.post(
   '/api/auth/reset-password',
-  rateLimit('reset-pw', 10, 60 * 60 * 1000),
+  rateLimit('reset-pw', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const token = String(req.body.token || '');
     const password = String(req.body.password || '');
@@ -586,9 +574,15 @@ app.post(
       return res.status(400).json({ error: 'This reset link is invalid or has expired' });
     }
     const hash = await bcrypt.hash(password, 10);
-    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, row.user_id]);
+    // Whoever was signed in with the old password is signed out: that's what a
+    // reset is for. This device gets a sign-in that matches. Opening the link
+    // also proves the inbox is theirs, as the confirmation link does.
+    const u = await one<{ token_version: number }>(
+      'UPDATE users SET password_hash = $1, token_version = token_version + 1, email_verified = TRUE WHERE id = $2 RETURNING token_version',
+      [hash, row.user_id]
+    );
     await query('DELETE FROM password_resets WHERE user_id = $1', [row.user_id]);
-    res.json({ token: signToken(row.user_id), state: await buildState(row.user_id) });
+    res.json({ token: signToken(row.user_id, u?.token_version ?? 0), state: await buildState(row.user_id) });
   })
 );
 
@@ -660,7 +654,7 @@ app.post(
 // Public: the link lands here straight from the inbox, with no session.
 app.post(
   '/api/verify/confirm',
-  rateLimit('verify-confirm', 20, 60 * 60 * 1000),
+  rateLimit('verify-confirm', 100, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const row = await one<{ user_id: number; email: string; expires_at: string }>(
       'SELECT user_id, email, expires_at FROM email_verifications WHERE token = $1',
@@ -720,12 +714,12 @@ app.patch(
     if (typeof req.body.name === 'string') fields.name = req.body.name.trim();
     if (typeof req.body.email === 'string') {
       const e = req.body.email.trim().toLowerCase();
-      if (e && !emailOk(e)) return res.status(400).json({ error: 'Enter a valid email' });
-      fields.email = e;
-      // A new address hasn't been proven yet — drop verified status and any
-      // outstanding link, so an old token can't confirm the new address.
-      fields.email_verified = false;
-      await query('DELETE FROM email_verifications WHERE user_id = $1', [uid]);
+      // Never blank: an account with no address can't be signed in to or recovered.
+      if (!emailOk(e)) return res.status(400).json({ error: 'Enter a valid email' });
+      // The apps send the address along with a new name. Unchanged, it's as
+      // proven as it was.
+      const now = await one<{ email: string }>('SELECT lower(email) AS email FROM users WHERE id = $1', [uid]);
+      if (e !== now?.email) fields.email = e;
     }
     if (['light', 'dark', 'system'].includes(req.body.theme)) fields.theme = req.body.theme;
     if (typeof req.body.reminders === 'boolean') fields.reminders = req.body.reminders;
@@ -783,12 +777,20 @@ app.patch(
 
     const keys = Object.keys(fields);
     if (keys.length) {
-      const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(', ');
+      // A new address hasn't been proven yet: it loses its verified mark, and
+      // any link still out goes, so an old one can't confirm the new address
+      // (nor reset the password from an inbox that's no longer theirs).
+      const sets = [...keys.map((k, i) => `${k} = $${i + 2}`), ...(fields.email ? ['email_verified = FALSE'] : [])].join(', ');
       try {
         await query(`UPDATE users SET ${sets} WHERE id = $1`, [uid, ...keys.map((k) => fields[k])]);
       } catch (e: any) {
         if (e.code === '23505') return res.status(409).json({ error: 'That email is taken' });
         throw e;
+      }
+      if (fields.email) {
+        await query('DELETE FROM email_verifications WHERE user_id = $1', [uid]);
+        await query('DELETE FROM password_resets WHERE user_id = $1', [uid]);
+        await query('DELETE FROM deletion_requests WHERE user_id = $1', [uid]);
       }
       if (keys.some((k) => k === 'reminders' || k === 'reminder_time' || k === 'reminder_tz')) forgetReminders();
     }
@@ -2941,8 +2943,14 @@ app.post(
     if (u?.password_hash && !(await bcrypt.compare(current, u.password_hash))) {
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
-    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [await bcrypt.hash(next, 10), uid]);
-    res.json({ ok: true });
+    // Every other device is signed out, and this one is handed a sign-in that
+    // still works. `ok` is what versions of the app from before that read.
+    const row = await one<{ token_version: number }>(
+      'UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING token_version',
+      [await bcrypt.hash(next, 10), uid]
+    );
+    await query('DELETE FROM password_resets WHERE user_id = $1', [uid]);
+    res.json({ ok: true, token: signToken(uid, row?.token_version ?? 0) });
   })
 );
 
@@ -3015,6 +3023,8 @@ app.post(
 // show up in the feedback inbox instead of vanishing on a tester's phone.
 app.post(
   '/api/client-error',
+  // Open to anyone, so an app that breaks before sign-in can say so; limited so nobody can fill the database with it.
+  rateLimit('client-error', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const message = String(req.body.message || '').slice(0, 500);
     if (!message) return res.json({ ok: true });
@@ -3111,6 +3121,7 @@ app.post(
 app.post(
   '/api/feedback',
   requireAuth,
+  rateLimit('feedback', 20, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const uid = req.userId!;
     const kind = ['suggestion', 'bug', 'complaint', 'other'].includes(req.body.kind)
@@ -3179,7 +3190,7 @@ app.post(
 app.get(
   '/api/admin/sms-samples',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3256,7 +3267,7 @@ function adminOk(req: AuthedRequest): boolean {
 app.get(
   '/api/admin/partner-reports',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3267,7 +3278,7 @@ app.get(
 app.post(
   '/api/admin/partner-reports/:id/handled',
   requireAuth,
-  rateLimit('admin', 60, 15 * 60 * 1000),
+  rateLimit('admin', 60, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3285,7 +3296,7 @@ app.post(
 app.get(
   '/api/admin/metrics',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3339,7 +3350,7 @@ app.get(
 app.get(
   '/api/admin/errors',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3374,7 +3385,7 @@ app.get(
 app.get(
   '/api/admin/feedback',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3508,12 +3519,13 @@ const deletionTitle = (lang: 'en' | 'ar') => (lang === 'ar' ? 'حذف حسابك
 
 app.post(
   '/delete-account/request',
-  rateLimit('delete-request', 5, 60 * 60 * 1000),
+  rateLimit('delete-request', 30, 60 * 60 * 1000),
   formBody,
   wrap(async (req, res) => {
     const lang = pickLang(req);
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (emailOk(email)) {
+    // Five an hour to one inbox; past that the page answers the same and nothing more is sent.
+    if (emailOk(email) && !take(`delete-to:${email.slice(0, 200)}`, 5, 60 * 60 * 1000)) {
       const u = await one<{ id: number }>('SELECT id FROM users WHERE email = $1', [email]);
       if (u) {
         const token = randomBytes(32).toString('hex');
@@ -3777,7 +3789,9 @@ async function runRecurring(onlyUser?: number) {
  */
 async function migrate(attempt = 1): Promise<void> {
   try {
-    await pool.query(SCHEMA_SQL);
+    // Longer than any request gets: a change to a big table may take minutes.
+    // (The driver reads query_timeout off the query; its types leave it out.)
+    await pool.query({ text: SCHEMA_SQL, query_timeout: 600_000 } as { text: string });
     // Ensure every existing account has the permanent "Daily Check-In" habit.
     await pool.query(
       `INSERT INTO habits (user_id, name, color, target, days, locked, sort)
@@ -3816,10 +3830,16 @@ function start() {
   migrate();
   setInterval(runReminders, 60 * 1000);
   // Prune spent idempotency keys — they only need to outlive a device that has
-  // been offline for a while.
-  const pruneOps = () =>
-    query("DELETE FROM client_ops WHERE created_at < now() - interval '7 days'").catch(() => {});
-  setInterval(() => dbReady && pruneOps(), 6 * 60 * 60 * 1000);
+  // been offline for a while: as long as the phone keeps an entry waiting.
+  // Crash reports go after three months, or past the newest 5,000.
+  const prune = () => {
+    query("DELETE FROM client_ops WHERE created_at < now() - interval '90 days'").catch(() => {});
+    query(
+      `DELETE FROM client_errors WHERE created_at < now() - interval '90 days'
+          OR id <= (SELECT id FROM client_errors ORDER BY id DESC OFFSET 5000 LIMIT 1)`
+    ).catch(() => {});
+  };
+  setInterval(() => dbReady && prune(), 6 * 60 * 60 * 1000);
   // Post due recurring transactions on boot, then every six hours. Due dates
   // are days, not hours, so this is soon enough, and the database (billed for
   // the time it's awake) is woken four times a day rather than twenty-four.

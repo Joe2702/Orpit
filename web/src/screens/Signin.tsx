@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { BackButton, Pressable } from '../ui';
+import { EyeIcon } from '../EyeIcon';
 import { GoogleButton } from '../GoogleButton';
 import { AppleButton } from '../AppleButton';
 import { appleAvailable, providerOrder } from '../lib/appleAuth';
@@ -135,16 +136,7 @@ export function Signin() {
                   style={{ position: 'absolute', insetInlineEnd: 6, top: 0, height: 52, width: 42, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                   aria-label={showPw ? t('Hide password') : t('Show password')}
                 >
-                  {showPw ? (
-                    <svg width="22" height="22" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-                      <path d="M3 3l16 16M9.5 5.2A6.8 6.8 0 0 1 11 5c5 0 8 6 8 6a13 13 0 0 1-2.2 2.8M6.2 6.2A13 13 0 0 0 3 11s3 6 8 6a6.8 6.8 0 0 0 3.3-.8M9.5 9.5a2.2 2.2 0 0 0 3 3" />
-                    </svg>
-                  ) : (
-                    <svg width="22" height="22" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-                      <path d="M3 11s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6Z" />
-                      <circle cx="11" cy="11" r="2.4" />
-                    </svg>
-                  )}
+                  <EyeIcon off={showPw} />
                 </Pressable>
               </div>
             </div>
