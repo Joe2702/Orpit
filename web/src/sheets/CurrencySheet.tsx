@@ -40,7 +40,7 @@ export function CurrencySheet() {
       </div>
 
       {/* The search stays put while the list scrolls under it. */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 2, padding: '8px 20px 8px', background: 'var(--glass-bg-strong)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 2, padding: '8px 20px 8px', background: 'var(--glass-bg)', backdropFilter: 'var(--glass-frost)', WebkitBackdropFilter: 'var(--glass-frost)' }}>
         <div style={{ position: 'relative' }}>
           <svg width="17" height="17" aria-hidden style={{ position: 'absolute', insetInlineStart: 14, top: 16, fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round' }}>
             <circle cx="7.5" cy="7.5" r="5" />

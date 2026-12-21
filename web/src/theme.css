@@ -228,9 +228,18 @@ body {
   --shadow-lg: 0 20px 50px -16px rgba(20, 20, 15, 0.28);
   /* Glass: the floating things (tab bar, sheets, dialogs, toasts) are
      translucent and blur what's behind them, with a lit top edge. */
-  /* Liquid glass, "tinted": clear enough to see colour and shape through,
-     frosted enough that labels stay readable over photos. */
-  --glass-bg: rgba(255, 255, 255, 0.55);
+  /* Liquid glass, "clear" (Apple's .glassEffect(.clear)): the tab bar, the +
+     button, messages and the Notes toolbar. No colour of its own, only a
+     breath of white; the strong blur and saturation of what's behind it
+     (--glass-frost) is what keeps labels readable. */
+  --glass-bg: rgba(255, 255, 255, 0.12);
+  --glass-frost: blur(20px) saturate(190%) brightness(1.06);
+  /* The faint shade along the bottom of the rim, and the light caught just
+     inside it. */
+  --glass-under: rgba(0, 0, 0, 0.12);
+  --glass-edge: rgba(255, 255, 255, 0.22);
+  /* Sheets and dialogs keep a fill: they sit over the dimmed page and are
+     full of text, and clear glass there would put dark words on grey. */
   --glass-bg-strong: rgba(255, 255, 255, 0.7);
   --glass-glow: rgba(255, 255, 255, 0.4);
   --glass-rim-a: rgba(255, 255, 255, 0.95);
@@ -305,7 +314,12 @@ body {
   --shadow: none;
   --shadow-sm: none;
   --shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.85);
-  --glass-bg: rgba(30, 30, 36, 0.58);
+  /* Clear: a breath of white over a slightly dimmed blur, so light labels
+     keep their contrast over whatever passes beneath. */
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-frost: blur(20px) saturate(170%) brightness(0.92);
+  --glass-under: rgba(0, 0, 0, 0.3);
+  --glass-edge: rgba(255, 255, 255, 0.08);
   --glass-bg-strong: rgba(28, 28, 34, 0.74);
   --glass-glow: rgba(255, 255, 255, 0.12);
   --glass-rim-a: rgba(255, 255, 255, 0.55);
@@ -340,6 +354,33 @@ body {
   --bg: color-mix(in srgb, var(--text) 4%, var(--surface2));
   --surface: color-mix(in srgb, var(--text) 8%, var(--surface2));
   --seg-thumb: color-mix(in srgb, var(--text) 18%, var(--surface2));
+}
+
+/* The Notes toolbar floats over the page's paper, which is light in every
+   theme. Its clear glass shows that paper through, so in the dark it takes
+   the light theme's ink, accent and glass, or its icons would be light on
+   white. Terminal and Chalkboard keep solid panels and their own ink. */
+.orbit[data-theme='dark'][data-skin='classic'] .glass-on-paper {
+  --indigo: #3d4ed8;
+  --bg: #f3f3f5;
+  --surface: #ffffff;
+  --surface2: #f6f6f8;
+  --text: #131317;
+  --text2: #5c5c66;
+  --text3: #6e6e78;
+  --border: rgba(19, 19, 32, 0.09);
+  --hairline: rgba(19, 19, 32, 0.065);
+  --on-accent: #ffffff;
+  --seg-thumb: var(--surface);
+  --glass-bg: rgba(255, 255, 255, 0.12);
+  --glass-frost: blur(20px) saturate(190%) brightness(1.06);
+  --glass-under: rgba(0, 0, 0, 0.12);
+  --glass-edge: rgba(255, 255, 255, 0.22);
+  --glass-clear: rgba(255, 255, 255, 0.06);
+  --glass-label-glow: 0 0 6px rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 10px 30px -10px rgba(10, 12, 30, 0.35);
+  color: var(--text);
+  color-scheme: light;
 }
 
 /* Squircles. Every card, button, field and tile has continuous corners: the
@@ -659,23 +700,25 @@ html[lang='ar'] .display {
 }
 
 /* ---- Glass ----
-   Translucent, blurring and saturating what's behind it, with a sheen from
-   the top and a lit edge, the way light catches the rim of a pane. The
-   strong kind is for sheets and dialogs, where text has to stay easy to read
-   whatever is underneath. Phones that can't blur get the strong fill. */
+   Translucent, blurring and saturating what's behind it, with a lit edge,
+   the way light catches the rim of a pane. Phones that can't blur get the
+   strong fill. */
 /* Liquid glass. The frost is here; the bend at the rim is added per element
-   by lib/liquid.ts where the phone can draw it. Nothing above glass may use
-   a blend mode, filter or opacity: in Chrome that cuts the glass off from
-   what's behind it. */
-.glass,
-.glass-strong {
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: var(--glass-shadow), inset 0 0 14px var(--glass-glow), inset 0 -2px 6px rgba(0, 0, 0, 0.06);
-}
+   by lib/liquid.ts where the phone can draw it (Android). Nothing above glass
+   may use a blend mode, filter or opacity: in Chrome that cuts the glass off
+   from what's behind it. */
+/* Clear glass, as iOS 26 draws .glassEffect(.clear): almost no fill, a strong
+   blur and saturation, a bright line along the top, a faint shade along the
+   bottom and a soft shadow. The tab bar, the + button, messages and the
+   Notes toolbar. */
 .glass {
   background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-frost);
+  backdrop-filter: var(--glass-frost);
+  box-shadow: var(--glass-shadow), inset 0 1px 0.5px var(--liquid-hi), inset 0 -1px 1.5px var(--glass-under), inset 0 0 16px var(--glass-edge);
 }
+/* Regular glass, frosted and filled: sheets and dialogs, where text has to
+   stay easy to read over the dimmed page behind them. */
 .glass-strong {
   background: var(--glass-bg-strong);
   -webkit-backdrop-filter: blur(26px) saturate(180%);
@@ -704,6 +747,8 @@ html[lang='ar'] .display {
 .glass-rim.liquid {
   box-shadow: var(--glass-shadow), inset 0 1px 0.5px var(--liquid-hi), inset 0 -1px 1.5px rgba(0, 0, 0, 0.25), inset 0 0 16px rgba(255, 255, 255, 0.18);
 }
+/* Clear glass has the bright rim everywhere, bend or not. */
+.glass::after,
 .liquid::after {
   padding: 1.35px;
   background: linear-gradient(135deg, var(--liquid-rim-a), rgba(255, 255, 255, 0.16) 28%, rgba(255, 255, 255, 0.04) 58%, var(--liquid-rim-b));
