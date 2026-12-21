@@ -542,3 +542,37 @@ export function Avatar({
     <div style={style}>{face}</div>
   );
 }
+
+/**
+ * A green check and "Connected": the plain sign that a link to another app
+ * (Fitbit) worked, so it reads at a glance without the words. The circle is
+ * the palette's emerald; the words lean toward the text colour so they stay
+ * readable on the tint in light and dark.
+ */
+export function ConnectedBadge({ label, style }: { label?: string; style?: CSSProperties }) {
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        flex: 'none',
+        height: 26,
+        padding: '0 12px 0 4px',
+        borderRadius: 'var(--r-pill)',
+        background: 'color-mix(in srgb, var(--emerald) 14%, transparent)',
+        color: 'color-mix(in srgb, var(--emerald) 78%, var(--text))',
+        fontSize: 'var(--t-foot)',
+        fontWeight: 700,
+        whiteSpace: 'nowrap',
+        ...style,
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden style={{ flex: 'none' }}>
+        <circle cx="9" cy="9" r="9" fill="var(--emerald)" />
+        <path d="M5.3 9.3l2.4 2.4 5-5.2" fill="none" stroke="var(--surface)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {label ?? t('Connected')}
+    </span>
+  );
+}

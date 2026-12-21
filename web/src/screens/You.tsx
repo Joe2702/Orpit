@@ -8,7 +8,8 @@ import { isIOS } from '../lib/platform';
 import { defaultRecapMonth } from '../lib/recap';
 import { nativeGoogleAvailable, nativeGoogleSignIn } from '../lib/googleAuth';
 import { Glyph } from '../lib/appIcons';
-import { Avatar, SectionLabel, Pressable } from '../ui';
+import { Avatar, ConnectedBadge, SectionLabel, Pressable } from '../ui';
+import { ago } from '../lib/format';
 import { IconChevron } from '../icons';
 import { t } from '../i18n';
 
@@ -62,6 +63,7 @@ export function You() {
   // "Not now" hides the waiting-entries card until the next launch; the entries stay.
   const [later, setLater] = React.useState(false);
   const profile = state!.profile;
+  const fitbit = state!.fitbit;
   const badgeInfo = React.useMemo(() => {
     const all = computeBadges(state!);
     return { total: all.length, earned: all.filter((b) => b.unlocked).length };
@@ -282,12 +284,13 @@ export function You() {
       </div>
 
       {/* Steps, sleep and workouts from the person's health app, by way of
-          Health Connect (Android) or Apple Health (iOS). */}
-      {healthSupported() && (
+          Health Connect (Android) or Apple Health (iOS), and Fitbit once it's
+          linked (that works in a browser too). */}
+      {(healthSupported() || fitbit?.linked) && (
         <>
           <SectionLabel>{t('Connected apps')}</SectionLabel>
           <div style={card}>
-            <Row
+            {healthSupported() && <Row
               icon={
                 <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
                   <path d="M2 10.5h3.2l2-4.5 3.4 9 2.2-6 1.4 1.5H18" />
@@ -296,8 +299,24 @@ export function You() {
               title={t('Health app')}
               note={healthPrefs().on ? t('Syncing your steps, sleep and workouts') : isIOS() ? t('Steps, sleep and workouts from Apple Health') : t('Steps, sleep and workouts from Samsung Health, Google Fit, Fitbit…')}
               onClick={() => open('health')}
-              last
-            />
+              last={!fitbit?.linked}
+            />}
+            {/* Fitbit, once it's linked: the green mark says it worked. */}
+            {fitbit?.linked && (
+              <Row
+                icon={
+                  <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
+                    <rect x="6" y="5" width="8" height="10" rx="2.5" />
+                    <path d="M7.5 5V2.5h5V5M7.5 15v2.5h5V15" />
+                  </svg>
+                }
+                title="Fitbit"
+                note={fitbit.reconnect ? t('Sign in again to keep syncing') : fitbit.lastSync ? t('Last synced {when}', { when: ago(fitbit.lastSync) }) : t('Not synced yet')}
+                end={fitbit.reconnect ? undefined : <ConnectedBadge />}
+                onClick={() => open('health')}
+                last
+              />
+            )}
           </div>
         </>
       )}
