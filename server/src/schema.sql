@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarded BOOLEAN NOT NULL DEFAULT FALSE;
+-- New accounts start dark; anyone already here keeps what they have.
+ALTER TABLE users ALTER COLUMN theme SET DEFAULT 'dark';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'EGP';
 -- Google sign-in users have no password; password reset needs a tokens table.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id TEXT;
@@ -243,6 +245,10 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- A message from the support page comes from someone who may have no account.
+ALTER TABLE feedback ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS email TEXT;
+
 -- Achievement badges the user has claimed (JSON array of ids), so the reveal
 -- state follows the account across devices instead of living in localStorage.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS claimed_badges TEXT;
@@ -425,6 +431,9 @@ CREATE TABLE IF NOT EXISTS client_ops (
   PRIMARY KEY (user_id, op_id)
 );
 CREATE INDEX IF NOT EXISTS client_ops_created ON client_ops(created_at);
+-- False while the write it stands for is still running. Rows from before this
+-- column were only kept once their write had gone through.
+ALTER TABLE client_ops ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT TRUE;
 
 -- ===== v3: milestones ("2 months vegan", "since born") =====
 -- A date you count forward from, rather than an entry you log. `since` is a
@@ -705,3 +714,13 @@ CREATE TABLE IF NOT EXISTS fitbit_links (
   linked_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_sync_at   TIMESTAMPTZ
 );
+
+-- ===== Dates that must not drift =====
+-- The day of the month a bill falls on. Without it, one due on the 31st moved to
+-- the 28th in February and stayed there (or, before that, slid to the 3rd).
+-- Null on bills from before: the day they're on now is taken as theirs.
+ALTER TABLE recurring ADD COLUMN IF NOT EXISTS due_day SMALLINT;
+-- The day a habit was started, on the person's own calendar. created_at is a
+-- moment in UTC, which is still yesterday for someone adding one just after
+-- midnight in Cairo. Null on habits from before: created_at stands in.
+ALTER TABLE habits ADD COLUMN IF NOT EXISTS since DATE;

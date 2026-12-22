@@ -22,6 +22,7 @@ export async function buildState(userId: number) {
             claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone",
             accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage",
             email_verified AS "emailVerified",
+            (password_hash IS NOT NULL) AS "hasPassword",
             (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt"
      FROM users WHERE id = $1`,
     [userId]
@@ -30,7 +31,7 @@ export async function buildState(userId: number) {
   const habitsQ = query(
     `SELECT id::text, name, color, target, locked, days, paused, archived, why, cue,
             reminder_time AS "reminderTime", auto, goal, slot,
-            to_char(created_at, 'YYYY-MM-DD') AS since
+            to_char(COALESCE(since, created_at::date), 'YYYY-MM-DD') AS since
      FROM habits WHERE user_id = $1 ORDER BY locked DESC, sort, id`,
     [userId]
   );
@@ -86,7 +87,7 @@ export async function buildState(userId: number) {
 
   const recurringQ = query(
     `SELECT id::text, name, cat, acc_id::text AS "accId", amount, freq, income,
-            (EXTRACT(EPOCH FROM next_ts) * 1000)::float8 AS "nextTs"
+            (EXTRACT(EPOCH FROM next_ts) * 1000)::float8 AS "nextTs", due_day AS "dueDay"
      FROM recurring WHERE user_id = $1 ORDER BY next_ts, id`,
     [userId]
   );

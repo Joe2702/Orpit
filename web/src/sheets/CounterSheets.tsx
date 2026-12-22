@@ -5,9 +5,10 @@ import { chip, Pressable } from '../ui';
 import { IconTrash } from '../icons';
 import { CIcon, CTR_ICONS } from '../lib/iconPaths';
 import { cNum, counterTotals } from '../lib/format';
-import { COUNTER_PRESETS } from '../lib/presets';
+import { COUNTER_PRESETS, notYetHad } from '../lib/presets';
 import { t } from '../i18n';
 import { PICK_COLORS } from '../lib/palette';
+import { colorName } from '../lib/pages';
 
 const COLORS = PICK_COLORS;
 const UNITS = ['reps', 'pages', 'hours', 'min', 'km', 'cups'];
@@ -15,8 +16,9 @@ const STEPS = [1, 5, 10, 25];
 
 // --- Create / edit a counter ---
 export function CounterSheet() {
-  const { sheetData, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
+  const { state, sheetData, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
   const editId: string | null = sheetData?.id ?? null;
+  const ideas = notYetHad(COUNTER_PRESETS, state!.counters);
   const pending = !!editId && editId.startsWith('tmp_');
   const [name, setName] = useState<string>(sheetData?.name ?? '');
   const [unit, setUnit] = useState<string>(sheetData?.unit ?? 'reps');
@@ -79,11 +81,11 @@ export function CounterSheet() {
       <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 20px' }}>{editId ? t('Edit counter') : t('New counter')}</div>
       {label(t('Name'))}
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. Pull-ups')} style={{ ...input, marginBottom: editId ? 20 : 16 }} />
-      {!editId && (
+      {!editId && ideas.length > 0 && (
         <>
           {label(t('Suggestions'))}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-            {COUNTER_PRESETS.map((p) => (
+            {ideas.map((p) => (
               <Pressable
                 key={p.name}
                 onClick={() => {
@@ -119,7 +121,7 @@ export function CounterSheet() {
       {label(t('Color'))}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 20, paddingInlineStart: 2 }}>
         {COLORS.map((c) => (
-          <Pressable aria-label={c} aria-pressed={color === c} key={c} onClick={() => setColor(c)} style={{ width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none', background: `var(--${c})`, transition: 'all .15s', boxShadow: color === c ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : '0 0 0 0 transparent' }} />
+          <Pressable aria-label={colorName(c)} aria-pressed={color === c} key={c} onClick={() => setColor(c)} style={{ width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none', background: `var(--${c})`, transition: 'all .15s', boxShadow: color === c ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : '0 0 0 0 transparent' }} />
         ))}
       </div>
       {label(t('Icon'))}

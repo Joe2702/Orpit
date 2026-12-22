@@ -212,7 +212,7 @@ export function NetWorthScreen() {
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderTop: i ? '1px solid var(--border)' : undefined, cursor: 'pointer' }}
             >
               <span aria-hidden style={{ width: 10, height: 10, borderRadius: '50%', flex: 'none', background: `var(--${a.color || 'indigo'})`, opacity: on ? 1 : 0.35 }} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', color: on ? 'var(--text)' : 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
+              <span dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', color: on ? 'var(--text)' : 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
               <span style={{ fontSize: 'var(--t-sub)', fontVariantNumeric: 'tabular-nums', color: on ? 'var(--text)' : 'var(--text3)', textDecoration: on ? undefined : 'line-through' }}>{signed(a.balance)}</span>
               <span aria-hidden style={{ width: 44, height: 26, borderRadius: 'var(--r-pill)', flex: 'none', background: on ? 'var(--indigo)' : 'var(--surface2)', border: '1px solid var(--border)', position: 'relative', transition: 'background .2s' }}>
                 <span style={{ position: 'absolute', top: 2, insetInlineStart: on ? 20 : 2, width: 20, height: 20, borderRadius: '50%', background: 'var(--surface)', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'inset-inline-start .2s' }} />

@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useStore } from '../store';
 import { api } from '../api';
-import { buildExportZip, exportName, fileSize, type FullExport } from './exportFiles';
+import { fetchBackup, receiptFiles } from './backupFile';
+import { buildExportZip, exportName, fileSize } from './exportFiles';
+import { dayKey } from './format';
 import { toBase64 } from './zip';
 import { removeExport, sweepExports } from './exportCache';
 import { t } from '../i18n';
@@ -37,10 +39,9 @@ export function useExportData() {
       // Fetched from the server rather than assembled from state: the client
       // only holds a rolling window, so building the file locally would quietly
       // drop everything older.
-      let all: FullExport & Record<string, unknown>;
+      let got: Awaited<ReturnType<typeof fetchBackup>>;
       try {
-        all = (await api.exportAll()) as FullExport & Record<string, unknown>;
-        if (!all || !Array.isArray(all.txns)) throw new Error('incomplete');
+        got = await fetchBackup(api);
       } catch {
         throw new ExportError(t('Couldn’t get your whole history, so nothing was saved. Check your connection and try again.'));
       }
@@ -52,7 +53,7 @@ export function useExportData() {
       const name = exportName(now);
       let zip: Uint8Array;
       try {
-        zip = buildExportZip(all, { wCats: state.wCats, habits: state.habits }, now);
+        zip = buildExportZip(got.all, { wCats: state.wCats, habits: state.habits }, now, receiptFiles(got.receipts, got.all.txns || [], dayKey));
       } catch {
         throw new ExportError(t('Couldn’t build the export file. Try again.'));
       }
@@ -106,11 +107,11 @@ export function useExportData() {
 
 /**
  * Permanently delete the account (app-store requirement, and the honest
- * counterpart to "your data is yours"). Two confirmations and the password,
- * then sign out.
+ * counterpart to "your data is yours"). Two confirmations and the password (if
+ * the account has one), then sign out.
  */
 export function useDeleteAccount() {
-  const { confirm, askPassword, showToast, signOut } = useStore();
+  const { state, confirm, askPassword, showToast, signOut } = useStore();
   return async () => {
     const ok = await confirm({
       title: t('Delete your account?'),
@@ -125,19 +126,28 @@ export function useDeleteAccount() {
     });
     if (!sure) return;
     // Final gate: prove it's really you. A phone left unlocked on a table
-    // shouldn't be two taps away from erasing the account.
-    const password = await askPassword({
-      title: t('Enter your password'),
-      message: t('Confirm your password to permanently delete this account.'),
-      confirmLabel: t('Delete account'),
-    });
-    if (!password) return;
-    try {
-      await api.deleteMyAccount(password);
-      showToast(t('Account deleted'));
-      signOut();
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : t('Could not delete the account'));
+    // shouldn't be two taps away from erasing the account. Someone who signs in
+    // with Google or Apple has no password to give, so the two questions above
+    // are all there is to ask.
+    if (state?.profile.hasPassword === false) {
+      try {
+        await api.deleteMyAccount('');
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : t('Could not delete the account'));
+        return;
+      }
+    } else {
+      const done = await askPassword({
+        title: t('Enter your password'),
+        message: t('Confirm your password to permanently delete this account.'),
+        confirmLabel: t('Delete account'),
+        ask: 'current',
+        danger: true,
+        submit: ({ current }) => api.deleteMyAccount(current),
+      });
+      if (!done) return;
     }
+    showToast(t('Account deleted'));
+    signOut();
   };
 }

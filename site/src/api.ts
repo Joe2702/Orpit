@@ -3,10 +3,10 @@
 
 import type { AppState, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
 import { getLang } from './i18n';
+import { dayKey } from '@core/lib/format';
 import { serverError } from '@core/lib/serverError';
-import { serverMessage } from '@core/lib/offline';
+import { networkMessage, serverMessage, sessionEnded, TOKEN_KEY as TOKEN } from '@core/lib/offline';
 
-const TOKEN = 'orbit_token';
 const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
 export const getToken = (): string | null => {
@@ -26,35 +26,56 @@ export const setToken = (v: string | null) => {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** `over`: this browser's sign-in no longer works. Not every 401 is that; a wrong password is one too. */
+  constructor(public status: number, message: string, public over = false) {
     super(message);
   }
 }
 
+/** How long to wait for an answer: long enough for the server to wake, and for years of entries to move. */
+const patience = (path: string) => (/^\/(export|import)\b/.test(path) ? 300_000 : 75_000);
+
 async function req<T = AppState>(path: string, method = 'GET', body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const token = getToken();
   let res: Response;
+  let data: any = null;
+  // A server that has stopped answering would otherwise leave the page waiting for minutes.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), patience(path));
   try {
     res = await fetch(`${BASE}/api${path}`, {
       method,
+      signal: ctl.signal,
       headers: {
         'Content-Type': 'application/json',
         'X-Orpit-Lang': getLang(),
+        // The day it is here: a habit made at 1 a.m. starts today, not on the server's yesterday.
+        'X-Orpit-Day': dayKey(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    data = await res.json().catch(() => {
+      if (ctl.signal.aborted) throw new Error('timed out');
+      return null;
+    });
   } catch {
-    throw new ApiError(0, 'offline');
+    throw new ApiError(0, networkMessage());
+  } finally {
+    clearTimeout(timer);
   }
-  let data: any = null;
-  try {
-    data = await res.json();
-  } catch {
-    data = null;
+  // A sign-in in regular use is renewed before it runs out. Only if it's still
+  // the one this request went out with: they may have signed out since.
+  const current = getToken() === token;
+  const renewed = res.headers.get('X-Orpit-Token');
+  if (renewed && token && current) setToken(renewed);
+  if (!res.ok) {
+    const over = !!token && current && sessionEnded(res.status, data?.error);
+    // A reason the server gave is written for people, except when it's about the server itself.
+    const said = data?.error && !(res.status >= 500 && /^(Starting up|Server error)/.test(String(data.error)));
+    throw new ApiError(res.status, said ? serverError(String(data.error)) : serverMessage(res.status), over);
   }
-  if (!res.ok) throw new ApiError(res.status, data && data.error ? serverError(String(data.error)) : serverMessage(res.status));
   return data as T;
 }
 
@@ -85,6 +106,7 @@ export const api = {
   sendVerify: () => req<{ ok: boolean; already?: boolean }>('/verify/send', 'POST'),
   state: () => req('/state'),
   exportAll: () => req<Record<string, unknown>>('/export'),
+  exportReceipts: (after: string) => req<{ receipts: { txnId: string; data: string }[]; next: string | null }>(`/export/receipts?after=${after}`),
   /** The developer's numbers (orpitapp.com/admin), behind the admin password. */
   adminMetrics: (password: string) => req<AdminMetrics>('/admin/metrics', 'GET', undefined, { 'x-admin-password': password }),
   /** One more visit today, for the active-people numbers; the server drops it if they've turned usage counts off. */
@@ -95,7 +117,8 @@ export const api = {
 
   // Profile
   updateMe: (patch: Partial<AppState['profile']>) => req('/me', 'PATCH', patch),
-  changePassword: (current: string, next: string) => req<{ ok: boolean }>('/me/password', 'POST', { current, next }),
+  /** Signs every other device out; the token is this browser's new sign-in. */
+  changePassword: (current: string, next: string) => req<{ ok: boolean; token?: string }>('/me/password', 'POST', { current, next }),
   signOutOthers: () => req<{ token: string }>('/me/signout-others', 'POST'),
   deleteMe: (password: string) => req<{ ok: boolean }>('/me', 'DELETE', { password }),
 
@@ -138,7 +161,7 @@ export const api = {
   editGoal: (id: Id, b: { name: string; target: number; current: number; color: string; dueTs: number | null; accId?: string | null }) => req(`/goals/${id}`, 'PATCH', b),
   deleteGoal: (id: Id) => req(`/goals/${id}`, 'DELETE'),
   addBill: (b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number | null }) => req('/recurring', 'POST', b),
-  editBill: (id: Id, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean }) => req(`/recurring/${id}`, 'PATCH', b),
+  editBill: (id: Id, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number }) => req(`/recurring/${id}`, 'PATCH', b),
   deleteBill: (id: Id) => req(`/recurring/${id}`, 'DELETE'),
 
   // Counters

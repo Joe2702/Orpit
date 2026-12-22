@@ -150,6 +150,12 @@ export function relLabel(ts: number): string {
   return date(ts, sameYear ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+/** The same, inside a sentence: "yesterday", but still "Sunday". */
+export function relInline(ts: number): string {
+  const s = relLabel(ts);
+  return s === t('Today') || s === t('Yesterday') ? s.toLowerCase() : s;
+}
+
 export function greeting(): string {
   const h = new Date().getHours();
   return h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');

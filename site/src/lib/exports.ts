@@ -50,6 +50,6 @@ export async function exportCsv(kind: ExportKind, state: AppState): Promise<numb
         : kind === 'sleep'
           ? ['sleep', sleepRows(all)]
           : ['habits', habitRows(all, state.habits)];
-  downloadCsv(`orbit-${name}-${stamp()}.csv`, toCsv(table.header, table.rows));
+  downloadCsv(`orpit-${name}-${stamp()}.csv`, toCsv(table.header, table.rows));
   return table.rows.length;
 }

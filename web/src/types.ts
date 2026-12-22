@@ -38,6 +38,8 @@ export interface Profile {
   // Confirmed via an emailed link. Never gates anything — it only makes
   // password recovery reliable, so the app nudges instead of blocking.
   emailVerified: boolean;
+  /** False for someone who only signs in with Google or Apple. Missing in a copy kept by an older version. */
+  hasPassword?: boolean;
   // Whether the first-run intro has been completed.
   introDone: boolean;
   createdAt: number;
@@ -276,6 +278,8 @@ export interface Recurring {
   freq: 'Weekly' | 'Monthly' | 'Yearly';
   income: boolean;
   nextTs: number | null;
+  /** The day of the month it aims for: the 31st, even when next is 28 February. Null before one was kept. */
+  dueDay?: number | null;
 }
 
 export interface WTemplate {

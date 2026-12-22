@@ -117,6 +117,11 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* An English name on the Arabic page is cut at its own end, not its start. */
+[dir='rtl'] .truncate:not(.faint) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
 .row {
   display: flex;
   align-items: center;

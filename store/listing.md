@@ -65,7 +65,7 @@ MONEY
 
 TODAY
 • Habits due, then late and due tasks, then what's safe to spend and last night's sleep, on one screen
-• Tick a habit or a task in one tap, from the app or a home-screen widget
+• Tick a habit or a task in one tap, and see your day at a glance on a home-screen widget
 
 HABITS
 • Weekly targets: a week counts at 70%, so one slow day doesn't break your run
@@ -129,7 +129,7 @@ Orpit: تتبّع يومك
 
 اليوم
 • العادات المستحقة، ثم المهام المتأخرة والمستحقة، ثم المتاح للإنفاق ونوم الليلة الماضية، في شاشة واحدة
-• أنجز عادة أو مهمة بلمسة واحدة، من التطبيق أو من أداة على الشاشة الرئيسية
+• أنجز عادة أو مهمة بلمسة واحدة، وشاهد يومك بنظرة على أداة في الشاشة الرئيسية
 
 العادات
 • أهداف أسبوعية: الأسبوع يُحسب عند 70%، فلا يكسر يوم بطيء سلسلتك
@@ -170,7 +170,10 @@ Orpit: تتبّع يومك
 | Category | Productivity (Finance also fits; Productivity is the closer match for habits + money together) |
 | Tags | Habit tracker, Budgeting, Personal finance, Sleep tracking, Workout tracking (pick what Play offers) |
 | Contact email | youssif_mohammed@aucegypt.edu |
-| Website | optional; leave empty or use the privacy page's site |
+| Website | https://orpitapp.com |
+| Privacy policy | https://orpitapp.com/privacy (asked for under App content) |
+| Account deletion | https://orpitapp.com/delete-account (asked for in the Data safety form) |
+| Support page | https://orpitapp.com/support (Play has no field for it; it answers the common questions) |
 
 The names of banks and wallets are left out on purpose: Play treats other
 companies' names in a listing as a trademark question, and "bank and wallet

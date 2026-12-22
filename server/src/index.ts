@@ -10,15 +10,19 @@ import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import webpush from 'web-push';
 
 import type { PoolClient } from 'pg';
-import { pool, query, one, tx } from './db.js';
+import { DB_ASLEEP, pool, query, one, tx } from './db.js';
 import { pickView, isFileRequest } from './view.js';
-import { signToken, requireAuth, type AuthedRequest } from './auth.js';
+import { RENEWED, signToken, requireAuth, type AuthedRequest } from './auth.js';
+import { clientIp, forget, rateLimit, take, tooMany } from './limits.js';
+import { wrapper } from './wrap.js';
 import { seedUser, STEP_GOAL } from './seed.js';
 import { buildState } from './state.js';
-import { readBackup, restoreBackup } from './backup.js';
+import { backupRouter, readBackup, restoreBackup } from './backup.js';
+import { nextDue } from './due.js';
+import { cleanPhoto } from './photo.js';
 import { fetchRates } from './fx.js';
 import { SCHEMA_SQL } from './schema.js';
-import { deletionPages, legalPage, legalRouter, pickLang } from './legal.js';
+import { deletionPages, legalPage, legalRouter, pickLang, supportPages } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
 import { journalRouter } from './journal.js';
 import { fitbitRouter } from './fitbit.js';
@@ -62,6 +66,9 @@ app.use(
   cors({
     origin: (origin, cb) =>
       cb(null, !origin || allowedOrigins.includes(origin)),
+    // The phone apps run on their own address, and a script there can't read an
+    // answer's header unless it's named here.
+    exposedHeaders: [RENEWED],
   })
 );
 // Every save answers with the whole account as JSON, which is mostly repeated
@@ -81,31 +88,10 @@ let dbError: string | null = null;
 
 app.use('/api', (req, res, next) => {
   if (dbReady || req.path === '/health') return next();
-  res.status(503).json({ error: 'Starting up — the database is still waking. Try again in a moment.' });
+  res.status(503).json({ error: DB_ASLEEP });
 });
 
-/**
- * Postgres classes 22 (data exception) and 23 (integrity violation) mean the
- * request itself was malformed — a non-numeric id landing in a bigint column,
- * NaN in a numeric one, a foreign key that doesn't exist. Those are the
- * client's fault and will fail identically every time.
- *
- * Reporting them as 500 was quietly serious: the offline queue treats 5xx as
- * "the server is having a moment" and retries forever, so one bad op blocked
- * every entry behind it indefinitely. As a 400 the client drops it and the
- * queue drains.
- */
-const isClientDataError = (e: unknown): boolean =>
-  typeof (e as { code?: string })?.code === 'string' && /^(22|23)/.test((e as { code: string }).code);
-
-const wrap =
-  (fn: (req: AuthedRequest, res: express.Response) => Promise<any>) =>
-  (req: AuthedRequest, res: express.Response) =>
-    fn(req, res).catch((e) => {
-      console.error(e);
-      if (isClientDataError(e)) return res.status(400).json({ error: 'That entry could not be saved' });
-      res.status(500).json({ error: 'Server error' });
-    });
+const wrap = wrapper();
 
 /**
  * Idempotency for mutations replayed from the offline queue.
@@ -116,31 +102,46 @@ const wrap =
  *
  * The key is claimed *before* the handler runs, so two concurrent replays of the
  * same op can't both execute; if the handler then fails, the claim is released
- * so a genuine retry still works.
+ * so a genuine retry still works. It counts as applied only once the handler has
+ * answered: an app that gave up waiting and asks again while the first try is
+ * still running is told to come back, not that it's saved, since that try may
+ * yet fail. A claim nobody finished (the server was restarted halfway) is taken
+ * over after OP_STALE.
  */
+const OP_STALE = '2 minutes';
 async function idempotency(req: AuthedRequest, res: express.Response, next: express.NextFunction) {
   const opId = req.headers['x-orbit-op-id'];
   if (!dbReady || typeof opId !== 'string' || !opId || opId.length > 64) return next();
   const uid = req.userId!;
   try {
     const claim = await pool.query(
-      'INSERT INTO client_ops (op_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
-      [opId, uid]
+      `INSERT INTO client_ops (op_id, user_id, done) VALUES ($1,$2,FALSE)
+       ON CONFLICT (user_id, op_id) DO UPDATE SET created_at = now()
+         WHERE NOT client_ops.done AND client_ops.created_at < now() - $3::interval`,
+      [opId, uid, OP_STALE]
     );
     if (claim.rowCount === 0) {
+      const op = await one<{ done: boolean }>('SELECT done FROM client_ops WHERE op_id = $1 AND user_id = $2', [opId, uid]);
+      // Still being saved, or that try has just failed and let go of it.
+      if (!op?.done) return res.status(503).json({ error: DB_ASLEEP });
       // Already applied — hand back current state so the client converges.
       return res.json(await buildState(uid));
     }
   } catch {
     return next(); // never let bookkeeping block a real write
   }
-  // Release the claim if the write didn't actually succeed.
-  const done = res.json.bind(res);
+  // Mark it applied, or release the claim if the write didn't actually succeed,
+  // before the answer goes out: the app may send it again the moment it hears.
+  const answer = res.json.bind(res);
   res.json = (body: any) => {
-    if (res.statusCode >= 400) {
-      query('DELETE FROM client_ops WHERE op_id = $1 AND user_id = $2', [opId, uid]).catch(() => {});
-    }
-    return done(body);
+    const sql =
+      res.statusCode >= 400
+        ? 'DELETE FROM client_ops WHERE op_id = $1 AND user_id = $2'
+        : 'UPDATE client_ops SET done = TRUE WHERE op_id = $1 AND user_id = $2';
+    query(sql, [opId, uid])
+      .catch(() => {})
+      .finally(() => answer(body));
+    return res;
   };
   next();
 }
@@ -153,33 +154,6 @@ const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
 /** The app's themes (web/src/lib/skins.ts); anything else is ignored. */
 const SKINS = new Set(['classic', 'terminal', 'kawaii', 'notebook', 'calm', 'chalk']);
-
-// ---- Simple in-memory rate limiting ----
-// Enough to stop password guessing and signup spam on a single instance.
-const hits = new Map<string, { n: number; until: number }>();
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of hits) if (v.until < now) hits.delete(k);
-}, 60_000).unref?.();
-
-function rateLimit(bucket: string, max: number, windowMs: number) {
-  return (req: AuthedRequest, res: express.Response, next: express.NextFunction) => {
-    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
-    const key = `${bucket}:${ip}`;
-    const now = Date.now();
-    const cur = hits.get(key);
-    if (!cur || cur.until < now) {
-      hits.set(key, { n: 1, until: now + windowMs });
-      return next();
-    }
-    cur.n++;
-    if (cur.n > max) {
-      const secs = Math.ceil((cur.until - now) / 1000);
-      return res.status(429).json({ error: `Too many attempts. Try again in ${secs}s.` });
-    }
-    next();
-  };
-}
 
 // ---- Web Push (daily reminders) ----
 // Public key is safe to ship; only the private key must be a secret env var.
@@ -208,7 +182,9 @@ const REMINDER_MESSAGES = [
 
 app.post(
   '/api/auth/signup',
-  rateLimit('signup', 10, 60 * 60 * 1000),
+  // Per address, and a whole campus or mobile network can share one: enough
+  // for a room of people to join at once, not for a script to fill the database.
+  rateLimit('signup', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
@@ -240,26 +216,37 @@ app.post(
         [email, hash, name, dob]
       );
       const id = rows[0].id as number;
-      await seedUser(c, id);
+      await seedUser(c, id, clientDay(req));
       return id;
     });
 
-    res.json({ token: signToken(user), state: await buildState(user) });
+    res.json({ token: signToken(user, 0), state: await buildState(user) });
   })
 );
 
+const LOGIN_WINDOW = 10 * 60 * 1000;
 app.post(
   '/api/auth/login',
-  rateLimit('login', 10, 10 * 60 * 1000),
+  rateLimit('login', 200, LOGIN_WINDOW),
   wrap(async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
+    // Wrong passwords are counted for the account being tried: ten from one
+    // place, and a hundred from everywhere together, so guessing from many
+    // addresses gets nowhere while a stranger's guesses don't soon lock out the
+    // owner. Counted before the password is checked, so a burst sent at once
+    // can't slip through, and whether or not the account exists.
+    const who = email.slice(0, 200);
+    const here = `login:${who}:${clientIp(req)}`;
+    const wait = take(here, 10, LOGIN_WINDOW) || take(`login:${who}`, 100, LOGIN_WINDOW);
+    if (wait) return tooMany(res, wait);
     const u = await one<{ id: number; password_hash: string | null; token_version: number }>(
       'SELECT id, password_hash, token_version FROM users WHERE email = $1',
       [email]
     );
     if (!u || !u.password_hash || !(await bcrypt.compare(password, u.password_hash)))
       return res.status(401).json({ error: 'Incorrect email or password' });
+    forget(here);
     res.json({ token: signToken(u.id, u.token_version ?? 0), state: await buildState(u.id) });
   })
 );
@@ -291,7 +278,7 @@ async function readGoogleToken(credential: string): Promise<{ payload: any } | {
 
 app.post(
   '/api/auth/google',
-  rateLimit('google', 30, 10 * 60 * 1000),
+  rateLimit('google', 200, 10 * 60 * 1000),
   wrap(async (req, res) => {
     // Verify the ID token with Google and confirm it was issued for our app.
     const token = await readGoogleToken(String(req.body.credential || ''));
@@ -343,7 +330,7 @@ app.post(
               [email, name, googleId]
             );
             const uid = rows[0].id as number;
-            await seedUser(c, uid);
+            await seedUser(c, uid, clientDay(req));
             return uid;
           });
           user = { id };
@@ -370,7 +357,7 @@ app.post(
 const appleKeys = new AppleKeys();
 app.post(
   '/api/auth/apple',
-  rateLimit('apple', 30, 10 * 60 * 1000),
+  rateLimit('apple', 200, 10 * 60 * 1000),
   wrap(async (req, res) => {
     const clientIds = appleClientIds();
     if (!clientIds.length) return res.status(503).json({ error: 'Apple sign-in is not configured' });
@@ -438,7 +425,7 @@ app.post(
               [email, name, who.sub]
             );
             const uid = rows[0].id as number;
-            await seedUser(c, uid);
+            await seedUser(c, uid, clientDay(req));
             return uid;
           });
           user = { id, name };
@@ -504,8 +491,8 @@ const mailButton = (link: string, label: string, ar = false) =>
   `<p><a href="${link}" style="display:inline-block;background:#5c57c9;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:600">${label}</a></p>
    <p style="color:#807a70;font-size:13px">${ar ? 'أو الصق هذا الرابط:' : 'Or paste this link:'} <span dir="ltr">${link}</span></p>`;
 
-/** The app sends its language with each request, so its emails can match it. */
-const wantsArabic = (req: express.Request) => req.get('x-orbit-lang') === 'ar';
+/** Both apps send their language with each request, so its emails can match it. (Older versions of the app named the header after its old name.) */
+const wantsArabic = (req: express.Request) => (req.get('x-orpit-lang') || req.get('x-orbit-lang')) === 'ar';
 const mailWrap = (ar: boolean, inner: string) =>
   `<div dir="${ar ? 'rtl' : 'ltr'}" style="font-family:sans-serif;font-size:15px;color:#211f1b">${inner}</div>`;
 
@@ -537,10 +524,13 @@ const sendResetEmail = (to: string, link: string, ar = false) =>
 // Request a reset link (always responds ok, so it can't be used to probe emails).
 app.post(
   '/api/auth/request-reset',
-  rateLimit('reset', 5, 60 * 60 * 1000),
+  rateLimit('reset', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     if (emailOk(email)) {
+      // Per inbox, so nobody can be sent a pile of them. Counted for any address, so it doesn't say which have accounts.
+      const wait = take(`reset-to:${email.slice(0, 200)}`, 5, 60 * 60 * 1000);
+      if (wait) return tooMany(res, wait);
       const u = await one<{ id: number; password_hash: string | null }>(
         'SELECT id, password_hash FROM users WHERE email = $1',
         [email]
@@ -571,7 +561,7 @@ app.post(
 // Set a new password from a reset token, and log the user in.
 app.post(
   '/api/auth/reset-password',
-  rateLimit('reset-pw', 10, 60 * 60 * 1000),
+  rateLimit('reset-pw', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const token = String(req.body.token || '');
     const password = String(req.body.password || '');
@@ -586,9 +576,15 @@ app.post(
       return res.status(400).json({ error: 'This reset link is invalid or has expired' });
     }
     const hash = await bcrypt.hash(password, 10);
-    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, row.user_id]);
+    // Whoever was signed in with the old password is signed out: that's what a
+    // reset is for. This device gets a sign-in that matches. Opening the link
+    // also proves the inbox is theirs, as the confirmation link does.
+    const u = await one<{ token_version: number }>(
+      'UPDATE users SET password_hash = $1, token_version = token_version + 1, email_verified = TRUE WHERE id = $2 RETURNING token_version',
+      [hash, row.user_id]
+    );
     await query('DELETE FROM password_resets WHERE user_id = $1', [row.user_id]);
-    res.json({ token: signToken(row.user_id), state: await buildState(row.user_id) });
+    res.json({ token: signToken(row.user_id, u?.token_version ?? 0), state: await buildState(row.user_id) });
   })
 );
 
@@ -660,7 +656,7 @@ app.post(
 // Public: the link lands here straight from the inbox, with no session.
 app.post(
   '/api/verify/confirm',
-  rateLimit('verify-confirm', 20, 60 * 60 * 1000),
+  rateLimit('verify-confirm', 100, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const row = await one<{ user_id: number; email: string; expires_at: string }>(
       'SELECT user_id, email, expires_at FROM email_verifications WHERE token = $1',
@@ -720,12 +716,12 @@ app.patch(
     if (typeof req.body.name === 'string') fields.name = req.body.name.trim();
     if (typeof req.body.email === 'string') {
       const e = req.body.email.trim().toLowerCase();
-      if (e && !emailOk(e)) return res.status(400).json({ error: 'Enter a valid email' });
-      fields.email = e;
-      // A new address hasn't been proven yet — drop verified status and any
-      // outstanding link, so an old token can't confirm the new address.
-      fields.email_verified = false;
-      await query('DELETE FROM email_verifications WHERE user_id = $1', [uid]);
+      // Never blank: an account with no address can't be signed in to or recovered.
+      if (!emailOk(e)) return res.status(400).json({ error: 'Enter a valid email' });
+      // The apps send the address along with a new name. Unchanged, it's as
+      // proven as it was.
+      const now = await one<{ email: string }>('SELECT lower(email) AS email FROM users WHERE id = $1', [uid]);
+      if (e !== now?.email) fields.email = e;
     }
     if (['light', 'dark', 'system'].includes(req.body.theme)) fields.theme = req.body.theme;
     if (typeof req.body.reminders === 'boolean') fields.reminders = req.body.reminders;
@@ -783,12 +779,20 @@ app.patch(
 
     const keys = Object.keys(fields);
     if (keys.length) {
-      const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(', ');
+      // A new address hasn't been proven yet: it loses its verified mark, and
+      // any link still out goes, so an old one can't confirm the new address
+      // (nor reset the password from an inbox that's no longer theirs).
+      const sets = [...keys.map((k, i) => `${k} = $${i + 2}`), ...(fields.email ? ['email_verified = FALSE'] : [])].join(', ');
       try {
         await query(`UPDATE users SET ${sets} WHERE id = $1`, [uid, ...keys.map((k) => fields[k])]);
       } catch (e: any) {
         if (e.code === '23505') return res.status(409).json({ error: 'That email is taken' });
         throw e;
+      }
+      if (fields.email) {
+        await query('DELETE FROM email_verifications WHERE user_id = $1', [uid]);
+        await query('DELETE FROM password_resets WHERE user_id = $1', [uid]);
+        await query('DELETE FROM deletion_requests WHERE user_id = $1', [uid]);
       }
       if (keys.some((k) => k === 'reminders' || k === 'reminder_time' || k === 'reminder_tz')) forgetReminders();
     }
@@ -797,6 +801,19 @@ app.patch(
 );
 
 // ---------------- Habits ----------------
+
+/**
+ * The day it is where the person is, as the apps send it with every request:
+ * what a new habit starts from. The server's own day is UTC's, and at one in
+ * the morning in Cairo that's still yesterday, which the habit then missed.
+ * Only a day next to the server's can be real; anything else is left out.
+ */
+function clientDay(req: AuthedRequest): string | null {
+  const day = String(req.headers['x-orpit-day'] || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const today = Date.parse(new Date().toISOString().slice(0, 10));
+  return Math.abs(Date.parse(day) - today) <= 86_400_000 ? day : null;
+}
 
 app.post(
   '/api/habits',
@@ -818,9 +835,9 @@ app.post(
         const has = await c.query(`SELECT 1 FROM habits WHERE user_id = $1 AND auto = 'steps'`, [uid]);
         if (has.rowCount) return;
         await c.query(
-          `INSERT INTO habits (user_id, name, color, target, days, sort, why, reminder_time, cue, auto, goal)
-           VALUES ($1,$2,$3,$4,$5,-1,$6,$7,$8,'steps',$9)`,
-          [uid, name, color, target, days, why, rt, cue, stepGoal(req.body.goal)]
+          `INSERT INTO habits (user_id, name, color, target, days, sort, why, reminder_time, cue, auto, goal, since)
+           VALUES ($1,$2,$3,$4,$5,-1,$6,$7,$8,'steps',$9,$10)`,
+          [uid, name, color, target, days, why, rt, cue, stepGoal(req.body.goal), clientDay(req)]
         );
         await c.query(`UPDATE steps SET ticked = FALSE WHERE user_id = $1 AND day >= CURRENT_DATE - 1`, [uid]);
         await autoTickSteps(c, uid);
@@ -832,8 +849,8 @@ app.post(
       [uid]
     );
     await query(
-      'INSERT INTO habits (user_id, name, color, target, days, sort, why, reminder_time, cue, slot) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
-      [uid, name, color, target, days, max!.m, why, rt, cue, cleanSlot(req.body.slot) ?? null]
+      'INSERT INTO habits (user_id, name, color, target, days, sort, why, reminder_time, cue, slot, since) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+      [uid, name, color, target, days, max!.m, why, rt, cue, cleanSlot(req.body.slot) ?? null, clientDay(req)]
     );
     res.json(await buildState(uid));
   })
@@ -959,7 +976,7 @@ async function autoTickSteps(c: PoolClient, uid: number): Promise<string[]> {
   const due = (
     await c.query<{ day: string }>(
       `SELECT to_char(s.day, 'YYYY-MM-DD') AS day FROM steps s, habits h
-       WHERE s.user_id = $1 AND h.id = $2 AND NOT s.ticked AND s.count >= $3 AND s.day >= h.created_at::date`,
+       WHERE s.user_id = $1 AND h.id = $2 AND NOT s.ticked AND s.count >= $3 AND s.day >= COALESCE(h.since, h.created_at::date)`,
       [uid, h.id, h.goal]
     )
   ).rows;
@@ -1206,18 +1223,26 @@ app.post(
       req.body.ts != null && Number.isFinite(Number(req.body.ts))
         ? new Date(Number(req.body.ts))
         : new Date();
-    await query(
-      'INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, ts, note) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-      [
-        uid,
-        Number(req.body.hours) || 0,
-        Number(req.body.quality) || 0,
-        req.body.bedH != null ? Number(req.body.bedH) : null,
-        req.body.wakeH != null ? Number(req.body.wakeH) : null,
-        ts,
-        req.body.note ? String(req.body.note).slice(0, 500) : null,
-      ]
+    const night = [
+      uid,
+      Number(req.body.hours) || 0,
+      Number(req.body.quality) || 0,
+      req.body.bedH != null ? Number(req.body.bedH) : null,
+      req.body.wakeH != null ? Number(req.body.wakeH) : null,
+      ts,
+      req.body.note ? String(req.body.note).slice(0, 500) : null,
+    ];
+    // A night ending within four hours of one that's there is that night
+    // again (the rule the health import goes by), so it's put right rather
+    // than counted twice. A nap later in the day is its own.
+    const same = await one(
+      `UPDATE nights SET hours = $2, quality = $3, bed_h = $4, wake_h = $5, ts = $6, note = COALESCE($7, note)
+       WHERE id = (SELECT id FROM nights WHERE user_id = $1 AND ts BETWEEN $6::timestamptz - interval '4 hours' AND $6::timestamptz + interval '4 hours'
+                   ORDER BY abs(extract(epoch FROM ts - $6::timestamptz)) LIMIT 1)
+       RETURNING id`,
+      night
     );
+    if (!same) await query('INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, ts, note) VALUES ($1,$2,$3,$4,$5,$6,$7)', night);
     res.json(await buildState(uid));
   })
 );
@@ -1261,16 +1286,6 @@ app.delete(
 );
 
 // ---------------- Transactions ----------------
-
-// Receipts are stored as base64 data URLs. The client already downscales and
-// re-encodes to JPEG before upload; this is the backstop so one oversized image
-// can't bloat a shared free-tier database.
-const MAX_PHOTO_BYTES = 400_000;
-function cleanPhoto(raw: unknown): string | null {
-  if (typeof raw !== 'string' || !raw.startsWith('data:image/')) return null;
-  if (raw.length > MAX_PHOTO_BYTES) return null;
-  return raw;
-}
 
 /** Attach, replace or clear a transaction's receipt. `undefined` leaves it alone. */
 async function saveTxnPhoto(uid: number, txnId: string | number, raw: unknown): Promise<void> {
@@ -2186,6 +2201,11 @@ app.get(
 
 // ---------------- Finance categories ----------------
 
+const fcatKind = (v: unknown) => (v === 'income' ? 'income' : 'expense');
+/** Another category of this kind already called that, whatever the capitals. */
+const fcatNamed = (uid: number, name: string, kind: string, butNot: string = '0') =>
+  one('SELECT 1 FROM fcats WHERE user_id = $1 AND lower(name) = lower($2) AND kind = $3 AND id <> $4 LIMIT 1', [uid, name, kind, butNot]);
+
 app.post(
   '/api/fcats',
   requireAuth,
@@ -2193,6 +2213,7 @@ app.post(
     const uid = req.userId!;
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Name required' });
+    if (await fcatNamed(uid, name, fcatKind(req.body.kind))) return res.status(400).json({ error: 'You already have a category with that name' });
     const max = await one<{ m: number }>(
       'SELECT COALESCE(MAX(sort), -1) + 1 AS m FROM fcats WHERE user_id = $1',
       [uid]
@@ -2212,10 +2233,26 @@ app.patch(
     const uid = req.userId!;
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Name required' });
-    await query(
-      'UPDATE fcats SET name=$1, icon=$2, color=$3, kind=$4 WHERE id=$5 AND user_id=$6',
-      [name, String(req.body.icon || 'other'), String(req.body.color || 'coral'), req.body.kind === 'income' ? 'income' : 'expense', req.params.id, uid]
-    );
+    const kind = fcatKind(req.body.kind);
+    const was = await one<{ name: string; kind: string }>('SELECT name, kind FROM fcats WHERE id = $1 AND user_id = $2', [req.params.id, uid]);
+    if (!was) return res.status(404).json({ error: 'Not found' });
+    // Two of one kind with the same name would be one category in every total.
+    if ((name !== was.name || kind !== was.kind) && (await fcatNamed(uid, name, kind, req.params.id)))
+      return res.status(400).json({ error: 'You already have a category with that name' });
+    await tx(async (c) => {
+      await c.query('UPDATE fcats SET name=$1, icon=$2, color=$3, kind=$4 WHERE id=$5 AND user_id=$6', [
+        name, String(req.body.icon || 'other'), String(req.body.color || 'coral'), kind, req.params.id, uid,
+      ]);
+      if (name === was.name) return;
+      // Entries, budgets and bills hold the category's name, so they take the
+      // new one along. When the other kind has one called the same ("Other"
+      // for spending and for income), only this kind's follow.
+      const twin = (await c.query('SELECT 1 FROM fcats WHERE user_id = $1 AND name = $2 LIMIT 1', [uid, was.name])).rowCount;
+      const mine = twin ? `AND income = ${was.kind === 'income' ? 'TRUE' : 'FALSE'}` : '';
+      await c.query(`UPDATE txns SET cat = $1 WHERE user_id = $2 AND cat = $3 AND to_acc_id IS NULL AND NOT adjust ${mine}`, [name, uid, was.name]);
+      await c.query(`UPDATE recurring SET cat = $1 WHERE user_id = $2 AND cat = $3 ${mine}`, [name, uid, was.name]);
+      if (!twin || was.kind !== 'income') await c.query('UPDATE budgets SET cat = $1 WHERE user_id = $2 AND cat = $3', [name, uid, was.name]);
+    });
     res.json(await buildState(uid));
   })
 );
@@ -2331,6 +2368,18 @@ app.delete(
 
 // ---------------- Recurring ----------------
 
+/**
+ * A due date someone picked: null when none was sent, undefined when it can't
+ * be one. Not further back than a month: each period since would be written
+ * into their money the next time bills are posted.
+ */
+function dueDate(v: unknown): Date | null | undefined {
+  if (v == null || v === '') return null;
+  const ms = Number(v);
+  const day = 86_400_000;
+  return Number.isFinite(ms) && ms > Date.now() - 32 * day && ms < Date.now() + 5 * 366 * day ? new Date(ms) : undefined;
+}
+
 app.post(
   '/api/recurring',
   requireAuth,
@@ -2338,9 +2387,11 @@ app.post(
     const uid = req.userId!;
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Name required' });
+    const next = dueDate(req.body.nextTs);
+    if (next === undefined) return res.status(400).json({ error: 'Pick a date' });
     await query(
-      'INSERT INTO recurring (user_id, name, cat, acc_id, amount, freq, next_ts, income) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-      [uid, name, String(req.body.cat || 'Other'), req.body.accId || null, Number(req.body.amount) || 0, String(req.body.freq || 'Monthly'), req.body.nextTs ? new Date(Number(req.body.nextTs)) : new Date(Date.now() + 30 * 86400000), !!req.body.income]
+      'INSERT INTO recurring (user_id, name, cat, acc_id, amount, freq, next_ts, income, due_day) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [uid, name, String(req.body.cat || 'Other'), req.body.accId || null, Number(req.body.amount) || 0, String(req.body.freq || 'Monthly'), next ?? new Date(Date.now() + 30 * 86400000), !!req.body.income, next?.getUTCDate() ?? null]
     );
     res.json(await buildState(uid));
   })
@@ -2353,9 +2404,17 @@ app.patch(
     const uid = req.userId!;
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Name required' });
+    // Sent only when the person moved the date. The day they picked is what
+    // next month aims for, so a bill on the 31st isn't stuck on the 28th
+    // after February; an edit that leaves the date alone leaves that too.
+    const next = dueDate(req.body.nextTs);
+    if (next === undefined) return res.status(400).json({ error: 'Pick a date' });
     await query(
-      'UPDATE recurring SET name=$1, cat=$2, acc_id=$3, amount=$4, freq=$5, income=$8 WHERE id=$6 AND user_id=$7',
-      [name, String(req.body.cat || 'Other'), req.body.accId || null, Number(req.body.amount) || 0, String(req.body.freq || 'Monthly'), req.params.id, uid, !!req.body.income]
+      `UPDATE recurring SET name=$1, cat=$2, acc_id=$3, amount=$4, freq=$5, income=$8,
+              next_ts=COALESCE($9, next_ts),
+              due_day=CASE WHEN $9::timestamptz IS NOT NULL THEN $10::smallint WHEN freq = $5 THEN due_day END
+       WHERE id=$6 AND user_id=$7`,
+      [name, String(req.body.cat || 'Other'), req.body.accId || null, Number(req.body.amount) || 0, String(req.body.freq || 'Monthly'), req.params.id, uid, !!req.body.income, next, next?.getUTCDate() ?? null]
     );
     res.json(await buildState(uid));
   })
@@ -2893,7 +2952,7 @@ app.post(
       await c.query('DELETE FROM accounts WHERE user_id = $1', [uid]);
       // The health app still has them; the next sync brings recent days back.
       await c.query('DELETE FROM steps WHERE user_id = $1', [uid]);
-      await seedUser(c, uid);
+      await seedUser(c, uid, clientDay(req));
     });
     res.json(await buildState(uid));
   })
@@ -2941,8 +3000,14 @@ app.post(
     if (u?.password_hash && !(await bcrypt.compare(current, u.password_hash))) {
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
-    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [await bcrypt.hash(next, 10), uid]);
-    res.json({ ok: true });
+    // Every other device is signed out, and this one is handed a sign-in that
+    // still works. `ok` is what versions of the app from before that read.
+    const row = await one<{ token_version: number }>(
+      'UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING token_version',
+      [await bcrypt.hash(next, 10), uid]
+    );
+    await query('DELETE FROM password_resets WHERE user_id = $1', [uid]);
+    res.json({ ok: true, token: signToken(uid, row?.token_version ?? 0) });
   })
 );
 
@@ -2999,7 +3064,8 @@ app.delete(
 app.post(
   '/api/import',
   requireAuth,
-  rateLimit('import', 20, 60 * 60 * 1000),
+  // Receipts come in several requests after the rest (web/src/lib/backupFile.ts).
+  rateLimit('import', 60, 60 * 60 * 1000),
   express.json({ limit: '60mb' }),
   wrap(async (req, res) => {
     const uid = req.userId!;
@@ -3015,6 +3081,8 @@ app.post(
 // show up in the feedback inbox instead of vanishing on a tester's phone.
 app.post(
   '/api/client-error',
+  // Open to anyone, so an app that breaks before sign-in can say so; limited so nobody can fill the database with it.
+  rateLimit('client-error', 60, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const message = String(req.body.message || '').slice(0, 500);
     if (!message) return res.json({ ok: true });
@@ -3111,6 +3179,7 @@ app.post(
 app.post(
   '/api/feedback',
   requireAuth,
+  rateLimit('feedback', 20, 60 * 60 * 1000),
   wrap(async (req, res) => {
     const uid = req.userId!;
     const kind = ['suggestion', 'bug', 'complaint', 'other'].includes(req.body.kind)
@@ -3119,29 +3188,29 @@ app.post(
     const message = String(req.body.message || '').trim().slice(0, 4000);
     if (!message) return res.status(400).json({ error: 'Write a message first' });
     await query('INSERT INTO feedback (user_id, kind, message) VALUES ($1,$2,$3)', [uid, kind, message]);
-    // Email it to the app owner too, reusing the password-reset mail setup.
-    const to = process.env.MAIL_FROM;
-    const key = process.env.BREVO_API_KEY;
-    if (to && key) {
-      const u = await one<{ email: string; name: string }>(
-        'SELECT email, name FROM users WHERE id = $1',
-        [uid]
-      );
-      fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({
-          sender: { email: to, name: 'Orpit' },
-          to: [{ email: to }],
-          replyTo: u?.email ? { email: u.email } : undefined,
-          subject: `Orpit ${kind} from ${u?.name || 'a user'}`,
-          textContent: `From: ${u?.name || 'user'} <${u?.email || 'unknown'}>\nType: ${kind}\n\n${message}`,
-        }),
-      }).catch(() => {});
-    }
+    const u = await one<{ email: string; name: string }>('SELECT email, name FROM users WHERE id = $1', [uid]);
+    mailFeedback(kind, message, u?.email, u?.name);
     res.json({ ok: true });
   })
 );
+
+/** A message for the app's owner, by email too, reusing the password-reset mail setup. Answering it answers the person. */
+function mailFeedback(kind: string, message: string, email?: string, name?: string) {
+  const to = process.env.MAIL_FROM;
+  const key = process.env.BREVO_API_KEY;
+  if (!to || !key) return;
+  fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { email: to, name: 'Orpit' },
+      to: [{ email: to }],
+      replyTo: email ? { email } : undefined,
+      subject: `Orpit ${kind} from ${name || 'a user'}`,
+      textContent: `From: ${name || 'user'} <${email || 'unknown'}>\nType: ${kind}\n\n${message}`,
+    }),
+  }).catch(() => {});
+}
 
 // ---- Password-protected owner inbox ----
 // The password MUST come from the ADMIN_PASSWORD env var. There is deliberately
@@ -3179,7 +3248,7 @@ app.post(
 app.get(
   '/api/admin/sms-samples',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3256,7 +3325,7 @@ function adminOk(req: AuthedRequest): boolean {
 app.get(
   '/api/admin/partner-reports',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3267,7 +3336,7 @@ app.get(
 app.post(
   '/api/admin/partner-reports/:id/handled',
   requireAuth,
-  rateLimit('admin', 60, 15 * 60 * 1000),
+  rateLimit('admin', 60, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3285,7 +3354,7 @@ app.post(
 app.get(
   '/api/admin/metrics',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3339,7 +3408,7 @@ app.get(
 app.get(
   '/api/admin/errors',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3374,7 +3443,7 @@ app.get(
 app.get(
   '/api/admin/feedback',
   requireAuth,
-  rateLimit('admin', 20, 15 * 60 * 1000),
+  rateLimit('admin', 20, 15 * 60 * 1000, 'address'),
   wrap(async (req, res) => {
     if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Inbox not configured on the server' });
     if (!adminOk(req)) return res.status(403).json({ error: 'Wrong password' });
@@ -3386,8 +3455,9 @@ app.get(
       name: string;
       email: string;
     }>(
-      `SELECT f.id, f.kind, f.message, f.created_at, u.name, u.email
-         FROM feedback f JOIN users u ON u.id = f.user_id
+      // From the app, or from the support page, which needs no account.
+      `SELECT f.id, f.kind, f.message, f.created_at, COALESCE(u.name, 'Support page') AS name, COALESCE(u.email, f.email, '') AS email
+         FROM feedback f LEFT JOIN users u ON u.id = f.user_id
         ORDER BY f.created_at DESC
         LIMIT 500`
     );
@@ -3461,6 +3531,7 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
 app.use(partnerRouter);
 // The evening reflection and the notes journal (journal.ts).
 app.use(journalRouter);
+app.use(backupRouter);
 app.use(fitbitRouter({ importHealth, saveSteps, rateLimit }));
 
 // Ahead of the SPA, so /privacy and /delete-account are real documents a Play
@@ -3469,12 +3540,36 @@ app.use(fitbitRouter({ importHealth, saveSteps, rateLimit }));
 // does not qualify.
 app.use(legalRouter);
 
+const formBody = express.urlencoded({ extended: false, limit: '20kb' });
+
+// ---------------- Support without an account ----------------
+// The form on /support (legal.ts), the address both stores ask for. What it
+// sends lands in the same inbox as feedback from the app.
+app.post(
+  '/support/send',
+  rateLimit('support', 10, 60 * 60 * 1000),
+  formBody,
+  wrap(async (req, res) => {
+    const lang = pickLang(req);
+    const pages = supportPages(lang);
+    const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 200);
+    const message = String(req.body?.message || '').trim().slice(0, 4000);
+    res.set('Cache-Control', 'no-store');
+    if (!emailOk(email) || !message) return res.status(400).type('html').send(legalPage(lang, pages.title, pages.incomplete));
+    // A field people never see: only a script fills it in. It gets the same answer.
+    if (!req.body?.website) {
+      await query('INSERT INTO feedback (user_id, email, kind, message) VALUES (NULL,$1,$2,$3)', [email, 'support', message]);
+      mailFeedback('support', message, email);
+    }
+    res.type('html').send(legalPage(lang, pages.title, pages.sent));
+  })
+);
+
 // ---------------- Deleting an account without the app ----------------
 // Play wants a way to delete an account that works for someone who has already
 // uninstalled the app. Proving the account is theirs works like a password
 // reset: a link sent to its email. The link opens a page with a button rather
 // than deleting on arrival, because mail scanners follow links.
-const formBody = express.urlencoded({ extended: false, limit: '4kb' });
 const DELETION_TTL = 60 * 60 * 1000;
 
 const sendDeletionEmail = (to: string, link: string, ar: boolean) =>
@@ -3508,12 +3603,13 @@ const deletionTitle = (lang: 'en' | 'ar') => (lang === 'ar' ? 'حذف حسابك
 
 app.post(
   '/delete-account/request',
-  rateLimit('delete-request', 5, 60 * 60 * 1000),
+  rateLimit('delete-request', 30, 60 * 60 * 1000),
   formBody,
   wrap(async (req, res) => {
     const lang = pickLang(req);
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (emailOk(email)) {
+    // Five an hour to one inbox; past that the page answers the same and nothing more is sent.
+    if (emailOk(email) && !take(`delete-to:${email.slice(0, 200)}`, 5, 60 * 60 * 1000)) {
       const u = await one<{ id: number }>('SELECT id FROM users WHERE email = $1', [email]);
       if (u) {
         const token = randomBytes(32).toString('hex');
@@ -3651,15 +3747,6 @@ function dayOfYear(d: Date): number {
   return Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 86400000);
 }
 
-/** Advance a recurring entry's due date by one period. */
-function advance(from: Date, freq: string): Date {
-  const d = new Date(from);
-  if (freq === 'Weekly') d.setDate(d.getDate() + 7);
-  else if (freq === 'Yearly') d.setFullYear(d.getFullYear() + 1);
-  else d.setMonth(d.getMonth() + 1); // Monthly (default)
-  return d;
-}
-
 /**
  * Turn due recurring entries into real transactions. Runs periodically; catches
  * up if the server was asleep (loops until the next date is in the future).
@@ -3718,9 +3805,10 @@ async function runRecurring(onlyUser?: number) {
       freq: string;
       income: boolean;
       next_ts: string;
+      due_day: number | null;
       tracked: boolean;
     }>(
-      `SELECT r.id::text, r.user_id, r.name, r.cat, r.acc_id::text, r.amount, r.freq, r.income, r.next_ts,
+      `SELECT r.id::text, r.user_id, r.name, r.cat, r.acc_id::text, r.amount, r.freq, r.income, r.next_ts, r.due_day,
               (EXISTS (SELECT 1 FROM account_links k WHERE k.user_id = r.user_id)
                AND COALESCE((SELECT a.type FROM accounts a WHERE a.id = r.acc_id), 'Bank') <> 'Cash') AS tracked
          FROM recurring r
@@ -3757,10 +3845,12 @@ async function runRecurring(onlyUser?: number) {
             ]
           );
         }
-        next = advance(next, r.freq);
+        // From before the day was kept, the date it stands on is the day it's due.
+        r.due_day ??= next.getUTCDate();
+        next = nextDue(next, r.freq, r.due_day);
       }
       if (next.getTime() !== new Date(r.next_ts).getTime()) {
-        await query('UPDATE recurring SET next_ts = $1 WHERE id = $2', [next, r.id]);
+        await query('UPDATE recurring SET next_ts = $1, due_day = $2 WHERE id = $3', [next, r.due_day, r.id]);
       }
     }
   } catch (e) {
@@ -3777,7 +3867,9 @@ async function runRecurring(onlyUser?: number) {
  */
 async function migrate(attempt = 1): Promise<void> {
   try {
-    await pool.query(SCHEMA_SQL);
+    // Longer than any request gets: a change to a big table may take minutes.
+    // (The driver reads query_timeout off the query; its types leave it out.)
+    await pool.query({ text: SCHEMA_SQL, query_timeout: 600_000 } as { text: string });
     // Ensure every existing account has the permanent "Daily Check-In" habit.
     await pool.query(
       `INSERT INTO habits (user_id, name, color, target, days, locked, sort)
@@ -3797,6 +3889,9 @@ async function migrate(attempt = 1): Promise<void> {
     dbReady = true;
     dbError = null;
     console.log('[boot] schema ready — serving requests');
+    // Whatever came due while the server was asleep. Here and not in start():
+    // there the database isn't ready yet, and nothing would be written.
+    void runRecurring();
   } catch (e) {
     dbError = e instanceof Error ? e.message : String(e);
     const wait = Math.min(30_000, 2_000 * attempt);
@@ -3816,15 +3911,21 @@ function start() {
   migrate();
   setInterval(runReminders, 60 * 1000);
   // Prune spent idempotency keys — they only need to outlive a device that has
-  // been offline for a while.
-  const pruneOps = () =>
-    query("DELETE FROM client_ops WHERE created_at < now() - interval '7 days'").catch(() => {});
-  setInterval(() => dbReady && pruneOps(), 6 * 60 * 60 * 1000);
-  // Post due recurring transactions on boot, then every six hours. Due dates
-  // are days, not hours, so this is soon enough, and the database (billed for
-  // the time it's awake) is woken four times a day rather than twenty-four.
-  // An import of bank messages runs it straight away for that person anyway.
-  runRecurring();
+  // been offline for a while: as long as the phone keeps an entry waiting.
+  // Crash reports go after three months, or past the newest 5,000.
+  const prune = () => {
+    query("DELETE FROM client_ops WHERE created_at < now() - interval '90 days'").catch(() => {});
+    query(
+      `DELETE FROM client_errors WHERE created_at < now() - interval '90 days'
+          OR id <= (SELECT id FROM client_errors ORDER BY id DESC OFFSET 5000 LIMIT 1)`
+    ).catch(() => {});
+  };
+  setInterval(() => dbReady && prune(), 6 * 60 * 60 * 1000);
+  // Post due recurring transactions once the database is ready (migrate), then
+  // every six hours. Due dates are days, not hours, so this is soon enough, and
+  // the database (billed for the time it's awake) is woken four times a day
+  // rather than twenty-four. An import of bank messages runs it straight away
+  // for that person anyway.
   setInterval(() => runRecurring(), 6 * 60 * 60 * 1000);
 }
 

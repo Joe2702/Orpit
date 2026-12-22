@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { ago, money, moneySign } from '../lib/format';
+import { dueTs, firstDue } from '../lib/due';
+import { ago, dayKey, money, moneySign } from '../lib/format';
 import { round2 } from '../lib/accounts';
 import { chip, Pressable } from '../ui';
 import { IconTrash } from '../icons';
@@ -10,6 +11,7 @@ import { FinIcon } from '../lib/iconPaths';
 import { t, tData } from '../i18n';
 import { catTone } from '../lib/catTone';
 import { PICK_COLORS } from '../lib/palette';
+import { colorName } from '../lib/pages';
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
@@ -162,7 +164,7 @@ export function AccountSheet() {
       )}
       {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
-        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
+        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add account')}</Pressable>
       {editId && <Pressable block onClick={del} className="press99" style={delBtn}><IconTrash />{t('Delete account')}</Pressable>}
@@ -174,7 +176,9 @@ export function AccountSheet() {
 export function FcatSheet() {
   const { state, sheetData, closeSheet, mutate, haptic, showToast } = useStore();
   const editId: string | null = sheetData?.id ?? null;
-  const [name, setName] = useState(sheetData?.name ?? '');
+  // Orpit's own categories show in the reader's language; left alone, the name stays the one it was.
+  const shown = sheetData?.name ? tData(sheetData.name) : '';
+  const [name, setName] = useState(shown);
   const [kind, setKind] = useState<'expense' | 'income'>(sheetData?.kind ?? 'expense');
   const [color] = useState(sheetData?.color ?? 'coral');
   const [icon, setIcon] = useState(sheetData?.icon ?? 'food');
@@ -184,7 +188,7 @@ export function FcatSheet() {
   const save = async () => {
     if (!canSave) return;
     haptic();
-    const body = { name: name.trim(), icon, color, kind };
+    const body = { name: editId && name.trim() === shown ? sheetData.name : name.trim(), icon, color, kind };
     mutate(() => (editId ? api.editFcat(editId, body) : api.addFcat(body)), editId ? t('Category updated') : t('Category added')).catch(() => {});
     closeSheet();
   };
@@ -319,10 +323,10 @@ export function GoalSheet() {
         {accId ? t('Progress follows this account’s balance, so it moves as you save.') : t('You type in how much you’ve saved.')}
       </div>
       {label(t('Target date'))}
-      <input type="date" value={due} onChange={(e) => setDue(e.target.value)} style={{ ...input, marginBottom: 20, fontWeight: 600 }} />
+      <input type="date" aria-label={t('Target date')} value={due} onChange={(e) => setDue(e.target.value)} style={{ ...input, marginBottom: 20, fontWeight: 600 }} />
       {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
-        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
+        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add goal')}</Pressable>
       {editId && <Pressable block onClick={del} className="press99" style={delBtn}><IconTrash />{t('Delete goal')}</Pressable>}
@@ -335,17 +339,22 @@ export function RecurringSheet() {
   const { state, sheetData, closeSheet, mutate, haptic, showToast } = useStore();
   const editId: string | null = sheetData?.id ?? null;
   const [name, setName] = useState(sheetData?.name ?? '');
-  const [cat, setCat] = useState(sheetData?.cat ?? 'Housing');
+  const [income, setIncome] = useState<boolean>(!!sheetData?.income);
+  const catsFor = (inc: boolean) => state!.fcats.filter((c) => (c.kind === 'income') === inc);
+  const [cat, setCat] = useState<string>(sheetData?.cat ?? (catsFor(false).find((c) => c.name === 'Housing') || catsFor(false)[0])?.name ?? 'Other');
   const [amount, setAmount] = useState(sheetData?.amount != null ? String(sheetData.amount) : '');
   const [freq, setFreq] = useState<'Weekly' | 'Monthly' | 'Yearly'>(sheetData?.freq ?? 'Monthly');
   const [accId, setAccId] = useState(sheetData?.accId ?? state!.accounts[0]?.id ?? '');
-  const [income, setIncome] = useState<boolean>(!!sheetData?.income);
+  // The date it stands on, until another is picked; a new one starts a period from today.
+  const due = sheetData?.nextTs ? dayKey(sheetData.nextTs) : null;
+  const [picked, setPicked] = useState<string | null>(null);
+  const next = picked ?? due ?? firstDue(freq);
   const canSave = !!name.trim() && parseFloat(amount) > 0;
 
   const save = async () => {
     if (!canSave) { showToast(t('Add a name and an amount')); return; }
     haptic();
-    const body = { name: name.trim(), cat, amount: parseFloat(amount), freq, accId, income };
+    const body = { name: name.trim(), cat, amount: parseFloat(amount), freq, accId: accId || null, income, ...(next === due ? {} : { nextTs: dueTs(next) }) };
     mutate(() => (editId ? api.editRecurring(editId, body) : api.addRecurring(body)), editId ? t('Recurring updated') : t('Recurring added')).catch(() => {});
     closeSheet();
   };
@@ -358,7 +367,12 @@ export function RecurringSheet() {
         {([[false, t('Expense')], [true, t('Income')]] as const).map(([v, lbl]) => (
           <Pressable
             key={lbl}
-            onClick={() => setIncome(v)}
+            aria-pressed={income === v}
+            onClick={() => {
+              if (v === income) return;
+              setIncome(v);
+              setCat(catsFor(v)[0]?.name ?? 'Other');
+            }}
             style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 'calc(var(--r-sm) * var(--sq))', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', transition: 'all .2s', ...(income === v ? { background: 'var(--surface)', color: v ? 'var(--indigo)' : 'var(--text)', boxShadow: '0 1px 3px rgba(20,21,26,.12)' } : { color: 'var(--text2)' }) }}
           >
             {lbl}
@@ -373,9 +387,18 @@ export function RecurringSheet() {
       <div role="radiogroup" aria-label={t('Frequency')} style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         {(['Weekly', 'Monthly', 'Yearly'] as const).map((f) => (<Pressable role="radio" aria-checked={freq === f} key={f} onClick={() => setFreq(f)} style={{ ...chip(freq === f, 'var(--indigo)'), flex: 1, textAlign: 'center' }}>{tData(f)}</Pressable>))}
       </div>
+      {label(t('Next one'))}
+      <input
+        type="date"
+        aria-label={t('Next one')}
+        value={next}
+        min={dayKey()}
+        onChange={(e) => e.target.value && setPicked(e.target.value)}
+        style={{ ...input, fontWeight: 600, marginBottom: 20 }}
+      />
       {label(t('Category'))}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-        {state!.fcats.filter((c) => c.kind === 'expense').map((c) => (<Pressable aria-pressed={cat === c.name} key={c.id} onClick={() => setCat(c.name)} style={chip(cat === c.name, 'var(--indigo)')}>{tData(c.name)}</Pressable>))}
+        {catsFor(income).map((c) => (<Pressable aria-pressed={cat === c.name} key={c.id} onClick={() => setCat(c.name)} style={chip(cat === c.name, 'var(--indigo)')}>{tData(c.name)}</Pressable>))}
       </div>
       {label(t('Account'))}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>

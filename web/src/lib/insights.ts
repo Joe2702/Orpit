@@ -255,7 +255,12 @@ export function buildInsights(s: AppState): Insight[] {
 
   // ---- 7. Sleep debt (last 7 nights vs an 8h target) ----
   {
-    const recent = s.nights.filter((n) => n.ts >= now - 7 * D);
+    // Seven mornings, today's included. Counted back in hours, the one a week
+    // ago got in too whenever that wake-up was later than the time it is now.
+    const from = new Date(now);
+    from.setHours(0, 0, 0, 0);
+    from.setDate(from.getDate() - 6);
+    const recent = s.nights.filter((n) => n.ts >= from.getTime());
     if (recent.length >= 4) {
       const debt = recent.length * 8 - recent.reduce((a, n) => a + n.hours, 0);
       if (debt >= 2) {
@@ -394,7 +399,7 @@ export function buildInsights(s: AppState): Insight[] {
         icon: biggest.better ? 'trendUp' : 'alert',
         color: biggest.better ? 'success' : 'warning',
         kind: 'pattern',
-        title: biggest.delta > 0 ? t('{label} is up {n}% over the last 30 days.', { label: biggest.label, n: Math.abs(biggest.delta) }) : t('{label} is down {n}% over the last 30 days.', { label: biggest.label, n: Math.abs(biggest.delta) }),
+        title: biggest.delta > 0 ? t('{label}: up {n}% over the last 30 days.', { label: biggest.label, n: Math.abs(biggest.delta) }) : t('{label}: down {n}% over the last 30 days.', { label: biggest.label, n: Math.abs(biggest.delta) }),
         detail: biggest.detail,
       });
     }

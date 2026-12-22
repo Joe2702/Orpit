@@ -51,6 +51,7 @@ import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
 import { Pressable } from './ui';
+import { PasswordDialog } from './PasswordDialog';
 import { NetWorthScreen } from './screens/NetWorthCard';
 import { fitbitDue, fitbitPending, importedNote, syncFitbit } from './lib/fitbit';
 
@@ -694,49 +695,6 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
             <path d="M12 5v14M5 12h14" />
           </svg>
         </Pressable>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Password re-entry for irreversible actions. A masked field rather than
- * `window.prompt`, which shows the typed password in clear text and renders as
- * a raw system dialog inside the app.
- */
-function PasswordPrompt() {
-  const { passwordState, closePassword } = useStore();
-  const [value, setValue] = useState('');
-  if (!passwordState) return null;
-  return (
-    <div style={{ position: 'absolute', inset: 0, zIndex: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-      <div onClick={() => closePassword(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-      <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease' }}>
-        <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em', textAlign: 'center' }}>{passwordState.title}</div>
-        {passwordState.message && (
-          <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, textAlign: 'center' }}>{passwordState.message}</div>
-        )}
-        <input
-          type="password"
-          autoFocus
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && value && closePassword(value)}
-          placeholder={t('Your password')}
-          style={{ width: '100%', height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginTop: 16 }}
-        />
-        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <Pressable onClick={() => closePassword(null)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
-            {t('Cancel')}
-          </Pressable>
-          <Pressable
-            onClick={() => value && closePassword(value)}
-            className="press"
-            style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: value ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: value ? 'pointer' : 'default' }}
-          >
-            {passwordState.confirmLabel || t('Confirm')}
-          </Pressable>
-        </div>
       </div>
     </div>
   );
@@ -1668,7 +1626,7 @@ export function App() {
         </div>
       )}
 
-      {passwordState && <PasswordPrompt />}
+      {passwordState && <PasswordDialog />}
 
       {/* First run: explain the app before asking about reminders. */}
       {locked && authed && <LockScreen onUnlocked={() => setLocked(false)} />}

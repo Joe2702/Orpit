@@ -85,12 +85,14 @@ export class Client {
   token = '';
   email = '';
   state!: AppState;
+  /** More headers, as the apps send: the day it is where the person is, say. */
+  extra: Record<string, string> = {};
   constructor(private base: string) {}
 
   async call<T = AppState>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const r = await fetch(this.base + path, {
       method,
-      headers: { 'content-type': 'application/json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) },
+      headers: { 'content-type': 'application/json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}), ...this.extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const j = await r.json();

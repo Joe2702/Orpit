@@ -3,9 +3,12 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { useStore, useData } from '../store';
 import { SKINS, loadSkinFonts } from '@core/lib/skins';
 import { api, setToken } from '../api';
+import { fetchBackup, importBackup, readBackupFile, receiptFiles } from '@core/lib/backupFile';
 import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
+import { buildExportZip, exportName } from '@core/lib/exportFiles';
+import { dayKey } from '@core/lib/format';
 import { getDigits, setDigits } from '@core/i18n';
-import { t, tk, tn, getLang, setLangPref } from '../i18n';
+import { date, t, tk, tn, getLang, setLangPref } from '../i18n';
 import { Avatar, Button, Dialog, Field, FormFoot, Seg, Switch } from '../ui/kit';
 import { Icon, type IconName } from '../ui/Icon';
 import { saveCsv, type ExportKind } from '../lib/exports';
@@ -14,24 +17,25 @@ import { switchToPhone } from '../layout/nav';
 // Settings in sections down the side, the way desktop apps do it. The same
 // page, trimmed, is the first thing a new account sees on the website.
 
+// tk puts a phrase under the Arabic check. Without it, one missing its Arabic
+// showed in English and no test said so.
 const MODULES: [string, string, string, IconName][] = [
-  ['habits', 'Habits', 'Things you want to do most days', 'habits'],
-  ['workouts', 'Workouts', 'Runs, gym sessions, matches', 'fitness'],
-  // tk puts this one under the Arabic check: the phone app no longer says it, so its Arabic is the website's own.
+  ['habits', 'Habits', tk('Things you want to do most days'), 'habits'],
+  ['workouts', 'Workouts', tk('Runs, gym sessions, matches'), 'fitness'],
   ['sleep', 'Sleep', tk('When you went to bed and woke up'), 'sleep'],
-  ['finances', 'Money', 'Spending, accounts, budgets and bills', 'money'],
-  ['todos', 'Tasks', 'To-do lists with due dates', 'tasks'],
-  ['counters', 'Counters', 'Pages read, glasses of water, reps', 'counter'],
+  ['finances', 'Money', tk('Spending, accounts, budgets and bills'), 'money'],
+  ['todos', 'Tasks', tk('To-do lists with due dates'), 'tasks'],
+  ['counters', 'Counters', tk('Pages read, glasses of water, reps'), 'counter'],
 ];
 const ALL = MODULES.map((m) => m[0]);
 
 const SECTIONS: [string, string, IconName][] = [
   ['profile', 'Profile', 'user'],
   ['appearance', 'Appearance', 'palette'],
-  ['region', 'Language and currency', 'globe'],
+  ['region', tk('Language and currency'), 'globe'],
   ['trackers', 'What you track', 'toggles'],
-  ['security', 'Password and sign-in', 'lock'],
-  ['data', 'Your data', 'database'],
+  ['security', tk('Password and sign-in'), 'lock'],
+  ['data', tk('Your data'), 'database'],
 ];
 
 export function Settings({ setup }: { setup?: boolean }) {
@@ -124,7 +128,7 @@ function Profile() {
         <Button type="submit" disabled={email.trim() === s.profile.email}>{t('Save')}</Button>
       </form>
       <Row title={t('Member since')}>
-        <span className="muted">{s.profile.createdAt ? new Date(s.profile.createdAt).toLocaleDateString(getLang() === 'ar' ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
+        <span className="muted">{s.profile.createdAt ? date(s.profile.createdAt, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
       </Row>
       <Row title={t('Phone layout')} sub={t('Prefer the phone app’s layout on this computer? You can switch back from its menu.')}>
         <Button size="sm" icon="phone" onClick={() => (toast(t('Switching…')), switchToPhone())}>{t('Use the phone layout')}</Button>
@@ -243,10 +247,12 @@ function Trackers() {
 function Security() {
   const { toast } = useStore();
   const [pw, setPw] = useState(false);
+  // Someone who signs in with Google or Apple has no password until they set one.
+  const has = useData().profile.hasPassword !== false;
   return (
     <>
-      <Row title={t('Password')} sub={t('If you signed up with Google, use “Forgot it?” on the sign-in page to set one.')}>
-        <Button size="sm" onClick={() => setPw(true)}>{t('Change password')}</Button>
+      <Row title={t('Password')} sub={has ? t('A new password signs out every other browser and phone.') : t('You sign in with Google or Apple. Set a password to sign in with your email too.')}>
+        <Button size="sm" onClick={() => setPw(true)}>{has ? t('Change password') : t('Set a password')}</Button>
       </Row>
       <Row title={t('Other devices')} sub={t('Signs out every other browser and phone. This one stays signed in.')}>
         <Button
@@ -270,32 +276,39 @@ function Security() {
 }
 
 function PasswordDialog({ onClose }: { onClose: () => void }) {
-  const { toast } = useStore();
+  const { toast, replace } = useStore();
+  const s = useData();
+  const has = s.profile.hasPassword !== false;
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Dialog
-      title={t('Change password')}
+      title={has ? t('Change password') : t('Set a password')}
       onClose={onClose}
       onSubmit={async () => {
         setBusy(true);
         try {
-          await api.changePassword(cur, next);
-          toast(t('Password changed'));
+          const r = await api.changePassword(cur, next);
+          // The old sign-in stopped working with the old password; this one is new.
+          if (r.token) setToken(r.token);
+          if (!has) replace({ ...s, profile: { ...s.profile, hasPassword: true } });
+          toast(has ? t('Password changed') : t('Password saved'));
           onClose();
         } catch (e) {
           setErr(e instanceof Error ? e.message : t('That didn’t work'));
         }
         setBusy(false);
       }}
-      footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={t('Change password')} />}
+      footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={has ? t('Change password') : t('Save')} />}
     >
       <div style={{ display: 'grid', gap: 16 }}>
-        <Field label={t('Current password')}>
-          <input className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required />
-        </Field>
+        {has && (
+          <Field label={t('Current password')}>
+            <input className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required />
+          </Field>
+        )}
         <Field label={t('New password')} hint={t('At least 8 characters.')}>
           <input className="input" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
         </Field>
@@ -310,23 +323,29 @@ function Data() {
   const { toast, replace, signOut } = useStore();
   const file = useRef<HTMLInputElement>(null);
   const [del, setDel] = useState(false);
-  const json = async () => {
+  const [saving, setSaving] = useState(false);
+  // The same zip the phone app saves (web/src/lib/backupFile.ts).
+  const everything = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
-      const data = await api.exportAll();
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const { all, receipts } = await fetchBackup(api);
+      const zip = buildExportZip(all, { wCats: s.wCats, habits: s.habits }, Date.now(), receiptFiles(receipts, all.txns || [], dayKey));
+      const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `orbit-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = exportName();
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : t('That didn’t work'), { bad: true });
+    } catch {
+      toast(t('Couldn’t get your whole history, so nothing was saved. Check your connection and try again.'), { bad: true });
     }
+    setSaving(false);
   };
   const csv = (k: ExportKind) => saveCsv(k, s, toast);
   const restore = async (f: File) => {
     try {
-      const r = await api.importData(JSON.parse(await f.text()));
+      const r = await importBackup(readBackupFile(new Uint8Array(await f.arrayBuffer())), api.importData);
       replace(r.state);
       const said = r.added ? t('Added {n} entries', { n: r.added }) : t('Nothing new to import');
       toast(r.failed ? `${said} · ${tn(r.failed, '{n} entry couldn’t be read', '{n} entries couldn’t be read')}` : said, { bad: r.failed > 0 });
@@ -336,8 +355,8 @@ function Data() {
   };
   return (
     <>
-      <Row title={t('Download everything')} sub={t('Your whole history in one file, readable by any program.')}>
-        <Button size="sm" icon="download" onClick={json}>JSON</Button>
+      <Row title={t('Download everything')} sub={t('Your whole history in one zip: spreadsheets, receipts, and a file Orpit can bring back.')}>
+        <Button size="sm" icon="download" onClick={everything} disabled={saving}>{saving ? t('Getting your history…') : t('Download')}</Button>
       </Row>
       <Row title={t('Spreadsheets')} sub={t('Open in Excel, Numbers or Google Sheets.')}>
         <Button size="sm" onClick={() => csv('txns')}>{t('Transactions')}</Button>
@@ -345,8 +364,12 @@ function Data() {
         <Button size="sm" onClick={() => csv('sleep')}>{t('Sleep')}</Button>
         <Button size="sm" onClick={() => csv('habits')}>{t('Habits')}</Button>
       </Row>
-      <Row title={t('Bring back an export')} sub={t('Adds what’s missing from an Orpit JSON file. Never deletes anything.')}>
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+      <Row title={t('Bring back an export')} sub={t('Adds what’s missing from an Orpit export. Never deletes anything.')}>
+        <input ref={file} type="file" accept="application/json,.json,application/zip,.zip" hidden onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = ''; // so the same file can be chosen again
+          if (f) void restore(f);
+        }} />
         <Button size="sm" icon="upload" onClick={() => file.current?.click()}>{t('Choose file')}</Button>
       </Row>
       <Row title={t('Delete your account')} sub={t('Everything goes, on every device, for good. Download it first if you want to keep it.')}>
@@ -358,6 +381,8 @@ function Data() {
 }
 
 function DeleteDialog({ onClose, done }: { onClose: () => void; done: () => void }) {
+  // With no password on the account there's none to ask for; the button alone confirms.
+  const has = useData().profile.hasPassword !== false;
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   return (
@@ -382,9 +407,11 @@ function DeleteDialog({ onClose, done }: { onClose: () => void; done: () => void
     >
       <div style={{ display: 'grid', gap: 16 }}>
         <div className="muted">{t('Your habits, workouts, sleep, money and tasks are deleted from Orpit’s server. This can’t be undone.')}</div>
-        <Field label={t('Your password, to confirm')}>
-          <input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} required />
-        </Field>
+        {has && (
+          <Field label={t('Your password, to confirm')}>
+            <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required />
+          </Field>
+        )}
         {err && <div style={{ color: 'var(--bad)', fontSize: 14 }}>{err}</div>}
       </div>
     </Dialog>

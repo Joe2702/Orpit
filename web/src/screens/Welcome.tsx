@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { OrbitMark } from '../OrbitMark';
 import { Wordmark } from '../Wordmark';
 import { useStore } from '../store';
@@ -7,6 +7,9 @@ import { Space } from '../Space';
 import { LanguagePick } from './LanguagePick';
 import { reducedMotion } from '../Motion';
 import { Pressable } from '../ui';
+
+/** Between the sentence and the buttons. */
+const GAP = 48;
 
 // The first screen anyone sees, after the language. Deliberately plain: the
 // mark, the wordmark, one sentence, two buttons, on the
@@ -18,6 +21,11 @@ import { Pressable } from '../ui';
 // first tap, and asks for an account only when something needs one.
 export function Welcome() {
   const { go, setAuthMode, startGuest } = useStore();
+  // The planet's rim runs through the gap between the sentence and the
+  // buttons, wherever that falls on this phone: a fixed height drew it across
+  // the words on some.
+  const [rim, setRim] = useState(170);
+  const buttons = useCallback((el: HTMLDivElement | null) => el && setRim(el.offsetHeight + GAP - 10), []);
   // The first time Orpit opens, before anything else: which language.
   if (langPref() === 'auto') return <LanguagePick />;
   const signIn = () => {
@@ -38,7 +46,7 @@ export function Welcome() {
         overflow: 'hidden',
       }}
     >
-      <Space horizonTop="76%" animate={!reducedMotion()} />
+      <Space horizonTop={`calc(100% - ${rim}px)`} animate={!reducedMotion()} />
       {/* The language is chosen before anything else is read, so it's offered
           here in the other language's own words. */}
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'flex-end', paddingTop: 'max(18px, env(safe-area-inset-top))' }}>
@@ -50,7 +58,7 @@ export function Welcome() {
           {getLang() === 'ar' ? 'English' : 'العربية'}
         </Pressable>
       </div>
-      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 48 }}>
+      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: GAP }}>
         <OrbitMark size={60} style={{ marginBottom: 24 }} />
         {/* The wordmark, not the name typed: the same drawing as the launch
             screen and the store pictures, in either language. */}
@@ -59,7 +67,7 @@ export function Welcome() {
           {t('Habits, workouts, sleep and money, kept in one place.')}
         </div>
       </div>
-      <div style={{ position: 'relative', paddingBottom: 'max(30px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div ref={buttons} style={{ position: 'relative', paddingBottom: 'max(30px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <Pressable
           onClick={startGuest}
           className="press"

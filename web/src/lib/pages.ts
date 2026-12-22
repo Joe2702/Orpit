@@ -1,6 +1,6 @@
 import type { Page, PageLook, PageMeta, Stroke } from '../types';
 import { PICK_COLORS } from './palette';
-import { tk } from '../i18n';
+import { t, tk } from '../i18n';
 
 // The notes journal ("Notes"): a page of paper for every day.
 //
@@ -38,6 +38,9 @@ export const DEFAULT_LOOK: PageLook = { typeface: 'serif', size: 'md', ink: 'ink
 export const INK_NAMES: Record<string, string> = {
   ink: tk('Ink'), indigo: tk('Indigo'), teal: tk('Teal'), emerald: tk('Green'), amber: tk('Amber'), coral: tk('Coral'), rose: tk('Rose'), purple: tk('Purple'),
 };
+
+/** A colour's name, for a screen reader. */
+export const colorName = (c: string) => t(INK_NAMES[c] ?? c);
 
 const LOOK_KEY = 'orbit_page_look';
 /** The look the last page was given, for the next new one. */

@@ -1,7 +1,7 @@
 import React from 'react';
 import { cssVar, fmtClock, hm } from './format';
 import type { Bucket } from './period';
-import { date, isRTL, t } from '../i18n';
+import { date, getLang, isRTL, t } from '../i18n';
 import { useStore } from '../store';
 import { selectionEnd } from './haptics';
 import { bucketAt, seriesMean, seriesSummary } from './chartMath';
@@ -437,6 +437,15 @@ export function BarChart({
   const pct = (v: number) => Math.max(0, Math.min(100, ((v - floor) / (max - floor)) * 100));
   const hasData = peak > 0;
   const mean = avg && !dots ? seriesMean(buckets, values) : null;
+  // The scale's figures stand on their lines at the far end. An average close
+  // to one stops short of it instead of running through the number.
+  const figure =
+    mean != null && grid && hasData
+      ? [1, 0.5].map((f) => floor + (max - floor) * f).find((v) => {
+          const above = ((pct(mean) - pct(v)) / 100) * height;
+          return above > -4 && above < 18;
+        })
+      : undefined;
   // The bars in words, for a screen reader: the total or average, the span,
   // and the highest and lowest. The drawing is one image with that label; the
   // bars stay tappable through the layer laid over it.
@@ -527,7 +536,7 @@ export function BarChart({
             })}
           </div>
           {mean != null && (
-            <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: `${pct(mean)}%`, borderTop: '1px dashed var(--text2)', pointerEvents: 'none' }}>
+            <div aria-hidden style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: figure != null ? `${format(figure).length + 1}ch` : 0, fontSize: 'var(--t-cap2)', bottom: `${pct(mean)}%`, borderTop: '1px dashed var(--text2)', pointerEvents: 'none' }}>
               {/* A halo of the card's colour rather than a box, so the label
                   doesn't hide the top of the first bars. */}
               <span style={{ position: 'absolute', insetInlineStart: 0, bottom: 2, fontSize: 'var(--t-cap2)', fontWeight: 600, lineHeight: 'var(--lh-cap2)', color: 'var(--text2)', textShadow: '0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 2px var(--surface)', padding: '0 4px' }}>
@@ -650,6 +659,7 @@ export function SleepClock({
   for (let t = lo; t <= hi; t += step) ticks.push(t);
   const label = (t: number) => {
     const hod = (t + 18) % 24;
+    if (getLang() === 'ar') return date(new Date(2000, 0, 1, hod), { hour: 'numeric' });
     const h12 = hod % 12 === 0 ? 12 : hod % 12;
     return `${h12} ${hod < 12 ? 'AM' : 'PM'}`;
   };

@@ -39,7 +39,10 @@ export function ProfileSheet() {
   const [avatar, setAvatar] = useState<string | null>(state!.profile.avatar);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const canSave = !!name.trim();
+  // The address is how they sign in and get back in: it can change, never go blank.
+  const newEmail = email.trim().toLowerCase();
+  const emailOk = guest || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail);
+  const canSave = !!name.trim() && emailOk;
 
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,7 +64,7 @@ export function ProfileSheet() {
     if (!canSave) return;
     haptic();
     await mutate(
-      () => api.updateMe({ name: name.trim(), email: email.trim(), avatar }),
+      () => api.updateMe({ name: name.trim(), avatar, ...(!guest && newEmail !== state!.profile.email ? { email: newEmail } : {}) }),
       t('Profile updated')
     );
     closeSheet();

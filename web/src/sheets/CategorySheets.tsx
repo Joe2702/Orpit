@@ -5,6 +5,7 @@ import { IconPencil, IconTrash } from '../icons';
 import { t, tData } from '../i18n';
 import { Pressable } from '../ui';
 import { PICK_COLORS } from '../lib/palette';
+import { colorName } from '../lib/pages';
 
 const COLORS = PICK_COLORS;
 
@@ -77,7 +78,7 @@ export function WCatSheet() {
       showToast(t('Keep at least one category'));
       return;
     }
-    if (!(await confirm({ title: t('Delete this category?'), message: t('Workouts in it become uncategorised.') }))) return;
+    if (!(await confirm({ title: t('Delete this category?'), message: t('Workouts in it become uncategorized.') }))) return;
     haptic();
     mutateOpt(
       (s) => ({ ...s, wCats: s.wCats.filter((c) => c.id !== editId) }),
@@ -102,7 +103,7 @@ export function WCatSheet() {
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Color')}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24, paddingInlineStart: 2 }}>
         {COLORS.map((c) => (
-          <Pressable aria-label={c} aria-pressed={color === c}
+          <Pressable aria-label={colorName(c)} aria-pressed={color === c}
             key={c}
             onClick={() => setColor(c)}
             style={{ width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none', background: `var(--${c})`, transition: 'all .15s', boxShadow: color === c ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : '0 0 0 0 transparent' }}

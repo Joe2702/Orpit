@@ -4,6 +4,7 @@ import { Icon, type IconName } from './Icon';
 import { t, isRTL } from '../i18n';
 import { PICK_COLORS } from '@core/lib/palette';
 import { useTickPop } from '@core/lib/tickPop';
+import { colorName } from '@core/lib/pages';
 
 // The website's building blocks. Every overlay goes to <body> through a
 // portal, closes on Esc and on a click outside, and gives focus back.
@@ -469,7 +470,7 @@ export function Swatches({ value, onChange }: { value: string; onChange: (c: str
   return (
     <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
       {PICK_COLORS.map((c) => (
-        <span key={c} role="radio" aria-checked={value === c} aria-label={c} tabIndex={0} className={`swatch${value === c ? ' on' : ''}`} style={{ background: SWATCH[c], color: SWATCH[c] }} onClick={() => onChange(c)} onKeyDown={(e) => e.key === 'Enter' && onChange(c)} />
+        <span key={c} role="radio" aria-checked={value === c} aria-label={colorName(c)} tabIndex={0} className={`swatch${value === c ? ' on' : ''}`} style={{ background: SWATCH[c], color: SWATCH[c] }} onClick={() => onChange(c)} onKeyDown={(e) => e.key === 'Enter' && onChange(c)} />
       ))}
     </div>
   );

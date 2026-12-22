@@ -3,7 +3,7 @@
 // fills the form fields — everything stays editable before saving. Names come
 // in the reader's language, since once saved they're the person's own.
 
-import { t } from '../i18n';
+import { t, tData } from '../i18n';
 
 export interface HabitPreset {
   name: string;
@@ -22,6 +22,12 @@ export const HABIT_PRESETS: HabitPreset[] = [
   { name: t('Stretch'), color: 'coral', days: '1111111' },
   { name: t('No sugar'), color: 'emerald', days: '1111111' },
 ];
+
+/** The suggestions left once the ones someone already has are taken out, whatever the capitals or the language they were made in. */
+export function notYetHad<T extends { name: string }>(presets: T[], have: { name: string }[]): T[] {
+  const names = new Set(have.flatMap((h) => [h.name, tData(h.name)]).map((n) => n.trim().toLowerCase()));
+  return presets.filter((p) => !names.has(p.name.toLowerCase()));
+}
 
 export interface CounterPreset {
   name: string;

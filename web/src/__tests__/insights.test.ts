@@ -184,3 +184,18 @@ describe('widget deep links', () => {
     expect(parseTarget('orbit://open')).toBeNull();
   });
 });
+
+describe('sleep over the last 7 days', () => {
+  it('counts seven mornings, whatever the time is now', () => {
+    // Woke at 11:59 PM's worst case: later in the day than now, a week ago.
+    const nights = Array.from({ length: 8 }, (_, i) => {
+      const d = new Date();
+      d.setHours(23, 59, 0, 0);
+      d.setDate(d.getDate() - i);
+      return { id: String(i), ts: d.getTime(), hours: 6, quality: 7 };
+    });
+    const found = buildInsights(base({ nights } as any)).find((i) => i.id === 'sleep-debt');
+    expect(found?.title).toContain('14h');
+    expect(found?.detail).toContain('7 logged nights');
+  });
+});

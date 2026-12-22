@@ -16,9 +16,31 @@ import { t } from '../i18n';
 //      Every queued op carries a stable id which the server uses as an
 //      idempotency key, so a replay after a lost response can't duplicate an
 //      entry or silently un-toggle a habit.
+//
+// A log is written to the queue *before* it is sent and taken out when the
+// server has answered. Queueing it only once the request had failed lost it
+// whenever the app was closed first, and a server that has stopped answering
+// can take minutes to fail.
 
 const QUEUE_KEY = 'orbit_offline_queue';
 const STATE_KEY = 'orbit_state_cache';
+/** Where the sign-in is kept (the website reads the same one). */
+export const TOKEN_KEY = 'orbit_token';
+
+/**
+ * Whose sign-in this phone holds, from the token itself, or null when nobody is
+ * signed in. Every queued op carries it, so an entry waiting when a sign-in ran
+ * out goes to the account it was logged in, whoever signs in next.
+ */
+export function account(): string | null {
+  try {
+    const part = (localStorage.getItem(TOKEN_KEY) || '').split('.')[1];
+    const uid = part ? JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))).uid : null;
+    return uid == null ? null : String(uid);
+  } catch {
+    return null;
+  }
+}
 
 /** Thrown instead of a network error when a mutation was safely queued. */
 export class OfflineQueuedError extends Error {
@@ -43,7 +65,16 @@ export interface QueuedOp {
   tries?: number;
   /** Why it last failed, so a stuck queue can say something useful. */
   lastError?: string;
+  /** The account it was logged in (see account()). Missing on ops queued by an older version, which belong to whoever is signed in. */
+  who?: string;
+  /** Being sent right now, by the run of the app named here. A mark left by an earlier run means that run never heard back. */
+  sending?: string;
 }
+
+/** This run of the app, for `sending`. */
+const RUN = Math.random().toString(36).slice(2);
+/** How long an unsent entry is kept. The server remembers what it has already saved for as long. */
+const KEEP_MS = 90 * 86_400_000;
 
 /**
  * How many server-side failures an op gets before it is given up on.
@@ -100,40 +131,75 @@ function read(): QueuedOp[] {
   }
 }
 
-function write(q: QueuedOp[]): void {
+/** False when the phone wouldn't keep it. */
+function write(q: QueuedOp[]): boolean {
+  const text = JSON.stringify(q);
+  let kept = true;
   try {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+    localStorage.setItem(QUEUE_KEY, text);
   } catch {
-    /* storage full — the in-flight op is lost, but the app keeps working */
+    // Full. The copy of the account is only for opening offline and comes back
+    // with the next answer; an entry that hasn't been sent exists nowhere else.
+    try {
+      localStorage.removeItem(STATE_KEY);
+      localStorage.setItem(QUEUE_KEY, text);
+    } catch {
+      kept = false;
+    }
   }
   emit();
+  return kept;
 }
 
-export const pending = (): number => read().length;
-export const queuedOps = (): QueuedOp[] => read();
+const mine = (op: QueuedOp, who: string | null): boolean => !op.who || op.who === who;
+/** Waiting to be sent: this account's, and not on its way already. */
+const waiting = (q: QueuedOp[]): QueuedOp[] => {
+  const who = account();
+  return q.filter((x) => mine(x, who) && x.sending !== RUN);
+};
+
+export const pending = (): number => waiting(read()).length;
+export const queuedOps = (): QueuedOp[] => waiting(read());
 
 export function newOpId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function enqueue(op: QueuedOp): void {
-  const q = read();
+/** Keep an op until the server has it. False when this phone couldn't (its storage is full). */
+export function enqueue(op: QueuedOp): boolean {
+  const now = Date.now();
+  // The same op once, however often it's sent (a widget's tick, after a crash).
+  let q = read().filter((x) => x.id !== op.id && now - x.at < KEEP_MS);
   // A hard cap stops a device that's been offline for weeks from growing an
   // unbounded queue; the oldest entries go first.
   if (q.length >= 500) q.shift();
+  const who = op.who ?? account() ?? undefined;
   // A PUT saves something whole (a day's page, typed into offline and saved
   // every few seconds), so only the newest copy needs to go: the older ones
   // would be replaced the moment they landed, and a page's copies add up.
-  if (op.method === 'PUT') {
-    const older = q.findIndex((x) => x.method === 'PUT' && x.path === op.path);
-    if (older >= 0) q.splice(older, 1);
-  }
-  q.push(op);
-  write(q);
+  if (op.method === 'PUT') q = q.filter((x) => !(x.method === 'PUT' && x.path === op.path && x.who === who));
+  q.push(who ? { ...op, who } : op);
+  return write(q);
 }
 
+/** Write an op down as it's sent. It isn't counted as waiting unless this run of the app ends, or release() says it failed. */
+export const hold = (op: QueuedOp): boolean => enqueue({ ...op, sending: RUN });
+
+/** It didn't get through: let it wait its turn. */
+export function release(id: string): void {
+  write(read().map((x) => (x.id === id ? { ...x, sending: undefined } : x)));
+}
+
+/** The server has answered for it. */
+export function settled(id: string): void {
+  const q = read();
+  if (q.some((x) => x.id === id)) write(q.filter((x) => x.id !== id));
+}
+
+/** Drop what this account has waiting, and anything of nobody's; another account's stays for them. */
 export function clearQueue(): void {
-  write([]);
+  const who = account();
+  write(read().filter((x) => !mine(x, who)));
 }
 
 // ---- cached state -------------------------------------------------------
@@ -155,10 +221,15 @@ export function readCachedState(): AppState | null {
   }
 }
 
+/** At sign-out, before the sign-in is forgotten: this account's copy and whatever it had waiting. */
 export function clearCache(): void {
   localStorage.removeItem(STATE_KEY);
-  localStorage.removeItem(QUEUE_KEY);
-  emit();
+  clearQueue();
+}
+
+/** A sign-in that ran out: the copy goes, the unsent entries stay for the same person to sign in again. */
+export function clearCachedState(): void {
+  localStorage.removeItem(STATE_KEY);
 }
 
 // ---- connectivity -------------------------------------------------------
@@ -243,14 +314,14 @@ export const isUnsynced = (id: string): boolean => id.startsWith('tmp_');
 /** What to tell someone who tried to act on an entry that hasn't synced yet. */
 export const unsyncedMessage = (): string =>
   connectivity() === 'offline'
-    ? "Waiting to sync. You can change this once you're back online."
-    : 'Still saving. Try again in a moment.';
+    ? t("Waiting to sync. You can change this once you're back online.")
+    : t('Still saving. Try again in a moment.');
 
 /** What to say when a mutation was queued rather than sent. */
 export const queuedMessage = (): string =>
   connectivity() === 'offline'
-    ? 'Saved on this phone. It will sync when you’re back online.'
-    : 'Saved on this phone. Syncing in a moment.';
+    ? t('Saved on this phone. It will sync when you’re back online.')
+    : t('Saved on this phone. Syncing in a moment.');
 
 /**
  * Server failures, in words a person would use.
@@ -271,6 +342,10 @@ export const networkMessage = (): string =>
     ? t('No connection. Try again when you’re back online.')
     : t('Couldn’t reach Orpit. Please try again in a moment.');
 
+/** What the server says of a sign-in that no longer works; any other 401 is a wrong password. */
+const SESSION_OVER = new Set(['Missing token', 'Invalid token', 'Session ended on this device']);
+export const sessionEnded = (status: number, error: unknown): boolean => status === 401 && SESSION_OVER.has(String(error));
+
 /** Status codes that mean "not serving yet", not "your request was wrong". */
 export const isUnavailable = (status: number): boolean => status === 502 || status === 503 || status === 504;
 
@@ -285,6 +360,7 @@ export const isUnavailable = (status: number): boolean => status === 502 || stat
 export async function flush(
   send: (op: QueuedOp) => Promise<AppState>
 ): Promise<{ synced: number; failed: number; state: AppState | null; gaveUp: QueuedOp[] }> {
+  const who = account();
   let synced = 0;
   let failed = 0;
   let last: AppState | null = null;
@@ -297,7 +373,11 @@ export async function flush(
     write(read().map((x) => (x.id === id ? { ...x, tries: (x.tries || 0) + 1, lastError: why } : x)));
 
   // Work against a snapshot; ops added while flushing stay for the next pass.
-  for (const op of read()) {
+  for (const op of waiting(read())) {
+    // Signed out, or someone else signed in, while this was running.
+    if (account() !== who) break;
+    // Replaced by a newer copy of the same page since the snapshot.
+    if (!read().some((x) => x.id === op.id)) continue;
     try {
       last = await send(op);
       synced++;
@@ -324,6 +404,9 @@ export async function flush(
         // when the server comes back.
         break;
       }
+      // The sign-in ran out, which says nothing about the entry. It waits for
+      // the same person to sign in again.
+      if (status === 401) break;
       if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
         // Permanently rejected (deleted parent, validation): drop it rather
         // than block every later entry behind something that can never apply.

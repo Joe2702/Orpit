@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '../store';
 import { CIcon } from '../lib/iconPaths';
-import { cNum, counterTotals, relLabel } from '../lib/format';
+import { cNum, counterTotals, relInline } from '../lib/format';
 import { BackButton, Pressable } from '../ui';
 import { t } from '../i18n';
 
@@ -78,7 +78,7 @@ export function Counters() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{c.name}</div>
                       <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
-                        {c.unit} · {tx.lastTs ? t('last logged {when}', { when: relLabel(tx.lastTs) === t('Today') || relLabel(tx.lastTs) === t('Yesterday') ? relLabel(tx.lastTs).toLowerCase() : relLabel(tx.lastTs) }) : t('nothing logged yet')}
+                        {c.unit} · {tx.lastTs ? t('last logged {when}', { when: relInline(tx.lastTs) }) : t('nothing logged yet')}
                       </div>
                     </div>
                     <Pressable aria-label={t('Log {name}', { name: c.name })}

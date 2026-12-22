@@ -216,7 +216,7 @@ function Sleep() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 16, marginBottom: 16 }}>
         <Stat label={t('Last 7 nights')} value={a7 != null ? hm(a7) : '—'} sub={t('average a night')} />
         <Stat label={t('Last 30 nights')} value={a30 != null ? hm(a30) : '—'} sub={t('average a night')} />
-        <Stat label={t('Sleep quality')} value={q30 != null ? `${num(Math.round(q30 * 10) / 10)} / 10` : '—'} sub={t('average, last 30 nights')} />
+        <Stat label={t('Sleep quality')} value={q30 != null ? `${num(Math.round(q30 * 10) / 10)}/10` : '—'} sub={t('average, last 30 nights')} />
         <Stat label={t('Usual night')} value={bed != null && wake != null ? `${fmtClock(bed % 24)} – ${fmtClock(wake)}` : '—'} sub={t('last two weeks')} />
       </div>
       <div className="grid" style={{ marginBottom: 16 }}>
@@ -225,7 +225,7 @@ function Sleep() {
             <span className="card-title">{t('Hours a night')}</span>
           </div>
           <div className="card-body">
-            <BarChart height={240} minTop={9} data={n30.map((n, i) => ({ label: date(n.day, { day: 'numeric' }), value: n.hours, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), now: i === n30.length - 1 }))} fmt={(v) => `${Math.round(v)}h`} tipFmt={(v) => (v == null ? t('Not logged') : hm(v))} refLine={a30 ? { value: a30, label: t('avg {time}', { time: hm(a30) }) } : undefined} />
+            <BarChart height={240} minTop={9} data={n30.map((n, i) => ({ label: date(n.day, { day: 'numeric' }), value: n.hours, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), now: i === n30.length - 1 }))} fmt={(v) => t('{h}h', { h: Math.round(v) })} tipFmt={(v) => (v == null ? t('Not logged') : hm(v))} refLine={a30 ? { value: a30, label: t('avg {time}', { time: hm(a30) }) } : undefined} />
           </div>
         </div>
         <div className="card c6">

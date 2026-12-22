@@ -47,6 +47,11 @@ describe('when Today asks for a reflection', () => {
     expect(reflectionDue(s, at(2026, 11, 18, 21))).toBeNull();
     expect(reflectionDue(base(), at(2026, 11, 18, 21))).toBe('2026-12-18');
   });
+  it('never asks someone new about a day before they had Orpit', () => {
+    const s = freshGuestState(at(2026, 11, 19, 1));
+    expect(reflectionDue(s, at(2026, 11, 19, 2))).toBeNull();
+    expect(reflectionDue(s, at(2026, 11, 19, 21))).toBe('2026-12-19');
+  });
 });
 
 describe('days skipped', () => {
@@ -248,10 +253,11 @@ describe('saving offline', () => {
     expect(isQueueable('/reflections/2026-12-18', 'PUT')).toBe(true);
     expect(isQueueable('/pages/2026-12-18', 'PUT')).toBe(true);
     expect(isQueueable('/pages/2026-12-18', 'GET')).toBe(false);
-    enqueue({ id: '1', path: '/pages/2026-12-18', method: 'PUT', body: '{"body":"a"}', at: 1 });
-    enqueue({ id: '2', path: '/workouts', method: 'POST', at: 2 });
-    enqueue({ id: '3', path: '/pages/2026-12-18', method: 'PUT', body: '{"body":"ab"}', at: 3 });
-    enqueue({ id: '4', path: '/pages/2026-12-17', method: 'PUT', body: '{"body":"c"}', at: 4 });
+    const at = Date.now();
+    enqueue({ id: '1', path: '/pages/2026-12-18', method: 'PUT', body: '{"body":"a"}', at: at + 1 });
+    enqueue({ id: '2', path: '/workouts', method: 'POST', at: at + 2 });
+    enqueue({ id: '3', path: '/pages/2026-12-18', method: 'PUT', body: '{"body":"ab"}', at: at + 3 });
+    enqueue({ id: '4', path: '/pages/2026-12-17', method: 'PUT', body: '{"body":"c"}', at: at + 4 });
     expect(queuedOps().map((o) => o.id)).toEqual(['2', '3', '4']);
   });
 });

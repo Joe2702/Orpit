@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { ago, fmtDate, listSep, money, moneySign, relLabel } from '../lib/format';
+import { ago, fmtDate, listSep, money, moneySign, relInline, relLabel } from '../lib/format';
 import { FinIcon } from '../lib/iconPaths';
 import { Ring } from '../lib/charts';
 import { BackButton, chip, Pressable } from '../ui';
@@ -253,7 +253,7 @@ export function FReview() {
               return (
                 <div key={tx.id} style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.name}</div>
+                    <div dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.name}</div>
                     <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{moneySign(tx.amount >= 0 ? '+' : '−') + money(tx.amount)}</div>
                   </div>
                   <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2 }}>
@@ -294,8 +294,8 @@ export function FReview() {
                         {tx.amount < 0 ? `${accName(tx.accId)} → ${accName(half.accId)}` : `${accName(half.accId)} → ${accName(tx.accId)}`}
                         {' · '}
                         {tx.amount < 0
-                          ? t('{amount} arrived {when}', { amount: money(Math.abs(half.amount)), when: relLabel(half.ts).toLowerCase() })
-                          : t('{amount} left {when}', { amount: money(Math.abs(half.amount)), when: relLabel(half.ts).toLowerCase() })}
+                          ? t('{amount} arrived {when}', { amount: money(Math.abs(half.amount)), when: relInline(half.ts) })
+                          : t('{amount} left {when}', { amount: money(Math.abs(half.amount)), when: relInline(half.ts) })}
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                         <Pressable onClick={() => pair(tx, half)} className="press99 hit" style={{ flex: 1, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--indigo)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-foot)', fontWeight: 600, cursor: 'pointer' }}>
@@ -542,7 +542,7 @@ export function FRecurring() {
             {found.map((f, i) => (
               <div key={f.name + f.income} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 12px 16px', borderTop: i ? '1px solid var(--border)' : 'none' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</div>
+                  <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</div>
                   <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
                     {f.income ? t('Comes in') : tData(f.freq)} · {money(f.amount)} · {tn(f.seen, 'paid {n} time', 'paid {n} times')} · {t('next {date}', { date: fmtDate(f.nextTs) })}
                   </div>
@@ -580,7 +580,7 @@ export function FRecurring() {
                 : t('Added {date}', { date: fmtDate(last.ts) })
               : null;
           return (
-            <Pressable block key={r.id} onClick={() => open('recurring', { id: r.id, name: r.name, cat: r.cat, amount: r.amount, freq: r.freq, accId: r.accId })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
+            <Pressable block key={r.id} onClick={() => open('recurring', { id: r.id, name: r.name, cat: r.cat, amount: r.amount, freq: r.freq, accId: r.accId, income: r.income, nextTs: r.nextTs })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}>
               <span style={{ width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FinIcon icon={fc.icon} color={catTone(r.income ? 'income' : 'expense')} size={18} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{r.name}</div>

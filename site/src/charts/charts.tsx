@@ -4,7 +4,8 @@ import { isRTL, date, num, t, tn } from '../i18n';
 
 // Charts for a big screen: real axes and gridlines, one colour (the accent),
 // a tooltip on every bar, point and square. Time runs right to left in Arabic,
-// the same as on the phone.
+// the same as on the phone. Text there starts at its right edge, so a label's
+// anchor is the same word in both directions while its x is mirrored.
 
 /** A round number at or above `v`, for the top of an axis: 1, 2, 2.5, 5 × 10ⁿ. */
 /**
@@ -125,7 +126,7 @@ export function BarChart({
           </g>
           <g className="axis">
             {ys.map((v) => (
-              <text key={v} x={axisX} y={Y(v) + 4} textAnchor={rtl ? 'start' : 'end'}>
+              <text key={v} x={axisX} y={Y(v) + 4} textAnchor="end">
                 {fmt(v)}
               </text>
             ))}
@@ -138,12 +139,7 @@ export function BarChart({
             )}
           </g>
           {refLine && refLine.value > 0 && (
-            <g>
-              <line x1={rtl ? 0 : gutter} x2={rtl ? w - gutter : w} y1={Y(refLine.value)} y2={Y(refLine.value)} stroke="var(--text-3)" strokeDasharray="5 4" />
-              <text x={rtl ? 4 : w - 4} y={Y(refLine.value) - 5} textAnchor={rtl ? 'start' : 'end'} style={{ fill: 'var(--text-2)', fontSize: 11, fontWeight: 600 }}>
-                {refLine.label}
-              </text>
-            </g>
+            <line x1={rtl ? 0 : gutter} x2={rtl ? w - gutter : w} y1={Y(refLine.value)} y2={Y(refLine.value)} stroke="var(--text-3)" strokeDasharray="5 4" />
           )}
           {data.map((d, i) => {
             const v = d.value || 0;
@@ -162,6 +158,12 @@ export function BarChart({
               </g>
             );
           })}
+          {/* Over the bars, with a halo of the card's colour, so a tall one doesn't hide the name of the line. */}
+          {refLine && refLine.value > 0 && (
+            <text x={rtl ? 4 : w - 4} y={Y(refLine.value) - 5} textAnchor="end" style={{ fill: 'var(--text-2)', fontSize: 11, fontWeight: 600, stroke: 'var(--panel)', strokeWidth: 4, strokeLinejoin: 'round', paintOrder: 'stroke', pointerEvents: 'none' }}>
+              {refLine.label}
+            </text>
+          )}
         </svg>
       )}
       <TipBox tip={tip} />
@@ -265,7 +267,7 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
           {lo < 0 && hi > 0 && <line className="zero-line" x1={rtl ? 8 : gutter} x2={rtl ? w - gutter : w - 8} y1={Y(0)} y2={Y(0)} />}
           <g className="axis">
             {ys.map((v, i) => (
-              <text key={i} x={rtl ? w - gutter + 8 : gutter - 8} y={Y(v) + 4} textAnchor={rtl ? 'start' : 'end'}>
+              <text key={i} x={rtl ? w - gutter + 8 : gutter - 8} y={Y(v) + 4} textAnchor="end">
                 {fmt(v)}
               </text>
             ))}
@@ -338,7 +340,7 @@ export function SleepSchedule({ nights, height = 220, clock, label }: { nights: 
           </g>
           <g className="axis">
             {marks.map((h) => (
-              <text key={h} x={rtl ? w - gutter + 8 : gutter - 8} y={Y(h) + 4} textAnchor={rtl ? 'start' : 'end'}>
+              <text key={h} x={rtl ? w - gutter + 8 : gutter - 8} y={Y(h) + 4} textAnchor="end">
                 {clock(h)}
               </text>
             ))}
@@ -386,7 +388,7 @@ export interface HeatCell {
 export function Heatmap({ weeks, title, label }: { weeks: HeatCell[][]; title: (c: HeatCell) => string; label?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<Tip | null>(null);
-  const left = 30;
+  const left = isRTL() ? 46 : 30; // Arabic weekday names are longer
   const gap = 3;
   const cols = weeks.length;
   const cell = Math.max(6, Math.min(22, (w - left - gap * (cols - 1)) / Math.max(1, cols)));
@@ -414,12 +416,12 @@ export function Heatmap({ weeks, title, label }: { weeks: HeatCell[][]; title: (
         <svg width={w} height={height} role="img" aria-label={said}>
           <g className="axis">
             {months.map((m) => (
-              <text key={m.i} x={X(m.i) + (rtl ? cell : 0)} y={11} textAnchor={rtl ? 'end' : 'start'}>
+              <text key={m.i} x={X(m.i) + (rtl ? cell : 0)} y={11} textAnchor="start">
                 {m.label}
               </text>
             ))}
             {[1, 3, 5].map((r) => (
-              <text key={r} x={rtl ? w : 0} y={18 + r * (cell + gap) + cell - 1} textAnchor={rtl ? 'end' : 'start'} style={{ fontSize: 11 }}>
+              <text key={r} x={rtl ? w : 0} y={18 + r * (cell + gap) + cell - 1} textAnchor="start" style={{ fontSize: 11 }}>
                 {date(new Date(2026, 0, 4 + r), { weekday: 'short' })}
               </text>
             ))}

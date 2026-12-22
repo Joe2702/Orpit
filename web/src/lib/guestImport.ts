@@ -1,4 +1,4 @@
-import type { AppState, Milestone, Page, Profile } from '../types';
+import type { AppState, Page, Profile } from '../types';
 import type { api } from '../api';
 
 // Moving what someone logged before signing up into their account.
@@ -21,7 +21,7 @@ export function toBackup(s: AppState, now = Date.now()) {
     habits: s.habits.map((h) => ({
       id: h.id, name: h.name, color: h.color, target: h.target, days: h.days, why: h.why ?? null, cue: h.cue ?? null,
       reminderTime: h.reminderTime ?? null, paused: !!h.paused, archived: !!h.archived, locked: !!h.locked, auto: h.auto ?? null,
-      goal: h.goal ?? null, slot: h.slot ?? null,
+      goal: h.goal ?? null, slot: h.slot ?? null, since: h.since ?? null,
       // The day it was added, at midday, so it isn't scored before then in any timezone.
       createdAt: h.since ? new Date(`${h.since}T12:00:00`).getTime() : null,
     })),
@@ -45,9 +45,10 @@ export function toBackup(s: AppState, now = Date.now()) {
     fcats: s.fcats.map((f) => ({ id: f.id, name: f.name, icon: f.icon, color: f.color, kind: f.kind })),
     budgets: s.budgets.map((b) => ({ id: b.id, cat: b.cat, limit: b.limit, rollover: !!b.rollover })),
     goals: s.goals.map((g) => ({ id: g.id, name: g.name, target: g.target, current: g.current, color: g.color, accId: g.accId ?? null, dueTs: g.dueTs })),
-    recurring: s.recurring.map((r) => ({ id: r.id, name: r.name, cat: r.cat, accId: r.accId, amount: r.amount, freq: r.freq, income: !!r.income, nextTs: r.nextTs })),
+    recurring: s.recurring.map((r) => ({ id: r.id, name: r.name, cat: r.cat, accId: r.accId, amount: r.amount, freq: r.freq, income: !!r.income, nextTs: r.nextTs, dueDay: r.dueDay ?? null })),
     counters: s.counters.map((c) => ({ id: c.id, name: c.name, unit: c.unit, color: c.color, icon: c.icon, step: c.step })),
     countLogs: s.countLogs.map((l) => ({ id: l.id, counterId: l.counterId, amount: l.amount, ts: l.ts })),
+    milestones: s.milestones.map((m) => ({ id: m.id, name: m.name, since: m.since, color: m.color, icon: m.icon })),
     todoLists: s.todoLists.map((l) => ({ id: l.id, name: l.name, color: l.color, icon: l.icon })),
     todos: s.todos.map((x) => ({
       id: x.id, listId: x.listId, title: x.title, note: x.note, due: x.due, doneAt: x.doneTs != null ? new Date(x.doneTs).toISOString() : null, ts: x.ts,
@@ -60,6 +61,8 @@ export function toBackup(s: AppState, now = Date.now()) {
     pages: Object.values((s as AppState & { pageDocs?: Record<string, Page> }).pageDocs || {}).map((p) => ({
       day: p.day, body: p.body, typeface: p.typeface, size: p.size, ink: p.ink, paper: p.paper, strokes: p.strokes,
     })),
+    // Sleep and workouts from the health app that were deleted here stay deleted.
+    ignored: ((s as AppState & { healthIgnored?: string[] }).healthIgnored || []).map((key) => ({ kind: 'health', key })),
     exportedAt: new Date(now).toISOString(),
   };
 }
@@ -152,12 +155,6 @@ export function withGuestPrefs(account: AppState, phone: AppState): AppState {
   return { ...account, profile: { ...account.profile, ...patch } };
 }
 
-/** "Counting since" dates aren't in the export format, so they go up one by one; the ones already there are left. */
-export function milestonesToAdd(phone: AppState, account: AppState): Milestone[] {
-  const have = new Set(account.milestones.map((m) => `${m.name.trim().toLowerCase()}|${m.since}`));
-  return phone.milestones.filter((m) => !have.has(`${m.name.trim().toLowerCase()}|${m.since}`));
-}
-
 /**
  * Send the phone's copy up. Resolves to the account as it is afterwards and how
  * many entries the server couldn't read (kept on the phone, so nothing is
@@ -168,15 +165,11 @@ export async function uploadGuest(
   phone: AppState,
   account: AppState,
   prefs: boolean,
-  server: Pick<typeof api, 'importData' | 'addMilestone' | 'updateMe'>
+  server: Pick<typeof api, 'importData' | 'updateMe'>
 ): Promise<{ state: AppState; failed: number }> {
   // Settings first: the intro being done and the look land even if the import
   // then fails, so a new account never shows the intro a second time.
   if (prefs) await server.updateMe(guestPrefs(phone.profile, account.profile));
   const r = await server.importData(toBackup(phone));
-  let s = r.state;
-  // Against the account after the import, which holds any dates an earlier,
-  // interrupted attempt added: the server doesn't de-duplicate them.
-  for (const m of milestonesToAdd(phone, r.state)) s = await server.addMilestone({ name: m.name, since: m.since, color: m.color, icon: m.icon });
-  return { state: s, failed: r.failed || 0 };
+  return { state: r.state, failed: r.failed || 0 };
 }

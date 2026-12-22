@@ -156,7 +156,7 @@ function useSubmit() {
     try {
       await fn();
     } catch (e) {
-      setErr(e instanceof Error && e.message !== 'offline' ? e.message : t('Can’t reach Orpit. Check your connection and try again.'));
+      setErr(e instanceof Error ? e.message : t('Can’t reach Orpit. Check your connection and try again.'));
     }
     setBusy(false);
   };

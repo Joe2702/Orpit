@@ -1,6 +1,7 @@
 import type { AppState, WorkoutSet, PartnerState, Page, PageLook, Stroke } from './types';
 import type { SmsRow } from './lib/ledger';
 import { track, type UsageName } from './lib/usage';
+import { dayKey } from './lib/format';
 import { serverError } from './lib/serverError';
 
 export interface AdminMetrics {
@@ -10,15 +11,19 @@ export interface AdminMetrics {
   features: { name: string; users: number; total: number }[];
 }
 import {
-  enqueue,
   flush,
+  hold,
   isQueueable,
   isUnavailable,
   networkMessage,
   newOpId,
   noteReachable,
   OfflineQueuedError,
+  release,
   serverMessage,
+  sessionEnded,
+  settled,
+  TOKEN_KEY,
   type QueuedOp,
 } from './lib/offline';
 import { getLang, t } from './i18n';
@@ -29,8 +34,6 @@ import { guestRequest, isGuest } from './lib/guest';
 // local origin on the device, so it needs the absolute backend URL, supplied
 // at build time via VITE_API_BASE (e.g. https://orbit.onrender.com).
 export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
-
-const TOKEN_KEY = 'orbit_token';
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -48,6 +51,21 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+let onSessionOver: () => void = () => {};
+/** Called when the server no longer accepts this phone's sign-in (the store signs out and says so). */
+export const whenSessionOver = (fn: () => void) => void (onSessionOver = fn);
+
+/**
+ * How long to wait for an answer. A server that has stopped answering holds a
+ * request open for minutes, and the app looked frozen for all of them. A log
+ * gives up soonest, because it's already safe on the phone and goes again; the
+ * rest leave room for the server to wake; and a few move years of entries.
+ */
+function patience(path: string, queueable: boolean): number {
+  if (/^\/(export|import|txns\/sms|health\/import|fitbit\/sync)\b/.test(path)) return 300_000;
+  return queueable ? 25_000 : 75_000;
 }
 
 /**
@@ -92,73 +110,101 @@ async function request<T>(path: string, opts: RequestInit = {}, opId?: string, r
   // lost replays under the same key it originally used.
   const id = opId || (isQueueable(path, method) ? newOpId() : undefined);
 
-  let res: Response;
+  // Written down before it's sent, so closing the app while a slow server
+  // thinks about it can't lose it (lib/offline.ts).
+  const kept = !!id && !replay && hold({ id, path, method, body: typeof opts.body === 'string' ? opts.body : undefined, at: Date.now() });
+  /** It didn't get through: it waits on the phone if it can, and otherwise the person is told. */
+  const later = (or: Error): Error => {
+    if (!kept) return or;
+    release(id!);
+    return new OfflineQueuedError();
+  };
+
+  const ctl = typeof AbortController === 'undefined' ? null : new AbortController();
+  const timer = ctl ? setTimeout(() => ctl.abort(), patience(path, !!id)) : undefined;
   try {
-    res = await fetch(`${API_BASE}/api${path}`, {
-      ...opts,
-      headers: {
-        'Content-Type': 'application/json',
-        // So the server writes its emails in the app's language.
-        'X-Orpit-Lang': getLang(),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(id ? { 'x-orbit-op-id': id } : {}),
-        ...(opts.headers || {}),
-      },
-    });
-  } catch {
-    // fetch only rejects on a network-level failure — exactly the case worth
-    // deferring. This is also the most reliable connectivity signal there is.
-    noteReachable(false);
-    if (id && !replay) {
-      enqueue({ id, path, method, body: typeof opts.body === 'string' ? opts.body : undefined, at: Date.now() });
-      throw new OfflineQueuedError();
-    }
-    throw new Error(networkMessage());
-  }
-
-  if (isUnavailable(res.status)) {
-    // A 503 that gives a reason is the server saying no on purpose, not the
-    // server being down: a sign-in it can't offer yet (Apple not configured),
-    // or email it can't send ("Email isn't set up on the server yet"). Say
-    // the reason. Only its own "Starting up" while the database wakes, and a
-    // gateway's page with nothing behind it, mean "waking up".
+    let res: Response;
     try {
-      const body = await res.clone().json();
-      const reason = body?.error ? String(body.error) : '';
-      if (reason && !/^Starting up/.test(reason)) throw new ApiError(res.status, serverError(reason));
-    } catch (e) {
-      if (e instanceof ApiError) throw e;
+      res = await fetch(`${API_BASE}/api${path}`, {
+        ...opts,
+        ...(ctl ? { signal: ctl.signal } : {}),
+        headers: {
+          'Content-Type': 'application/json',
+          // So the server writes its emails in the app's language.
+          'X-Orpit-Lang': getLang(),
+          // The day it is here: a habit made at 1 a.m. starts today, not on the server's yesterday.
+          'X-Orpit-Day': dayKey(),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(id ? { 'x-orbit-op-id': id } : {}),
+          ...(opts.headers || {}),
+        },
+      });
+    } catch {
+      // fetch only rejects on a network-level failure, or when it ran out of
+      // time — exactly the cases worth deferring. This is also the most
+      // reliable connectivity signal there is.
+      noteReachable(false);
+      throw later(new Error(networkMessage()));
     }
-  }
-  if (isUnavailable(res.status)) {
-    // Answered, but not serving: booting, the database waking, or a gateway
-    // with nothing behind it. The request never reached the code that would act
-    // on it, so a log is as safe to defer here as with no signal at all — and
-    // far better than rolling it back with "try again".
-    noteReachable(false);
-    if (id && !replay) {
-      enqueue({ id, path, method, body: typeof opts.body === 'string' ? opts.body : undefined, at: Date.now() });
-      throw new OfflineQueuedError();
-    }
-    throw new ApiError(res.status, serverMessage(res.status));
-  }
 
-  noteReachable(true); // the server answered and is serving, whatever it said
-  if (!res.ok) {
-    let msg = serverMessage(res.status);
-    if (res.status < 500) {
-      msg = t('That didn’t work ({status})', { status: String(res.status) });
-      try {
-        const body = await res.json();
-        if (body?.error) msg = serverError(String(body.error));
-      } catch {
-        /* ignore */
+    if (isUnavailable(res.status)) {
+      // A 503 that gives a reason is the server saying no on purpose, not the
+      // server being down: a sign-in it can't offer yet (Apple not configured),
+      // or email it can't send ("Email isn't set up on the server yet"). Say
+      // the reason. Only its own "Starting up" while the database wakes, and a
+      // gateway's page with nothing behind it, mean "waking up".
+      const body = await res.json().catch(() => null);
+      const reason = body?.error ? String(body.error) : '';
+      if (reason && !/^Starting up/.test(reason)) {
+        if (kept) settled(id!);
+        throw new ApiError(res.status, serverError(reason));
       }
+      // Answered, but not serving: booting, the database waking, or a gateway
+      // with nothing behind it. The request never reached the code that would act
+      // on it, so a log is as safe to defer here as with no signal at all — and
+      // far better than rolling it back with "try again".
+      noteReachable(false);
+      throw later(new ApiError(res.status, serverMessage(res.status)));
     }
-    throw new ApiError(res.status, msg);
+
+    noteReachable(true); // the server answered and is serving, whatever it said
+    // A sign-in in regular use is renewed before it runs out. Only if it's still
+    // the one this request went out with: they may have signed out since.
+    const renewed = res.headers?.get?.('X-Orpit-Token');
+    if (renewed && token && getToken() === token) setToken(renewed);
+
+    if (!res.ok) {
+      let msg = serverMessage(res.status);
+      if (res.status < 500) {
+        msg = t('That didn’t work ({status})', { status: String(res.status) });
+        const body = await res.json().catch(() => null);
+        if (body?.error) {
+          msg = serverError(String(body.error));
+          if (token && sessionEnded(res.status, body.error)) {
+            // Not the entry's fault: it stays, for the same person to sign in again.
+            if (kept) release(id!);
+            if (getToken() === token) onSessionOver();
+            throw new ApiError(401, msg);
+          }
+        }
+      }
+      // Refused, or broken by the server: the person is told now, so it isn't kept behind their back.
+      if (kept) settled(id!);
+      throw new ApiError(res.status, msg);
+    }
+    let out: T;
+    try {
+      out = res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+    } catch {
+      // Cut off halfway through the answer. It's saved there; sending it again is a no-op that answers in full.
+      noteReachable(false);
+      throw later(new Error(networkMessage()));
+    }
+    if (kept) settled(id!);
+    return out;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
 }
 
 interface AuthResp {
@@ -277,6 +323,7 @@ export const api = {
    * export before deleting their account.
    */
   exportAll: () => request<Record<string, unknown>>('/export'),
+  exportReceipts: (after: string) => request<{ receipts: { txnId: string; data: string }[]; next: string | null }>(`/export/receipts?after=${after}`),
 
   updateMe: (
     patch: Partial<
@@ -540,7 +587,7 @@ export const api = {
 
   addRecurring: (b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number | null }) =>
     request<AppState>('/recurring', { method: 'POST', body: JSON.stringify(b) }),
-  editRecurring: (id: string, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean }) =>
+  editRecurring: (id: string, b: { name: string; cat: string; accId: string | null; amount: number; freq: string; income?: boolean; nextTs?: number }) =>
     request<AppState>(`/recurring/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
   deleteRecurring: (id: string) => request<AppState>(`/recurring/${id}`, { method: 'DELETE' }),
 
@@ -561,8 +608,9 @@ export const api = {
     request<AppState>('/wtemplates', { method: 'POST', body: JSON.stringify(b) }),
   deleteTemplate: (id: string) => request<AppState>(`/wtemplates/${id}`, { method: 'DELETE' }),
   // Account security
+  /** Signs every other device out; the token is this one's new sign-in. */
   changePassword: (current: string, next: string) =>
-    request<{ ok: boolean }>('/me/password', { method: 'POST', body: JSON.stringify({ current, next }) }),
+    request<{ ok: boolean; token?: string }>('/me/password', { method: 'POST', body: JSON.stringify({ current, next }) }),
   signOutOthers: () => request<{ token: string }>('/me/signout-others', { method: 'POST' }),
   // Restore a previously exported file (additive — never deletes)
   importData: (data: unknown) =>
