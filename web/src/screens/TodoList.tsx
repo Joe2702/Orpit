@@ -61,7 +61,7 @@ export function TodoList() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
         <BackButton onClick={() => go('todos')} />
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: `var(--${list.color})`, flex: 'none' }} />
-        <div className="display" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</div>
+        <div dir="auto" className="display own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-large)', lineHeight: 1.1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</div>
         <Pressable aria-label={t('Edit list')} onClick={() => open('todolistEdit', { id: list.id })} className="press96 hit" style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ fill: 'var(--text)' }}>
             <circle cx="3" cy="8" r="1.6" />

@@ -87,6 +87,7 @@ export function WorkoutSheet() {
           {day === todayISO() ? t('Today') : date(new Date(`${day}T00:00`), { month: 'short', day: 'numeric' })}
           <input
             type="date"
+            aria-label={t('Date')}
             value={day}
             max={todayISO()}
             onChange={(e) => e.target.value && setDay(e.target.value)}

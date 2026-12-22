@@ -11,6 +11,7 @@ import { FinIcon } from '../lib/iconPaths';
 import { t, tData } from '../i18n';
 import { catTone } from '../lib/catTone';
 import { PICK_COLORS } from '../lib/palette';
+import { colorName } from '../lib/pages';
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const input: React.CSSProperties = { width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none' };
@@ -163,7 +164,7 @@ export function AccountSheet() {
       )}
       {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
-        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
+        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add account')}</Pressable>
       {editId && <Pressable block onClick={del} className="press99" style={delBtn}><IconTrash />{t('Delete account')}</Pressable>}
@@ -322,10 +323,10 @@ export function GoalSheet() {
         {accId ? t('Progress follows this account’s balance, so it moves as you save.') : t('You type in how much you’ve saved.')}
       </div>
       {label(t('Target date'))}
-      <input type="date" value={due} onChange={(e) => setDue(e.target.value)} style={{ ...input, marginBottom: 20, fontWeight: 600 }} />
+      <input type="date" aria-label={t('Target date')} value={due} onChange={(e) => setDue(e.target.value)} style={{ ...input, marginBottom: 20, fontWeight: 600 }} />
       {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
-        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
+        {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add goal')}</Pressable>
       {editId && <Pressable block onClick={del} className="press99" style={delBtn}><IconTrash />{t('Delete goal')}</Pressable>}

@@ -100,7 +100,7 @@ export function WeekReview() {
                     animation: `storyBar .9s cubic-bezier(.2,.8,.2,1) ${0.5 + k * 0.12}s both`,
                   }}
                 />
-                <span style={{ position: 'relative', flex: 1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                <span dir="auto" className="own-line" style={{ position: 'relative', flex: 1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
                 <span style={{ position: 'relative', color: 'var(--text2)', fontVariantNumeric: 'tabular-nums' }}>{money0(p.total)}</span>
               </div>
             ))}

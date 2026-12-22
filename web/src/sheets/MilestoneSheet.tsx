@@ -7,6 +7,8 @@ import { CIcon, CTR_ICONS } from '../lib/iconPaths';
 import { elapsed, formatElapsed } from '../lib/since';
 import { t } from '../i18n';
 import { PICK_COLORS } from '../lib/palette';
+import { colorName } from '../lib/pages';
+import { notYetHad } from '../lib/presets';
 
 const label = (text: string) => (
   <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>
@@ -39,8 +41,9 @@ const SUGGESTIONS: { name: string; icon: string; color: string }[] = [
 ];
 
 export function MilestoneSheet() {
-  const { sheetData, closeSheet, mutate, haptic } = useStore();
+  const { state, sheetData, closeSheet, mutate, haptic } = useStore();
   const editId: string | null = sheetData?.id ?? null;
+  const ideas = notYetHad(SUGGESTIONS, state!.milestones);
   const [name, setName] = useState<string>(sheetData?.name ?? '');
   const [since, setSince] = useState<string>(sheetData?.since ?? todayISO());
   const [color, setColor] = useState<string>(sheetData?.color ?? 'indigo');
@@ -74,11 +77,11 @@ export function MilestoneSheet() {
         {editId ? t('Edit milestone') : t('Counting since')}
       </div>
 
-      {!editId && (
+      {!editId && ideas.length > 0 && (
         <>
           {label(t('Suggestions'))}
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 20 }}>
-            {SUGGESTIONS.map((s) => (
+            {ideas.map((s) => (
               <Pressable
                 key={s.name}
                 onClick={() => { setName(s.name); setIcon(s.icon); setColor(s.color); }}
@@ -105,6 +108,7 @@ export function MilestoneSheet() {
           and a birth date is decades back. A future date is caught on save. */}
       <input
         type="date"
+        aria-label={t('Since')}
         value={since}
         onChange={(e) => e.target.value && setSince(e.target.value)}
         style={{ ...input, fontWeight: 600 }}
@@ -113,10 +117,10 @@ export function MilestoneSheet() {
         {preview}
       </div>
 
-      {label(t('Colour'))}
+      {label(t('Color'))}
       <div style={{ display: 'flex', gap: 16, marginBottom: 20, paddingInlineStart: 2 }}>
         {PICK_COLORS.map((c) => (
-          <Pressable aria-pressed={color === c} aria-label={c} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 34, height: 34 }} />
+          <Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 34, height: 34 }} />
         ))}
       </div>
 

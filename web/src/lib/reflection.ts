@@ -32,10 +32,11 @@ export function reflectionDay(now: number = Date.now()): string | null {
   return null;
 }
 
-/** Whether Today offers the reflection now: its time of day, and not written yet. */
-export function reflectionDue(s: Pick<AppState, 'reflections'>, now: number = Date.now()): string | null {
+/** Whether Today offers the reflection now: its time of day, not written yet, and not a day from before they had Orpit. */
+export function reflectionDue(s: Pick<AppState, 'reflections' | 'profile'>, now: number = Date.now()): string | null {
   const day = reflectionDay(now);
-  return day && !reflectionOn(s, day) ? day : null;
+  if (!day || (s.profile.createdAt && day < dayKey(s.profile.createdAt))) return null;
+  return reflectionOn(s, day) ? null : day;
 }
 
 export interface SkipCount {

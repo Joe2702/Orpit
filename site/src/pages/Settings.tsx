@@ -8,7 +8,7 @@ import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
 import { buildExportZip, exportName } from '@core/lib/exportFiles';
 import { dayKey } from '@core/lib/format';
 import { getDigits, setDigits } from '@core/i18n';
-import { t, tk, tn, getLang, setLangPref } from '../i18n';
+import { date, t, tk, tn, getLang, setLangPref } from '../i18n';
 import { Avatar, Button, Dialog, Field, FormFoot, Seg, Switch } from '../ui/kit';
 import { Icon, type IconName } from '../ui/Icon';
 import { saveCsv, type ExportKind } from '../lib/exports';
@@ -17,24 +17,25 @@ import { switchToPhone } from '../layout/nav';
 // Settings in sections down the side, the way desktop apps do it. The same
 // page, trimmed, is the first thing a new account sees on the website.
 
+// tk puts a phrase under the Arabic check. Without it, one missing its Arabic
+// showed in English and no test said so.
 const MODULES: [string, string, string, IconName][] = [
-  ['habits', 'Habits', 'Things you want to do most days', 'habits'],
-  ['workouts', 'Workouts', 'Runs, gym sessions, matches', 'fitness'],
-  // tk puts this one under the Arabic check: the phone app no longer says it, so its Arabic is the website's own.
+  ['habits', 'Habits', tk('Things you want to do most days'), 'habits'],
+  ['workouts', 'Workouts', tk('Runs, gym sessions, matches'), 'fitness'],
   ['sleep', 'Sleep', tk('When you went to bed and woke up'), 'sleep'],
-  ['finances', 'Money', 'Spending, accounts, budgets and bills', 'money'],
-  ['todos', 'Tasks', 'To-do lists with due dates', 'tasks'],
-  ['counters', 'Counters', 'Pages read, glasses of water, reps', 'counter'],
+  ['finances', 'Money', tk('Spending, accounts, budgets and bills'), 'money'],
+  ['todos', 'Tasks', tk('To-do lists with due dates'), 'tasks'],
+  ['counters', 'Counters', tk('Pages read, glasses of water, reps'), 'counter'],
 ];
 const ALL = MODULES.map((m) => m[0]);
 
 const SECTIONS: [string, string, IconName][] = [
   ['profile', 'Profile', 'user'],
   ['appearance', 'Appearance', 'palette'],
-  ['region', 'Language and currency', 'globe'],
+  ['region', tk('Language and currency'), 'globe'],
   ['trackers', 'What you track', 'toggles'],
-  ['security', 'Password and sign-in', 'lock'],
-  ['data', 'Your data', 'database'],
+  ['security', tk('Password and sign-in'), 'lock'],
+  ['data', tk('Your data'), 'database'],
 ];
 
 export function Settings({ setup }: { setup?: boolean }) {
@@ -127,7 +128,7 @@ function Profile() {
         <Button type="submit" disabled={email.trim() === s.profile.email}>{t('Save')}</Button>
       </form>
       <Row title={t('Member since')}>
-        <span className="muted">{s.profile.createdAt ? new Date(s.profile.createdAt).toLocaleDateString(getLang() === 'ar' ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
+        <span className="muted">{s.profile.createdAt ? date(s.profile.createdAt, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
       </Row>
       <Row title={t('Phone layout')} sub={t('Prefer the phone app’s layout on this computer? You can switch back from its menu.')}>
         <Button size="sm" icon="phone" onClick={() => (toast(t('Switching…')), switchToPhone())}>{t('Use the phone layout')}</Button>

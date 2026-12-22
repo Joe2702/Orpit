@@ -178,7 +178,7 @@ export function Finances() {
                 className="press99"
                 style={{ flex: 'none', minWidth: 148, maxWidth: 200, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '12px 16px', cursor: 'pointer', scrollSnapAlign: 'start' }}
               >
-                <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(a.name)}</div>
+                <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(a.name)}</div>
                 <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, letterSpacing: '-.02em', color: a.balance < 0 ? 'var(--danger)' : 'var(--text)', marginTop: 4, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                   {moneySign(a.balance < 0 ? '−' : '') + money0(a.balance)}
                 </div>
@@ -271,7 +271,7 @@ export function Finances() {
                   style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44, margin: '0 -8px', padding: '0 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))' }}
                 >
                   <span style={{ width: 9, height: 9, borderRadius: 3, flex: 'none', background: s.color }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(s.label)}</span>
+                  <span dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(s.label)}</span>
                   <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{money0(s.value)}</span>
                   <Chevron />
                 </Pressable>
@@ -295,7 +295,7 @@ export function Finances() {
                   style={{ cursor: 'pointer', margin: '-8px -8px', padding: '8px 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                    <span dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                     <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', flex: 'none' }}>{p.count}×</span>
                     <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{money0(p.total)}</span>
                   </div>

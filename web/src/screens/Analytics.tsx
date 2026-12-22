@@ -106,7 +106,7 @@ export function Analytics() {
                   style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, padding: '12px 2px', cursor: 'pointer', borderBottom: '1px solid var(--hairline)' }}
                 >
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: `var(--${hb.color})`, flex: 'none' }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(hb.name)}</span>
+                  <span dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(hb.name)}</span>
                   <span style={{ flex: '0 1 54px', minWidth: 20, height: 5, borderRadius: 3, background: 'var(--hairline)', overflow: 'hidden' }}>
                     <span style={{ display: 'block', width: `${pct}%`, height: '100%', background: 'var(--area-habits)', borderRadius: 3 }} />
                   </span>
@@ -150,7 +150,7 @@ export function Analytics() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {d.counterRange.map((c) => (
             <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(c.name)}</span>
+              <span dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-sub)', fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tData(c.name)}</span>
               <span style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>
                 {cNum(c.val)} <span style={{ fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
               </span>

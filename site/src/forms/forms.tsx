@@ -358,7 +358,7 @@ export function NightForm({ night, onClose }: { night?: Night; onClose: () => vo
           <span className="spacer" />
           <b className="num" style={{ fontSize: 16 }}>{t('{h}h {m}m', { h: Math.floor(hours), m: String(Math.round((hours % 1) * 60)).padStart(2, '0') })}</b>
         </div>
-        <Field label={t('How well did you sleep? {q} / 10', { q: quality })} full>
+        <Field label={t('How well did you sleep? {q}/10', { q: quality })} full>
           <input type="range" min={1} max={10} value={quality} onChange={(e) => setQuality(Number(e.target.value))} style={{ accentColor: 'var(--accent)', width: '100%' }} />
         </Field>
         <Field label={t('Note')} full>
@@ -391,7 +391,7 @@ export function WCatForm({ cat, onClose }: { cat?: WCat; onClose: () => void }) 
         <Field label={t('Name')}>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Running, Gym, Football…')} />
         </Field>
-        <Field label={t('Colour')}>
+        <Field label={t('Color')}>
           <Swatches value={color} onChange={setColor} />
         </Field>
       </div>
@@ -488,7 +488,7 @@ export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; d
         <Field label={t('Why it matters to you')} hint={t('Shown when you slip, as a reminder.')}>
           <input className="input" value={why} onChange={(e) => setWhy(e.target.value)} />
         </Field>
-        <Field label={t('Colour')}>
+        <Field label={t('Color')}>
           <Swatches value={color} onChange={setColor} />
         </Field>
         {habit && (
@@ -595,7 +595,7 @@ export function CounterForm({ counter, onClose }: { counter?: Counter; onClose: 
         <Field label={t('Adds per click')}>
           <input className="input num" inputMode="decimal" value={step} onChange={(e) => setStep(e.target.value)} />
         </Field>
-        <Field label={t('Colour')} full>
+        <Field label={t('Color')} full>
           <Swatches value={color} onChange={setColor} />
         </Field>
       </div>
@@ -709,7 +709,7 @@ export function ListForm({ list, onClose }: { list?: TodoList; onClose: () => vo
         <Field label={t('Name')}>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Work, Groceries, Uni…')} />
         </Field>
-        <Field label={t('Colour')}>
+        <Field label={t('Color')}>
           <Swatches value={color} onChange={setColor} />
         </Field>
       </div>
@@ -760,7 +760,7 @@ export function AccountForm({ account, onClose }: { account?: Account; onClose: 
         <Field label={account ? t('Balance now') : t('Starting balance')} hint={account ? t('Change it to match your bank; the difference is recorded as a correction.') : undefined}>
           <input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
-        <Field label={t('Colour')} full>
+        <Field label={t('Color')} full>
           <Swatches value={color} onChange={setColor} />
         </Field>
       </div>
@@ -857,7 +857,7 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
         <Field label={t('By when')} hint={t('Optional')}>
           <input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         </Field>
-        <Field label={t('Colour')} full>
+        <Field label={t('Color')} full>
           <Swatches value={color} onChange={setColor} />
         </Field>
       </div>

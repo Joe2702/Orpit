@@ -1,6 +1,6 @@
 # Orpit — Privacy Policy
 
-_Last updated: 19 December 2026_
+_Last updated: 22 December 2026_
 
 Orpit is a personal life-tracking app. This policy explains, in plain language,
 what the app stores, why, and what control you have over it.
@@ -27,7 +27,8 @@ contact: **youssif_mohammed@aucegypt.edu**
 
 **The data you enter**
 - Habits, check-ins, workouts, sleep entries, transactions, accounts, budgets,
-  goals, recurring items, counters and their logs, and your to-do lists and tasks.
+  goals, recurring items, counters and their logs, the dates you count from
+  ("Since"), and your to-do lists and tasks.
 - Your evening reflections ("Get better tomorrow") and your Notes pages, with
   what you write and draw on them. They are saved to your account, so they are
   there on your other devices. Other people using Orpit never see them.
@@ -45,9 +46,10 @@ contact: **youssif_mohammed@aucegypt.edu**
   message and the trace. This is not used to track you. In the app it is on
   unless you turn it off in Profile → Privacy → Diagnostics → Send crash
   reports; the choice is kept on your phone, and while it is off nothing is
-  sent.
+  sent. Reports are deleted after 90 days.
 - If you send feedback, we store your message alongside your name and email so
-  we can reply.
+  we can reply. If you write to us from the support page without signing in, we
+  store the message and the email address you give, for the same reason.
 - **Usage counts**: how many times a day features are used (for example "opened
   the app: 2", "checked a habit: 3"), so we can see whether people come back
   and what helps. Never what you entered: no amounts, names, habits or
@@ -219,15 +221,16 @@ routine backups for a short period before being overwritten.
 
 - **Export**: Profile → Data → Export data (or Privacy → Your control) gives you
   everything as a zip file named with the day's date: your full data as a JSON
-  file, which Import data can read back, and a spreadsheet (CSV) each for
-  habits, workouts, sleep, money transactions, to-dos and counters. On the
+  file, your receipt photos, and a spreadsheet (CSV) each for habits, workouts,
+  sleep, money transactions, to-dos and counters. Import data reads the zip
+  back and adds whatever is missing. On the
   phone it opens the share sheet, so you choose where it goes; nothing is sent
   anywhere until you do.
 - **Turn off crash reports**: Profile → Privacy → Diagnostics → Send crash reports.
 - **Erase your entries**: Profile → Data → Reset all data.
 - **Delete your account**: Profile → Delete my account. This permanently removes
   your account and all associated data. Without the app, request it at
-  https://orbit-x3z7.onrender.com/delete-account: you get an email with a link,
+  https://orpitapp.com/delete-account: you get an email with a link,
   and the account is deleted when you confirm.
 - **Turn off reminders**: Profile → Preferences → Daily reminders.
 - **End a partnership**: Profile → Accountability partner → End partnership. All
@@ -242,7 +245,8 @@ routine backups for a short period before being overwritten.
 ## Security
 
 Traffic between the app and the server is encrypted over HTTPS. Passwords are
-hashed with bcrypt. Sign-in uses time-limited tokens. No system is perfectly
+hashed with bcrypt. A sign-in lasts 90 days and renews while you use Orpit, so a
+device you haven't used for 90 days is signed out. No system is perfectly
 secure, so please use a strong, unique password.
 
 ## Children

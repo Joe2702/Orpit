@@ -112,7 +112,7 @@ export function Tasks() {
               <Menu
                 trigger={(tg) => <Button size="sm" kind="ghost" icon="more" title={t('List options')} onClick={tg} />}
                 items={[
-                  { label: t('Rename or recolour'), icon: 'edit', run: () => open({ kind: 'list', list }) },
+                  { label: t('Rename or recolor'), icon: 'edit', run: () => open({ kind: 'list', list }) },
                   done.length > 0 && { label: t('Clear completed'), icon: 'check', run: () => mutate((st) => ({ ...st, todos: st.todos.filter((x) => !(x.listId === list.id && x.doneTs != null)) }), () => api.clearDone(list.id), t('Cleared')) },
                   '-',
                   {

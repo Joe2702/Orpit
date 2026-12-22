@@ -2,20 +2,22 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
 import { daysLabel, fmtClock, parseClock } from '../lib/format';
-import { HABIT_PRESETS } from '../lib/presets';
+import { HABIT_PRESETS, notYetHad } from '../lib/presets';
 import { IconTrash } from '../icons';
 import { toggleTrack, toggleKnob, Pressable } from '../ui';
 import { Glyph } from '../lib/appIcons';
 import { t, tData } from '../i18n';
 import { sectionsOf } from '../lib/sections';
 import { PICK_COLORS } from '../lib/palette';
-import { dayLetter } from '../lib/period';
+import { dayLetter, dayName } from '../lib/period';
+import { colorName } from '../lib/pages';
 
 const COLORS = PICK_COLORS;
 
 export function HabitSheet() {
   const { state, sheetData, open, closeSheet, mutateOpt, haptic, confirm, showToast } = useStore();
   const editId: string | null = sheetData?.id ?? null;
+  const ideas = notYetHad(HABIT_PRESETS, state!.habits.filter((h) => !h.archived));
   const [name, setName] = useState<string>(sheetData?.name ?? '');
   const [color, setColor] = useState<string>(sheetData?.color ?? 'teal');
   const [days, setDays] = useState<string>(
@@ -140,11 +142,11 @@ export function HabitSheet() {
         style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', color: 'var(--text)', outline: 'none', marginBottom: editId ? 24 : 16 }}
       />
 
-      {!editId && (
+      {!editId && ideas.length > 0 && (
         <>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Suggestions')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-            {HABIT_PRESETS.map((p) => (
+            {ideas.map((p) => (
               <Pressable
                 key={p.name}
                 onClick={() => {
@@ -165,7 +167,7 @@ export function HabitSheet() {
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 12 }}>{t('Color')}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24, paddingInlineStart: 2 }}>
         {COLORS.map((c) => (
-          <Pressable aria-label={c} aria-pressed={color === c}
+          <Pressable aria-label={colorName(c)} aria-pressed={color === c}
             key={c}
             onClick={() => setColor(c)}
             style={{ width: 38, height: 38, borderRadius: '50%', cursor: 'pointer', flex: 'none', background: `var(--${c})`, transition: 'all .15s', boxShadow: color === c ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : '0 0 0 0 transparent' }}
@@ -180,6 +182,8 @@ export function HabitSheet() {
           return (
             <Pressable
               key={i}
+              aria-label={dayName(i)}
+              aria-pressed={on}
               onClick={() => toggleDay(i)}
               style={{
                 flex: 1,
@@ -263,6 +267,7 @@ export function HabitSheet() {
         </div>
         <input
           type="time"
+          aria-label={t('Its own reminder')}
           value={hReminder}
           onChange={(e) => setHReminder(e.target.value)}
           style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 8px', outline: 'none' }}

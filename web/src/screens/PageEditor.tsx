@@ -280,7 +280,7 @@ export function PageEditor() {
                     </Pressable>
                   ))}
                 </div>
-                <div style={{ fontSize: 'var(--t-cap)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Text colour')}</div>
+                <div style={{ fontSize: 'var(--t-cap)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('Text color')}</div>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
                   {INKS.map((c) => swatch(c, look.ink === c, () => restyle({ ink: c }), colourName(c)))}
                 </div>

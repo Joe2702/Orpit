@@ -285,7 +285,7 @@ function HitList({ hits, onOpen }: { hits: Hit[]; onOpen?: () => void }) {
         >
           <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: `var(--${hit.color})` }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.title}</div>
+            <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.title}</div>
             <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hit.sub}</div>
           </div>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 500, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hit.right}</div>

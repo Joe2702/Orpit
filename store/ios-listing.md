@@ -23,6 +23,14 @@ again with `node tools/store/shots.mjs` after any change to a screen they show.
 In order: Your day, at a glance · Know what's safe to spend · Habits that
 bend, not break · Sleep, straight from Apple Health · Your week, in one minute.
 
+The links it asks for:
+
+| Field | Where | Value |
+| --- | --- | --- |
+| Support URL | the version page, for each language | https://orpitapp.com/support (Arabic: https://orpitapp.com/support?lang=ar) |
+| Marketing URL | the version page, optional | https://orpitapp.com |
+| Privacy Policy URL | App Privacy | https://orpitapp.com/privacy (Arabic: https://orpitapp.com/privacy?lang=ar) |
+
 ---
 
 ## English (en-US)

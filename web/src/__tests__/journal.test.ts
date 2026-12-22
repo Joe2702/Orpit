@@ -47,6 +47,11 @@ describe('when Today asks for a reflection', () => {
     expect(reflectionDue(s, at(2026, 11, 18, 21))).toBeNull();
     expect(reflectionDue(base(), at(2026, 11, 18, 21))).toBe('2026-12-18');
   });
+  it('never asks someone new about a day before they had Orpit', () => {
+    const s = freshGuestState(at(2026, 11, 19, 1));
+    expect(reflectionDue(s, at(2026, 11, 19, 2))).toBeNull();
+    expect(reflectionDue(s, at(2026, 11, 19, 21))).toBe('2026-12-19');
+  });
 });
 
 describe('days skipped', () => {

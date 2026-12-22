@@ -516,6 +516,7 @@ export function Settings() {
             </div>
             <input
               type="time"
+              aria-label={t('Reminder time')}
               value={profile.reminderTime || '21:00'}
               onChange={(e) => setReminderTime(e.target.value)}
               style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '8px 12px', outline: 'none', fontVariantNumeric: 'tabular-nums' }}

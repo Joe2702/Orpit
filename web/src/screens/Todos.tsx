@@ -56,7 +56,7 @@ export function Todos() {
           {Array.from(l.name.trim())[0]?.toUpperCase() || '•'}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</div>
+          <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</div>
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {c.open === 0
               ? c.done

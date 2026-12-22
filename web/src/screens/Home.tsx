@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { cNum, counterTotals, dayKey, money0, moneyShort, moneySign, relLabel } from '../lib/format';
+import { cNum, counterTotals, dayKey, money0, moneyShort, moneySign, relInline, relLabel } from '../lib/format';
 import { missedRun } from '../lib/comeback';
 import { dayCompleteLine } from '../lib/dayComplete';
 import { currentIntention, reviewDue } from '../lib/weekReview';
@@ -324,7 +324,7 @@ export function Home() {
                       <HabitCheck done={hb.done} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: hb.done || locked(hb) ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
+                      <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: hb.done || locked(hb) ? 'var(--text3)' : 'var(--text)', textDecoration: hb.done && skin.strike ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'color .2s' }}>{tData(hb.name)}</div>
                       {locked(hb) ? (
                         <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text3)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }}>
@@ -437,7 +437,7 @@ export function Home() {
                   <CIcon icon={m.icon} color="var(--text2)" size={19} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+                  <div dir="auto" className="own-line" style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
                   <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{formatElapsed(e)}</div>
                 </div>
                 <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', flex: 'none', fontVariantNumeric: 'tabular-nums', textAlign: 'end' }}>
@@ -483,7 +483,7 @@ export function Home() {
                     </span>
                     {/* Named at Body, regular, like the habit rows above it;
                         the figure keeps the weight. */}
-                    <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
+                    <span dir="auto" className="own-line" style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
                     <span style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
                       {cNum(t.month)} <span style={{ fontSize: 'var(--t-foot)', fontWeight: 500, color: 'var(--text2)' }}>{c.unit}</span>
                     </span>
@@ -553,7 +553,7 @@ export function Home() {
             ? t('You said: “{why}”', { why: nudge.why })
             : t('You missed it last time. Today keeps it going.')
           : nudge.last
-            ? t('Last done {when}. Start small today: two minutes counts.', { when: relLabel(new Date(nudge.last + 'T12:00:00').getTime()).replace('Yesterday', 'yesterday') })
+            ? t('Last done {when}. Start small today: two minutes counts.', { when: relInline(new Date(nudge.last + 'T12:00:00').getTime()) })
             : t('Last done a while ago. Start small today: two minutes counts.'),
       end: (
         <SlideButton onClick={() => toggleHabit(nudge.id)} label={t('Check off {name}', { name: nudge.name })}>

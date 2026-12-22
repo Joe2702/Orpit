@@ -536,6 +536,7 @@ function AgeGate({
       </div>
       <input
         type="date"
+        aria-label={t('Your date of birth')}
         value={dob}
         onChange={(e) => setDob(e.target.value)}
         className="timeField"
@@ -646,7 +647,7 @@ function Matchmaker({
         ))}
       </div>
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 24, lineHeight: 1.5 }}>
-        {t('Used only to honour other people’s preference. It is never shown on your profile.')}
+        {t('Used only to honor other people’s preference. It is never shown on your profile.')}
       </div>
 
       <SectionLabel>{t('Match me with')}</SectionLabel>

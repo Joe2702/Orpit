@@ -4,7 +4,7 @@ import { api } from '../api';
 import { hm, parseClock } from '../lib/format';
 import { sameNight } from '../lib/nights';
 import { SleepDial, fmtClock } from '../SleepDial';
-import { date, t } from '../i18n';
+import { date, num, t } from '../i18n';
 import { Pressable } from '../ui';
 
 // Local YYYY-MM-DD (not UTC) for the date input's default.
@@ -64,7 +64,7 @@ export function SleepSheet() {
         <span style={{ width: 28, height: 28, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
         <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{labelText}</span>
       </div>
-      <input type="time" value={value} onChange={(e) => setValue(e.target.value)} style={{ width: '100%', minWidth: 0, border: 'none', background: 'none', fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)', outline: 'none', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em', padding: 0 }} />
+      <input type="time" aria-label={labelText} value={value} onChange={(e) => setValue(e.target.value)} style={{ width: '100%', minWidth: 0, border: 'none', background: 'none', fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--text)', outline: 'none', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em', padding: 0 }} />
     </div>
   );
 
@@ -80,6 +80,7 @@ export function SleepSheet() {
           {day === todayISO() ? t('Today') : date(new Date(`${day}T00:00`), { month: 'short', day: 'numeric' })}
           <input
             type="date"
+            aria-label={t('Date')}
             value={day}
             max={todayISO()}
             onChange={(e) => e.target.value && setDay(e.target.value)}
@@ -109,9 +110,9 @@ export function SleepSheet() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
         <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Quality')}</span>
-        <span style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--indigo)', fontVariantNumeric: 'tabular-nums' }}>{quality} / 10</span>
+        <span style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--indigo)', fontVariantNumeric: 'tabular-nums' }}><bdi dir="ltr">{num(quality)} / {num(10)}</bdi></span>
       </div>
-      <input type="range" min={1} max={10} step={1} value={quality} onChange={(e) => setQuality(parseInt(e.target.value))} style={{ width: '100%', accentColor: 'var(--indigo)', height: 6, marginBottom: 8, cursor: 'pointer' }} />
+      <input type="range" aria-label={t('Quality')} min={1} max={10} step={1} value={quality} onChange={(e) => setQuality(parseInt(e.target.value))} style={{ width: '100%', accentColor: 'var(--indigo)', height: 6, marginBottom: 8, cursor: 'pointer' }} />
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginBottom: 24 }}>
         <span>{t('Poor')}</span>
         <span>{t('Excellent')}</span>

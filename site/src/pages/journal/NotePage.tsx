@@ -257,7 +257,7 @@ export function NotePage({ day }: { day: string }) {
                 </button>
               ))}
             </span>
-            <span className="label">{t('Text colour')}</span>
+            <span className="label">{t('Text color')}</span>
             <span className="row">{INKS.map((c) => dot(c, look.ink === c, () => restyle({ ink: c }), colourName(c)))}</span>
             <span className="label">{t('Paper')}</span>
             <span className="row">{PAPERS.map((c) => dot(c === 'white' ? 'ink' : c, look.paper === c, () => restyle({ paper: c }), c === 'white' ? t('White') : colourName(c), paperHex(c)))}</span>

@@ -170,7 +170,10 @@ Orpit: تتبّع يومك
 | Category | Productivity (Finance also fits; Productivity is the closer match for habits + money together) |
 | Tags | Habit tracker, Budgeting, Personal finance, Sleep tracking, Workout tracking (pick what Play offers) |
 | Contact email | youssif_mohammed@aucegypt.edu |
-| Website | optional; leave empty or use the privacy page's site |
+| Website | https://orpitapp.com |
+| Privacy policy | https://orpitapp.com/privacy (asked for under App content) |
+| Account deletion | https://orpitapp.com/delete-account (asked for in the Data safety form) |
+| Support page | https://orpitapp.com/support (Play has no field for it; it answers the common questions) |
 
 The names of banks and wallets are left out on purpose: Play treats other
 companies' names in a listing as a trademark question, and "bank and wallet

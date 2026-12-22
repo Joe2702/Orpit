@@ -17,7 +17,7 @@ import { isIOS } from '../lib/platform';
 // full wording behind "Show more", and carries the switch or button for what
 // it describes, so reading about a setting and changing it are one place.
 
-type Key = 'stores' | 'bank' | 'why' | 'not' | 'diagnostics' | 'usage' | 'processors' | 'control' | 'security' | 'questions';
+type Key = 'stores' | 'bank' | 'health' | 'why' | 'not' | 'diagnostics' | 'usage' | 'processors' | 'control' | 'security' | 'questions';
 
 const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: string }[] = [
   {
@@ -25,14 +25,25 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     icon: 'M4 5c0-1.1 2.7-2 6-2s6 .9 6 2-2.7 2-6 2-6-.9-6-2ZM4 5v10c0 1.1 2.7 2 6 2s6-.9 6-2V5M4 10c0 1.1 2.7 2 6 2s6-.9 6-2',
     title: t('What Orpit stores'),
     summary: t('Your account and the entries you make'),
-    body: t('Your email and name, a hashed password (never the original), and the entries you create: habits, check-ins, workouts, sleep, transactions, budgets, goals and counters, plus your settings, like theme, currency and reminder time.'),
+    body: t('Your email and name, a hashed password (never the original), a photo if you add one, and what you put in Orpit: habits, check-ins, workouts, sleep, transactions, receipt photos, budgets, goals, counters, the dates you count from, to-dos, evening reflections and Notes pages. Your settings too, like theme, currency and reminder time. Without an account, your entries stay on this phone.'),
   },
   {
     key: 'bank',
     icon: 'M3 8l7-4 7 4M4.5 8v7M8 8v7M12 8v7M15.5 8v7M3 16h14',
     title: t('Bank messages (optional)'),
     summary: t('Message text stays on this phone'),
-    body: t('If you turn on Import from SMS, Orpit reads messages from banks and wallets on your phone, never from phone numbers, and ignores one-time passcodes. The text stays on your phone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. Turn it off here or in Settings.'),
+    body: isIOS()
+      ? t('Apple doesn’t let apps read your messages. If you add Orpit’s automation to the Shortcuts app, it hands Orpit the texts and bank alerts it’s set to look for, or you can paste a message in. The text stays on your iPhone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. To stop, turn the automation off in Shortcuts.')
+      : t('If you turn on Import from SMS, Orpit reads messages from banks and wallets on your phone, never from phone numbers, and ignores one-time passcodes. The text stays on your phone. Only what was read from it is saved to your account: the amount, shop, date, which bank, the last four digits of the card, and the balance the bank reported. Recent bank messages are kept on the phone so you can see where an entry came from. Turn it off here or in Settings.'),
+  },
+  {
+    key: 'health',
+    icon: 'M10 16.5S3.5 12.6 3.5 8.2A3.4 3.4 0 0 1 10 6.8a3.4 3.4 0 0 1 6.5 1.4c0 4.4-6.5 8.3-6.5 8.3Z',
+    title: t('Steps, sleep and workouts (optional)'),
+    summary: t('Read only, never shared or used for ads'),
+    body: isIOS()
+      ? t('If you connect Apple Health, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.')
+      : t('If you connect Health Connect, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.'),
   },
   {
     key: 'why',
@@ -53,7 +64,7 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     icon: 'M3 10h3l2-4 4 8 2-4h3',
     title: t('Diagnostics'),
     summary: t('Crash reports, with emails and numbers removed'),
-    body: t('If the app hits an unexpected error, it sends the error text, where in the code it happened, the build number and your device’s browser and system version, so the bug can be fixed. If you’re signed in, it’s linked to your account so we can follow up. Emails, numbers of 4 digits or more, quoted text and the details in web addresses are removed before it leaves your phone. It isn’t used to track you. Turn it off here and nothing is sent.'),
+    body: t('If the app hits an unexpected error, it sends the error text, where in the code it happened, the build number and your device’s browser and system version, so the bug can be fixed. If you’re signed in, it’s linked to your account so we can follow up. Emails, numbers of 4 digits or more, quoted text and the details in web addresses are removed before it leaves your phone. It isn’t used to track you. Turn it off here and nothing is sent. Reports are deleted after 90 days.'),
   },
   {
     key: 'usage',
@@ -67,21 +78,21 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     icon: 'M4 4h12v5H4zM4 11h12v5H4zM7 6.5h0M7 13.5h0',
     title: t('Who processes it'),
     summary: t('Hosting, database and email providers only'),
-    body: t('Ordinary infrastructure providers acting on our behalf: Render (hosting), Neon (database), Brevo (password-reset and feedback email), and Apple or Google, only if you choose to sign in with them. Apple shares an id and an email address, which may be a private relay address; we use the address as Apple gives it.'),
+    body: t('Ordinary infrastructure providers acting on our behalf: Render (hosting), Neon (database), Brevo (password-reset and feedback email), and Apple or Google, only if you choose to sign in with them or connect Fitbit. Apple shares an id and an email address, which may be a private relay address; we use the address as Apple gives it.'),
   },
   {
     key: 'control',
     icon: 'M5 4v12M10 4v12M15 4v12M3 7h4M8 12h4M13 9h4',
     title: t('Your control'),
     summary: t('Export or delete everything, any time'),
-    body: t('Export everything as a zip, with your full data and a spreadsheet for each area, erase all your entries, or permanently delete your account. Deleting your account removes your data from the live database immediately.'),
+    body: t('Export everything as a zip, with your full data, your receipt photos and a spreadsheet for each area. Import data in Settings reads it back. You can also erase all your entries, or permanently delete your account, which removes your data from the live database immediately.'),
   },
   {
     key: 'security',
     icon: 'M5.5 9h9v7.5h-9zM7.5 9V6.5a2.5 2.5 0 0 1 5 0V9',
     title: t('Security'),
     summary: t('Encrypted on the way, passwords hashed'),
-    body: t('Traffic is encrypted over HTTPS, passwords are hashed with bcrypt, and sign-in uses time-limited tokens. Please still use a strong, unique password.'),
+    body: t('Traffic is encrypted over HTTPS, passwords are hashed with bcrypt, and a device you haven’t used for 90 days is signed out. Please still use a strong, unique password.'),
   },
   {
     key: 'questions',
@@ -175,8 +186,7 @@ export function Privacy() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {/* Bank messages are Android's: an iPhone app can't read SMS, so it doesn't mention them. */}
-        {SECTIONS.filter((s) => s.key !== 'bank' || !isIOS()).map((s) => {
+        {SECTIONS.map((s) => {
           const expanded = open.has(s.key);
           const id = `privacy-${s.key}`;
           return (
@@ -234,7 +244,9 @@ export function Privacy() {
       </div>
 
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', textAlign: 'center', marginTop: 20, lineHeight: 1.5 }}>
-        {t('Last updated 11 December 2026')}
+        {t('The full policy is at {url}', { url: 'orpitapp.com/privacy' })}
+        <br />
+        {t('Last updated 22 December 2026')}
       </div>
     </div>
   );

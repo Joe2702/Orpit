@@ -6,6 +6,7 @@ import { useTodoActions } from '../TodoRow';
 import { dueChoices, lastList, rememberList, LIST_COLORS } from '../lib/todos';
 import { t, tn } from '../i18n';
 import { Pressable } from '../ui';
+import { colorName } from '../lib/pages';
 
 const label = (text: string) => <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{text}</div>;
 const input: React.CSSProperties = {
@@ -247,12 +248,12 @@ export function TodoListSheet() {
         placeholder={t('e.g. Uni, Work, Gym')}
         style={{ ...input, marginBottom: 20 }}
       />
-      {label(t('Colour'))}
+      {label(t('Color'))}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24, paddingInlineStart: 2 }}>
         {LIST_COLORS.map((c) => (
           <Pressable
             key={c}
-            aria-label={c}
+            aria-label={colorName(c)}
             aria-pressed={color === c}
             onClick={() => setColor(c)}
             style={{ width: 34, height: 34, borderRadius: '50%', cursor: 'pointer', background: `var(--${c})`, transition: 'box-shadow .15s', boxShadow: color === c ? `0 0 0 3px var(--surface),0 0 0 5px var(--${c})` : 'none' }}
