@@ -20,8 +20,8 @@ import { fileURLToPath } from 'node:url';
 const TOKENS = { '--r-sm': '10px', '--r-md': '14px', '--r-lg': '20px', '--r-xl': '28px', '--r-pill': '999px' };
 const MARK = 4;
 const EXCEPTIONS: { file: string; value: number; why: string }[] = [
-  // The glass lens (lib/liquid.ts) bends the tab bar's rim at its computed
-  // radius, so the bar is written at exactly half its 62px height.
+  // The tab bar folds down to a 62px circle, so it's written at exactly half
+  // its height.
   { file: 'App.tsx', value: 31, why: 'tab bar' },
   // The phone drawn around the app on a desktop browser, at a real phone's corners.
   { file: 'App.tsx', value: 56, why: 'desktop phone frame' },
