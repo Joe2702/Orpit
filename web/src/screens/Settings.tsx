@@ -221,6 +221,9 @@ export function Settings() {
       if (st === 'denied') showToast(t('Allow notifications in your phone settings'));
       else if (st === 'ok') showToast(t('Daily reminder on'));
       else if (st === 'unsupported') showToast(t('Reminders not supported on this device'));
+      // The check below ran as the switch moved, before anything was
+      // scheduled, and said so in red. Look again now that it is.
+      if (isNative()) void runDiagnostics(true);
     } else {
       await disableReminders();
       mutate(() => api.updateMe({ reminders: false }));
@@ -230,7 +233,8 @@ export function Settings() {
   const setReminderTime = (t: string) => {
     if (!/^\d{2}:\d{2}$/.test(t)) return;
     mutate(() => api.updateMe({ reminderTime: t, reminderTz: deviceTimezone() }));
-    updateReminderTime(t); // reschedule the native reminder to the new time
+    // Reschedule the native reminder to the new time, then show that one as next.
+    void updateReminderTime(t).then(() => (isNative() ? runDiagnostics(true) : undefined));
   };
 
   // "Notifications don't work" has several distinct causes that look identical
@@ -591,6 +595,8 @@ export function Settings() {
               <Pressable block
                 onClick={async () => {
                   await requestExactAlarms();
+                  // The one already waiting was set without the permission.
+                  await updateReminderTime(profile.reminderTime || '21:00');
                   runDiagnostics();
                 }}
                 className="press99"

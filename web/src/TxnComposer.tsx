@@ -466,7 +466,7 @@ export function TxnComposer({
       )}
       {/* On a screen, 92 clears the tab bar, which overlays the bottom of the
           scroll area. A sheet has its Save in the title row. */}
-      {!inSheet && <StickySave label={isTransfer ? t('Save transfer') : t('Save transaction')} onClick={save} enabled={transferOk} bottom={92} />}
+      {!inSheet && <StickySave label={isTransfer ? t('Save transfer') : t('Save transaction')} onClick={save} enabled={transferOk} bottom={16} />}
       {edit && (
         <Pressable block onClick={del} className="press99" style={{ height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid color-mix(in srgb,var(--danger) 35%,var(--border))', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', cursor: 'pointer', marginTop: 8 }}>
           <IconTrash />

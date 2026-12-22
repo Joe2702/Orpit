@@ -7,6 +7,7 @@ import { CounterVisual, DragVisual, HabitsVisual, HelloVisual, InsightsVisual, M
 import { Space } from '../Space';
 import { isRTL, t } from '../i18n';
 import { FLAGS } from '../lib/flags';
+import { tourBack } from '../lib/nav';
 import './intro.css';
 import { Pressable } from '../ui';
 
@@ -105,6 +106,20 @@ export function Intro() {
     if (forward) next();
     else if (back) goTo(i - 1);
   };
+
+  // Android's Back goes back a step too. App.tsx decides what it does on the first.
+  const stepBack = useRef<() => boolean>(() => false);
+  stepBack.current = () => {
+    if (i === 0) return false;
+    goTo(i - 1);
+    return true;
+  };
+  useEffect(() => {
+    tourBack.current = () => stepBack.current();
+    return () => {
+      tourBack.current = null;
+    };
+  }, []);
 
   // The visual is drawn for a 320 by 340 stage and scaled down on short screens.
   const stage = useRef<HTMLDivElement>(null);

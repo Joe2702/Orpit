@@ -171,9 +171,23 @@ public class SmsReceiver extends BroadcastReceiver {
                 .setContentText(context != null ? context : text)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setAutoCancel(true)
+                .setGroup(CHANNEL)
                 .setContentIntent(pi);
             if (context != null) b.setStyle(new NotificationCompat.BigTextStyle().bigText(context + "\n" + text));
             nm.notify((sender + body).hashCode(), b.build());
+            // Several payments are bundled. Left to Android, a tap on its own
+            // bundle opens the app's front page; this one opens Money too. It
+            // makes no sound, and with a single payment it isn't shown.
+            nm.notify(CHANNEL.hashCode(), new NotificationCompat.Builder(ctx, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_orbit)
+                .setContentTitle(ar ? "رسائل البنك" : "Bank messages")
+                .setContentText(ar ? "اضغط لإضافتها إلى Orpit" : "Tap to add them to Orpit")
+                .setGroup(CHANNEL)
+                .setGroupSummary(true)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build());
         } catch (SecurityException ignored) {
             // Notifications refused on Android 13+: the scan still files it.
         } catch (Exception ignored) {
