@@ -3,7 +3,7 @@ import { useSheetDrag } from './lib/sheetDrag';
 import { useScreenMotion } from './lib/screenMotion';
 import { usePullToRefresh, RING_R } from './lib/pullRefresh';
 import { track, flushUsage, setUsageSharing } from './lib/usage';
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { StoreSnapshot, useStore, type Screen, type SheetKind } from './store';
 import { api, API_BASE } from './api';
 
@@ -32,13 +32,14 @@ import { Wordmark } from './Wordmark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
-import { ROOTS } from './lib/nav';
+import { ROOTS, backStep, tourBack } from './lib/nav';
 import { applyScale, effectiveScale, lastPhoneScale, phoneScale, splitScale } from './lib/textScale';
 import { plusAction, type PlusSheet } from './lib/plus';
 import { enabled } from './lib/modules';
 import { reducedMotion } from './Motion';
 import { connectivity, subscribe as subscribeConnectivity, OfflineQueuedError } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
+import { coverOf, paintBars } from './lib/systemBars';
 import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
@@ -777,7 +778,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 
 export function App() {
   const store = useStore();
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirmState, closeConfirm, passwordState, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirmState, closeConfirm, passwordState, closePassword, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -900,17 +901,7 @@ export function App() {
   const rawTheme = authed && state ? state.profile.theme : localTheme;
   const theme: 'light' | 'dark' = skin.mode ?? (rawTheme === 'system' ? (sysDark ? 'dark' : 'light') : rawTheme);
 
-  // The status and navigation bar icons, matched to what's behind them. On
-  // Android 15 and later the bars are transparent and the app draws under
-  // them, so with nothing set, light theme showed white clock and battery
-  // icons on a light background. The welcome and intro screens are dark
-  // whatever the theme.
   const introShowing = authed && !!state && !state.profile.introDone;
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    const darkBehind = theme === 'dark' || !authed || introShowing;
-    SystemBars.setStyle({ style: darkBehind ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
-  }, [theme, authed, introShowing]);
 
   const setTheme = (t: 'light' | 'dark') => {
     if (authed)
@@ -1034,6 +1025,13 @@ export function App() {
   // trips (the unlock prompt itself, a permission dialog, a glance at a
   // message) don't count.
   const [locked, setLocked] = useState(() => lockSupported() && lockEnabled());
+
+  // The status and navigation bar icons, matched to what's behind them. On
+  // Android 15 and later the bars are transparent and the app draws under
+  // them, so with nothing set, light theme showed white clock and battery
+  // icons on a light background. Welcome, the tour, the lock and the story
+  // reports are dark whatever the theme.
+  const cover = coverOf({ locked, intro: introShowing, report: !!report, authed, screen });
   const hiddenAt = useRef<number | null>(null);
   useEffect(() => {
     const onVis = () => {
@@ -1371,41 +1369,60 @@ export function App() {
   // Back should navigate inside the app; only at the top level does it ask
   // "exit Orpit?" — like a real installed app, instead of instantly closing.
   const [exitPrompt, setExitPrompt] = useState(false);
-  const nav = useRef({ screen, sheet, authed, report });
-  nav.current = { screen, sheet, authed, report };
+  // The Android app hears the button itself. A browser only has its history, so
+  // there an entry is kept armed for Back to land on. That trick fails in the
+  // app: the WebView skips an entry added without a touch, so a second Back in
+  // a row did nothing.
+  const inAndroidApp = Capacitor.getPlatform() === 'android';
+  // The strips behind the phone's bars dim with the page, not stay bright.
+  const dimLayers = cover ? 0 : [sheet, exitPrompt, confirmState, passwordState].filter(Boolean).length;
+  useEffect(() => {
+    paintBars(theme === 'dark' || !authed || !!cover, cover, dimLayers);
+  }, [theme, skin.id, authed, cover, booting, dimLayers]);
+  const nav = useRef({ booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing });
+  nav.current = { booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing };
 
   const rootScreens = ['home', 'welcome', 'signin'];
 
   useEffect(() => {
+    // What Back does now. False when a browser should let the next one leave.
+    const onBack = (): boolean => {
+      const step = backStep(nav.current);
+      // The tour goes back a step of its own; on its first, Back leaves.
+      if (step === 'away' || (step === 'tour' && !tourBack.current?.())) {
+        if (inAndroidApp) import('@capacitor/app').then(({ App }) => App.minimizeApp()).catch(() => {});
+        else window.history.back();
+        return false;
+      }
+      if (step === 'password') closePassword(false);
+      else if (step === 'confirm') closeConfirm(false);
+      else if (step === 'stay') setExitPrompt(false);
+      else if (step === 'report') closeReport();
+      else if (step === 'sheet') closeSheet();
+      else if (step === 'home') go('home');
+      else if (step === 'back') back();
+      else if (step === 'ask') setExitPrompt(true);
+      return step !== 'ask';
+    };
+    if (inAndroidApp) {
+      let live = true;
+      let remove: (() => void) | undefined;
+      import('@capacitor/app')
+        .then(({ App }) => App.addListener('backButton', () => void onBack()))
+        .then((h) => {
+          if (live) remove = () => void h.remove();
+          else void h.remove();
+        })
+        .catch(() => {});
+      return () => {
+        live = false;
+        remove?.();
+      };
+    }
     // Seed one history entry so the first Back press is caught, not an instant exit.
     window.history.pushState({ orbit: true }, '');
     const onPop = () => {
-      const { screen: sc, sheet: sh, report: rp } = nav.current;
-      // A story report sits above everything: Back closes it first.
-      if (rp) {
-        closeReport();
-        window.history.pushState({ orbit: true }, ''); // re-arm
-        return;
-      }
-      if (sh) {
-        closeSheet();
-        window.history.pushState({ orbit: true }, ''); // re-arm
-        return;
-      }
-      // At another tab, Back goes to Today first, as Android's bottom bar
-      // does; only Today asks to leave.
-      if (ROOTS.includes(sc) && sc !== 'home') {
-        go('home');
-        window.history.pushState({ orbit: true }, ''); // re-arm
-        return;
-      }
-      if (!rootScreens.includes(sc) || (sc === 'signin' && nav.current.authed)) {
-        back();
-        window.history.pushState({ orbit: true }, ''); // re-arm
-        return;
-      }
-      // At the top level: ask before leaving. Don't re-arm yet — the choice decides.
-      setExitPrompt(true);
+      if (onBack()) window.history.pushState({ orbit: true }, ''); // re-arm
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -1438,11 +1455,12 @@ export function App() {
 
   const cancelExit = () => {
     setExitPrompt(false);
-    window.history.pushState({ orbit: true }, ''); // re-arm so Back keeps being caught
+    if (!inAndroidApp) window.history.pushState({ orbit: true }, ''); // re-arm so Back keeps being caught
   };
   const confirmExit = () => {
     setExitPrompt(false);
-    window.history.back(); // no sentinel armed → this leaves the app
+    if (inAndroidApp) import('@capacitor/app').then(({ App }) => App.exitApp()).catch(() => {});
+    else window.history.back(); // no sentinel armed → this leaves the app
   };
 
   // While restoring a session (esp. waking the free server), show a branded

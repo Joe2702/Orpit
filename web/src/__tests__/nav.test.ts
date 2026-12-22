@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ROOTS, deepStack, homeTab, navKind, nextHistory, owningTab, type NavEntry } from '../lib/nav';
+import { ROOTS, backStep, deepStack, homeTab, navKind, nextHistory, owningTab, type NavEntry } from '../lib/nav';
 
 // Walk a path of screens the way go() does, returning the stack at the end.
 const walk = (path: string[]) => {
@@ -29,11 +29,52 @@ describe('going back', () => {
     expect(walk(['finances', 'ftxns', 'finances'])).toEqual([]);
   });
 
+  it('leaves a saved form out of the way', () => {
+    // From a shortcut the form sits right on Money; after saving, Back is Money.
+    expect(walk(['finances', 'faddtx', 'ftxns'])).toEqual(['finances']);
+    // From the list it opened over, saving steps back to that list.
+    expect(walk(['finances', 'ftxns', 'faddtx', 'ftxns'])).toEqual(['finances']);
+  });
+
   it('starts afresh at a tab', () => {
     expect(walk(['home', 'workouts', 'analytics'])).toEqual([]);
     expect(walk(['home', 'todos', 'todolist', 'you', 'settings'])).toEqual(['you']);
     // Money is a tab now: a card on Trends that opens it switches to it.
     expect(walk(['analytics', 'workouts', 'finances'])).toEqual([]);
+  });
+});
+
+describe("the phone's Back button", () => {
+  const at = (o: Partial<Parameters<typeof backStep>[0]>) =>
+    backStep({ booting: false, locked: false, authed: true, passwordState: null, confirmState: null, exitPrompt: false, intro: false, report: null, sheet: null, screen: 'home', ...o });
+
+  it('walks out one level at a time, then asks', () => {
+    expect(at({ screen: 'settings', sheet: 'health' })).toBe('sheet');
+    expect(at({ screen: 'settings' })).toBe('back');
+    expect(at({ screen: 'you' })).toBe('home');
+    expect(at({})).toBe('ask');
+    expect(at({ exitPrompt: true })).toBe('stay');
+  });
+
+  it('answers what is on top before anything under it', () => {
+    expect(at({ screen: 'settings', confirmState: {}, sheet: 'health' })).toBe('confirm');
+    expect(at({ screen: 'settings', passwordState: {}, confirmState: {} })).toBe('password');
+    expect(at({ intro: true, screen: 'settings' })).toBe('tour');
+    expect(at({ report: {}, sheet: 'health' })).toBe('report');
+  });
+
+  it('moves nothing behind the lock or the splash', () => {
+    expect(at({ locked: true, sheet: 'health', confirmState: {} })).toBe('away');
+    expect(at({ booting: true })).toBe('away');
+  });
+
+  it('asks to leave from the signed-out screens', () => {
+    expect(at({ authed: false, screen: 'welcome' })).toBe('ask');
+    expect(at({ authed: false, screen: 'signin' })).toBe('ask');
+    // Signing in from inside the phone's own copy goes back to it.
+    expect(at({ screen: 'signin' })).toBe('back');
+    // A lock left on by the last account covers nothing here.
+    expect(at({ authed: false, locked: true, screen: 'welcome' })).toBe('ask');
   });
 });
 

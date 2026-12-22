@@ -14,9 +14,9 @@ import { Pressable } from './ui';
  * reach the end of the form instead of hovering over the last field forever.
  * Floating while there is more below, resting once there isn't.
  *
- * `bottom` is the gap to the scrollport's edge: inside a sheet that is zero,
- * but on a screen the tab bar overlays the last ~80px, so the button has to
- * clear it or it sits underneath.
+ * `bottom` is the gap to the edge of what scrolls: zero inside a sheet, a
+ * margin on a screen of its own. Such a screen has no tab bar and pads itself
+ * clear of the phone's bottom inset, so neither is counted here.
  */
 export function StickySave({
   label,
@@ -41,12 +41,9 @@ export function StickySave({
    */
   reserve?: number;
 }) {
-  // Floating over the tab bar, it rises with it (the bar sits on the phone's
-  // bottom inset; --tab-lift is how far above its old 16px).
-  const lifted = bottom ? `calc(${bottom}px + var(--tab-lift, 0px))` : 0;
   return (
     <>
-    <div style={{ position: 'sticky', bottom: lifted, zIndex: 5, marginTop: 8 }}>
+    <div style={{ position: 'sticky', bottom, zIndex: 5, marginTop: 8 }}>
       {/* Whatever scrolls under the button has to read as behind it, not as
           part of it. A blur does that over any backdrop; a solid fade cannot,
           because the page background is `--app-bg` — itself a radial gradient,
@@ -94,7 +91,7 @@ export function StickySave({
         {label}
       </Pressable>
     </div>
-    <div aria-hidden style={{ height: reserve ?? lifted }} />
+    <div aria-hidden style={{ height: reserve ?? bottom }} />
     </>
   );
 }

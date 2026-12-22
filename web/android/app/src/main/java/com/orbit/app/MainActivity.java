@@ -1,5 +1,6 @@
 package com.orbit.app;
 
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.os.Build;
@@ -26,8 +27,24 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbitLock.class);
         registerPlugin(OrbitSteps.class);
         registerPlugin(OrbitText.class);
+        registerPlugin(OrbitBars.class);
+        dropUsedLink(savedInstanceState);
         super.onCreate(savedInstanceState);
         drawUnderSystemBars();
+    }
+
+    /**
+     * Android brings an app it had closed back with the link that first opened
+     * it, from Recents or the plain icon: "Log sleep" opened again days after
+     * the shortcut was used. A link that is new arrives in onNewIntent, so the
+     * old one is dropped before the bridge reads it.
+     */
+    private void dropUsedLink(Bundle savedInstanceState) {
+        Intent intent = getIntent();
+        if (intent == null || intent.getData() == null) return;
+        boolean fromRecents = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (savedInstanceState == null && !fromRecents) return;
+        setIntent(new Intent(intent).setData(null));
     }
 
     /**

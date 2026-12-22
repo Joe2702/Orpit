@@ -19,8 +19,46 @@ export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEn
   if (to === from.s) return hist;
   const top = hist[hist.length - 1];
   if (top && top.s === to) return hist.slice(0, -1);
+  // Saved: the list takes the form's place, or Back would open it again, empty.
+  if (from.s === 'faddtx' && to === 'ftxns') return hist;
   return [...hist, from].slice(-20);
 }
+
+export type BackStep = 'away' | 'password' | 'confirm' | 'stay' | 'tour' | 'report' | 'sheet' | 'home' | 'back' | 'ask';
+
+/**
+ * What the phone's Back button does, taking whatever is on top first: nothing
+ * behind the lock moves, a question gets its "no", and only Today (or a
+ * signed-out screen) asks to leave. From another tab it goes to Today first,
+ * as Android's bottom bars do.
+ */
+export function backStep(n: {
+  booting: boolean;
+  locked: boolean;
+  authed: boolean;
+  passwordState: unknown;
+  confirmState: unknown;
+  exitPrompt: boolean;
+  intro: boolean;
+  report: unknown;
+  sheet: unknown;
+  screen: string;
+}): BackStep {
+  if (n.booting || (n.locked && n.authed)) return 'away';
+  if (n.passwordState) return 'password';
+  if (n.confirmState) return 'confirm';
+  if (n.exitPrompt) return 'stay';
+  if (n.intro) return 'tour';
+  if (n.report) return 'report';
+  if (n.sheet) return 'sheet';
+  if (n.screen === 'home') return 'ask';
+  if (ROOTS.includes(n.screen)) return 'home';
+  if (!n.authed && (n.screen === 'welcome' || n.screen === 'signin')) return 'ask';
+  return 'back';
+}
+
+/** The tour's own step back, while it is on screen: false on its first step. */
+export const tourBack: { current: (() => boolean) | null } = { current: null };
 
 // The tab a screen usually sits under, for when its stack doesn't say.
 // Anything not listed sits under Today.

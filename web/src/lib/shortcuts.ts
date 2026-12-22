@@ -52,6 +52,19 @@ export function parseTarget(url: string | null | undefined): ShortcutTarget | nu
   return screen ? { kind: 'screen', screen } : null;
 }
 
+const LAUNCH_KEY = 'orpit_launch_used';
+
+/** Whether this run of the app has read its launch link before; marks it read. */
+export function launchUsed(): boolean {
+  try {
+    if (sessionStorage.getItem(LAUNCH_KEY)) return true;
+    sessionStorage.setItem(LAUNCH_KEY, '1');
+  } catch {
+    /* no storage: at worst the link is followed again after a reload */
+  }
+  return false;
+}
+
 /**
  * Watch for shortcut launches. `onAction` may be called immediately (cold
  * start) or much later (app resumed via a shortcut). Returns a cleanup fn.
@@ -69,8 +82,10 @@ export function listenForShortcuts(onAction: (t: ShortcutTarget) => void): () =>
         if (t) onAction(t);
       });
       remove = () => handle.remove();
-      // Cold-start case.
+      // Cold-start case. Once only: the page reloads when the language
+      // changes, and the phone still answers with the same link then.
       const launch = await App.getLaunchUrl();
+      if (launchUsed()) return;
       const t = parseTarget(launch?.url);
       if (t && !cancelled) onAction(t);
     })
