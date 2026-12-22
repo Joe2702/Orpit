@@ -251,11 +251,6 @@ body {
   --glass-label-glow: 0 0 4px rgba(255, 255, 255, 0.95);
   --glass-shine: rgba(255, 255, 255, 0.1);
   --glass-hi: rgba(255, 255, 255, 0.95);
-  /* Where the bend is drawn (lib/liquid.ts), the glass is Apple's "Clear":
-     barely tinted, so the bend does the work. Sheets and dialogs, full of
-     text, keep a little more. */
-  --glass-clear: rgba(255, 255, 255, 0.06);
-  --glass-clear-strong: rgba(255, 255, 255, 0.28);
   --liquid-rim-a: rgba(255, 255, 255, 0.95);
   --liquid-rim-b: rgba(255, 255, 255, 0.6);
   --liquid-hi: rgba(255, 255, 255, 0.55);
@@ -331,8 +326,6 @@ body {
   --glass-label-glow: 0 1px 4px rgba(0, 0, 0, 0.85);
   --glass-shine: rgba(255, 255, 255, 0.06);
   --glass-hi: rgba(255, 255, 255, 0.22);
-  --glass-clear: rgba(28, 28, 34, 0.06);
-  --glass-clear-strong: rgba(28, 28, 34, 0.28);
   --liquid-rim-a: rgba(255, 255, 255, 0.95);
   --liquid-rim-b: rgba(255, 255, 255, 0.6);
   --liquid-hi: rgba(255, 255, 255, 0.55);
@@ -377,7 +370,6 @@ body {
   --glass-frost: blur(2px) saturate(160%);
   --glass-under: rgba(0, 0, 0, 0.12);
   --glass-edge: rgba(255, 255, 255, 0.1);
-  --glass-clear: rgba(255, 255, 255, 0.06);
   --glass-label-glow: 0 0 4px rgba(255, 255, 255, 0.95);
   --glass-shadow: 0 10px 30px -10px rgba(10, 12, 30, 0.35);
   color: var(--text);
@@ -704,13 +696,12 @@ html[lang='ar'] .display {
    Translucent, blurring and saturating what's behind it, with a lit edge,
    the way light catches the rim of a pane. Phones that can't blur get the
    strong fill. */
-/* Liquid glass. The frost is here; the bend at the rim is added per element
-   by lib/liquid.ts where the phone can draw it (Android). Nothing above glass
-   may use a blend mode, filter or opacity: in Chrome that cuts the glass off
-   from what's behind it. */
-/* Clear glass, as iOS 26 draws .glassEffect(.clear): almost no fill, a strong
-   blur and saturation, a bright line along the top, a faint shade along the
-   bottom and a soft shadow. The tab bar, the + button, messages and the
+/* One glass for iPhone and Android, drawn only here, so both look the same.
+   Nothing above glass may use a blend mode, filter or opacity: in Chrome that
+   cuts the glass off from what's behind it. */
+/* Clear glass, as iOS 26 draws .glassEffect(.clear): almost no fill, hardly
+   any blur, richer colour, a bright line along the top, a faint shade along
+   the bottom and a soft shadow. The tab bar, the + button, messages and the
    Notes toolbar. */
 .glass {
   background: var(--glass-bg);
@@ -741,16 +732,8 @@ html[lang='ar'] .display {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
-/* Clear glass (lib/liquid.ts adds .liquid where it draws the bend): a crisp
-   lit edge, a bright line along the top and a faint shade along the bottom. */
-.glass.liquid,
-.glass-strong.liquid,
-.glass-rim.liquid {
-  box-shadow: var(--glass-shadow), inset 0 1px 0.5px var(--liquid-hi), inset 0 -1px 1.5px rgba(0, 0, 0, 0.25), inset 0 0 16px rgba(255, 255, 255, 0.18);
-}
-/* Clear glass has the bright rim everywhere, bend or not. */
-.glass::after,
-.liquid::after {
+/* Clear glass has a brighter rim. */
+.glass::after {
   padding: 1.35px;
   background: linear-gradient(135deg, var(--liquid-rim-a), rgba(255, 255, 255, 0.16) 28%, rgba(255, 255, 255, 0.04) 58%, var(--liquid-rim-b));
 }

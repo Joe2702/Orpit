@@ -32,7 +32,6 @@ import { Wordmark } from './Wordmark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
-import { startLiquid } from './lib/liquid';
 import { ROOTS } from './lib/nav';
 import { applyScale, effectiveScale, lastPhoneScale, phoneScale, splitScale } from './lib/textScale';
 import { plusAction, type PlusSheet } from './lib/plus';
@@ -1375,10 +1374,6 @@ export function App() {
   const nav = useRef({ screen, sheet, authed, report });
   nav.current = { screen, sheet, authed, report };
 
-  // Liquid glass: every element marked data-lens gets its bent rim.
-  useEffect(() => {
-    return startLiquid(document.body);
-  }, []);
   const rootScreens = ['home', 'welcome', 'signin'];
 
   useEffect(() => {
