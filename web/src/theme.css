@@ -242,6 +242,15 @@ body {
   /* Sheets and dialogs keep a fill: they sit over the dimmed page and are
      full of text, and clear glass there would put dark words on grey. */
   --glass-bg-strong: rgba(255, 255, 255, 0.7);
+  /* Sheets and questions, measured off the phone's own (iOS 26): a fifth of
+     the light taken from the page behind, a neutral glass, light caught along
+     the top edge. Everywhere the phone doesn't draw them itself. */
+  --panel-dim: rgba(0, 0, 0, 0.2);
+  --panel-glass: rgba(249, 249, 250, 0.76);
+  --panel-edge: rgba(0, 0, 0, 0.16);
+  --panel-rim-top: rgba(255, 255, 255, 0.95);
+  --panel-rim-side: rgba(255, 255, 255, 0.35);
+  --panel-rim-foot: rgba(255, 255, 255, 0.7);
   --glass-glow: rgba(255, 255, 255, 0.4);
   --glass-rim-a: rgba(255, 255, 255, 0.95);
   --glass-rim-b: rgba(255, 255, 255, 0.7);
@@ -316,6 +325,11 @@ body {
   --glass-under: rgba(0, 0, 0, 0.3);
   --glass-edge: rgba(255, 255, 255, 0.05);
   --glass-bg-strong: rgba(28, 28, 34, 0.74);
+  --panel-glass: rgba(46, 46, 48, 0.7);
+  --panel-edge: rgba(0, 0, 0, 0.5);
+  --panel-rim-top: rgba(255, 255, 255, 0.26);
+  --panel-rim-side: rgba(255, 255, 255, 0.04);
+  --panel-rim-foot: rgba(255, 255, 255, 0.14);
   --glass-glow: rgba(255, 255, 255, 0.12);
   --glass-rim-a: rgba(255, 255, 255, 0.55);
   --glass-rim-b: rgba(255, 255, 255, 0.35);
@@ -385,14 +399,15 @@ body {
 .orbit {
   --sq: 1;
 }
-/* Four corner sizes and a pill (audit VIS-11); __tests__/radii.test.ts fails
+/* Five corner sizes and a pill (audit VIS-11); __tests__/radii.test.ts fails
    on a corner written any other way. Squircle-able corners are written
    calc(var(--r-md) * var(--sq)), so the --sq above still applies to them. */
 :root {
   --r-sm: 10px; /* tags, small tiles, keys, inner segments */
   --r-md: 14px; /* buttons, fields, segmented controls */
   --r-lg: 20px; /* cards, dialogs, rows that stand alone */
-  --r-xl: 28px; /* sheets */
+  --r-xl: 28px; /* bars that float over the page */
+  --r-sheet: 34px; /* sheets and questions: the phone's own corner */
   --r-pill: 999px;
   /* A card's edge: a hairline in the light, none in the dark, where the
      step from the page to the card's fill already draws the edge (as iOS's
@@ -740,6 +755,13 @@ html[lang='ar'] .orbit input.display {
   backdrop-filter: blur(26px) saturate(180%);
   box-shadow: var(--glass-shadow), inset 0 0 22px var(--glass-glow);
 }
+/* A sheet's or a question's: the phone's own look (--panel-*, above). */
+.glass-panel {
+  background: var(--panel-glass);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  box-shadow: var(--glass-shadow), 0 0 0 0.5px var(--panel-edge);
+}
 /* The rim: lit at the top-left and bottom-right, darker along the rest. */
 .glass::after,
 .glass-strong::after,
@@ -754,11 +776,45 @@ html[lang='ar'] .orbit input.display {
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
+  /* The same curve as the glass it runs around, or the two part at the corners. */
+  corner-shape: inherit;
+}
+.glass-panel::after {
+  padding: 1px;
+  background: linear-gradient(to bottom, var(--panel-rim-top), var(--panel-rim-side) 56px, var(--panel-rim-side) calc(100% - 56px), var(--panel-rim-foot));
 }
 /* Clear glass has a brighter rim. */
 .glass::after {
   padding: 1.35px;
   background: linear-gradient(135deg, var(--liquid-rim-a), rgba(255, 255, 255, 0.16) 28%, rgba(255, 255, 255, 0.04) 58%, var(--liquid-rim-b));
+}
+/* The window inside the phone's own sheet (lib/nativeSheet): nothing of its
+   own behind the content, so the sheet's glass shows. */
+html[data-sheet-window],
+html[data-sheet-window] body {
+  background: transparent;
+}
+html[data-sheet-window] .orbit {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  color: var(--text);
+}
+.native-sheet {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+/* Solid panels have no glass edge to show where the sheet ends. */
+[data-skin='terminal'] .native-sheet,
+[data-skin='chalk'] .native-sheet {
+  border-radius: calc(var(--r-sheet) * var(--sq));
+  box-shadow: inset 0 0 0 1px var(--glass-rim-b);
+}
+.native-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,

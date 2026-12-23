@@ -393,7 +393,8 @@ export function Stat({
     };
     fit();
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(fit);
+    // Its own window's: it may be in the phone's sheet (lib/nativeSheet).
+    const ro = new ((b.ownerDocument.defaultView as typeof globalThis | null)?.ResizeObserver ?? ResizeObserver)(fit);
     ro.observe(b);
     ro.observe(f);
     return () => ro.disconnect();

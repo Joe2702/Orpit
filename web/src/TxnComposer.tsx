@@ -242,7 +242,8 @@ export function TxnComposer({
   const [head, setHead] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!inSheet) return;
-    setHead(document.getElementById('sheet-head'));
+    // The sheet may be in a window of its own (lib/nativeSheet).
+    setHead(formRef.current?.ownerDocument.getElementById('sheet-head') ?? null);
     let el: HTMLElement | null = formRef.current?.parentElement ?? null;
     while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
     if (!el) return;

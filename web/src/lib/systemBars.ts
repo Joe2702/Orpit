@@ -22,9 +22,9 @@ export function coverOf(s: { locked: boolean; intro: boolean; report: boolean; a
   return !s.authed && s.screen === 'welcome' ? 'welcome' : null;
 }
 
-// What a sheet or a question lays over the app: rgba(8,9,14,.38).
-const DIM = [8, 9, 14];
-const DIM_BY = 0.38;
+// What a sheet or a question lays over the app: --panel-dim in theme.css.
+const DIM = [0, 0, 0];
+const DIM_BY = 0.2;
 
 /** A colour as it looks under so many dimming layers. */
 export function dimmed(hex: string, layers: number): string {

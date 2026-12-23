@@ -74,6 +74,11 @@
   --shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.9);
   --glass-bg: rgba(6, 10, 7, 0.88);
   --glass-bg-strong: rgba(8, 13, 9, 0.95);
+  --panel-glass: var(--glass-bg-strong);
+  --panel-edge: transparent;
+  --panel-rim-top: var(--glass-rim-b);
+  --panel-rim-side: var(--glass-rim-b);
+  --panel-rim-foot: var(--glass-rim-b);
   --glass-glow: transparent;
   --glass-rim-a: rgba(126, 231, 135, 0.4);
   --glass-rim-b: rgba(126, 231, 135, 0.2);
@@ -266,6 +271,11 @@
   --shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.6);
   --glass-bg: rgba(38, 58, 46, 0.88);
   --glass-bg-strong: rgba(40, 61, 48, 0.96);
+  --panel-glass: var(--glass-bg-strong);
+  --panel-edge: transparent;
+  --panel-rim-top: var(--glass-rim-b);
+  --panel-rim-side: var(--glass-rim-b);
+  --panel-rim-foot: var(--glass-rim-b);
   --glass-glow: transparent;
   --glass-rim-a: rgba(241, 241, 232, 0.35);
   --glass-rim-b: rgba(241, 241, 232, 0.18);

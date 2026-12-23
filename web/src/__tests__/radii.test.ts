@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Corners, kept to four sizes and a pill (audit VIS-11).
+// Corners, kept to five sizes and a pill (audit VIS-11).
 //
 // They had grown to about fourteen base radii, each times the squircle
 // multiplier, plus 22, 31, 34 and 999 written by hand: 22 different corners
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 // bar's top, a heat-map square, a legend swatch, a 3px track); and the few
 // exceptions below.
 
-const TOKENS = { '--r-sm': '10px', '--r-md': '14px', '--r-lg': '20px', '--r-xl': '28px', '--r-pill': '999px' };
+const TOKENS = { '--r-sm': '10px', '--r-md': '14px', '--r-lg': '20px', '--r-xl': '28px', '--r-sheet': '34px', '--r-pill': '999px' };
 const MARK = 4;
 const EXCEPTIONS: { file: string; value: number; why: string }[] = [
   // The tab bar folds down to a 62px circle, so it's written at exactly half
@@ -46,7 +46,7 @@ const walk = (d: string) => {
 };
 walk(SRC);
 
-const TOKEN = /calc\(var\(--r-(?:sm|md|lg|xl)\) \* var\(--sq\)\)|var\(--r-(?:sm|md|lg|xl|pill)\)/g;
+const TOKEN = /calc\(var\(--r-(?:sm|md|lg|xl|sheet)\) \* var\(--sq\)\)|var\(--r-(?:sm|md|lg|xl|sheet|pill)\)/g;
 
 /** The numbers a corner is written with once its tokens are taken out; 50% counts as a circle. */
 function literals(expr: string, css: boolean): number[] {
@@ -64,7 +64,7 @@ const JS_PROP = /\b(?:borderRadius|border(?:Top|Bottom|Start|End)(?:Left|Right|S
 const CSS_PROP = /\bborder(?:-[a-z]+)*-radius\s*:\s*([^;}\n]+)/g;
 
 describe('Corner radii', () => {
-  it('defines the four sizes and the pill', () => {
+  it('defines the five sizes and the pill', () => {
     const css = fs.readFileSync(path.join(SRC, 'theme.css'), 'utf8');
     for (const [k, v] of Object.entries(TOKENS)) expect(css, k).toMatch(new RegExp(`${k}:\\s*${v};`));
   });
