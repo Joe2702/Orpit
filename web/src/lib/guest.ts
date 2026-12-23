@@ -5,6 +5,7 @@ import { dayKey } from './format';
 import { sameNight } from './nights';
 import { serverError } from './serverError';
 import { STEP_GOAL } from './steps';
+import { TEXT_DEFAULT } from './textScale';
 import { toBackup } from './guestImport';
 import { cleanPage, isBlank, pageMeta } from './pages';
 import { cleanFitness, fitnessRequest, joinWatch } from './fitnessLocal';
@@ -85,11 +86,13 @@ export function readGuestState(): AppState | null {
 /**
  * A copy saved by an older Orpit gains whatever has been added since (a new
  * list starts empty, a new setting at its default), so an update never trips
- * over it. What's there is never replaced.
+ * over it. What's there is never replaced. A copy with no text size is from
+ * when everyone read at 1, not at the smaller size new people start with.
  */
 function withDefaults(v: AppState): AppState {
   const fresh = freshGuestState(Number(v.profile.createdAt) || Date.now());
-  return { ...fresh, ...v, profile: { ...fresh.profile, ...v.profile }, archive: { ...fresh.archive, ...(v.archive || {}) } };
+  const profile = { ...fresh.profile, textScale: 1 };
+  return { ...fresh, ...v, profile: { ...profile, ...v.profile }, archive: { ...fresh.archive, ...(v.archive || {}) } };
 }
 
 function save(mode: GuestMode, s: AppState): void {
@@ -209,7 +212,7 @@ export function freshGuestState(now = Date.now()): AppState {
     profile: {
       name: '', email: '', theme: 'dark', reminders: true, haptics: true, onboarded: true, currency: 'EGP', avatar: null, layout: null,
       reminderTime: null, reminderTz: null, claimedBadges: [], accent: 'indigo', skin: 'classic', sections: null, sectionLock: false,
-      modules: null, textScale: 1, windDown: false, shareUsage: true, emailVerified: false, introDone: false, createdAt: now,
+      modules: null, textScale: TEXT_DEFAULT, windDown: false, shareUsage: true, emailVerified: false, introDone: false, createdAt: now,
     },
     habits: [
       habit('1', 'Daily Check-In', 'indigo', 'Daily', { locked: true }),

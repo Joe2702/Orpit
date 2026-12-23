@@ -388,6 +388,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 0;
 ALTER TABLE budgets ADD COLUMN IF NOT EXISTS rollover BOOLEAN NOT NULL DEFAULT FALSE;
 -- In-app text size multiplier (0.9 / 1 / 1.1 / 1.2).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS text_scale REAL NOT NULL DEFAULT 1;
+-- New accounts start at the smallest size; anyone already here keeps what they have.
+ALTER TABLE users ALTER COLUMN text_scale SET DEFAULT 0.9;
 -- Optional "start winding down" nudge before the usual bedtime.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS wind_down BOOLEAN NOT NULL DEFAULT FALSE;
 

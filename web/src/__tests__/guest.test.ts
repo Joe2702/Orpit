@@ -146,6 +146,10 @@ describe('every core area works on the phone alone', () => {
     expect(again.bootGuest(NOW).nights).toHaveLength(1);
   });
 
+  it('starts at the smallest text size', () => {
+    expect(freshGuestState(NOW).profile.textScale).toBe(0.9);
+  });
+
   it('a copy saved by an older Orpit still opens, with new lists empty', () => {
     const old = freshGuestState(NOW) as any;
     delete old.todos;

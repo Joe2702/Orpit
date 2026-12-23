@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }));
 
-import { TEXT_CHOICES, applyScale, choiceIndex, effectiveScale, percent, phoneScale, splitScale } from '../lib/textScale';
+import { TEXT_CHOICES, TEXT_DEFAULT, applyScale, choiceIndex, effectiveScale, percent, phoneScale, splitScale } from '../lib/textScale';
 
 describe('effectiveScale', () => {
   it('is the phone times the in-app choice', () => {
@@ -48,6 +48,11 @@ describe('splitScale', () => {
 });
 
 describe('the in-app picker', () => {
+  it('starts someone new on the first and smallest step', () => {
+    expect(TEXT_DEFAULT).toBe(TEXT_CHOICES[0]);
+    expect(TEXT_DEFAULT).toBe(Math.min(...TEXT_CHOICES));
+  });
+
   it('shows saved values as their nearest step, old ones included', () => {
     expect(choiceIndex(1)).toBe(1);
     expect(choiceIndex(0.9)).toBe(0);
@@ -134,5 +139,12 @@ describe('phoneScale on a phone', () => {
     expect(m.lastPhoneScale()).toBe(1);
     await m.phoneScale();
     expect(m.lastPhoneScale()).toBe(1.15);
+  });
+
+  it("remembers the account's choice, and is 1 for whoever was here before it was kept", async () => {
+    const m = await native(() => Promise.resolve({ fontScale: 1 }));
+    expect(m.lastChoice()).toBe(1);
+    m.rememberChoice(0.9);
+    expect(m.lastChoice()).toBe(0.9);
   });
 });

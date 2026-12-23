@@ -33,7 +33,7 @@ import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { ROOTS, backStep, tourBack } from './lib/nav';
-import { applyScale, effectiveScale, lastPhoneScale, phoneScale, splitScale } from './lib/textScale';
+import { TEXT_DEFAULT, applyScale, effectiveScale, lastChoice, lastPhoneScale, phoneScale, rememberChoice, splitScale } from './lib/textScale';
 import { plusAction, type PlusAction } from './lib/plus';
 import { enabled } from './lib/modules';
 import { reducedMotion } from './Motion';
@@ -909,7 +909,11 @@ export function App() {
   // zoom on the app root up to a 320px-wide layout and the rest through the
   // root font size. The phone's is read again whenever the app comes back,
   // in case it was changed in the phone's settings meanwhile.
-  const textChoice = (authed && state ? state.profile.textScale : 1) || 1;
+  const savedText = authed && state ? state.profile.textScale || 1 : null;
+  const textChoice = savedText ?? (authed ? lastChoice() : TEXT_DEFAULT);
+  useEffect(() => {
+    if (savedText) rememberChoice(savedText);
+  }, [savedText]);
   const [phoneText, setPhoneText] = useState(lastPhoneScale);
   useEffect(() => {
     let live = true;

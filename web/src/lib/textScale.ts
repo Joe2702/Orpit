@@ -3,12 +3,12 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 // Text size that follows the phone.
 //
 // The phone's own text size (Android's font scale; Dynamic Type on iOS) times
-// the in-app choice, which is relative to it:
-// Default follows the phone, and the other steps make Orpit a little smaller
-// or larger than the rest of the phone. A value saved when the picker was
-// absolute (0.9 to 1.2 of a fixed size) keeps its number and now reads as
-// "this much more than the phone", which is what someone who picked it with
-// their phone at 100% was asking for.
+// the in-app choice, which is relative to it: Default, where everyone new
+// starts, is a little smaller than the rest of the phone, Large matches it,
+// and the last two are larger. A value saved when the picker was absolute
+// (0.9 to 1.2 of a fixed size) keeps its number and now reads as "this much
+// more than the phone", which is what someone who picked it with their phone
+// at 100% was asking for.
 //
 // It's applied in two layers. CSS zoom on the app root scales everything,
 // layout included, but every point of zoom takes width from the layout, so it
@@ -25,6 +25,8 @@ export const MIN_LAYOUT = 320;
 
 /** The in-app steps, relative to the phone. */
 export const TEXT_CHOICES = [0.9, 1, 1.1, 1.2] as const;
+/** Where someone new starts (the server's column default is the same), and the size of the pages before sign-in. */
+export const TEXT_DEFAULT = TEXT_CHOICES[0];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const sane = (v: unknown, fallback = 1) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fallback);
@@ -105,6 +107,30 @@ const PHONE_KEY = 'orpit_phone_text';
 export function lastPhoneScale(): number {
   try {
     return sane(Number(localStorage.getItem(PHONE_KEY)));
+  } catch {
+    return 1;
+  }
+}
+
+const CHOICE_KEY = 'orpit_text_choice';
+
+/** Keep the account's choice on the phone, for the next launch's first frame. */
+export function rememberChoice(choice: number): void {
+  try {
+    localStorage.setItem(CHOICE_KEY, String(choice));
+  } catch {
+    /* private mode: the first frame just starts at 100% */
+  }
+}
+
+/**
+ * The choice to use until the account has loaded, so its text doesn't jump.
+ * With none kept, whoever is signed in has been since before new accounts
+ * started smaller, when it was 1.
+ */
+export function lastChoice(): number {
+  try {
+    return sane(Number(localStorage.getItem(CHOICE_KEY)));
   } catch {
     return 1;
   }
