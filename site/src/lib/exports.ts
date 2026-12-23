@@ -7,13 +7,13 @@ import { api } from '../api';
 import type { AppState } from '@core/types';
 import { downloadCsv, toCsv } from './csv';
 import { dayKey } from '@core/lib/format';
-import { habitRows, sleepRows, txnRows, workoutRows, type FullExport as Full, type Table } from '@core/lib/exportFiles';
+import { habitRows, setRows, sleepRows, txnRows, workoutRows, type FullExport as Full, type Table } from '@core/lib/exportFiles';
 import { t } from '../i18n';
 
 // The tables are the phone app's (its export zip has the same spreadsheets).
 export { txnKind, txnRows } from '@core/lib/exportFiles';
 
-export type ExportKind = 'txns' | 'workouts' | 'sleep' | 'habits';
+export type ExportKind = 'txns' | 'workouts' | 'sets' | 'sleep' | 'habits';
 
 async function everything(): Promise<Full> {
   const all = (await api.exportAll()) as Full;
@@ -47,6 +47,8 @@ export async function exportCsv(kind: ExportKind, state: AppState): Promise<numb
       ? ['transactions', txnRows(all.txns || [], all.accounts || state.accounts)]
       : kind === 'workouts'
         ? ['workouts', workoutRows(all, state.wCats)]
+        : kind === 'sets'
+        ? ['workout-sets', setRows(all)]
         : kind === 'sleep'
           ? ['sleep', sleepRows(all)]
           : ['habits', habitRows(all, state.habits)];

@@ -10,9 +10,9 @@ import { isIOS } from '../lib/platform';
 import { t } from '../i18n';
 
 export function HomeEmpty() {
-  const { state, open, back } = useStore();
+  const { state, open, go } = useStore();
   const quick = [
-    { label: t('Workout'), key: 'area-workouts', icon: <IconWorkout />, sheet: 'workout' as const },
+    { label: t('Workout'), key: 'area-workouts', icon: <IconWorkout />, sheet: null },
     { label: t('Sleep'), key: 'area-sleep', icon: <IconSleep />, sheet: 'sleep' as const },
     { label: t('Expense'), key: 'area-money', icon: <IconExpense />, sheet: 'expense' as const },
     { label: t('Habit'), key: 'area-habits', icon: <IconHabit />, sheet: 'habit' as const },
@@ -47,7 +47,7 @@ export function HomeEmpty() {
         {quick.map((it) => (
           <Pressable
             key={it.label}
-            onClick={() => open(it.sheet)}
+            onClick={() => (it.sheet ? open(it.sheet) : go('wlog'))}
             className="press96"
             style={{ flex: 1, background: `color-mix(in srgb,var(--${it.key}) 11%,var(--surface))`, border: `1px solid color-mix(in srgb,var(--${it.key}) 16%,var(--border))`, borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer' }}
           >
@@ -82,7 +82,7 @@ function DetailEmpty({
   heading: string;
   body: string;
   cta: string;
-  sheet: 'workout' | 'sleep' | 'expense' | 'habit';
+  sheet: 'sleep' | 'expense' | 'habit';
   icon: React.ReactNode;
   /** A tab (Money): a large title and no back arrow. */
   root?: boolean;
@@ -157,23 +157,6 @@ export function QuickLogTips() {
     </div>
   );
 }
-
-export const WorkoutsEmpty = () => (
-  <DetailEmpty
-    title={t('Workouts')}
-    colorKey="indigo"
-    area="area-workouts"
-    heading={t('No workouts yet')}
-    body={t('Log your first session and your trends and breakdown will appear here.')}
-    cta={t('Log a workout')}
-    sheet="workout"
-    icon={
-      <svg width="42" height="42" style={{ fill: 'none', stroke: 'var(--area-workouts)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-        <path d="M9 14v14M15 11v20M27 11v20M33 14v14M15 21h12" />
-      </svg>
-    }
-  />
-);
 
 export const HabitsEmpty = () => (
   <DetailEmpty

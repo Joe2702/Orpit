@@ -26,6 +26,7 @@ import { groupByTime, isLocked, nextChange, sectionsOf, windowLabel, type TimeGr
 import { STEP_GOAL, stepsOn } from '../lib/steps';
 import { habitsDueToday, lastNight, tasksForToday, todayTiles, topNudges } from '../lib/today';
 import { FLAGS } from '../lib/flags';
+import { TodayWorkout } from '../TodayWorkout';
 
 const bigNum: React.CSSProperties = { fontSize: 'clamp(var(--t-title2), 7vw, var(--t-title1))', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', lineHeight: 1.05, whiteSpace: 'nowrap' };
 const unit: React.CSSProperties = { fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text2)', marginInlineStart: 1 };
@@ -420,6 +421,8 @@ export function Home() {
       </div>
     ),
 
+    workout: <TodayWorkout />,
+
     milestones: (
       <>
         <SectionLabel>{t('Counting since')}</SectionLabel>
@@ -524,6 +527,7 @@ export function Home() {
     ...(enabled(state!, 'habits') ? ['habits'] : []),
     ...(enabled(state!, 'todos') ? ['todos'] : []),
     ...(tiles.length ? ['glance'] : []),
+    ...(enabled(state!, 'workouts') ? ['workout'] : []),
     ...(enabled(state!, 'counters') ? ['counters'] : []),
     // Once there's a date to count from it has its own section, whichever
     // trackers are on: a milestone belongs to none of them. With Counters off

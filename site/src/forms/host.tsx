@@ -1,7 +1,10 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, lazy, Suspense, useCallback, useContext, useState } from 'react';
 import type { Account, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
 import type { HabitDraft } from './forms';
-import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, ReflectForm, TaskForm, TimesForm, TxnForm, WCatForm, WorkoutForm } from './forms';
+import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, ReflectForm, TaskForm, TimesForm, TxnForm, WCatForm } from './forms';
+import { loadFresh } from '@core/lib/freshVersion';
+
+const WorkoutForm = lazy(loadFresh(() => import('./WorkoutForm').then((m) => ({ default: m.WorkoutForm }))));
 
 // Any page, shortcut or the command menu can open any form: open('txn'),
 // open('habit', habit). One is open at a time.
@@ -36,7 +39,11 @@ export function FormHost({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={setOpen}>
       {children}
       {o?.kind === 'txn' && <TxnForm key={o.txn?.id || 'new'} txn={o.txn} preset={o.preset} onClose={close} />}
-      {o?.kind === 'workout' && <WorkoutForm workout={o.workout} onClose={close} />}
+      {o?.kind === 'workout' && (
+        <Suspense fallback={null}>
+          <WorkoutForm key={o.workout?.id || 'new'} workout={o.workout} onClose={close} />
+        </Suspense>
+      )}
       {o?.kind === 'night' && <NightForm night={o.night} onClose={close} />}
       {o?.kind === 'wcat' && <WCatForm cat={o.cat} onClose={close} />}
       {o?.kind === 'habit' && <HabitForm key={o.draft ? 'draft' : 'habit'} habit={o.habit} draft={o.draft} onClose={close} onTimes={(draft) => setOpen({ kind: 'times', back: { kind: 'habit', habit: o.habit, draft } })} />}

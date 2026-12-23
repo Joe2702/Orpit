@@ -724,3 +724,40 @@ ALTER TABLE recurring ADD COLUMN IF NOT EXISTS due_day SMALLINT;
 -- moment in UTC, which is still yesterday for someone adding one just after
 -- midnight in Cairo. Null on habits from before: created_at stands in.
 ALTER TABLE habits ADD COLUMN IF NOT EXISTS since DATE;
+
+-- ===== Workouts: routines, own exercises, body log =====
+-- A preset with exercises in it is a routine: items is the plan for each
+-- exercise (its sets, the rest between them), plan groups the routines of one
+-- programme, days is the weekdays it's for ('0100100', Sunday first).
+ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS items JSONB;
+ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS plan TEXT;
+ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS days TEXT;
+ALTER TABLE workout_templates ADD COLUMN IF NOT EXISTS note TEXT;
+-- The routine a workout was done from. Deleting the routine keeps the workout.
+ALTER TABLE workouts ADD COLUMN IF NOT EXISTS routine_id BIGINT REFERENCES workout_templates(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS workouts_routine ON workouts(routine_id) WHERE routine_id IS NOT NULL;
+-- Exercises the person added. The id is made on the phone, so one can be added
+-- and used in a workout with no signal, and saving it twice is saving it once.
+CREATE TABLE IF NOT EXISTS exercises (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id         TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  muscle     TEXT NOT NULL,
+  also       JSONB NOT NULL DEFAULT '[]',
+  equip      TEXT NOT NULL DEFAULT 'other',
+  kind       TEXT NOT NULL DEFAULT 'weight',
+  note       TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, id)
+);
+-- Body weight and measurements, one row a day: kilograms, per cent and
+-- centimetres, whatever units the person reads them in.
+CREATE TABLE IF NOT EXISTS body_logs (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day        DATE NOT NULL,
+  m          JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, day)
+);
+-- How they train: units, weekly goal, rest timer (web/src/lib/gym.ts).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS fitness JSONB;

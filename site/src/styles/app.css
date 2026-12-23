@@ -597,6 +597,47 @@ textarea {
 .form-grid .full {
   grid-column: 1 / -1;
 }
+.form-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* A workout's exercises: one small table each, inside the form. */
+.card.sets {
+  margin-bottom: 12px;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+/* Short tables inside a dialog that scrolls: their headings stay with their rows. */
+.card.sets .t th {
+  position: static;
+}
+.card.sets .t td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.found {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  padding: 4px;
+  background: var(--panel);
+  border-radius: var(--r);
+  box-shadow: var(--pop-shadow);
+}
+.found button {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: var(--r);
+  text-align: start;
+  font-size: 14px;
+}
+.found button.on {
+  background: var(--panel-2);
+}
 .seg {
   display: inline-flex;
   background: var(--panel-2);

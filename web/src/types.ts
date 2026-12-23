@@ -35,6 +35,8 @@ export interface Profile {
   windDown: boolean;
   /** Feature-use counts sent for the retention numbers. Absent means on. */
   shareUsage?: boolean;
+  /** How they train. Null or missing: the defaults. */
+  fitness?: FitnessPrefs | null;
   // Confirmed via an emailed link. Never gates anything — it only makes
   // password recovery reliable, so the app nudges instead of blocking.
   emailVerified: boolean;
@@ -138,11 +140,78 @@ export interface WCat {
   color: string;
 }
 
-/** One logged set: an exercise, how many reps, and optionally the weight used. */
+/**
+ * One logged set. Weights are always kilograms, distances metres and times
+ * seconds; the app shows them in the units the person picked (lib/gym.ts).
+ * Everything after `weight` is left out when it doesn't apply, and is missing
+ * on sets from before Workouts had a library.
+ */
 export interface WorkoutSet {
   ex: string;
   reps: number;
   weight: number | null;
+  /** The exercise's id (lib/exercises.ts), or one of the person's own. */
+  id?: string;
+  /** Which exercise block of the workout it's in, so the same exercise twice stays two. */
+  b?: number;
+  /** Warm-up, drop set, or taken to failure. Missing: a normal set. */
+  k?: 'w' | 'd' | 'f';
+  /** Blocks with the same number are done back to back, as a superset. */
+  ss?: number;
+  /** Seconds, for something held or timed. */
+  s?: number;
+  /** Metres. */
+  m?: number;
+  rpe?: number;
+  /** A note on the exercise, kept on the first set of its block. */
+  note?: string;
+}
+
+/** An exercise the person added themselves. The id is made on the phone, so it works with no signal. */
+export interface CustomExercise {
+  id: string;
+  name: string;
+  muscle: string;
+  also: string[];
+  equip: string;
+  kind: string;
+  note: string | null;
+}
+
+/** One exercise of a routine: its planned sets, in the same shape as logged ones. */
+export interface RoutineItem {
+  ex: string;
+  id?: string;
+  /** Seconds of rest after each set; null for the person's usual. */
+  rest: number | null;
+  ss?: number;
+  note?: string;
+  sets: { reps: number | null; weight: number | null; k?: 'w' | 'd' | 'f'; s?: number; m?: number }[];
+}
+
+/** A day's body weight and measurements: kilograms, per cent and centimetres. */
+export interface BodyLog {
+  day: string; // YYYY-MM-DD
+  m: Partial<Record<BodyMeasure, number>>;
+}
+export type BodyMeasure = 'weight' | 'fat' | 'neck' | 'shoulders' | 'chest' | 'waist' | 'hips' | 'arm' | 'thigh' | 'calf';
+
+/** How the person trains: units, weekly goal and the rest timer. Missing fields take their defaults (lib/gym.ts). */
+export interface FitnessPrefs {
+  unit?: 'kg' | 'lb';
+  dist?: 'km' | 'mi';
+  /** Workouts a week they're aiming for. */
+  goal?: number;
+  /** Seconds of rest after a set. 0 is no timer. */
+  rest?: number;
+  /** The bar they lift with, in kilograms, for the plate calculator. */
+  bar?: number;
+  /** Tick this habit on a day with a workout. */
+  habitId?: string | null;
+  /** Keep the screen on during a workout. */
+  awake?: boolean;
+  /** Play a sound when a rest ends. */
+  sound?: boolean;
 }
 
 export interface Workout {
@@ -158,6 +227,9 @@ export interface Workout {
   sets: WorkoutSet[] | null;
   /** The app it came from ("Fitbit"), when it was read from Health Connect. */
   source?: string | null;
+  /** The routine it was done from. */
+  routineId?: string | null;
+  /** When it started. */
   ts: number;
 }
 
@@ -282,12 +354,19 @@ export interface Recurring {
   dueDay?: number | null;
 }
 
+/** A routine: a workout planned ahead. The quick presets from before routines have no exercises. */
 export interface WTemplate {
   id: string;
   name: string;
   catId: string | null;
   dur: number;
   intensity: string | null;
+  items?: RoutineItem[] | null;
+  /** The plan it came from ("Push pull legs"), which groups it with the others. */
+  plan?: string | null;
+  /** The weekdays it's planned for, Sun..Sat ("0100100"). Null: next in turn. */
+  days?: string | null;
+  note?: string | null;
 }
 
 export interface Counter {
@@ -413,6 +492,10 @@ export interface AppState {
   todoLists: TodoList[];
   todos: Todo[];
   wTemplates: WTemplate[];
+  /** Exercises the person added. Optional so older states still load. */
+  exercises?: CustomExercise[];
+  /** Body weight and measurements, newest first. Optional so older states still load. */
+  body?: BodyLog[];
   /** Steps a day, for the last 400 days. Optional so older states still load. */
   steps?: StepDay[];
   /** The evening reflections of the last 400 days, newest first. Optional so older states still load. */

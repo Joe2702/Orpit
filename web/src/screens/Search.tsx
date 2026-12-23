@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { BackButton, SectionLabel, Pressable } from '../ui';
 import type { AppState } from '../types';
 import { money, relLabel, hm } from '../lib/format';
+import { setName } from '../lib/exercises';
 import { t, tData, tn } from '../i18n';
 
 type Store = ReturnType<typeof useStore>;
@@ -28,17 +29,19 @@ function collect(s: AppState, ql: string, go: Go, open: Open): Hit[] {
     const catName = (id: string | null) => s.wCats.find((c) => c.id === id)?.name || '';
 
     s.workouts.forEach((w) => {
-      const hay = `${w.name} ${catName(w.catId)} ${w.note || ''} ${w.intensity || ''}`.toLowerCase();
-      if (!hay.includes(ql)) return;
+      // By an exercise in it too, under the name it was saved with or the one shown.
+      const did = [...new Set((w.sets || []).filter((x) => `${x.ex} ${setName(x, s.exercises)}`.toLowerCase().includes(ql)).map((x) => setName(x, s.exercises)))];
+      const hay = `${w.name} ${tData(w.name)} ${catName(w.catId)} ${w.note || ''} ${w.intensity || ''}`.toLowerCase();
+      if (!hay.includes(ql) && !did.length) return;
       hits.push({
         id: 'w' + w.id,
         kind: 'workout',
         title: tData(w.name),
-        sub: `${relLabel(w.ts)}${w.note ? ` · ${w.note}` : ''}`,
+        sub: [relLabel(w.ts), did.length ? did.slice(0, 2).join(', ') : w.note].filter(Boolean).join(' · '),
         right: t('{n} min', { n: w.dur }),
         color: 'coral',
         ts: w.ts,
-        open: () => open('edit', { kind: 'workout', item: w }),
+        open: () => go('wsession', { id: w.id, ts: w.ts }),
       });
     });
 

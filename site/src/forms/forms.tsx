@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import type { Account, AppState, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
+import type { Account, AppState, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat } from '@core/types';
 import { dueTs, firstDue } from '@core/lib/due';
 import { daysLabel, dayKey, fmtClock, hm, money, parseClock } from '@core/lib/format';
 import { sameNight } from '@core/lib/nights';
 import { accountBalance } from '@core/lib/ledger';
 import { derive, endOfToday } from '@core/lib/derive';
-import { savedTxnMessage, workoutLoggedMessage } from '@core/lib/endings';
+import { savedTxnMessage } from '@core/lib/endings';
 import { FIN_ICONS, FinIcon } from '@core/lib/iconPaths';
 import { catTone } from '@core/lib/catTone';
 import { api, type TxnBody } from '../api';
@@ -37,7 +37,7 @@ const positive = (s: string) => {
   return isFinite(n) && n > 0 ? n : null;
 };
 
-function useSave() {
+export function useSave() {
   const { mutate } = useStore();
   const [busy, setBusy] = useState(false);
   const run = async (call: () => Promise<AppState>, done: string, close: () => void, optimistic: ((s: AppState) => AppState) | null = null) => {
@@ -50,7 +50,7 @@ function useSave() {
   return { busy, run };
 }
 
-function useRemove() {
+export function useRemove() {
   const { mutate, confirm } = useStore();
   return async (what: string, call: () => Promise<AppState>, close: () => void, optimistic?: (s: AppState) => AppState, message?: string) => {
     const ok = await confirm({ title: t('Delete {what}?', { what }), message: message || t('This can’t be undone.'), confirm: t('Delete'), danger: true });
@@ -60,7 +60,7 @@ function useRemove() {
   };
 }
 
-const DeleteBtn = ({ onClick }: { onClick: () => void }) => (
+export const DeleteBtn = ({ onClick }: { onClick: () => void }) => (
   <Button kind="danger" icon="trash" onClick={onClick}>
     {t('Delete')}
   </Button>
@@ -241,76 +241,8 @@ export function TxnForm({ txn, preset, onClose }: { txn?: Txn; preset?: { cat?: 
   );
 }
 
-/* ---------------- Workouts and sleep ---------------- */
-
-// Data names, translated by the phone app's data dictionary.
-const INTENSITY = ['Easy', 'Moderate', 'Hard'];
-
-export function WorkoutForm({ workout, onClose }: { workout?: Workout; onClose: () => void }) {
-  const s = useData();
-  const { busy, run } = useSave();
-  const remove = useRemove();
-  const [catId, setCatId] = useState(workout?.catId || s.wCats[0]?.id || '');
-  const [dur, setDur] = useState(String(workout?.dur ?? 45));
-  const [when, setWhen] = useState(toLocalInput(workout?.ts ?? Date.now()));
-  const [dist, setDist] = useState(workout?.dist || '');
-  const [kcal, setKcal] = useState(workout?.kcal != null ? String(workout.kcal) : '');
-  const [intensity, setIntensity] = useState(workout?.intensity || 'Moderate');
-  const [note, setNote] = useState(workout?.note || '');
-  const save = () => {
-    const d = positive(dur);
-    if (!catId || !d) return;
-    const base = { catId, dur: Math.round(d), dist: dist.trim() || null, kcal: kcal ? Math.round(Number(kcal)) || null : null, ts: fromLocalInput(when) };
-    if (workout) run(() => api.editWorkout(workout.id, { ...base, sets: workout.sets }), t('Saved'), onClose);
-    else run(() => api.addWorkout({ ...base, intensity, note: note.trim() || null }), workoutLoggedMessage([...s.workouts.map((w) => w.ts), base.ts], base.ts), onClose);
-  };
-  return (
-    <Dialog
-      title={workout ? t('Edit workout') : t('Log a workout')}
-      onClose={onClose}
-      onSubmit={save}
-      footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={workout ? t('Save') : t('Log workout')} left={workout && <DeleteBtn onClick={() => remove(t('this workout'), () => api.deleteWorkout(workout.id), onClose, (st) => ({ ...st, workouts: st.workouts.filter((x) => x.id !== workout.id) }))} />} />}
-    >
-      {s.wCats.length === 0 ? (
-        <div className="muted">{t('Add a workout type first, in Fitness.')}</div>
-      ) : (
-        <div className="form-grid">
-          <Field label={t('Type')}>
-            <select className="select" value={catId} onChange={(e) => setCatId(e.target.value)}>
-              {s.wCats.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {tData(c.name)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t('Minutes')}>
-            <input className="input num" inputMode="numeric" value={dur} onChange={(e) => setDur(e.target.value)} />
-          </Field>
-          <Field label={t('When')} full>
-            <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
-          </Field>
-          <Field label={t('Distance')} hint={t('Optional, e.g. 5 km')}>
-            <input className="input" value={dist} onChange={(e) => setDist(e.target.value)} />
-          </Field>
-          <Field label={t('Calories')} hint={t('Optional')}>
-            <input className="input num" inputMode="numeric" value={kcal} onChange={(e) => setKcal(e.target.value)} />
-          </Field>
-          {!workout && (
-            <>
-              <Field label={t('Intensity')} full>
-                <Seg full value={intensity} onChange={setIntensity} options={INTENSITY.map((x) => [x, tData(x)] as [string, string])} />
-              </Field>
-              <Field label={t('Note')} full>
-                <textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} />
-              </Field>
-            </>
-          )}
-        </div>
-      )}
-    </Dialog>
-  );
-}
+/* ---------------- Sleep ---------------- */
+// Workouts have their own file (./WorkoutForm), loaded when it's opened: it brings the exercise library.
 
 export function NightForm({ night, onClose }: { night?: Night; onClose: () => void }) {
   const s = useData();

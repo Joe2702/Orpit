@@ -37,10 +37,17 @@ describe('the + in the tab bar', () => {
   });
 
   it("opens a tracker's own log on its screen", () => {
-    expect(plusAction(state(), 'workouts', 'home').sheet).toBe('workout');
     expect(plusAction(state(), 'sleep', 'analytics').sheet).toBe('sleep');
     expect(plusAction(state(), 'habits', 'home').sheet).toBe('habit');
     expect(plusAction(state(), 'counters', 'home').sheet).toBe('countpick');
+  });
+
+  it('opens a page on Workouts, by which of its pages it is', () => {
+    expect(plusAction(state(), 'workouts', 'home')).toEqual({ screen: 'wlog', data: null });
+    expect(plusAction(state(), 'whistory', 'analytics').screen).toBe('wlog');
+    expect(plusAction(state(), 'wroutines', 'home').screen).toBe('wroutineEdit');
+    expect(plusAction(state(), 'wexercises', 'home').screen).toBe('wexerciseEdit');
+    expect(plusAction(state(), 'wbody', 'home').screen).toBe('wbodyLog');
   });
 
   it('falls back to the chooser where the tracker is switched off', () => {

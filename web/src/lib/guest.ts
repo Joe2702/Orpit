@@ -7,6 +7,7 @@ import { serverError } from './serverError';
 import { STEP_GOAL } from './steps';
 import { toBackup } from './guestImport';
 import { cleanPage, isBlank, pageMeta } from './pages';
+import { cleanFitness, fitnessRequest, joinWatch } from './fitnessLocal';
 import { t } from '../i18n';
 
 // Orpit without an account (audit IA-X1).
@@ -249,6 +250,8 @@ export function freshGuestState(now = Date.now()): AppState {
     todoLists: [],
     todos: [],
     wTemplates: [],
+    exercises: [],
+    body: [],
     steps: [],
     reflections: [],
     pages: [],
@@ -308,7 +311,6 @@ const LISTS: Record<string, keyof AppState> = {
   recurring: 'recurring',
   counters: 'counters',
   milestones: 'milestones',
-  wtemplates: 'wTemplates',
 };
 
 /** Shape a row for a list the way the server would store it; null fields left out are filled. */
@@ -344,25 +346,9 @@ function shape(db: Db, key: keyof AppState, b: Body, now: number): Record<string
       if (!DATE_ONLY.test(since)) fail('Pick a date');
       return { name: name.slice(0, 60), since, color: str(b.color, 'indigo'), icon: str(b.icon, 'star') };
     }
-    case 'wTemplates':
-      if (!name) fail('Name required');
-      return { name, catId: b.catId ? str(b.catId) : null, dur: numOr(b.dur, 30) || 30, intensity: b.intensity ? str(b.intensity) : null };
   }
   void now;
   return {};
-}
-
-function cleanSets(raw: unknown) {
-  if (!Array.isArray(raw) || !raw.length) return null;
-  const out = raw
-    .slice(0, 100)
-    .map((s: any) => ({
-      ex: str(s?.ex).trim().slice(0, 60),
-      reps: Math.max(0, Math.min(9999, Math.round(Number(s?.reps) || 0))),
-      weight: s?.weight == null || s.weight === '' ? null : Math.max(0, Math.min(9999, Number(s.weight) || 0)),
-    }))
-    .filter((s) => s.ex);
-  return out.length ? out : null;
 }
 
 /** A transaction as POST/PATCH /api/txns store it. */
@@ -504,6 +490,16 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     }
   }
 
+  // Workouts, routines, own exercises and the body log. Deleting a workout is
+  // below, with the note of it that keeps the watch from bringing it back.
+  const fit = route === 'DELETE /workouts/:id' ? null : fitnessRequest(db, method, path, b, now, () => newId(db));
+  if (fit) {
+    if (fit.error) fail(fit.error);
+    Object.assign(db, fit.patch);
+    if (!fit.json) return done(fit.extra);
+    return fit.patch ? { ...(fit.json as object), state: done() } : fit.json;
+  }
+
   switch (route) {
     case 'GET /state':
       return done();
@@ -534,6 +530,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       if (typeof b.skin === 'string') pr.skin = b.skin;
       if (b.sections === null || Array.isArray(b.sections)) pr.sections = b.sections;
       if (typeof b.sectionLock === 'boolean') pr.sectionLock = b.sectionLock;
+      if (b.fitness !== undefined) pr.fitness = cleanFitness(b.fitness) ?? pr.fitness;
       if (Array.isArray(b.modules)) pr.modules = b.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20);
       else if (b.modules === null) pr.modules = null;
       return done();
@@ -542,7 +539,8 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     case 'POST /reset': {
       // Every entry goes; the person's settings stay, as on the server.
       const fresh = freshGuestState(now);
-      Object.assign(db, { ...fresh, profile: db.profile, healthIgnored: [], pageDocs: {} });
+      // The habit a workout ticked is gone with the rest.
+      Object.assign(db, { ...fresh, profile: { ...db.profile, ...(db.profile.fitness ? { fitness: { ...db.profile.fitness, habitId: null } } : {}) }, healthIgnored: [], pageDocs: {} });
       return done();
     }
 
@@ -617,22 +615,6 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     }
 
     // ---- Workouts and sleep ----
-    case 'POST /workouts': {
-      const cat = find(db.wCats, str(b.catId), 'Unknown category');
-      db.workouts.push({
-        id: newId(db), name: str(b.name).trim() || cat.name, catId: cat.id, dur: numOr(b.dur), dist: b.dist ? str(b.dist) : null,
-        kcal: b.kcal ? Number(b.kcal) : null, intensity: b.intensity ? str(b.intensity) : null, note: text(b.note), sets: cleanSets(b.sets), source: null, ts: tsOf(b.ts, now),
-      });
-      return done();
-    }
-    case 'PATCH /workouts/:id': {
-      const w = db.workouts.find((x) => x.id === id);
-      if (w) {
-        Object.assign(w, { dur: numOr(b.dur), catId: b.catId ? str(b.catId) : w.catId, dist: b.dist ? str(b.dist) : null, kcal: b.kcal ? Number(b.kcal) : null });
-        if ('sets' in b) w.sets = cleanSets(b.sets);
-      }
-      return done();
-    }
     case 'DELETE /workouts/:id':
     case 'DELETE /nights/:id': {
       const key = p[0] as 'workouts' | 'nights';
@@ -685,6 +667,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
         const name = str(w.name).trim().slice(0, 60);
         // A workout logged by hand around the same time is the same session.
         if (!ext(w.extId) || have(db.workouts, w.extId) || !Number.isFinite(ts) || !(dur >= 1 && dur <= 1440) || !name || db.workouts.some((x) => x.ts >= ts - 45 * 60_000 && x.ts <= ts + (dur + 45) * 60_000)) {
+          if (ext(w.extId) && !have(db.workouts, w.extId) && Number.isFinite(ts) && dur >= 1) db.workouts = joinWatch(db.workouts, { ts, dur, kcal: Number(w.kcal) || null, dist: w.dist ? str(w.dist).slice(0, 20) : null, extId: w.extId });
           out.skipped++;
           continue;
         }
@@ -769,6 +752,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       if (db.wCats.length <= 1) fail('Keep at least one category');
       const fallback = db.wCats.find((c) => c.id !== id)!.id;
       for (const w of db.workouts) if (w.catId === id) w.catId = fallback;
+      for (const r of db.wTemplates) if (r.catId === id) r.catId = fallback;
       db.wCats = db.wCats.filter((c) => c.id !== id);
       return done();
     }

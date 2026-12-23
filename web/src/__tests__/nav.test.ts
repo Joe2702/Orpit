@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ROOTS, backStep, deepStack, homeTab, navKind, nextHistory, owningTab, type NavEntry } from '../lib/nav';
+import { GYM_PAGES, ROOTS, backStep, deepStack, homeTab, navKind, nextHistory, owningTab, type NavEntry } from '../lib/nav';
 
 // Walk a path of screens the way go() does, returning the stack at the end.
 const walk = (path: string[]) => {
@@ -199,5 +199,24 @@ describe('how the screen changed', () => {
     const h: NavEntry[] = [{ s: 'home', data: null }, { s: 'workouts', data: null }];
     // Same names, different entries: not a pop of this stack.
     expect(navKind(h, 'habits', [{ s: 'home', data: null }], 'workouts')).toBe('switch');
+  });
+});
+
+describe('the Workouts pages', () => {
+  it('go back to the list after saving, not to the form', () => {
+    expect(walk(['analytics', 'workouts', 'wlog', 'wsession'])).toEqual(['analytics', 'workouts']);
+    expect(walk(['analytics', 'workouts', 'wlive', 'wfinish', 'wsession'])).toEqual(['analytics', 'workouts']);
+    expect(walk(['analytics', 'workouts', 'wroutines', 'wroutine', 'wroutineEdit', 'wroutine'])).toEqual(['analytics', 'workouts', 'wroutines']);
+    expect(walk(['analytics', 'workouts', 'wexercises', 'wexerciseEdit', 'wexercise'])).toEqual(['analytics', 'workouts', 'wexercises']);
+  });
+  it('leave no plan behind a plan just added', () => {
+    expect(walk(['analytics', 'workouts', 'wplans', 'wplan', 'wroutines'])).toEqual(['analytics', 'workouts']);
+  });
+  it('come back to the one workout that’s going', () => {
+    expect(walk(['analytics', 'workouts', 'wlive', 'wexercise', 'wlive'])).toEqual(['analytics', 'workouts']);
+    expect(walk(['analytics', 'workouts', 'wlive', 'wpick', 'wexerciseEdit', 'wlive'])).toEqual(['analytics', 'workouts']);
+  });
+  it('open from a notification with Workouts behind them', () => {
+    for (const p of GYM_PAGES) expect(deepStack(p).map((h) => h.s), p).toEqual([homeTab('workouts'), 'workouts']);
   });
 });

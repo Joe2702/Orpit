@@ -3,17 +3,19 @@
 // website's spreadsheet downloads (site/src/lib/exports.ts), so a row reads
 // the same wherever it was saved from.
 
-import type { Txn } from '../types';
+import type { FitnessPrefs, Txn, WorkoutSet } from '../types';
 import { csvDate, toCsv, type Cell } from './csv';
 import { zipStore, type ZipEntry } from './zip';
 import { currentCurrency, dayKey, fmtClock } from './format';
+import { distName, fitnessOf, fromKg, fromMetres, unitName } from './training';
 import { t, tData } from '../i18n';
 
 /** The parts of /api/export (server/src/backup.ts) the spreadsheets read. */
 export type FullExport = {
+  profile?: { fitness?: FitnessPrefs | null } | null;
   txns?: Txn[];
   accounts?: { id: string; name: string }[];
-  workouts?: { name: string; catId: string | null; dur: number; dist: string | null; kcal: number | null; intensity: string | null; note: string | null; ts: number }[];
+  workouts?: { name: string; catId: string | null; dur: number; dist: string | null; kcal: number | null; intensity: string | null; note: string | null; sets?: WorkoutSet[] | null; ts: number }[];
   wCats?: { id: string; name: string }[];
   nights?: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note: string | null; ts: number }[];
   habits?: { id: string; name: string }[];
@@ -60,6 +62,27 @@ export function workoutRows(all: FullExport, wCats: { id: string; name: string }
     rows: [...(all.workouts || [])]
       .sort((a, b) => b.ts - a.ts)
       .map((w) => [csvDate(w.ts), w.name, tData(cats.get(w.catId || '') || ''), w.dur, w.dist || '', w.kcal ?? '', w.intensity ? t(w.intensity) : '', w.note || '']),
+  };
+}
+
+/** Every set of every workout, a row each, in the person's own units. */
+export function setRows(all: FullExport): Table {
+  const f = fitnessOf(all.profile);
+  const kinds = { w: t('Warm-up'), d: t('Drop set'), f: t('To failure') };
+  return {
+    header: [t('Date'), t('Workout'), t('Exercise name'), t('Set'), t('Kind of set'), t('Weight, {unit}', { unit: unitName(f.unit) }), t('Reps'), t('Distance, {unit}', { unit: distName(f.dist) }), t('Seconds'), t('Effort'), t('Note')],
+    rows: [...(all.workouts || [])]
+      .sort((a, b) => b.ts - a.ts)
+      .flatMap((w) => {
+        let at = '';
+        let n = 0;
+        return (w.sets || []).map((s) => {
+          const block = `${s.b ?? ''}|${s.ex}`;
+          n = block === at ? n + 1 : 1;
+          at = block;
+          return [csvDate(w.ts), w.name, s.ex, n, s.k ? kinds[s.k] : '', s.weight ? fromKg(s.weight, f.unit) : '', s.reps || '', s.m ? fromMetres(s.m, f.dist) : '', s.s ?? '', s.rpe ?? '', s.note || ''] as Cell[];
+        });
+      }),
   };
 }
 
@@ -129,6 +152,7 @@ export function buildExportZip(all: FullExport & Record<string, unknown>, fallba
       { name: EXPORT_JSON, data: JSON.stringify(all, null, 2) },
       { name: 'habits.csv', data: csv(habitRows(all, fallback.habits)) },
       { name: 'workouts.csv', data: csv(workoutRows(all, fallback.wCats)) },
+      { name: 'workout-sets.csv', data: csv(setRows(all)) },
       { name: 'sleep.csv', data: csv(sleepRows(all)) },
       { name: 'money-transactions.csv', data: csv(txnRows(all.txns || [], all.accounts || [])) },
       { name: 'todos.csv', data: csv(todoRows(all)) },

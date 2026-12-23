@@ -20,7 +20,7 @@ export function useEntryActions() {
   const restore = (kind: EntryKind, item: Entry, toast = t('Restored'), photo?: string | null) => {
     if (kind === 'workout') {
       const x = item as Workout;
-      mutate(() => api.addWorkout({ catId: x.catId || '', dur: x.dur, dist: x.dist, kcal: x.kcal, intensity: x.intensity, note: x.note, sets: x.sets, ts: x.ts }), toast).catch(() => {});
+      mutate(() => api.addWorkout({ name: x.name, catId: x.catId, dur: x.dur, dist: x.dist, kcal: x.kcal, intensity: x.intensity, note: x.note, sets: x.sets, routineId: x.routineId ?? null, ts: x.ts }), toast).catch(() => {});
     } else if (kind === 'sleep') {
       const x = item as Night;
       mutate(() => api.addNight({ hours: x.hours, quality: x.quality, bedH: x.bedH, wakeH: x.wakeH, note: x.note, ts: x.ts }), toast).catch(() => {});

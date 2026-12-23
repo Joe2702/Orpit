@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildExportZip, counterRows, exportName, fileSize, todoRows, txnRows, EXPORT_JSON } from '../lib/exportFiles';
+import { buildExportZip, counterRows, exportName, fileSize, setRows, todoRows, txnRows, EXPORT_JSON } from '../lib/exportFiles';
 import { unzipStored } from '../lib/zip';
 import type { Txn } from '../types';
 
@@ -97,5 +97,30 @@ describe('fileSize', () => {
     expect(fileSize(300)).toBe('1 KB');
     expect(fileSize(48 * 1024)).toBe('48 KB');
     expect(fileSize(1.25 * 1024 * 1024)).toBe('1.3 MB');
+  });
+});
+
+describe('workout sets', () => {
+  const sets = [
+    { ex: 'Bench press', reps: 10, weight: 40, b: 0, k: 'w' as const },
+    { ex: 'Bench press', reps: 8, weight: 100, b: 0, rpe: 9, note: 'Paused' },
+    { ex: 'Run', reps: 0, weight: null, b: 1, m: 1609, s: 480 },
+  ];
+  const w = { ...all, workouts: [{ ...all.workouts[0], sets }] } as unknown as Parameters<typeof setRows>[0];
+  it('are a line each, numbered within their exercise', () => {
+    const { header, rows } = setRows(w);
+    expect(header.length).toBe(rows[0].length);
+    expect(rows.map((r) => r.slice(1))).toEqual([
+      ['Morning run', 'Bench press', 1, 'Warm-up', 40, 10, '', '', '', ''],
+      ['Morning run', 'Bench press', 2, '', 100, 8, '', '', 9, 'Paused'],
+      ['Morning run', 'Run', 1, '', '', '', 1.61, 480, '', ''],
+    ]);
+  });
+  it('are in the units the person trains in', () => {
+    const { header, rows } = setRows({ ...w, profile: { fitness: { unit: 'lb', dist: 'mi' } } } as typeof w);
+    expect([header[5], rows[1][5], rows[2][7]]).toEqual(['Weight, lb', 220.5, 1]);
+  });
+  it('are none for workouts logged without exercises', () => {
+    expect(setRows(all as unknown as Parameters<typeof setRows>[0]).rows).toEqual([]);
   });
 });

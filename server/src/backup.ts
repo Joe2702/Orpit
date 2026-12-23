@@ -8,6 +8,7 @@ import { wrapper } from './wrap.js';
 import { STEP_GOAL } from './seed.js';
 import { cleanSections, cleanSlot, readSections } from './sections.js';
 import { cleanPage, cleanReflection, dayOk } from './journal.js';
+import { cleanBody, cleanDays, cleanExercise, cleanFitness, cleanItems, cleanSets, saveExercise } from './fitness.js';
 
 // "Download everything" and "Bring back an export".
 //
@@ -24,9 +25,9 @@ const TS = (col: string, as = 'ts') => `(EXTRACT(EPOCH FROM ${col}) * 1000)::flo
 
 /** The whole account, with no window, for the export file. */
 export async function readBackup(uid: number) {
-  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, ignored] =
+  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored] =
     await Promise.all([
-      one('SELECT name, email, currency, day_sections AS "sectionsRaw", section_lock AS "sectionLock", (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
+      one('SELECT name, email, currency, day_sections AS "sectionsRaw", section_lock AS "sectionLock", fitness, (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
       query(
         `SELECT id::text, name, color, target, days, why, cue, reminder_time AS "reminderTime", paused, archived, locked, auto, goal, slot, ${TS('created_at', 'createdAt')},
                 to_char(COALESCE(since, created_at::date), 'YYYY-MM-DD') AS since
@@ -36,7 +37,7 @@ export async function readBackup(uid: number) {
       query(`SELECT habit_id::text AS "habitId", to_char(day, 'YYYY-MM-DD') AS day FROM habit_checkins WHERE user_id = $1 ORDER BY day`, [uid]),
       query('SELECT id::text, name, color FROM workout_categories WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(
-        `SELECT id::text, name, category_id::text AS "catId", dur, dist, kcal, intensity, note, sets, source, ext_id AS "extId", ${TS('ts')}
+        `SELECT id::text, name, category_id::text AS "catId", dur, dist, kcal, intensity, note, sets, source, ext_id AS "extId", routine_id::text AS "routineId", ${TS('ts')}
          FROM workouts WHERE user_id = $1 ORDER BY ts`,
         [uid]
       ),
@@ -77,11 +78,13 @@ export async function readBackup(uid: number) {
          FROM todos WHERE user_id = $1 ORDER BY list_id, sort, id`,
         [uid]
       ),
-      query('SELECT id::text, name, category_id::text AS "catId", dur, intensity FROM workout_templates WHERE user_id = $1 ORDER BY sort, id', [uid]),
+      query('SELECT id::text, name, category_id::text AS "catId", dur, intensity, items, plan, days, note FROM workout_templates WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(`SELECT title, sections, ${TS('created_at')} FROM assistant_briefs WHERE user_id = $1 ORDER BY created_at`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, count, source FROM steps WHERE user_id = $1 ORDER BY day`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body FROM reflections WHERE user_id = $1 ORDER BY day`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, body, typeface, size, ink, paper, strokes FROM pages WHERE user_id = $1 ORDER BY day`, [uid]),
+      query('SELECT id, name, muscle, also, equip, kind, note FROM exercises WHERE user_id = $1 ORDER BY id', [uid]),
+      query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, m FROM body_logs WHERE user_id = $1 ORDER BY day`, [uid]),
       // What was thrown away, so the next look through bank messages or the
       // health app doesn't bring it back.
       query(
@@ -99,7 +102,7 @@ export async function readBackup(uid: number) {
   return {
     version: BACKUP_VERSION,
     profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring,
-    counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, ignored,
+    counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored,
     exportedAt: new Date().toISOString(),
   };
 }
@@ -354,13 +357,58 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
   const listMap = await byNameInto(list(d.todoLists), 'todo_lists', async (x, name, sort) =>
     (await c.query('INSERT INTO todo_lists (user_id, name, color, icon, sort) VALUES ($1,$2,$3,$4,$5) RETURNING id::text', [uid, name, str(x.color, 'indigo'), str(x.icon, 'check'), sort])).rows[0].id
   );
-  await byNameInto(list(d.wTemplates), 'workout_templates', async (x, name, sort) =>
-    (
-      await c.query('INSERT INTO workout_templates (user_id, name, category_id, dur, intensity, sort) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id::text', [
-        uid, name, catMap.get(str(x.catId)) ?? null, Math.round(num(x.dur, 30)), text(x.intensity), sort,
-      ])
-    ).rows[0].id
-  );
+  // ---- Routines: matched by name within their plan, as two plans can each have a "Day A" ----
+  const routineMap = new Map<string, string>();
+  {
+    const id = (name: unknown, plan: unknown) => `${key(plan)}|${key(name)}`;
+    const have = new Map((await c.query('SELECT id::text, name, plan FROM workout_templates WHERE user_id = $1', [uid])).rows.map((x) => [id(x.name, x.plan), x.id as string]));
+    let sort = await sortFrom('workout_templates');
+    for (const x of list(d.wTemplates)) {
+      const name = text(x.name);
+      if (!name) {
+        r.failed++;
+        continue;
+      }
+      const plan = text(x.plan)?.slice(0, 60) ?? null;
+      const found = have.get(id(name, plan));
+      if (found) {
+        routineMap.set(str(x.id), found);
+        r.skipped++;
+        continue;
+      }
+      const row = await c.query(
+        'INSERT INTO workout_templates (user_id, name, category_id, dur, intensity, sort, items, plan, days, note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id::text',
+        [uid, name, catMap.get(str(x.catId)) ?? null, Math.round(num(x.dur, 30)), text(x.intensity), sort++, cleanItems(x.items), plan, cleanDays(x.days), text(x.note)]
+      );
+      routineMap.set(str(x.id), row.rows[0].id);
+      have.set(id(name, plan), row.rows[0].id);
+      r.added++;
+    }
+  }
+
+  // ---- Exercises the person added: sets point at them by an id that stays the same ----
+  {
+    const have = new Set((await c.query('SELECT id FROM exercises WHERE user_id = $1', [uid])).rows.map((x) => x.id as string));
+    for (const x of list(d.exercises)) {
+      const e = cleanExercise(x.id, x);
+      if (!e) r.failed++;
+      else if (have.has(e.id)) r.skipped++;
+      else {
+        await saveExercise(uid, e, (sql, p) => c.query(sql, p), false);
+        have.add(e.id);
+        r.added++;
+      }
+    }
+  }
+
+  // ---- How they train, if this account hasn't said yet; the habit it ticks is the one it became here ----
+  {
+    const f = cleanFitness((d.profile as Row | undefined)?.fitness);
+    if (f && Object.keys(f).length) {
+      if (f.habitId) f.habitId = habitMap.get(str(f.habitId)) ?? null;
+      await c.query('UPDATE users SET fitness = $1 WHERE id = $2 AND fitness IS NULL', [JSON.stringify(f), uid]);
+    }
+  }
 
   // ---- Bills and income that repeat ----
   const recurringMap = new Map<string, string>();
@@ -508,14 +556,25 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       const ts = when(x.ts);
       if (!ts) return null;
       const name = text(x.name) ?? 'Workout';
-      const sets = Array.isArray(x.sets) ? JSON.stringify(x.sets) : null;
       return {
         key: `${ts.getTime()}|${key(name)}|${Math.round(num(x.dur))}`,
-        values: [uid, name, catMap.get(str(x.catId)) ?? null, Math.round(num(x.dur)), text(x.dist), numOrNull(x.kcal) === null ? null : Math.round(num(x.kcal)), text(x.intensity), text(x.note), sets, text(x.source), text(x.extId), ts],
+        values: [uid, name, catMap.get(str(x.catId)) ?? null, Math.round(num(x.dur)), text(x.dist), numOrNull(x.kcal) === null ? null : Math.round(num(x.kcal)), text(x.intensity), text(x.note), cleanSets(x.sets), text(x.source), text(x.extId), routineMap.get(str(x.routineId)) ?? null, ts],
       };
     },
     'workouts',
-    ['user_id', 'name', 'category_id', 'dur', 'dist', 'kcal', 'intensity', 'note', 'sets', 'source', 'ext_id', 'ts']
+    ['user_id', 'name', 'category_id', 'dur', 'dist', 'kcal', 'intensity', 'note', 'sets', 'source', 'ext_id', 'routine_id', 'ts']
+  );
+
+  await batch(
+    list(d.body),
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day FROM body_logs WHERE user_id = $1`,
+    (x) => x.day,
+    (x) => {
+      const m = cleanBody(x.m);
+      return dayOk(x.day) && m ? { key: x.day, values: [uid, x.day, JSON.stringify(m)] } : null;
+    },
+    'body_logs',
+    ['user_id', 'day', 'm']
   );
 
   await batch(

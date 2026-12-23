@@ -78,9 +78,17 @@ async function fullAccount(): Promise<Client> {
   const yoga = await id(`INSERT INTO workout_categories (user_id, name, color, sort) VALUES ($1,'Yoga','teal',9) RETURNING id`);
   await q(
     `INSERT INTO workouts (user_id, name, category_id, dur, intensity, note, sets, source, ext_id, ts) VALUES ($1,'Flow',$2,45,'Easy','Felt good',$3,'Fitbit','fit-1',$4)`,
-    [yoga, JSON.stringify([{ name: 'Plank', reps: 3 }]), at(2, 7)]
+    [yoga, JSON.stringify([{ ex: 'Plank', reps: 0, weight: null, id: 'plank', b: 0, s: 60 }, { ex: 'Tyre flip', reps: 5, weight: 82.5, id: 'x-tyre', b: 1, k: 'f', rpe: 9.5, note: 'Heavy' }]), at(2, 7)]
   );
   await q(`INSERT INTO workout_templates (user_id, name, category_id, dur, intensity) VALUES ($1,'Morning flow',$2,30,'Easy')`, [yoga]);
+  await q(
+    `INSERT INTO workout_templates (user_id, name, category_id, dur, items, plan, days, note, sort) VALUES ($1,'Strong legs',$2,55,$3,'Five by five','0101010','Warm up first',1)`,
+    [yoga, JSON.stringify([{ ex: 'Squat (barbell)', id: 'squat', rest: 150, note: 'Deep', sets: [{ reps: 5, weight: 60, k: 'w' }, { reps: 5, weight: 100 }] }])]
+  );
+  await q(`UPDATE workouts SET routine_id = (SELECT id FROM workout_templates WHERE user_id = $1 AND name = 'Strong legs') WHERE user_id = $1`);
+  await q(`INSERT INTO exercises (user_id, id, name, muscle, equip, kind) VALUES ($1,'x-tyre','Tyre flip','glutes','other','weight')`);
+  await q(`INSERT INTO body_logs (user_id, day, m) VALUES ($1,$2,$3)`, [at(3).toISOString().slice(0, 10), JSON.stringify({ weight: 78.4, waist: 84 })]);
+  await q(`UPDATE users SET fitness = $2 WHERE id = $1`, [JSON.stringify({ unit: 'lb', goal: 4 })]);
   await q(`INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, note, source, ext_id, ts) VALUES ($1,7.5,8,23.5,7,'Slept well','Fitbit','sleep-1',$2)`, [at(1, 7)]);
 
   const water = await id(`INSERT INTO counters (user_id, name, unit, color, icon, step) VALUES ($1,'Water','glasses','blue','drop',1) RETURNING id`);
@@ -134,7 +142,7 @@ function comparable(e: Any) {
     habits: sort(e.habits.map(({ createdAt: _c, ...x }: Any) => strip(x))),
     checkins: sort(e.checkins.map((x: Any) => ({ habit: name(e.habits, x.habitId), day: x.day }))),
     wCats: sort(e.wCats.map(strip)),
-    workouts: sort(e.workouts.map((x: Any) => ({ ...strip(x), catId: name(e.wCats, x.catId) }))),
+    workouts: sort(e.workouts.map((x: Any) => ({ ...strip(x), catId: name(e.wCats, x.catId), routineId: name(e.wTemplates, x.routineId) }))),
     nights: sort(e.nights.map(strip)),
     txns: sort(
       e.txns.map((x: Any) => ({
@@ -154,6 +162,9 @@ function comparable(e: Any) {
     todoLists: sort(e.todoLists.map(strip)),
     todos: sort(e.todos.map((x: Any) => ({ ...strip(x), listId: name(e.todoLists, x.listId) }))),
     wTemplates: sort(e.wTemplates.map((x: Any) => ({ ...strip(x), catId: name(e.wCats, x.catId) }))),
+    exercises: sort(e.exercises),
+    body: sort(e.body),
+    fitness: e.profile.fitness,
     steps: sort(e.steps),
     milestones: sort(e.milestones.map(strip)),
     ignored: sort(e.ignored),
@@ -166,7 +177,7 @@ test('restoring a download into a new account gives back the same account', asyn
   const a = await fullAccount();
   const file = await save(a);
   assert.equal(file.version, 2);
-  for (const k of ['milestones', 'receipts', 'ignored', 'budgets', 'goals', 'recurring', 'wTemplates', 'counters', 'countLogs', 'todoLists', 'todos', 'accounts']) {
+  for (const k of ['milestones', 'receipts', 'ignored', 'budgets', 'goals', 'recurring', 'wTemplates', 'exercises', 'body', 'counters', 'countLogs', 'todoLists', 'todos', 'accounts']) {
     assert.ok(file[k].length > 0, `the download has ${k}`);
   }
 

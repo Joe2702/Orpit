@@ -223,7 +223,7 @@ test('an entry sent twice is saved once, and one still being saved isn’t calle
   assert.equal((await log('op-2')).body.workouts.length, 2);
 
   // One the server refused can be put right and sent again.
-  assert.equal((await send('/api/workouts', { token: a.token, body: { catId: '0', dur: 5 }, headers: { 'x-orbit-op-id': 'op-3' } })).status, 400);
+  assert.equal((await send('/api/workouts', { token: a.token, body: { catId, dur: 0 }, headers: { 'x-orbit-op-id': 'op-3' } })).status, 400);
   assert.equal((await log('op-3')).body.workouts.length, 3);
 });
 

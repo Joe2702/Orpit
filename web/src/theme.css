@@ -459,6 +459,14 @@ html[lang='ar'] .display {
 [dir='rtl'] .own-line {
   text-align: right;
 }
+/* The same, where it may run onto more lines. */
+.own-text {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+[dir='rtl'] .own-text {
+  text-align: right;
+}
 /* Arrows and chevrons that mean "forward" or "back" point the other way. */
 [dir='rtl'] .flip-rtl {
   transform: scaleX(-1);
@@ -478,6 +486,13 @@ html[lang='ar'] .display {
 .orbit input,
 .orbit textarea {
   font-family: var(--font-ui);
+}
+/* A title that can be typed over (the live workout's name). */
+.orbit input.display {
+  font-family: var(--font-display);
+}
+html[lang='ar'] .orbit input.display {
+  font-family: var(--font-display-ar);
 }
 /* iOS sizes its own date field as content plus padding, whatever box-sizing
    says, so at width: 100% it ran past the sheet's edge and let the sheet slide

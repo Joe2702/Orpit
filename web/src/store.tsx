@@ -24,6 +24,8 @@ import { BADGES_ANNOUNCED_KEY } from './lib/badges';
 import { PARTNER_ROW_KEY } from './lib/flags';
 import { sweepExports } from './lib/exportCache';
 import { forgetPages } from './lib/pages';
+import { forgetDrafts } from './lib/gymStore';
+import { forgetPast } from './lib/pastWorkouts';
 import { forgetBankHeard } from './lib/bankSetup';
 import { forgetWidgetQueue } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
@@ -75,11 +77,33 @@ export type Screen =
   | 'search'
   | 'verify'
   | 'partner'
-  | 'partnerThread';
+  | 'partnerThread'
+  // Workouts' own pages (screens/workouts).
+  | 'wlive'
+  | 'wfinish'
+  | 'wlog'
+  | 'wsession'
+  | 'wroutines'
+  | 'wroutine'
+  | 'wroutineEdit'
+  | 'wexercises'
+  | 'wpick'
+  | 'wexercise'
+  | 'wexerciseEdit'
+  | 'whistory'
+  | 'wrecords'
+  | 'wmuscles'
+  | 'wbody'
+  | 'wbodyLog'
+  | 'wplans'
+  | 'wplan'
+  | 'wtools'
+  | 'wsettings'
+  | 'wimport';
 
 export type SheetKind =
   | 'chooser'
-  | 'workout'
+  | 'wmenu'
   | 'sleep'
   | 'expense'
   | 'habit'
@@ -295,6 +319,9 @@ const LAST_ACCOUNT_KEY = 'orbit_last_account';
 function forgetLast(): void {
   // Notes opened on this phone are kept beside it (lib/pages.ts).
   forgetPages();
+  // A workout half done or half typed (lib/gymStore), and the older ones it had read.
+  forgetDrafts();
+  forgetPast();
   forgetBankHeard();
   void sweepExports();
   // The iPhone's widgets and Siri: nothing waiting goes to the next account,

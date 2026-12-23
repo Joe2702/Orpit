@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { useData } from '../store';
 import { useOpen } from '../forms/host';
+import type { Workout } from '@core/types';
 import { enabled } from '@core/lib/modules';
 import { fmtClock, hm, minutes } from '@core/lib/format';
+import { fitnessOf, parseDist, distText, volumeText } from '@core/lib/training';
 import { t, tn, tData, date, num } from '../i18n';
 import { Button, Empty } from '../ui/kit';
 import { Icon } from '../ui/Icon';
@@ -66,6 +68,19 @@ function Workouts() {
   const avgWeek = weeks.slice(0, -1).reduce((a, w) => a + w.minutes, 0) / Math.max(1, weeks.length - 1);
   const list = [...s.workouts].filter((w) => type === 'all' || w.catId === type).sort((a, b) => b.ts - a.ts);
   const wk = weeks[weeks.length - 1];
+  const f = fitnessOf(s.profile);
+  const far = (dist: string | null) => {
+    const m = parseDist(dist);
+    return m ? distText(m, f.dist) : dist || '';
+  };
+  /** "5 exercises · 16 sets · 6,679 kg" */
+  const lifted = (w: Workout) => {
+    const sets = (w.sets || []).filter((x) => x.k !== 'w');
+    if (!w.sets?.length) return '';
+    const kg = sets.reduce((a, x) => a + (x.weight || 0) * (x.reps || 0), 0);
+    const ex = new Set(w.sets.map((x) => x.id || x.ex.toLowerCase())).size;
+    return [tn(ex, '{n} exercise', '{n} exercises'), tn(sets.length, '{n} set', '{n} sets'), kg > 0 ? volumeText(kg, f.unit) : ''].filter(Boolean).join(' · ');
+  };
 
   return (
     <>
@@ -143,7 +158,8 @@ function Workouts() {
             <thead>
               <tr>
                 <th>{t('Date')}</th>
-                <th>{t('Type')}</th>
+                <th>{t('Workout')}</th>
+                <th>{t('Exercises')}</th>
                 <th className="r">{t('Time')}</th>
                 <th className="r">{t('Distance')}</th>
                 <th className="r">{t('Calories')}</th>
@@ -161,12 +177,14 @@ function Workouts() {
                   <td>
                     <span className="row">
                       <ColorDot c={cat(w.catId)?.color} />
-                      <span style={{ fontWeight: 500 }}>{tData(cat(w.catId)?.name || w.name)}</span>
+                      <span style={{ fontWeight: 500 }} dir="auto">{tData(w.name)}</span>
+                      {cat(w.catId) && cat(w.catId)!.name !== w.name && <span className="faint">{tData(cat(w.catId)!.name)}</span>}
                       {w.source && <span className="badge">{w.source}</span>}
                     </span>
                   </td>
+                  <td className="muted num">{lifted(w) || '—'}</td>
                   <td className="r">{minutes(w.dur)}</td>
-                  <td className="r muted">{w.dist || '—'}</td>
+                  <td className="r muted">{far(w.dist) || '—'}</td>
                   <td className="r muted">{w.kcal ? num(w.kcal) : '—'}</td>
                   <td className="muted">{w.intensity ? tData(w.intensity) : '—'}</td>
                   <td className="muted truncate" style={{ maxWidth: 260 }}>{w.note || ''}</td>

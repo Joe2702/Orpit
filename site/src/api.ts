@@ -9,6 +9,19 @@ import { networkMessage, serverMessage, sessionEnded, TOKEN_KEY as TOKEN } from 
 
 const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
+export interface WorkoutBody {
+  name?: string;
+  catId: string | null;
+  dur: number;
+  dist?: string | null;
+  kcal?: number | null;
+  intensity?: string | null;
+  note?: string | null;
+  sets?: WorkoutSet[] | null;
+  routineId?: string | null;
+  ts?: number;
+}
+
 export const getToken = (): string | null => {
   try {
     return localStorage.getItem(TOKEN);
@@ -130,8 +143,8 @@ export const api = {
   toggleHabit: (id: Id, day: string) => req(`/habits/${id}/toggle`, 'POST', { day }),
 
   // Training and sleep
-  addWorkout: (b: { catId: string; dur: number; dist?: string | null; kcal?: number | null; intensity?: string | null; note?: string | null; sets?: WorkoutSet[] | null; ts?: number }) => req('/workouts', 'POST', b),
-  editWorkout: (id: Id, b: { catId: string; dur: number; dist?: string | null; kcal?: number | null; sets?: WorkoutSet[] | null; ts?: number }) => req(`/workouts/${id}`, 'PATCH', b),
+  addWorkout: (b: WorkoutBody) => req('/workouts', 'POST', b),
+  editWorkout: (id: Id, b: Partial<WorkoutBody>) => req(`/workouts/${id}`, 'PATCH', b),
   deleteWorkout: (id: Id) => req(`/workouts/${id}`, 'DELETE'),
   addWCat: (b: { name: string; color: string }) => req('/categories', 'POST', b),
   editWCat: (id: Id, b: { name: string; color: string }) => req(`/categories/${id}`, 'PATCH', b),
