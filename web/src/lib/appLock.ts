@@ -5,9 +5,16 @@ import { t } from '../i18n';
 // Orpit opens, and again when it comes back after a while away. A setting of
 // this phone, not of the account: a second phone has its own lock.
 
+interface UnlockResult {
+  ok: boolean;
+  /** The phone has no PIN, pattern, password or passcode, so there was nothing to ask for. */
+  noScreenLock?: boolean;
+  message?: string;
+}
+
 interface OrbitLockPlugin {
   available(): Promise<{ available: boolean }>;
-  unlock(o?: { reason?: string; title?: string }): Promise<{ ok: boolean; message?: string }>;
+  unlock(o?: { reason?: string; title?: string }): Promise<UnlockResult>;
 }
 
 const OrbitLock = registerPlugin<OrbitLockPlugin>('OrbitLock');
@@ -45,10 +52,29 @@ export async function lockAvailable(): Promise<boolean> {
   }
 }
 
-export async function unlock(reason?: string): Promise<boolean> {
+async function ask(reason?: string): Promise<UnlockResult> {
   try {
-    return (await OrbitLock.unlock({ reason: reason ?? t('Your money and habits are behind this.'), title: t('Unlock Orpit') })).ok;
+    return await OrbitLock.unlock({ reason: reason ?? t('Your money and habits are behind this.'), title: t('Unlock Orpit') });
   } catch {
-    return false;
+    return { ok: false };
   }
+}
+
+/** Whether the person passed the phone's own unlock. */
+export async function unlock(reason?: string): Promise<boolean> {
+  return (await ask(reason)).ok;
+}
+
+/**
+ * Whether a locked Orpit may open: the person passed, or the phone's own screen
+ * lock is gone. With that removed there is nothing left to pass, and Unlock did
+ * nothing at all: people were shut out of their own data until they set a new
+ * one. Removing it takes the old PIN, so whoever did could already get in here.
+ * The setting stays on, and Orpit asks again once the phone has a lock.
+ *
+ * Only the phone saying so opens it. A cancel, a failure or an error doesn't.
+ */
+export async function unlockToOpen(): Promise<boolean> {
+  const r = await ask();
+  return r.ok || r.noScreenLock === true;
 }

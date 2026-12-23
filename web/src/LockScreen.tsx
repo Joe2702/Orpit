@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { OrbitMark } from './OrbitMark';
 import { Wordmark } from './Wordmark';
-import { unlock } from './lib/appLock';
+import { unlockToOpen } from './lib/appLock';
 import { isIOS } from './lib/platform';
 import { t } from './i18n';
 
@@ -14,7 +14,7 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   const ask = async () => {
     if (asking.current) return;
     asking.current = true;
-    const ok = await unlock();
+    const ok = await unlockToOpen();
     asking.current = false;
     if (ok) onUnlocked();
   };
