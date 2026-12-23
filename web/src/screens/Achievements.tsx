@@ -6,6 +6,9 @@ import { computeBadges, type Badge } from '../lib/badges';
 import { Glyph } from '../lib/appIcons';
 import { t } from '../i18n';
 
+/** Two badges a row; one, when large text leaves no room for two. */
+const BADGES = 'repeat(auto-fit, minmax(max(8rem, 34%), 1fr))';
+
 /**
  * Achievements: earned badges in their area's colour, the rest quiet, each
  * with how to earn it. A badge reveals itself the moment it's earned
@@ -59,7 +62,7 @@ export function Achievements() {
       {unlocked.length > 0 && (
         <>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Earned')}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: BADGES, gap: 12, marginBottom: 24 }}>
             {unlocked.map((b) => (
               <BadgeTile key={b.id} b={b} />
             ))}
@@ -69,7 +72,7 @@ export function Achievements() {
       {notYet.length > 0 && (
         <>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', margin: '2px 0 12px' }}>{t('Not yet')}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: BADGES, gap: 12 }}>
             {notYet.map((b) => (
               <BadgeTile key={b.id} b={b} />
             ))}

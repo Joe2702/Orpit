@@ -171,7 +171,7 @@ export function TypeChips({ value, onChange, onManage }: { value: string | null;
 
 export function EffortChips({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
   return (
-    <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
       {EFFORTS.map((lvl) => (
         <Pressable aria-pressed={value === lvl} key={lvl} onClick={() => onChange(value === lvl ? null : lvl)} style={{ ...chip(value === lvl, 'var(--indigo)'), flex: 1, textAlign: 'center' }}>{tData(lvl)}</Pressable>
       ))}

@@ -1571,9 +1571,11 @@ export function App() {
         <div ref={belowPane} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
         <div ref={pane} style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
           <div ref={paneBg} aria-hidden style={{ position: 'absolute', display: 'none', background: 'var(--app-bg)', pointerEvents: 'none' }} />
+          {/* Pages go up and down only: without overflowX, one thing a few
+              points too wide lets the whole page slide sideways. */}
           <div
             ref={scrollRef}
-            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingTop: 'env(safe-area-inset-top)', paddingBottom: showTabs ? `calc(${110 + gymBar}px + var(--tab-lift, 0px))` : 'env(safe-area-inset-bottom)' }}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingTop: 'env(safe-area-inset-top)', paddingBottom: showTabs ? `calc(${110 + gymBar}px + var(--tab-lift, 0px))` : 'env(safe-area-inset-bottom)' }}
           >
             {ready && <SyncStatus />}
             {/* Sign in centres itself in the page, so its wrapper fills the
@@ -1702,7 +1704,7 @@ export function App() {
           <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{confirmState.title}</div>
             {confirmState.message && (
-              <div dir="auto" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', maxHeight: '50vh', overflowY: 'auto' }}>{confirmState.message}</div>
+              <div dir="auto" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', maxHeight: '50vh', overflowY: 'auto', overflowX: 'hidden' }}>{confirmState.message}</div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
               <Pressable onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>

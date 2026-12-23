@@ -77,7 +77,8 @@ function Figure({ nw, total, big }: { nw: NW; total: number; big?: boolean }) {
   const over = NW_RANGES.find((r) => r.id === range)!.over;
   return (
     <>
-      <div style={{ fontSize: big ? 'var(--t-large)' : 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{signed(shown)}</div>
+      {/* A long figure gets smaller before it runs off the screen. */}
+      <div style={{ fontSize: `clamp(var(--t-title3), ${(128 / signed(shown).length).toFixed(1)}vw, ${big ? 'var(--t-large)' : 'var(--t-title1)'})`, fontWeight: 700, letterSpacing: '-.035em', color: 'var(--text)', marginTop: 8, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{signed(shown)}</div>
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4, minHeight: 18 }}>
         {scrub ? (
           <>

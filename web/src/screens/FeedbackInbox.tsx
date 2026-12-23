@@ -145,7 +145,7 @@ export function FeedbackInbox() {
                     </div>
                     <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text)', lineHeight: 1.5, wordBreak: 'break-word' }}>{e.message}</div>
                     {e.stack && (
-                      <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 8, fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap', maxHeight: 120, overflow: 'auto', background: 'var(--bg)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: 8 }}>
+                      <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 8, fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap', maxHeight: 120, overflowY: 'auto', overflowX: 'hidden', overflowWrap: 'anywhere', background: 'var(--bg)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: 8 }}>
                         {e.stack}
                       </div>
                     )}

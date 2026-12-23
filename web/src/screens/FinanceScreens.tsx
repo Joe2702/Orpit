@@ -664,7 +664,8 @@ export function FInsights() {
           ))}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+      {/* Two long amounts that don't fit side by side go one above the other. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <div style={{ flex: 1, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', padding: '16px 16px' }}>
           <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{t('Income this month')}</div>
           <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, color: 'var(--indigo)', marginTop: 4 }}>{money(d.incThisMonth)}</div>

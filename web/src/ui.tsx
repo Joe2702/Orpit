@@ -116,7 +116,11 @@ export function chip(active: boolean, col: string): CSSProperties {
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all .15s',
-    whiteSpace: 'nowrap',
+    // One line, until the label is wider than the screen: then a second
+    // line, never a button that runs off the edge.
+    maxWidth: '100%',
+    overflowWrap: 'break-word',
+    textAlign: 'center',
     border: `1.5px solid ${active ? col : 'var(--border)'}`,
     background: active ? `color-mix(in srgb,${col} 12%,transparent)` : 'var(--surface)',
     color: active ? col : 'var(--text2)',
