@@ -44,6 +44,7 @@ import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
+import { useNativeBar } from './lib/nativeBar';
 import type { AppState, Todo } from './types';
 import { noteBankHeard } from './lib/bankSetup';
 import { syncSms, importBankTexts, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
@@ -593,6 +594,10 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
     else go(s);
   };
 
+  // On an iPhone with Liquid Glass the phone draws this bar, following this one.
+  const bar = useRef<HTMLDivElement>(null);
+  useNativeBar(bar, { names: tabs.map((x) => t(x.label)), slot, folded, drag: dragX });
+
   const spring = 'cubic-bezier(.3,1.2,.5,1)';
   const tab = (i: number, label: string, path: React.ReactNode, onClick: () => void) => {
     const active = dragX != null ? dragGesture.current?.over === i : slot === i;
@@ -641,7 +646,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   return (
     // The row ignores taps (pointerEvents none) so the space between the
     // capsule and + doesn't block the screen; only the glass is interactive.
-    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 16px calc(16px + var(--tab-lift, 0px))', zIndex: 40, pointerEvents: 'none' }}>
+    <div ref={bar} className="tab-bar" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 16px calc(16px + var(--tab-lift, 0px))', zIndex: 40, pointerEvents: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, height: 62 }}>
         <div
           ref={capsule}
@@ -728,8 +733,8 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
               borderRadius: 'var(--r-pill)',
               transform: `translateX(${dragX ?? drop?.x ?? 0}px)${dragX != null ? ' scale(1.08)' : ''}`,
               opacity: folded || !drop ? 0 : 1,
-              backdropFilter: 'blur(12px) saturate(190%)',
-              WebkitBackdropFilter: 'blur(12px) saturate(190%)',
+              backdropFilter: 'blur(3px) saturate(150%)',
+              WebkitBackdropFilter: 'blur(3px) saturate(150%)',
               transition: dragX != null ? `${glide ? 'transform .14s ease-out, ' : ''}width .4s ${spring}, opacity .25s` : `transform .55s cubic-bezier(.3,1.35,.45,1), width .4s ${spring}, opacity .25s`,
               pointerEvents: 'none',
             }}
@@ -1649,8 +1654,8 @@ export function App() {
       {/* Under the status bar, the same: what scrolls up under the clock
           fades into the page colour. Not over the welcome screen's sky. */}
       {mobile && screen !== 'welcome' && <div className="scroll-edge-top" aria-hidden />}
-      {/* The scroll edge: what scrolls under the tab bar fades and blurs into
-          the page colour, so it never competes with the tab labels. */}
+      {/* The scroll edge: what scrolls under the tab bar fades a little into
+          the page colour. */}
       {showTabs && <div className="scroll-edge" aria-hidden />}
       {gymBar > 0 && <GymBar />}
       {screen === 'wlive' && <RestBar />}
