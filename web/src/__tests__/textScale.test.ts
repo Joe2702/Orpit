@@ -49,6 +49,8 @@ describe('splitScale', () => {
 
 describe('the in-app picker', () => {
   it('starts someone new on the first and smallest step', () => {
+    // The server's default for a new account: server/test/textSize.test.ts.
+    expect(TEXT_DEFAULT).toBe(0.9);
     expect(TEXT_DEFAULT).toBe(TEXT_CHOICES[0]);
     expect(TEXT_DEFAULT).toBe(Math.min(...TEXT_CHOICES));
   });
