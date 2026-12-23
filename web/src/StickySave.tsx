@@ -54,8 +54,10 @@ export function StickySave({
         aria-hidden
         style={{
           position: 'absolute',
-          left: -24,
-          right: -24,
+          // As far as a page's own margins: any further and the page is wider
+          // than the screen, and slides sideways.
+          left: -20,
+          right: -20,
           bottom: -26,
           // Only a soft edge above the button: a taller fade blurred the
           // category labels the button floats over (audit VIS-08).
