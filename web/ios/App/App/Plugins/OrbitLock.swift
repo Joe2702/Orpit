@@ -33,10 +33,19 @@ public class OrbitLockPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["available": ok, "biometry": biometry])
     }
 
-    /// Show the system prompt. Resolves { ok } either way; cancelling is not an error.
+    /// Show the system prompt. Resolves { ok } either way; cancelling is not an
+    /// error. On a phone with no passcode there is nothing to show, and it says
+    /// so with { noScreenLock }.
     @objc func unlock(_ call: CAPPluginCall) {
         let reason = call.getString("reason") ?? "Your money and habits are behind this."
         let context = LAContext()
+        var problem: NSError?
+        if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem),
+           problem?.domain == LAError.errorDomain,
+           problem?.code == LAError.Code.passcodeNotSet.rawValue {
+            call.resolve(["ok": false, "noScreenLock": true])
+            return
+        }
         // The passcode as the way out when Face ID fails, as Android's
         // DEVICE_CREDENTIAL is: being locked out of your own data is worse.
         context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, error in

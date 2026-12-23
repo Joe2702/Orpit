@@ -1,5 +1,8 @@
 package com.orbit.app;
 
+import android.app.KeyguardManager;
+import android.content.Context;
+
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
@@ -35,9 +38,26 @@ public class OrbitLock extends Plugin {
         call.resolve(out);
     }
 
-    /** Show the system prompt. Resolves { ok } either way; cancelling is not an error. */
+    /** Whether the phone has a PIN, pattern or password. If it can't say, yes: the lock holds. */
+    private boolean hasScreenLock() {
+        KeyguardManager keyguard = (KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+        return keyguard == null || keyguard.isDeviceSecure();
+    }
+
+    /**
+     * Show the system prompt. Resolves { ok } either way; cancelling is not an
+     * error. On a phone with no screen lock there is nothing to show, and it
+     * says so with { noScreenLock }.
+     */
     @PluginMethod
     public void unlock(PluginCall call) {
+        if (!hasScreenLock()) {
+            JSObject out = new JSObject();
+            out.put("ok", false);
+            out.put("noScreenLock", true);
+            call.resolve(out);
+            return;
+        }
         final String reason = call.getString("reason", "Your money and habits are behind this.");
         final String title = call.getString("title", "Unlock Orpit");
         getActivity().runOnUiThread(() -> {
