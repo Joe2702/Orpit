@@ -9,9 +9,9 @@
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #09090b;
-  /* The top bar is clear glass, as in the phone app: hardly any frost, what
-     passes under it dimmed a touch, and a shadow behind its words. */
-  --bar-frost: blur(2px) saturate(150%) brightness(0.9);
+  /* The top bar is clear glass, as in the phone app: only a trace of
+     frost, and a shadow behind its words. */
+  --bar-frost: blur(1px) saturate(140%);
   --bar-glow: 0 1px 4px rgba(0, 0, 0, 0.85);
   --bg-2: #0d0d10;
   --panel: #111114;
@@ -35,7 +35,7 @@
 [data-theme='light'] {
   color-scheme: light;
   --bg: #f7f7f8;
-  --bar-frost: blur(2px) saturate(160%);
+  --bar-frost: blur(1px) saturate(140%);
   --bar-glow: 0 0 4px rgba(255, 255, 255, 0.95);
   --bg-2: #f1f1f3;
   --panel: #ffffff;

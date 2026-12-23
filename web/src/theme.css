@@ -233,8 +233,8 @@ body {
      any frost: what's behind stays recognisable, only softened, the way
      iPhone draws it. A glow behind the labels (--glass-label-glow) keeps
      them readable over it. */
-  --glass-bg: rgba(255, 255, 255, 0.03);
-  --glass-frost: blur(2px) saturate(160%);
+  --glass-bg: transparent;
+  --glass-frost: blur(1px) saturate(140%);
   /* The faint shade along the bottom of the rim, and the light caught just
      inside it. */
   --glass-under: rgba(0, 0, 0, 0.12);
@@ -310,10 +310,9 @@ body {
   --shadow: none;
   --shadow-sm: none;
   --shadow-lg: 0 24px 60px -18px rgba(0, 0, 0, 0.85);
-  /* Clear: no fill, hardly any frost, and what's behind dimmed a touch so
-     light labels keep their contrast over it. */
-  --glass-bg: rgba(255, 255, 255, 0.02);
-  --glass-frost: blur(2px) saturate(150%) brightness(0.9);
+  /* Clear: no fill and only a trace of frost. */
+  --glass-bg: transparent;
+  --glass-frost: blur(1px) saturate(140%);
   --glass-under: rgba(0, 0, 0, 0.3);
   --glass-edge: rgba(255, 255, 255, 0.05);
   --glass-bg-strong: rgba(28, 28, 34, 0.74);
@@ -366,8 +365,8 @@ body {
   --hairline: rgba(19, 19, 32, 0.065);
   --on-accent: #ffffff;
   --seg-thumb: var(--surface);
-  --glass-bg: rgba(255, 255, 255, 0.03);
-  --glass-frost: blur(2px) saturate(160%);
+  --glass-bg: transparent;
+  --glass-frost: blur(1px) saturate(140%);
   --glass-under: rgba(0, 0, 0, 0.12);
   --glass-edge: rgba(255, 255, 255, 0.1);
   --glass-label-glow: 0 0 4px rgba(255, 255, 255, 0.95);
@@ -665,11 +664,10 @@ html[lang='ar'] .orbit input.display {
   transition-duration: 0.06s;
 }
 
-/* The scroll edge under the tab bar: what scrolls beneath the bar fades into
-   the page colour and blurs, so it reads only as colour and never collides
-   with the tab labels (iOS 26's scroll edge effect). It sits under the glass,
-   never on top of it. --bg is solid in every theme; the first background is
-   for browsers without color-mix. */
+/* The scroll edge under the tab bar: what scrolls beneath the bar fades a
+   little into the page colour. Never blurred, and faint: anything more here is
+   a haze seen through the clear glass, which then looks frosted. It sits under
+   the glass, never on top of it. */
 .scroll-edge {
   position: absolute;
   left: 0;
@@ -679,12 +677,22 @@ html[lang='ar'] .orbit input.display {
   height: calc(110px + var(--tab-lift, 0px));
   z-index: 39;
   pointer-events: none;
-  /* Soft, so the page still shows faintly through the clear tab bar. */
-  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 25%, transparent), transparent);
   -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
   mask-image: linear-gradient(to top, #000 55%, transparent);
+}
+
+/* Where the phone draws the bar's glass itself (lib/nativeBar): the page's own
+   goes invisible under it, still taking the touches, and comes back while a
+   sheet or a question covers it. No scroll edge: Apple's glass needs none. */
+.tab-bar {
+  transition: opacity 0.18s;
+}
+[data-native-bar='on'] .tab-bar {
+  opacity: 0;
+}
+[data-native-bar] .scroll-edge {
+  display: none;
 }
 
 /* The top edge, under the status bar: the screen scrolls up under the clock
@@ -767,8 +775,6 @@ html[lang='ar'] .orbit input.display {
     backdrop-filter: none;
   }
   .orbit .scroll-edge {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     background: linear-gradient(to top, var(--bg) 60%, transparent);
   }
   .orbit .scroll-edge-top {
