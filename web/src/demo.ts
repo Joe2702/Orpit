@@ -12,6 +12,7 @@ import type { AppState, Page } from './types';
 import { t } from './i18n';
 import { dayKey } from './lib/format';
 import { cleanPage, isBlank, pageMeta } from './lib/pages';
+import { fitnessRequest } from './lib/fitnessLocal';
 
 /**
  * The demo as an iPhone would have it: the iPhone can't read bank messages,
@@ -91,7 +92,6 @@ const pageDocs: Record<string, Page> = {};
 
 // URL segment → the state list it edits.
 const LISTS: Record<string, keyof AppState> = {
-  workouts: 'workouts',
   nights: 'nights',
   txns: 'txns',
   habits: 'habits',
@@ -103,7 +103,6 @@ const LISTS: Record<string, keyof AppState> = {
   recurring: 'recurring',
   fcats: 'fcats',
   categories: 'wCats',
-  wtemplates: 'wTemplates',
   'todo-lists': 'todoLists',
   todos: 'todos',
 };
@@ -164,6 +163,12 @@ function handle(method: string, path: string, body: any): { status: number; json
   if (path === '/me' && method === 'PATCH') {
     db = { ...db, profile: { ...db.profile, ...body } };
     return ok();
+  }
+  const fit = fitnessRequest(db, method, path, body, Date.now(), newId);
+  if (fit) {
+    if (fit.error) return { status: 400, json: { error: fit.error } };
+    db = { ...db, ...fit.patch };
+    return ok(fit.json ? (fit.patch ? { ...(fit.json as object), state: db } : fit.json) : db);
   }
   if (path === '/habits/order' && method === 'PATCH') {
     const ids: string[] = body.ids || [];

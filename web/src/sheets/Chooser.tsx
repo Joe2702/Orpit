@@ -7,12 +7,12 @@ import { t } from '../i18n';
 import { Pressable } from '../ui';
 
 export function Chooser() {
-  const { open, state, sheetData } = useStore();
+  const { open, go, state, sheetData } = useStore();
   // Money opens the transaction composer as a sheet: the same one the full
   // Add transaction screen shows (TxnComposer), so it looks the same from
   // here, and saving drops you back where you were.
   const allItems = [
-    { mod: 'workouts', label: t('Workout'), desc: t('A run, a lift, a match'), icon: <IconWorkout c="var(--area-workouts)" size={22} />, sheet: 'workout' as const },
+    { mod: 'workouts', label: t('Workout'), desc: t('A run, a lift, a match'), icon: <IconWorkout c="var(--area-workouts)" size={22} />, sheet: null },
     { mod: 'sleep', label: t('Sleep'), desc: t('Bedtime and wake-up'), icon: <IconSleep c="var(--area-sleep)" size={22} />, sheet: 'sleep' as const },
     { mod: 'finances', label: t('Money'), desc: t('Spent or earned'), icon: <IconExpense c="var(--area-money)" size={22} />, sheet: 'expense' as const },
     {
@@ -55,7 +55,7 @@ export function Chooser() {
         {items.map((it, i) => (
           <Pressable block
             key={it.label}
-            onClick={() => open(it.sheet)}
+            onClick={() => (it.sheet ? open(it.sheet) : go('wlog'))}
             className="pressRow"
             style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: i === items.length - 1 ? 'none' : '1px solid var(--hairline)', cursor: 'pointer' }}
           >

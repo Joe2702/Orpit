@@ -26,6 +26,7 @@ import { deletionPages, legalPage, legalRouter, pickLang, supportPages } from '.
 import { partnerRouter, listReports } from './partner.js';
 import { journalRouter } from './journal.js';
 import { fitbitRouter } from './fitbit.js';
+import { cleanFitness, fitnessRouter, joinWatch } from './fitness.js';
 import { cleanSections, cleanSlot } from './sections.js';
 import { AppleKeys, AppleTokenError, appleClientIds, appleName, verifyAppleToken, type AppleIdentity } from './apple.js';
 
@@ -769,6 +770,11 @@ app.patch(
       if (sections) fields.day_sections = JSON.stringify(sections);
     }
     if (typeof req.body.sectionLock === 'boolean') fields.section_lock = req.body.sectionLock;
+    // How they train: units, weekly goal, rest timer (fitness.ts).
+    if (req.body.fitness !== undefined) {
+      const fitness = cleanFitness(req.body.fitness);
+      if (fitness) fields.fitness = JSON.stringify(fitness);
+    }
     if (Array.isArray(req.body.modules)) {
       fields.modules = JSON.stringify(req.body.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20));
     } else if (req.body.modules === null) {
@@ -1102,6 +1108,8 @@ app.delete(
         req.params.id,
         uid,
       ]);
+      // Routines too: the table would delete them along with their type.
+      await c.query('UPDATE workout_templates SET category_id = $1 WHERE category_id = $2 AND user_id = $3', [fallback, req.params.id, uid]);
       await c.query('DELETE FROM workout_categories WHERE id = $1 AND user_id = $2', [
         req.params.id,
         uid,
@@ -1111,104 +1119,7 @@ app.delete(
   })
 );
 
-// ---------------- Workouts ----------------
-
-/**
- * Normalise a strength-set list coming from the client. Sets are stored as
- * JSONB, so this is the only guard against junk reaching the column: cap the
- * count, coerce every field, and drop anything without an exercise name.
- */
-function cleanSets(raw: unknown): string | null {
-  if (!Array.isArray(raw) || raw.length === 0) return null;
-  const out = raw
-    .slice(0, 100)
-    .map((s: any) => ({
-      ex: String(s?.ex ?? '').trim().slice(0, 60),
-      reps: Math.max(0, Math.min(9999, Math.round(Number(s?.reps) || 0))),
-      weight: s?.weight == null || s.weight === '' ? null : Math.max(0, Math.min(9999, Number(s.weight) || 0)),
-    }))
-    .filter((s) => s.ex);
-  return out.length ? JSON.stringify(out) : null;
-}
-
-app.post(
-  '/api/workouts',
-  requireAuth,
-  idempotency,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const cat = await one<{ id: string; name: string }>(
-      'SELECT id::text, name FROM workout_categories WHERE id = $1 AND user_id = $2',
-      [req.body.catId, uid]
-    );
-    if (!cat) return res.status(400).json({ error: 'Unknown category' });
-    const name = String(req.body.name || '').trim() || cat.name;
-    // Optional explicit timestamp lets the user log a workout for a past day.
-    const ts =
-      req.body.ts != null && Number.isFinite(Number(req.body.ts))
-        ? new Date(Number(req.body.ts))
-        : new Date();
-    await query(
-      `INSERT INTO workouts (user_id, category_id, name, dur, dist, kcal, intensity, ts, note, sets)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [
-        uid,
-        cat.id,
-        name,
-        Number(req.body.dur) || 0,
-        req.body.dist ? String(req.body.dist) : null,
-        req.body.kcal ? Number(req.body.kcal) : null,
-        req.body.intensity ? String(req.body.intensity) : null,
-        ts,
-        req.body.note ? String(req.body.note).slice(0, 500) : null,
-        cleanSets(req.body.sets),
-      ]
-    );
-    res.json(await buildState(uid));
-  })
-);
-
-app.patch(
-  '/api/workouts/:id',
-  requireAuth,
-  idempotency,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    await query(
-      // `sets` is only touched when the client sends the key at all, so edits
-      // that don't involve strength logging can't wipe an existing set list.
-      `UPDATE workouts SET
-         dur = $1,
-         category_id = COALESCE($2, category_id),
-         dist = $3, kcal = $4,
-         sets = CASE WHEN $5::boolean THEN $6::jsonb ELSE sets END
-       WHERE id = $7 AND user_id = $8`,
-      [
-        Number(req.body.dur) || 0,
-        req.body.catId || null,
-        req.body.dist ? String(req.body.dist) : null,
-        req.body.kcal ? Number(req.body.kcal) : null,
-        Object.prototype.hasOwnProperty.call(req.body, 'sets'),
-        cleanSets(req.body.sets),
-        req.params.id,
-        uid,
-      ]
-    );
-    res.json(await buildState(uid));
-  })
-);
-
-app.delete(
-  '/api/workouts/:id',
-  requireAuth,
-  idempotency,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const gone = await one<{ ext_id: string | null }>('DELETE FROM workouts WHERE id = $1 AND user_id = $2 RETURNING ext_id', [req.params.id, uid]);
-    if (gone?.ext_id) await query('INSERT INTO health_ignored (user_id, ext_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, gone.ext_id]);
-    res.json(await buildState(uid));
-  })
-);
+// ---------------- Workouts, routines, own exercises, body log: fitness.ts ----------------
 
 // ---------------- Nights ----------------
 
@@ -2637,12 +2548,14 @@ async function importHealth(uid: number, nights: any[], workouts: any[]): Promis
            AND ts BETWEEN $3::timestamptz - interval '45 minutes' AND $3::timestamptz + make_interval(mins => $4 + 45)`,
         [uid, w.extId, at(ts), dur]
       );
+      const kcal = w.kcal == null || !Number.isFinite(Number(w.kcal)) ? null : Math.max(0, Math.min(20000, Math.round(Number(w.kcal))));
+      const dist = w.dist ? String(w.dist).slice(0, 20) : null;
       if (clash) {
+        // The log stays as it is and takes the calories and distance it didn't have.
+        await joinWatch(uid, { ts, dur, kcal, dist, extId: w.extId });
         out.skipped++;
         continue;
       }
-      const kcal = w.kcal == null || !Number.isFinite(Number(w.kcal)) ? null : Math.max(0, Math.min(20000, Math.round(Number(w.kcal))));
-      const dist = w.dist ? String(w.dist).slice(0, 20) : null;
       const catId = w.catId != null && cats.has(String(w.catId)) ? String(w.catId) : null;
       const r = await pool.query(
         `INSERT INTO workouts (user_id, category_id, name, dur, dist, kcal, ts, source, ext_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
@@ -2932,6 +2845,11 @@ app.post(
       await c.query('DELETE FROM habits WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM workout_categories WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM workouts WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM workout_templates WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM exercises WHERE user_id = $1', [uid]);
+      await c.query('DELETE FROM body_logs WHERE user_id = $1', [uid]);
+      // Units and goal stay, like the currency; the habit it ticked is gone.
+      await c.query(`UPDATE users SET fitness = fitness - 'habitId' WHERE id = $1`, [uid]);
       await c.query('DELETE FROM nights WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM txns WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM sms_ignored WHERE user_id = $1', [uid]);
@@ -3023,37 +2941,6 @@ app.post(
     );
     // Hand back a fresh token so THIS device stays signed in.
     res.json({ token: signToken(uid, row?.token_version ?? 0) });
-  })
-);
-
-// ---------------- Workout templates ----------------
-
-app.post(
-  '/api/wtemplates',
-  requireAuth,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const name = String(req.body.name || '').trim();
-    if (!name) return res.status(400).json({ error: 'Name required' });
-    const max = await one<{ m: number }>(
-      'SELECT COALESCE(MAX(sort), -1) + 1 AS m FROM workout_templates WHERE user_id = $1',
-      [uid]
-    );
-    await query(
-      'INSERT INTO workout_templates (user_id, name, category_id, dur, intensity, sort) VALUES ($1,$2,$3,$4,$5,$6)',
-      [uid, name, req.body.catId || null, Number(req.body.dur) || 30, req.body.intensity ? String(req.body.intensity) : null, max!.m]
-    );
-    res.json(await buildState(uid));
-  })
-);
-
-app.delete(
-  '/api/wtemplates/:id',
-  requireAuth,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    await query('DELETE FROM workout_templates WHERE id = $1 AND user_id = $2', [req.params.id, uid]);
-    res.json(await buildState(uid));
   })
 );
 
@@ -3532,6 +3419,8 @@ app.use(partnerRouter);
 // The evening reflection and the notes journal (journal.ts).
 app.use(journalRouter);
 app.use(backupRouter);
+// Workouts, routines, own exercises and the body log (fitness.ts).
+app.use(fitnessRouter({ idempotency, rateLimit }));
 app.use(fitbitRouter({ importHealth, saveSteps, rateLimit }));
 
 // Ahead of the SPA, so /privacy and /delete-account are real documents a Play

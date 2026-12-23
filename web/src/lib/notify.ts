@@ -357,6 +357,35 @@ export async function notifyNow(id: number, title: string, body: string, screen?
   }
 }
 
+/** The rest timer's end, for when the phone is in a pocket (lib/liveWorkout). */
+const REST_ID = 1007;
+/**
+ * Say the rest is over at `at`, unless it's called off first. A second late on
+ * purpose: with the app open the timer rings by itself and calls this off.
+ */
+export async function scheduleRest(at: number, title: string, body: string): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { ln } = await LN();
+    if ((await ln.checkPermissions()).display !== 'granted') return;
+    await ensureChannel(ln);
+    await ln.schedule({
+      notifications: [{ id: REST_ID, title, body, schedule: { at: new Date(at + 1000), allowWhileIdle: true }, channelId: CHANNEL_ID, extra: { screen: 'wlive' } }],
+    });
+  } catch {
+    /* the timer on screen still runs */
+  }
+}
+export async function cancelRest(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { ln } = await LN();
+    await ln.cancel({ notifications: [{ id: REST_ID }] });
+  } catch {
+    /* nothing to call off */
+  }
+}
+
 /** Whether notifications can be shown now, without asking. */
 export async function notificationsAllowed(): Promise<boolean> {
   if (!isNative()) return false;

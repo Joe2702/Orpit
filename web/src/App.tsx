@@ -8,20 +8,20 @@ import { StoreSnapshot, useStore, type Screen, type SheetKind } from './store';
 import { api, API_BASE } from './api';
 
 import { Home } from './screens/Home';
-import { Workouts } from './screens/Workouts';
 import { Habits } from './screens/Habits';
 import { Sleep } from './screens/Sleep';
 import { Finances } from './screens/Finances';
-import { HomeEmpty, WorkoutsEmpty, HabitsEmpty, SleepEmpty, FinancesEmpty } from './screens/Empty';
+import { HomeEmpty, HabitsEmpty, SleepEmpty, FinancesEmpty } from './screens/Empty';
 import { SyncStatus } from './SyncStatus';
 
 import { Chooser } from './sheets/Chooser';
 import { MoneyWatcher } from './MoneyWatcher';
+import { GymBar, GymWatcher, RestBar } from './GymWatcher';
+import { useGoing } from './lib/gymStore';
 import { BadgeWatcher } from './BadgeWatcher';
 import { Glyph } from './lib/appIcons';
 import { LockScreen } from './LockScreen';
 import { lockSupported, lockEnabled, RELOCK_AFTER } from './lib/appLock';
-import { WorkoutSheet } from './sheets/WorkoutSheet';
 import { SleepSheet } from './sheets/SleepSheet';
 import { ExpenseSheet } from './sheets/ExpenseSheet';
 import { HabitSheet } from './sheets/HabitSheet';
@@ -34,7 +34,7 @@ import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, 
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { ROOTS, backStep, tourBack } from './lib/nav';
 import { applyScale, effectiveScale, lastPhoneScale, phoneScale, splitScale } from './lib/textScale';
-import { plusAction, type PlusSheet } from './lib/plus';
+import { plusAction, type PlusAction } from './lib/plus';
 import { enabled } from './lib/modules';
 import { reducedMotion } from './Motion';
 import { connectivity, subscribe as subscribeConnectivity, OfflineQueuedError } from './lib/offline';
@@ -62,6 +62,7 @@ import { fitbitDue, fitbitPending, importedNote, syncFitbit } from './lib/fitbit
 // The screens go through loadFresh (a tab open across an update reloads into
 // the new version); the warm-up doesn't, so it never reloads by itself.
 const LOAD = {
+  Workouts: () => import('./screens/workouts'),
   FinanceScreens: () => import('./screens/FinanceScreens'),
   Achievements: () => import('./screens/Achievements'),
   Analytics: () => import('./screens/Analytics'),
@@ -111,6 +112,29 @@ const LOAD = {
 function warmLazyScreens(): void {
   Object.values(LOAD).forEach((load) => load().catch(() => {}));
 }
+const Workouts = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.Workouts }))));
+const WLive = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WLive }))));
+const WFinish = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WFinish }))));
+const WLog = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WLog }))));
+const WSession = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WSession }))));
+const WExercises = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WExercises }))));
+const WPick = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WPick }))));
+const WExercise = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WExercise }))));
+const WExerciseEdit = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WExerciseEdit }))));
+const WHistory = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WHistory }))));
+const WRecords = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WRecords }))));
+const WMuscles = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WMuscles }))));
+const WRoutines = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WRoutines }))));
+const WRoutine = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WRoutine }))));
+const WRoutineEdit = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WRoutineEdit }))));
+const WPlans = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WPlans }))));
+const WPlan = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WPlan }))));
+const WBody = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WBody }))));
+const WBodyLog = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WBodyLog }))));
+const WTools = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WTools }))));
+const WSettings = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WSettings }))));
+const WImport = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.WImport }))));
+const GymMenu = lazy(loadFresh(() => LOAD.Workouts().then((m) => ({ default: m.GymMenu }))));
 const FAddTx = lazy(loadFresh(() => LOAD.FinanceScreens().then((m) => ({ default: m.FAddTx }))));
 const FTxns = lazy(loadFresh(() => LOAD.FinanceScreens().then((m) => ({ default: m.FTxns }))));
 const FBudgets = lazy(loadFresh(() => LOAD.FinanceScreens().then((m) => ({ default: m.FBudgets }))));
@@ -179,7 +203,7 @@ const PartnerReportSheet = lazy(loadFresh(() => LOAD.PartnerReportSheet().then((
 
 // Screens that keep the tab bar: the tabs and what's pushed under them. The
 // rest (forms, sign-in, the intro) take the whole screen.
-const APP_SCREENS = ['home', 'workouts', 'habits', 'sleep', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
+const APP_SCREENS = ['home', 'workouts', 'wsession', 'wroutines', 'wroutine', 'wexercises', 'wexercise', 'whistory', 'wrecords', 'wmuscles', 'wbody', 'wplans', 'wtools', 'wsettings', 'habits', 'sleep', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
 
 function CurrentScreen() {
   const { screen, emptyMode } = useStore();
@@ -197,7 +221,49 @@ function CurrentScreen() {
     case 'home':
       return emptyMode ? <HomeEmpty /> : <Home />;
     case 'workouts':
-      return emptyMode ? <WorkoutsEmpty /> : <Workouts />;
+      return <Workouts />;
+    case 'wlive':
+      return <WLive />;
+    case 'wfinish':
+      return <WFinish />;
+    case 'wlog':
+      return <WLog />;
+    case 'wsession':
+      return <WSession />;
+    case 'wexercises':
+      return <WExercises />;
+    case 'wpick':
+      return <WPick />;
+    case 'wexercise':
+      return <WExercise />;
+    case 'wexerciseEdit':
+      return <WExerciseEdit />;
+    case 'whistory':
+      return <WHistory />;
+    case 'wrecords':
+      return <WRecords />;
+    case 'wmuscles':
+      return <WMuscles />;
+    case 'wroutines':
+      return <WRoutines />;
+    case 'wroutine':
+      return <WRoutine />;
+    case 'wroutineEdit':
+      return <WRoutineEdit />;
+    case 'wplans':
+      return <WPlans />;
+    case 'wplan':
+      return <WPlan />;
+    case 'wbody':
+      return <WBody />;
+    case 'wbodyLog':
+      return <WBodyLog />;
+    case 'wtools':
+      return <WTools />;
+    case 'wsettings':
+      return <WSettings />;
+    case 'wimport':
+      return <WImport />;
     case 'habits':
       return emptyMode ? <HabitsEmpty /> : <Habits />;
     case 'sleep':
@@ -291,8 +357,8 @@ function SheetBody() {
   switch (sheet) {
     case 'chooser':
       return <Chooser />;
-    case 'workout':
-      return <WorkoutSheet />;
+    case 'wmenu':
+      return <GymMenu />;
     case 'sleep':
       return <SleepSheet />;
     case 'expense':
@@ -414,14 +480,20 @@ const TABS: { s: Screen; label: string; path: React.ReactNode }[] = [
 ];
 
 /** What + is called where it opens one thing, for screen readers. */
-function plusLabel(sheet: PlusSheet): string {
-  switch (sheet) {
+function plusLabel(plus: PlusAction): string {
+  switch (plus.sheet ?? plus.screen) {
     case 'expense':
       return t('Add transaction');
     case 'todo':
       return t('Add a task');
-    case 'workout':
+    case 'wlog':
       return t('Log a workout');
+    case 'wroutineEdit':
+      return t('New routine');
+    case 'wexerciseEdit':
+      return t('New exercise');
+    case 'wbodyLog':
+      return t('Add a measurement');
     case 'sleep':
       return t('Log sleep');
     case 'habit':
@@ -446,7 +518,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   // A screen pushed under a tab keeps that tab lit.
   const slot = tabs.findIndex((x) => x.s === litTab);
   // + knows where it is (lib/plus): Money's composer on Money, a task on To-do.
-  const plus = state ? plusAction(state, screen, litTab, screenData) : { sheet: 'chooser' as const, data: null };
+  const plus: PlusAction = state ? plusAction(state, screen, litTab, screenData) : { sheet: 'chooser', data: null };
   // Folded, the bubble shows the lit tab.
   const shownWhenFolded = slot < 0 ? 0 : slot;
   const [folded, setFolded] = useState(false);
@@ -685,9 +757,9 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
         </div>
         {/* Add: the primary action, in its own bubble. */}
         <Pressable
-          onClick={() => open(plus.sheet, plus.data)}
+          onClick={() => (plus.sheet ? open(plus.sheet, plus.data) : go(plus.screen, plus.data))}
           className="press92"
-          aria-label={plusLabel(plus.sheet)}
+          aria-label={plusLabel(plus)}
           style={{ position: 'relative', pointerEvents: 'auto', width: 62, height: 62, flex: 'none', borderRadius: '50%', boxShadow: 'var(--glass-shadow)', marginInlineStart: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
           <div className="glass" data-lens="fab" aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: '50%' }} />
@@ -940,6 +1012,9 @@ export function App() {
   }, [mobile, theme, authed, introShowing, skin.id]);
 
   const showTabs = APP_SCREENS.includes(screen);
+  // A workout going on shows its bar above the tabs; the page makes room for it.
+  const going = useGoing();
+  const gymBar = showTabs && going.on ? 60 : 0;
 
   // ---- Pull to refresh ----
   // Only engages at the very top of the list, so it never fights normal
@@ -1334,7 +1409,7 @@ export function App() {
       jump(shortcut.screen);
       return;
     }
-    if (shortcut.action === 'workout') open('workout');
+    if (shortcut.action === 'workout') jump('wlog');
     else if (shortcut.action === 'sleep') open('sleep');
     else jump('faddtx'); // expenses use the full add-transaction screen, over Money
   }, [shortcut, ready, authed, open, go, jump, applyState, showToast]);
@@ -1498,7 +1573,7 @@ export function App() {
           <div ref={paneBg} aria-hidden style={{ position: 'absolute', display: 'none', background: 'var(--app-bg)', pointerEvents: 'none' }} />
           <div
             ref={scrollRef}
-            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingTop: 'env(safe-area-inset-top)', paddingBottom: showTabs ? 'calc(110px + var(--tab-lift, 0px))' : 'env(safe-area-inset-bottom)' }}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingTop: 'env(safe-area-inset-top)', paddingBottom: showTabs ? `calc(${110 + gymBar}px + var(--tab-lift, 0px))` : 'env(safe-area-inset-bottom)' }}
           >
             {ready && <SyncStatus />}
             {/* Sign in centres itself in the page, so its wrapper fills the
@@ -1539,7 +1614,7 @@ export function App() {
           The glass is clear; on a Notes page it rises over the paper, which
           is light in every theme, so there it takes the paper's dark ink. */}
       {toast && (
-        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? 'calc(92px + var(--tab-lift, 0px))' : 'calc(24px + env(safe-area-inset-bottom))' }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className={screen === 'page' && !sheet ? 'glass glass-on-paper' : 'glass'} data-lens="toast" role="status" aria-live="polite">
+        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? `calc(${92 + gymBar}px + var(--tab-lift, 0px))` : `calc(${screen === 'wlive' && going.resting ? 112 : 24}px + env(safe-area-inset-bottom))` }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className={screen === 'page' && !sheet ? 'glass glass-on-paper' : 'glass'} data-lens="toast" role="status" aria-live="polite">
           {toastIcon === 'trophy' ? (
             <Glyph name="trophy" size={18} color="var(--warning)" />
           ) : toastIcon === 'lock' ? (
@@ -1571,6 +1646,8 @@ export function App() {
       {/* The scroll edge: what scrolls under the tab bar fades and blurs into
           the page colour, so it never competes with the tab labels. */}
       {showTabs && <div className="scroll-edge" aria-hidden />}
+      {gymBar > 0 && <GymBar />}
+      {screen === 'wlive' && <RestBar />}
       {showTabs && <TabBar scroller={scrollRef} />}
 
       {shownSheet && (
@@ -1649,6 +1726,7 @@ export function App() {
         </Suspense>
       )}
       {authed && state && <MoneyWatcher />}
+      {authed && state && <GymWatcher />}
       {/* Not over the intro or the lock screen: a badge waits until the app is
           open. Nor from an old offline copy: a badge celebrated on another
           phone would look new until the server answers. */}

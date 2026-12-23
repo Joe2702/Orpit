@@ -1,4 +1,4 @@
-import type { AppState, WorkoutSet, PartnerState, Page, PageLook, Stroke } from './types';
+import type { AppState, BodyLog, CustomExercise, FitnessPrefs, PartnerState, Page, PageLook, RoutineItem, Stroke, Workout, WorkoutSet } from './types';
 import type { SmsRow } from './lib/ledger';
 import { track, type UsageName } from './lib/usage';
 import { dayKey } from './lib/format';
@@ -64,7 +64,7 @@ export const whenSessionOver = (fn: () => void) => void (onSessionOver = fn);
  * rest leave room for the server to wake; and a few move years of entries.
  */
 function patience(path: string, queueable: boolean): number {
-  if (/^\/(export|import|txns\/sms|health\/import|fitbit\/sync)\b/.test(path)) return 300_000;
+  if (/^\/(export|import|txns\/sms|health\/import|workouts\/import|fitbit\/sync)\b/.test(path)) return 300_000;
   return queueable ? 25_000 : 75_000;
 }
 
@@ -284,6 +284,30 @@ export const flushQueue = () =>
     request<AppState>(op.path, { method: op.method, body: op.body }, op.id, true)
   );
 
+/** A workout as it's sent: weights in kilograms, `ts` when it started. */
+export interface WorkoutBody {
+  name?: string;
+  catId: string | null;
+  dur: number;
+  dist?: string | null;
+  kcal?: number | null;
+  intensity?: string | null;
+  note?: string | null;
+  sets?: WorkoutSet[] | null;
+  routineId?: string | null;
+  ts?: number;
+}
+export interface RoutineBody {
+  name: string;
+  catId: string | null;
+  dur: number;
+  intensity: string | null;
+  items?: RoutineItem[] | null;
+  plan?: string | null;
+  days?: string | null;
+  note?: string | null;
+}
+
 export const api = {
   signup: (email: string, password: string, name: string, dob?: string) =>
     request<AuthResp>('/auth/signup', {
@@ -350,7 +374,7 @@ export const api = {
         | 'windDown'
         | 'shareUsage'
       >
-    >
+    > & { fitness?: FitnessPrefs }
   ) => request<AppState>('/me', { method: 'PATCH', body: JSON.stringify(patch) }),
   pushKey: () => request<{ key: string }>('/push/key'),
   pushSubscribe: (sub: unknown) =>
@@ -387,22 +411,23 @@ export const api = {
     request<AppState>(`/categories/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
   deleteCategory: (id: string) => request<AppState>(`/categories/${id}`, { method: 'DELETE' }),
 
-  addWorkout: (b: {
-    catId: string;
-    dur: number;
-    dist?: string | null;
-    kcal?: number | null;
-    intensity?: string | null;
-    note?: string | null;
-    sets?: WorkoutSet[] | null;
-    ts?: number;
-  }) => request<AppState>('/workouts', { method: 'POST', body: JSON.stringify(b) }),
-  editWorkout: (
-    id: string,
-    // Omit `sets` entirely to leave an existing set list untouched.
-    b: { dur: number; catId: string; dist?: string | null; kcal?: number | null; sets?: WorkoutSet[] | null }
-  ) => request<AppState>(`/workouts/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
+  addWorkout: (b: WorkoutBody) => request<AppState>('/workouts', { method: 'POST', body: JSON.stringify(b) }),
+  /** Only what's sent changes: leave `sets` out to keep the ones it has. */
+  editWorkout: (id: string, b: Partial<WorkoutBody>) => request<AppState>(`/workouts/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
   deleteWorkout: (id: string) => request<AppState>(`/workouts/${id}`, { method: 'DELETE' }),
+  /** The workouts from before the state's window, for records of all time (lib/pastWorkouts.ts). */
+  workoutArchive: () => request<{ workouts: Workout[] }>('/workouts/archive'),
+  /** One batch of workouts read from another app's file (lib/gymImport.ts). */
+  importWorkouts: (b: { workouts: Partial<Workout>[]; exercises: CustomExercise[] }) =>
+    request<{ added: number; skipped: number; state: AppState }>('/workouts/import', { method: 'POST', body: JSON.stringify(b) }),
+
+  /** One of the person's own exercises, new or changed. */
+  saveExercise: (e: CustomExercise) => request<AppState>(`/exercises/${e.id}`, { method: 'PUT', body: JSON.stringify(e) }),
+  deleteExercise: (id: string) => request<AppState>(`/exercises/${id}`, { method: 'DELETE' }),
+
+  /** A day's weight and measurements, whole; nothing in it clears the day. */
+  saveBody: (day: string, m: BodyLog['m']) => request<AppState>(`/body/${day}`, { method: 'PUT', body: JSON.stringify({ m }) }),
+  deleteBody: (day: string) => request<AppState>(`/body/${day}`, { method: 'DELETE' }),
 
   addNight: (b: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note?: string | null; ts?: number }) =>
     request<AppState>('/nights', { method: 'POST', body: JSON.stringify(b) }),
@@ -604,9 +629,12 @@ export const api = {
 
   reset: () => request<AppState>('/reset', { method: 'POST' }),
   // Workout presets
-  addTemplate: (b: { name: string; catId: string | null; dur: number; intensity: string | null }) =>
-    request<AppState>('/wtemplates', { method: 'POST', body: JSON.stringify(b) }),
-  deleteTemplate: (id: string) => request<AppState>(`/wtemplates/${id}`, { method: 'DELETE' }),
+  addRoutine: (b: RoutineBody) => request<AppState>('/wtemplates', { method: 'POST', body: JSON.stringify(b) }),
+  /** A ready-made plan: all its routines in one go. */
+  addRoutines: (routines: RoutineBody[]) => request<AppState>('/wtemplates', { method: 'POST', body: JSON.stringify({ routines }) }),
+  editRoutine: (id: string, b: Partial<RoutineBody>) => request<AppState>(`/wtemplates/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
+  reorderRoutines: (ids: string[]) => request<AppState>('/wtemplates/order', { method: 'PATCH', body: JSON.stringify({ ids }) }),
+  deleteRoutine: (id: string) => request<AppState>(`/wtemplates/${id}`, { method: 'DELETE' }),
   // Account security
   /** Signs every other device out; the token is this one's new sign-in. */
   changePassword: (current: string, next: string) =>

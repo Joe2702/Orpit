@@ -1,5 +1,6 @@
 import type { AppState } from '../types';
 import { enabled } from './modules';
+import { GYM_PAGES } from './nav';
 
 // What the + in the tab bar does, by where you are (audit IA-06). On Money it
 // opens the money composer straight away, on a tracker's own screen that
@@ -7,29 +8,30 @@ import { enabled } from './modules';
 // way to add there. Everywhere else it opens the chooser: on Today with
 // habits and to-dos first, the things a day is made of.
 
-export type PlusSheet = 'chooser' | 'expense' | 'todo' | 'todolistEdit' | 'workout' | 'sleep' | 'habit' | 'countpick';
+export type PlusSheet = 'chooser' | 'expense' | 'todo' | 'todolistEdit' | 'sleep' | 'habit' | 'countpick';
+/** Workouts adds on full pages, not sheets. */
+export type PlusScreen = 'wlog' | 'wroutineEdit' | 'wexerciseEdit' | 'wbodyLog';
 
-export interface PlusAction {
-  sheet: PlusSheet;
-  data: unknown;
-}
+export type PlusAction = { sheet: PlusSheet; screen?: undefined; data: unknown } | { sheet?: undefined; screen: PlusScreen; data: unknown };
 
 /** Money and the screens pushed from it. */
 const MONEY_SCREENS = ['finances', 'ftxns', 'faddtx', 'faccounts', 'fcats', 'fbudgets', 'fgoals', 'frecurring', 'finsights', 'freview'];
 
 /** A tracker's own screen, its module and the sheet that logs it. */
 const TRACKER: Record<string, { mod: string; sheet: PlusSheet }> = {
-  workouts: { mod: 'workouts', sheet: 'workout' },
   sleep: { mod: 'sleep', sheet: 'sleep' },
   habits: { mod: 'habits', sheet: 'habit' },
   counters: { mod: 'counters', sheet: 'countpick' },
 };
 
+/** What + adds on each of Workouts' own pages; on the rest of them, a workout. */
+const GYM_ADDS: Record<string, PlusScreen> = { wroutines: 'wroutineEdit', wplans: 'wroutineEdit', wplan: 'wroutineEdit', wexercises: 'wexerciseEdit', wbody: 'wbodyLog' };
+
 /** The chooser's rows that come first on Today, by module. */
 export const TODAY_FIRST = ['habits', 'todos'];
 
 /**
- * The sheet + opens on `screen`, which sits under the tab `tab`. `screenData`
+ * What + opens on `screen`, which sits under the tab `tab`. `screenData`
  * is the screen's own (a list's id on a to-do list). A tracker that's been
  * switched off in What you track is never opened directly: + falls back to
  * the chooser, which only offers what's on.
@@ -42,6 +44,7 @@ export function plusAction(s: AppState, screen: string, tab: string, screenData?
     const id = screen === 'todolist' ? (screenData as { id?: string } | null)?.id : undefined;
     return { sheet: 'todo', data: id ? { listId: id } : null };
   }
+  if ((screen === 'workouts' || GYM_PAGES.includes(screen)) && enabled(s, 'workouts')) return { screen: GYM_ADDS[screen] ?? 'wlog', data: null };
   const own = TRACKER[screen];
   if (own && enabled(s, own.mod)) return { sheet: own.sheet, data: null };
   return { sheet: 'chooser', data: tab === 'home' ? { first: TODAY_FIRST } : null };

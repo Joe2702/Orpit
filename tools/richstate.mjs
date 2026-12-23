@@ -41,19 +41,28 @@ const habits = [
   { id: 'h4', name: 'No phone after midnight', color: 'purple', target: '5× a week', locked: false, days: '1111100', paused: false, archived: false, why: null, reminderTime: null },
 ];
 
+// The gym: three routines done in turn, a little heavier each month, with the
+// off day an actual person has. [library id, name, sets, reps, first kg, kg a month].
+const SPLIT = [
+  { id: 'wt1', name: 'Push day', ex: [['bench', 'Bench press', 4, 8, 60, 2.5], ['shoulder-press-db', 'Dumbbell shoulder press', 3, 10, 18, 0.75], ['bench-incline-db', 'Incline dumbbell press', 3, 10, 20, 0.75], ['lateral-raise', 'Lateral raise', 3, 15, 8, 0.25], ['pushdown', 'Triceps pushdown', 3, 12, 25, 1]] },
+  { id: 'wt2', name: 'Pull day', ex: [['deadlift', 'Deadlift', 3, 5, 90, 5], ['pullup', 'Pull-up', 3, 8, null, 0], ['row-cable', 'Seated cable row', 3, 10, 45, 1.5], ['face-pull', 'Face pull', 3, 15, 18, 0.5], ['curl-db', 'Dumbbell curl', 3, 12, 10, 0.4]] },
+  { id: 'wt3', name: 'Leg day', ex: [['squat', 'Squat', 4, 6, 70, 4], ['rdl', 'Romanian deadlift', 3, 10, 60, 3], ['leg-press', 'Leg press', 3, 12, 120, 6], ['leg-curl-seated', 'Seated leg curl', 3, 12, 35, 1], ['calf-standing', 'Standing calf raise', 4, 15, 50, 2], ['plank', 'Plank', 3, 0, null, 0]] },
+];
+function gymSets(day, monthsIn, turn) {
+  return day.ex.flatMap(([id, ex, n, reps, kg, more], b) => {
+    const top = kg == null ? null : Math.round((kg + more * monthsIn) / (kg < 30 ? 1 : 2.5)) * (kg < 30 ? 1 : 2.5);
+    const rows = Array.from({ length: n }, (_, k) => (id === 'plank' ? { ex, id, b, reps: 0, weight: null, s: 45 + 5 * (turn % 4) } : { ex, id, b, reps: Math.max(1, reps - (k === n - 1 ? turn % 3 : 0) + (id === 'pullup' ? Math.floor(monthsIn / 4) : 0)), weight: top }));
+    return b === 0 && top > 40 ? [{ ex, id, b, reps: 10, weight: Math.round(top / 2 / 2.5) * 2.5, k: 'w' }, ...rows] : rows;
+  });
+}
+
 for (let i = SPAN; i >= 0; i--) {
   const dow = new Date(NOW - i * DAY).getDay();
   // Training: a strength split, weekend football, the odd run — with a quiet
   // stretch over the summer, as there always is.
   const lull = i > 110 && i < 135;
   if (!lull && [0, 2, 4].includes(dow) && rnd() < 0.82) {
-    const sets = [
-      { ex: 'Bench press', reps: 8, weight: 60 + Math.round((SPAN - i) / 30) * 2.5 },
-      { ex: 'Bench press', reps: 8, weight: 60 + Math.round((SPAN - i) / 30) * 2.5 },
-      { ex: 'Overhead press', reps: 10, weight: 35 },
-      { ex: 'Pull-ups', reps: 9, weight: null },
-    ];
-    workouts.push({ id: `w${i}a`, name: pick(['Push day', 'Pull day', 'Leg day', 'Upper body']), catId: 'wc1', dur: 45 + Math.round(rnd() * 30), dist: null, kcal: 380 + Math.round(rnd() * 120), intensity: pick(['Moderate', 'Hard']), note: null, sets, ts: at(i, 18.5) });
+    workouts.push({ id: `w${i}a`, name: pick(['Push day', 'Pull day', 'Leg day', 'Upper body']), catId: 'wc1', dur: 45 + Math.round(rnd() * 30), dist: null, kcal: 380 + Math.round(rnd() * 120), intensity: pick(['Moderate', 'Hard']), note: null, sets: null, ts: at(i, 18.5) });
   }
   if (!lull && dow === 5 && rnd() < 0.7) {
     workouts.push({ id: `w${i}b`, name: 'Five-a-side', catId: 'wc3', dur: 75, dist: null, kcal: 640, intensity: 'Hard', note: null, sets: null, ts: at(i, 20) });
@@ -124,6 +133,18 @@ for (let i = SPAN; i >= 0; i--) {
   sms('sx6', 'El Nour Pharmacy', 'Health', -265, 'a1', 3, { review: true });
 }
 
+{
+  let turn = 0;
+  for (const w of [...workouts].sort((a, b) => a.ts - b.ts).filter((x) => x.catId === 'wc1')) {
+    const day = SPLIT[turn % 3];
+    w.name = day.name;
+    w.routineId = day.id;
+    w.sets = gymSets(day, (w.ts - (NOW - SPAN * DAY)) / (30 * DAY), turn);
+    if (turn % 9 === 4) w.note = 'Shoulder felt good, slept well';
+    turn++;
+  }
+}
+
 export const state = {
   profile: {
     name: 'Youssif Mohammed', email: 'y@example.com', theme: 'dark', reminders: true, haptics: true,
@@ -178,7 +199,16 @@ export const state = {
     { id: 'c3', name: 'Glasses of water', unit: 'glasses', color: 'blue', icon: 'drop', step: 1 },
   ],
   countLogs,
-  wTemplates: [{ id: 'wt1', name: 'Push day', catId: 'wc1', dur: 60, intensity: 'Hard' }],
+  wTemplates: [
+    ...SPLIT.map((d) => ({
+      id: d.id, name: d.name, catId: 'wc1', dur: 60, intensity: 'Hard', plan: null, days: null, note: null,
+      items: d.ex.map(([id, ex, n, reps]) => ({ ex, id, rest: reps && reps < 9 ? 150 : 75, sets: Array.from({ length: n }, () => (id === 'plank' ? { reps: null, weight: null, s: 45 } : { reps, weight: null })) })),
+    })),
+    { id: 'wt4', name: 'Morning stretch', catId: 'wc4', dur: 15, intensity: 'Easy' },
+  ],
+  exercises: [],
+  // A weigh-in most weeks, and the tape once a month.
+  body: Array.from({ length: 40 }, (_, k) => ({ day: dayKey(NOW - (39 - k) * 7 * DAY), m: { weight: Math.round((83.4 - k * 0.11 + Math.sin(k * 1.7) * 0.5) * 10) / 10, ...(k % 4 === 3 ? { waist: Math.round((90 - k * 0.12) * 2) / 2, arm: Math.round((35 + k * 0.04) * 2) / 2, chest: Math.round((101 + k * 0.06) * 2) / 2 } : {}) } })),
   milestones: [
     { id: 'm1', name: 'No sugar', since: '2026-03-03', color: 'teal', icon: 'drop' },
     { id: 'm2', name: 'Together', since: '2022-11-14', color: 'coral', icon: 'heart' },

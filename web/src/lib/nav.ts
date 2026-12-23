@@ -14,6 +14,9 @@ export interface NavEntry {
 /** The tabs, in tab bar order. */
 export const ROOTS = ['home', 'finances', 'analytics', 'you'];
 
+/** Workouts' forms, and the page each turns into once saved. */
+const SAVED_FROM: Record<string, string> = { wfinish: 'wsession', wroutineEdit: 'wroutine', wexerciseEdit: 'wexercise' };
+
 export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEntry[] {
   if (ROOTS.includes(to)) return [];
   if (to === from.s) return hist;
@@ -21,6 +24,22 @@ export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEn
   if (top && top.s === to) return hist.slice(0, -1);
   // Saved: the list takes the form's place, or Back would open it again, empty.
   if (from.s === 'faddtx' && to === 'ftxns') return hist;
+  // The same for Workouts' forms, and the live workout a finished one came from.
+  const form = SAVED_FROM[from.s];
+  if (form === to || (from.s === 'wlog' && to === 'wsession')) {
+    const left = hist.filter((h) => h.s !== 'wlive');
+    return left[left.length - 1]?.s === to ? left.slice(0, -1) : left;
+  }
+  // A plan added: its routines, with neither the plan nor the list of plans behind them.
+  if (from.s === 'wplan' && to === 'wroutines') {
+    const at = hist.findIndex((h) => h.s === 'wroutines' || h.s === 'wplans');
+    return at >= 0 ? hist.slice(0, at) : hist;
+  }
+  // Back to a workout that's going, from anywhere it was left for.
+  if (to === 'wlive') {
+    const at = hist.findIndex((h) => h.s === 'wlive');
+    if (at >= 0) return hist.slice(0, at);
+  }
   return [...hist, from].slice(-20);
 }
 
@@ -112,8 +131,16 @@ export function owningTab(hist: NavEntry[], screen: string): string {
  * what they'd be had you walked there.
  */
 export function deepStack(screen: string): NavEntry[] {
-  return ROOTS.includes(screen) ? [] : [{ s: homeTab(screen), data: null }];
+  if (ROOTS.includes(screen)) return [];
+  const tab = { s: homeTab(screen), data: null };
+  return GYM_PAGES.includes(screen) ? [tab, { s: 'workouts', data: null }] : [tab];
 }
+
+/** The pages under Workouts. */
+export const GYM_PAGES = [
+  'wlive', 'wfinish', 'wlog', 'wsession', 'wroutines', 'wroutine', 'wroutineEdit', 'wexercises', 'wpick', 'wexercise', 'wexerciseEdit',
+  'whistory', 'wrecords', 'wmuscles', 'wbody', 'wbodyLog', 'wplans', 'wplan', 'wtools', 'wsettings', 'wimport',
+];
 
 export type NavKind = 'push' | 'pop' | 'switch' | 'none';
 

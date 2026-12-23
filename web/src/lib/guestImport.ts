@@ -17,7 +17,7 @@ export function toBackup(s: AppState, now = Date.now()) {
   const p = s.profile;
   return {
     version: BACKUP_VERSION,
-    profile: { name: p.name, email: p.email, sections: p.sections ?? null, sectionLock: !!p.sectionLock, createdAt: p.createdAt },
+    profile: { name: p.name, email: p.email, sections: p.sections ?? null, sectionLock: !!p.sectionLock, fitness: p.fitness ?? null, createdAt: p.createdAt },
     habits: s.habits.map((h) => ({
       id: h.id, name: h.name, color: h.color, target: h.target, days: h.days, why: h.why ?? null, cue: h.cue ?? null,
       reminderTime: h.reminderTime ?? null, paused: !!h.paused, archived: !!h.archived, locked: !!h.locked, auto: h.auto ?? null,
@@ -29,7 +29,7 @@ export function toBackup(s: AppState, now = Date.now()) {
     wCats: s.wCats.map((c) => ({ id: c.id, name: c.name, color: c.color })),
     workouts: s.workouts.map((w) => ({
       id: w.id, name: w.name, catId: w.catId, dur: w.dur, dist: w.dist, kcal: w.kcal, intensity: w.intensity, note: w.note,
-      sets: w.sets, source: w.source ?? null, extId: (w as { extId?: string }).extId ?? null, ts: w.ts,
+      sets: w.sets, source: w.source ?? null, extId: (w as { extId?: string }).extId ?? null, routineId: w.routineId ?? null, ts: w.ts,
     })),
     nights: s.nights.map((n) => ({
       id: n.id, hours: n.hours, quality: n.quality, bedH: n.bedH, wakeH: n.wakeH, note: n.note, source: n.source ?? null,
@@ -53,7 +53,11 @@ export function toBackup(s: AppState, now = Date.now()) {
     todos: s.todos.map((x) => ({
       id: x.id, listId: x.listId, title: x.title, note: x.note, due: x.due, doneAt: x.doneTs != null ? new Date(x.doneTs).toISOString() : null, ts: x.ts,
     })),
-    wTemplates: s.wTemplates.map((w) => ({ id: w.id, name: w.name, catId: w.catId, dur: w.dur, intensity: w.intensity })),
+    wTemplates: s.wTemplates.map((w) => ({
+      id: w.id, name: w.name, catId: w.catId, dur: w.dur, intensity: w.intensity, items: w.items ?? null, plan: w.plan ?? null, days: w.days ?? null, note: w.note ?? null,
+    })),
+    exercises: (s.exercises || []).map((e) => ({ id: e.id, name: e.name, muscle: e.muscle, also: e.also, equip: e.equip, kind: e.kind, note: e.note })),
+    body: (s.body || []).map((x) => ({ day: x.day, m: x.m })),
     assistantBriefs: [],
     steps: (s.steps || []).map((d) => ({ day: d.day, count: d.count, source: d.source ?? null })),
     reflections: (s.reflections || []).map((r) => ({ day: r.day, summary: r.summary, body: r.body })),
@@ -91,7 +95,7 @@ export function hasEntries(s: AppState): boolean {
   return (
     s.checkins.length + s.workouts.length + s.nights.length + s.txns.length + s.countLogs.length + s.todos.length + s.todoLists.length +
       s.milestones.length + s.counters.length + s.budgets.length + s.goals.length + s.recurring.length + s.wTemplates.length + (s.steps?.length ?? 0) +
-      (s.reflections?.length ?? 0) + (s.pages?.length ?? 0) >
+      (s.reflections?.length ?? 0) + (s.pages?.length ?? 0) + (s.exercises?.length ?? 0) + (s.body?.length ?? 0) >
       0 ||
     (!!a && a.workouts + a.nights + a.txns + a.countLogs + a.checkins > 0) ||
     beyond(s.habits, SEED.habits) ||

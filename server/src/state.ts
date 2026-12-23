@@ -3,6 +3,11 @@ import { query, one } from './db.js';
 
 const TS = (col: string) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::float8 AS ts`;
 
+/** A workout's columns, as the apps read it. */
+export const WORKOUT_COLS = `id::text, name, category_id::text AS "catId", dur, dist, kcal, intensity, note, sets, source, routine_id::text AS "routineId", ${TS('ts')}`;
+/** A routine's. */
+const ROUTINE_COLS = `id::text, name, category_id::text AS "catId", dur, intensity, items, plan, days, note`;
+
 // How much raw history the client actually receives.
 //
 // Every mutation returns the whole bundle, so an unbounded payload meant one
@@ -20,7 +25,7 @@ export async function buildState(userId: number) {
     `SELECT name, email, theme, reminders, haptics, onboarded, currency, avatar, layout,
             reminder_time AS "reminderTime", reminder_tz AS "reminderTz",
             claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone",
-            accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage",
+            accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage", fitness,
             email_verified AS "emailVerified",
             (password_hash IS NOT NULL) AS "hasPassword",
             (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt"
@@ -49,8 +54,7 @@ export async function buildState(userId: number) {
   );
 
   const workoutsQ = query(
-    `SELECT id::text, name, category_id::text AS "catId", dur, dist, kcal, intensity, note, sets, source,
-            ${TS('ts')}
+    `SELECT ${WORKOUT_COLS}
      FROM workouts WHERE user_id = $1 AND ts > now() - interval '400 days' ORDER BY ts DESC`,
     [userId]
   );
@@ -189,11 +193,14 @@ export async function buildState(userId: number) {
   );
 
   const wTemplatesQ = query(
-    `SELECT id::text, name, category_id::text AS "catId", dur, intensity
-     FROM workout_templates WHERE user_id = $1 ORDER BY sort, id`,
+    `SELECT ${ROUTINE_COLS} FROM workout_templates WHERE user_id = $1 ORDER BY sort, id`,
     [userId]
   );
-
+  // Exercises the person added, and their body weight and measurements. No
+  // window on either: a few hundred short rows at most, and the charts of both
+  // are of all time.
+  const exercisesQ = query('SELECT id, name, muscle, also, equip, kind, note FROM exercises WHERE user_id = $1 ORDER BY lower(name), id', [userId]);
+  const bodyQ = query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, m FROM body_logs WHERE user_id = $1 ORDER BY day DESC`, [userId]);
 
   // Everything older than the window, folded into totals. Badge counts, "days
   // tracked" and account balances must stay exact for a user's whole history,
@@ -272,6 +279,8 @@ export async function buildState(userId: number) {
     reflections,
     pages,
     fitbitRow,
+    exercises,
+    body,
   ] = await Promise.all([
     profileQ,
     habitsQ,
@@ -298,6 +307,8 @@ export async function buildState(userId: number) {
     reflectionsQ,
     pagesQ,
     fitbitQ,
+    exercisesQ,
+    bodyQ,
   ]);
 
   // claimed_badges is stored as a JSON string; hand the client a real array.
@@ -346,6 +357,8 @@ export async function buildState(userId: number) {
   return {
     profile,
     wTemplates,
+    exercises,
+    body,
     habits,
     checkins,
     wCats,

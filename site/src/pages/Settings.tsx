@@ -361,6 +361,7 @@ function Data() {
       <Row title={t('Spreadsheets')} sub={t('Open in Excel, Numbers or Google Sheets.')}>
         <Button size="sm" onClick={() => csv('txns')}>{t('Transactions')}</Button>
         <Button size="sm" onClick={() => csv('workouts')}>{t('Workouts')}</Button>
+        <Button size="sm" onClick={() => csv('sets')}>{t('Workout sets')}</Button>
         <Button size="sm" onClick={() => csv('sleep')}>{t('Sleep')}</Button>
         <Button size="sm" onClick={() => csv('habits')}>{t('Habits')}</Button>
       </Row>

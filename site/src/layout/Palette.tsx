@@ -169,6 +169,7 @@ export function Palette({ initial, onClose, showHelp }: { initial: string; onClo
     const exp: [ExportKind, string, string][] = [
       ['txns', t('Download all transactions (CSV)'), 'finances'],
       ['workouts', t('Download all workouts (CSV)'), 'workouts'],
+      ['sets', t('Download every set (CSV)'), 'workouts'],
       ['sleep', t('Download all sleep (CSV)'), 'sleep'],
       ['habits', t('Download all habit check-ins (CSV)'), 'habits'],
     ];

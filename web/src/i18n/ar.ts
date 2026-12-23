@@ -1,4 +1,5 @@
 import type { Dict } from './index';
+import { AR_GYM } from './ar-gym';
 
 // Arabic for every piece of English in the app, keyed by the English itself.
 // Written in plain Modern Standard Arabic, the register of Egyptian banking
@@ -9,6 +10,7 @@ import type { Dict } from './index';
 // Grouped by the file each phrase first appears in.
 
 export const AR: Dict = {
+  ...AR_GYM,
   "imported": "مستوردة",
   "Unlock Orpit": "فتح قفل Orpit",
   "Your money and habits are behind this.": "أموالك وعاداتك خلف هذا القفل.",
@@ -157,14 +159,10 @@ export const AR: Dict = {
   "Couldn’t save that. Try again.": "تعذّر الحفظ. حاول مرة أخرى.",
   "Setting up…": "جارٍ الإعداد…",
   // SetsEditor.tsx
-  "Exercise name": "اسم التمرين",
-  "Remove {n}": "إزالة {n}",
   "Reps": "التكرارات",
   "Weight": "الوزن",
   "Remove set {n}": "إزالة المجموعة {n}",
   "Add set": "إضافة مجموعة",
-  "Add exercise": "إضافة تمرين",
-  "Add exercises, sets & reps": "إضافة تمارين ومجموعات وتكرارات",
   // SwipeRow.tsx
   "Edit": "تعديل",
   // SyncStatus.tsx
@@ -472,7 +470,6 @@ export const AR: Dict = {
   "Read as a payment": "قُرئت كدفعة",
   "Read {n} payments but could not save them: {why}. Will retry.": { one: "قُرئت دفعة واحدة لكن تعذّر حفظها: {why}. ستتم المحاولة مجددًا.", two: "قُرئت دفعتان لكن تعذّر حفظهما: {why}. ستتم المحاولة مجددًا.", few: "قُرئت {n} دفعات لكن تعذّر حفظها: {why}. ستتم المحاولة مجددًا.", many: "قُرئت {n} دفعة لكن تعذّر حفظها: {why}. ستتم المحاولة مجددًا.", other: "قُرئت {n} دفعة لكن تعذّر حفظها: {why}. ستتم المحاولة مجددًا." },
   "no connection": "لا يوجد اتصال",
-  // lib/widget.ts
   // lib/widgetData.ts (the home-screen widgets)
   "of {goal}": "من {goal}",
   "{n}/10 quality": "الجودة {n}/10",
@@ -539,7 +536,6 @@ export const AR: Dict = {
   "Log something or add a habit, and this page fills in as you go.": "سجّل شيئًا أو أضف عادة، وستمتلئ هذه الصفحة مع الوقت.",
   "Start tracking": "ابدأ التتبّع",
   "No workouts yet": "لا تمارين بعد",
-  "Log your first session and your trends and breakdown will appear here.": "سجّل أول تمرين وستظهر هنا اتجاهاتك وتفاصيلها.",
   "Log a workout": "تسجيل تمرين",
   "Build your first habit": "ابنِ أول عادة لك",
   "Pick something small and repeatable. Watch your streaks and heatmap grow.": "اختر شيئًا صغيرًا يمكن تكراره، وشاهد سلاسلك وخريطتك تكبر.",
@@ -1386,18 +1382,13 @@ export const AR: Dict = {
   // screens/Welcome.tsx
   "Habits, workouts, sleep and money, kept in one place.": "العادات والتمارين والنوم والمال، في مكان واحد.",
   // screens/Workouts.tsx
-  "Log workout": "تسجيل تمرين",
   "Sessions": { one: "تمرين", two: "تمرينان", few: "تمارين", many: "تمرينًا", other: "تمرين" },
-  "In a row": "على التوالي",
   "Longest": "الأطول",
   "Workout time": "وقت التمرين",
   "By type": "حسب النوع",
   "sessions": { one: "تمرين", two: "تمرينان", few: "تمارين", many: "تمرينًا", other: "تمرين" },
-  "Add workout types to see how your workouts split up": "أضف أنواع التمارين لترى كيف تتوزع تمارينك",
-  "No workouts {phrase}": "لا تمارين {phrase}",
   "{n} kcal": "{n} سعرة",
   "{level} intensity": "شدة {level}",
-  " · {n} total volume": " · إجمالي الحجم {n}",
   // sheets/CatchUpSheet.tsx
   "Catch up": "استدراك",
   "The last 7 days. Tap a square to check it off, useful after a trip or a busy week.": "آخر 7 أيام. اضغط على مربع لتسجيله، مفيد بعد سفر أو أسبوع مزدحم.",
@@ -1457,17 +1448,11 @@ export const AR: Dict = {
   "Edit sleep": "تعديل النوم",
   "Edit entry": "تعديل التسجيل",
   "Workout updated": "تم تحديث التمرين",
-  "Delete this workout?": "حذف هذا التمرين؟",
   "Delete this sleep entry?": "حذف تسجيل النوم هذا؟",
   "Delete this transaction?": "حذف هذه المعاملة؟",
   "You can undo this right after.": "يمكنك التراجع فور الحذف.",
-  "Duration": "المدة",
-  "5 minutes less": "أقل بـ 5 دقائق",
-  "5 minutes more": "أكثر بـ 5 دقائق",
   "Distance": "المسافة",
-  "e.g. 5.2 km": "مثل: 5.2 كم",
   "Calories": "السعرات",
-  "Sets & reps": "المجموعات والتكرارات",
   "Duplicate to today": "نسخ إلى اليوم",
   "Delete entry": "حذف التسجيل",
   // sheets/FeedbackSheet.tsx
@@ -1634,13 +1619,8 @@ export const AR: Dict = {
   // sheets/WorkoutSheet.tsx
   "Workout logged": "تم تسجيل التمرين",
   "Workout logged · {n} this week": { one: "تم تسجيل التمرين · الأول هذا الأسبوع", two: "تم تسجيل التمرين · {n} هذا الأسبوع", few: "تم تسجيل التمرين · {n} هذا الأسبوع", many: "تم تسجيل التمرين · {n} هذا الأسبوع", other: "تم تسجيل التمرين · {n} هذا الأسبوع" },
-  "Preset saved": "تم حفظ القالب",
-  "Repeat last workout": "تكرار آخر تمرين",
   "Intensity": "الشدة",
-  "Your presets": "قوالبك",
-  "Sets & reps (optional)": "المجموعات والتكرارات (اختياري)",
   "e.g. knee felt better today": "مثل: الركبة أفضل اليوم",
-  "Save this as a preset": "حفظ كقالب",
   "Save workout": "حفظ التمرين",
   // store.tsx
   "Synced {synced} · {failed} couldn't be saved": "تمت مزامنة {synced} · تعذّر حفظ {failed}",
@@ -2030,6 +2010,33 @@ export const AR_DATA: Record<string, string> = {
   "Read": "القراءة",
   "Daily": "يوميًا",
   "5 / week": "5 في الأسبوع",
+  // Ready-made plans and their routines (lib/plans.ts)
+  "Full body": "الجسم كامل",
+  "Full body A": "الجسم كامل أ",
+  "Full body B": "الجسم كامل ب",
+  "Full body C": "الجسم كامل ج",
+  "Upper and lower": "علوي وسفلي",
+  "Upper A": "علوي أ",
+  "Lower A": "سفلي أ",
+  "Upper B": "علوي ب",
+  "Lower B": "سفلي ب",
+  "Push pull legs": "دفع وسحب وأرجل",
+  "Five by five": "خمسة في خمسة",
+  "Strength A": "قوة أ",
+  "Strength B": "قوة ب",
+  "Dumbbells at home": "دمبل في المنزل",
+  "Dumbbells A": "دمبل أ",
+  "Dumbbells B": "دمبل ب",
+  "Dumbbells C": "دمبل ج",
+  "No equipment": "بلا معدات",
+  "Bodyweight A": "وزن الجسم أ",
+  "Bodyweight B": "وزن الجسم ب",
+  "Bodyweight C": "وزن الجسم ج",
+  "Running": "الجري",
+  "Easy run": "جري خفيف",
+  "Intervals": "جري متقطع",
+  "Long run": "جري طويل",
+  "Strength": "قوة",
   "Push": "دفع",
   "Pull": "سحب",
   "Legs": "أرجل",

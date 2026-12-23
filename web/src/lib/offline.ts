@@ -92,7 +92,13 @@ export const MAX_TRIES = 6;
  * replaying one twice is a no-op rather than a duplicate.
  */
 const QUEUEABLE: RegExp[] = [
-  /^\/workouts(\/[^/]+)?$/,
+  // Not /workouts/import, which is a file being read, with its own progress.
+  /^\/workouts(\/(?!import$|archive$)[^/]+)?$/,
+  // A routine, an exercise of one's own and a day's measurements: a gym is
+  // where they're made, and a basement is where gyms are.
+  /^\/wtemplates(\/\d+)?$/,
+  /^\/exercises\/[\w-]+$/,
+  /^\/body\/\d{4}-\d{2}-\d{2}$/,
   /^\/nights(\/[^/]+)?$/,
   /^\/txns(\/[^/]+)?$/,
   /^\/habits\/[^/]+\/toggle$/,
