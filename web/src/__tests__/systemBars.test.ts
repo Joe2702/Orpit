@@ -41,15 +41,19 @@ describe('the strips behind the phone bars', () => {
     expect(h.calls[1]).toEqual(['color', { color: COVER.welcome, keep: true }]);
   });
   it('dim with the page under a sheet or a question, and are not kept that way', () => {
-    // rgba(8,9,14,.38) over #f3f3f5, once and twice.
+    // --panel-dim over #f3f3f5, once and twice.
     expect(dimmed('#f3f3f5', 0)).toBe('#f3f3f5');
-    expect(dimmed('#f3f3f5', 1)).toBe('#9a9a9d');
-    expect(dimmed('#f3f3f5', 2)).toBe('#626367');
+    expect(dimmed('#f3f3f5', 1)).toBe('#c2c2c4');
+    expect(dimmed('#f3f3f5', 2)).toBe('#9c9c9d');
     paintBars(false, null, 1);
-    expect(h.calls[1]).toEqual(['color', { color: '#9a9a9d', keep: false }]);
+    expect(h.calls[1]).toEqual(['color', { color: '#c2c2c4', keep: false }]);
     const src = (f: string) => readFileSync(`src/${f}`, 'utf8');
-    expect(src('App.tsx').split("background: 'rgba(8,9,14,.38)'")).toHaveLength(4);
-    expect(src('PasswordDialog.tsx')).toContain("background: 'rgba(8,9,14,.38)'");
+    // One dim everywhere: behind the sheet, and behind every question.
+    expect(src('theme.css').match(/--panel-dim:.*/g)).toEqual(['--panel-dim: rgba(0, 0, 0, 0.2);']);
+    expect(src('skins.css')).not.toContain('--panel-dim');
+    expect(src('App.tsx').split("background: 'var(--panel-dim)'")).toHaveLength(2);
+    expect(src('QuestionBox.tsx')).toContain("background: 'var(--panel-dim)'");
+    expect(src('PasswordDialog.tsx')).toContain('<GlassBox');
   });
   it('are only painted on Android', () => {
     h.platform = 'ios';

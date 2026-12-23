@@ -45,6 +45,8 @@ import { updateWidget } from './lib/widget';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
 import { useNativeBar } from './lib/nativeBar';
+import { QuestionBox } from './QuestionBox';
+import { NativeSheet, overSheet, useNativeQuestion, useNativeSheets, useSheetCover } from './lib/nativeSheet';
 import type { AppState, Todo } from './types';
 import { noteBankHeard } from './lib/bankSetup';
 import { syncSms, importBankTexts, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
@@ -1446,8 +1448,22 @@ export function App() {
   const sheetPanel = useRef<HTMLDivElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
   const sheetBackdrop = useRef<HTMLDivElement>(null);
+  // On an iPhone with Liquid Glass the phone draws the sheet (lib/nativeSheet).
+  const nativeSheets = useNativeSheets(!shownSheet && !sheet);
+  useSheetCover(nativeSheets, locked && authed);
   const detents = !!shownSheet && DETENT_SHEETS.has(shownSheet);
-  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !!sheet, { detents, onExited: sheetExited });
+  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !nativeSheets && !!sheet, { detents, onExited: sheetExited });
+  const sheetContent = (
+    <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
+      <Suspense fallback={null}>
+        <SheetBody />
+      </Suspense>
+    </StoreSnapshot>
+  );
+
+  // Questions too: the phone's own box, over the page or over a sheet.
+  const question = confirmState && { title: confirmState.title, message: confirmState.message, yes: confirmState.confirmLabel || t('Delete'), no: confirmState.cancelLabel || t('Cancel'), danger: confirmState.danger !== false };
+  const nativeQuestion = useNativeQuestion(nativeSheets, question, closeConfirm);
 
   // ---- Android hardware "Back" button handling ----
   // Back should navigate inside the app; only at the top level does it ask
@@ -1565,6 +1581,33 @@ export function App() {
     ...(active ? { background: '#14151A', color: '#fff' } : { background: 'transparent', color: '#3a3b42' }),
   });
 
+  const toastView = toast && (
+    <div style={{ position: 'absolute', ...(sheet ? { top: nativeSheets ? 24 : mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? `calc(${92 + gymBar}px + var(--tab-lift, 0px))` : `calc(${screen === 'wlive' && going.resting ? 112 : 24}px + env(safe-area-inset-bottom))` }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className={sheet && nativeSheets ? 'glass-strong' : screen === 'page' && !sheet ? 'glass glass-on-paper' : 'glass'} data-lens="toast" role="status" aria-live="polite">
+      {toastIcon === 'trophy' ? (
+        <Glyph name="trophy" size={18} color="var(--warning)" />
+      ) : toastIcon === 'lock' ? (
+        <svg width="18" height="18" viewBox="0 0 18 18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
+          <rect x="3.5" y="8" width="11" height="7.5" rx="1.8" />
+          <path d="M6 8V6a3 3 0 0 1 6 0v2" />
+        </svg>
+      ) : null}
+      {/* No tick on ordinary messages: one on every toast said nothing
+          the words didn't, and read as a success mark on news that
+          wasn't one ("Orpit is waking up"). */}
+      {toast}
+      {toastUndo && (
+        <Pressable inline
+          onClick={runUndo}
+          aria-label={t('Undo')}
+          className="hit"
+          style={{ pointerEvents: 'auto',marginInlineStart: 4, paddingInlineStart: 12, borderInlineStart: '1px solid var(--border)', fontWeight: 700, color: 'var(--indigo)', cursor: 'pointer' }}
+        >
+          {t('Undo')}
+        </Pressable>
+      )}
+    </div>
+  );
+
   const appInner = (
     <>
       {!mobile && (
@@ -1621,35 +1664,12 @@ export function App() {
           one, so Undo is where the thumb already is and nothing covers a
           page's title or back button. Taps go straight through to whatever is
           underneath (a Save button, say) except on Undo itself. With a sheet
-          open the bottom is the sheet's, so they show at the top instead.
+          open the bottom is the sheet's, so they show at the top instead: the
+          page's, or the sheet's own where the phone draws it. That's over its
+          title, so there it's the frosted glass, which hides what's behind.
           The glass is clear; on a Notes page it rises over the paper, which
           is light in every theme, so there it takes the paper's dark ink. */}
-      {toast && (
-        <div style={{ position: 'absolute', ...(sheet ? { top: mobile ? 'calc(env(safe-area-inset-top) + 14px)' : 66 } : { bottom: showTabs ? `calc(${92 + gymBar}px + var(--tab-lift, 0px))` : `calc(${screen === 'wlive' && going.resting ? 112 : 24}px + env(safe-area-inset-bottom))` }), pointerEvents: 'none', left: 0, right: 0, marginInline: 'auto', zIndex: 95, color: 'var(--text)', padding: '12px 20px', borderRadius: (toast || '').length > 40 ? 'calc(var(--r-lg) * var(--sq))' : 'var(--r-pill)', fontSize: 'var(--t-sub)', fontWeight: 600, lineHeight: 1.4, animation: 'fadeUp .3s ease', display: 'flex', alignItems: 'center', gap: 8, width: 'max-content', maxWidth: 'calc(100% - 32px)', whiteSpace: 'normal', textShadow: 'var(--glass-label-glow)' }} className={screen === 'page' && !sheet ? 'glass glass-on-paper' : 'glass'} data-lens="toast" role="status" aria-live="polite">
-          {toastIcon === 'trophy' ? (
-            <Glyph name="trophy" size={18} color="var(--warning)" />
-          ) : toastIcon === 'lock' ? (
-            <svg width="18" height="18" viewBox="0 0 18 18" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }} aria-hidden>
-              <rect x="3.5" y="8" width="11" height="7.5" rx="1.8" />
-              <path d="M6 8V6a3 3 0 0 1 6 0v2" />
-            </svg>
-          ) : null}
-          {/* No tick on ordinary messages: one on every toast said nothing
-              the words didn't, and read as a success mark on news that
-              wasn't one ("Orpit is waking up"). */}
-          {toast}
-          {toastUndo && (
-            <Pressable inline
-              onClick={runUndo}
-              aria-label={t('Undo')}
-              className="hit"
-              style={{ pointerEvents: 'auto',marginInlineStart: 4, paddingInlineStart: 12, borderInlineStart: '1px solid var(--border)', fontWeight: 700, color: 'var(--indigo)', cursor: 'pointer' }}
-            >
-              {t('Undo')}
-            </Pressable>
-          )}
-        </div>
-      )}
+      {nativeSheets && sheet ? overSheet(toastView) : toastView}
 
       {/* Under the status bar, the same: what scrolls up under the clock
           fades into the page colour. Not over the welcome screen's sky. */}
@@ -1661,73 +1681,40 @@ export function App() {
       {screen === 'wlive' && <RestBar />}
       {showTabs && <TabBar scroller={scrollRef} />}
 
-      {shownSheet && (
+      {shownSheet && nativeSheets && (
+        <NativeSheet on={!!sheet} steps={detents} onPulled={closeSheet} onGone={sheetExited}>
+          {sheetContent}
+        </NativeSheet>
+      )}
+      {shownSheet && !nativeSheets && (
         // The sheet floats clear of the edges, the way liquid-glass sheets do.
         // Sliding away it's out of reach: taps go to the page, and screen
         // readers no longer see it. The dim behind it isn't blurred: a blur
         // over the whole page costs mid-range phones every frame it moves.
         <div aria-hidden={leaving || undefined} style={{ position: 'absolute', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: mobile ? '0 8px calc(8px + env(safe-area-inset-bottom))' : '0 8px 8px', pointerEvents: leaving ? 'none' : undefined }}>
-          <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', willChange: 'opacity' }} />
-          <div ref={sheetPanel} className="glass-strong" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(var(--r-xl) * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
+          <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'var(--panel-dim)', willChange: 'opacity' }} />
+          <div ref={sheetPanel} className="glass-strong glass-panel" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(var(--r-sheet) * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
             {/* The handle: pull from here to close, whatever the content's scrolled to.
                 A sheet whose title stays put portals it in under the grabber
                 (TxnComposer), so it sits on the sheet's own glass. */}
             <div data-sheet-handle="" style={{ flex: 'none', cursor: 'grab' }}>
-              <div aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px' }}>
-                <div style={{ width: 38, height: 4, borderRadius: 'var(--r-pill)', background: 'var(--border)' }} />
+              <div aria-hidden style={{ display: 'flex', justifyContent: 'center', padding: '4px 0 12px' }}>
+                <div style={{ width: 54, height: 4, borderRadius: 'var(--r-pill)', background: 'color-mix(in srgb, var(--text) 30%, transparent)' }} />
               </div>
               <div id="sheet-head" />
             </div>
-            <div ref={sheetBody} style={{ overflowY: 'auto', overflowX: 'hidden', touchAction: 'pan-y', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(var(--r-xl) * var(--sq)) calc(var(--r-xl) * var(--sq))' }}>
-              <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
-                <Suspense fallback={null}>
-                  <SheetBody />
-                </Suspense>
-              </StoreSnapshot>
+            <div ref={sheetBody} style={{ overflowY: 'auto', overflowX: 'hidden', touchAction: 'pan-y', overscrollBehavior: 'contain', paddingBottom: 4, borderRadius: '0 0 calc(var(--r-sheet) * var(--sq)) calc(var(--r-sheet) * var(--sq))' }}>
+              {sheetContent}
             </div>
           </div>
         </div>
       )}
 
-      {exitPrompt && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 98, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-          <div onClick={cancelExit} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-          <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{t('Exit Orpit?')}</div>
-            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5 }}>{t('Are you sure you want to close the app?')}</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
-              <Pressable onClick={cancelExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
-                {t('Stay')}
-              </Pressable>
-              <Pressable onClick={confirmExit} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: '#fff', cursor: 'pointer' }}>
-                {t('Exit')}
-              </Pressable>
-            </div>
-          </div>
-        </div>
-      )}
+      {exitPrompt && <QuestionBox z={98} title={t('Exit Orpit?')} message={t('Are you sure you want to close the app?')} yes={t('Exit')} no={t('Stay')} danger answer={(yes) => (yes ? confirmExit() : cancelExit())} />}
 
-      {confirmState && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-          <div onClick={() => closeConfirm(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(8,9,14,.38)', animation: 'fadeIn .2s ease', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }} />
-          <div className="glass-strong" data-lens="dialog" style={{ position: 'relative', borderRadius: 'calc(var(--r-lg) * var(--sq))', padding: '24px 24px 20px', width: '100%', maxWidth: 320, animation: 'fadeUp .25s ease', textAlign: 'center' }}>
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.01em' }}>{confirmState.title}</div>
-            {confirmState.message && (
-              <div dir="auto" style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', maxHeight: '50vh', overflowY: 'auto', overflowX: 'hidden' }}>{confirmState.message}</div>
-            )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 24 }}>
-              <Pressable onClick={() => closeConfirm(false)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
-                {confirmState.cancelLabel || t('Cancel')}
-              </Pressable>
-              <Pressable onClick={() => closeConfirm(true)} className="press" style={{ flex: 1, height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', background: confirmState.danger === false ? 'var(--indigo)' : 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: confirmState.danger === false ? 'var(--on-accent)' : '#fff', cursor: 'pointer' }}>
-                {confirmState.confirmLabel || t('Delete')}
-              </Pressable>
-            </div>
-          </div>
-        </div>
-      )}
+      {question && !nativeQuestion && <QuestionBox {...question} answer={closeConfirm} />}
 
-      {passwordState && <PasswordDialog />}
+      {(passwordState || nativeSheets) && <PasswordDialog native={nativeSheets} />}
 
       {/* First run: explain the app before asking about reminders. */}
       {locked && authed && <LockScreen onUnlocked={() => setLocked(false)} />}

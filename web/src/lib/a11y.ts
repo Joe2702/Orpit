@@ -4,8 +4,8 @@
 // handle, the full-screen receipt, and the rows that are only sometimes
 // tappable. These need telling, so a keyboard, switch-access or
 // TalkBack-with-keyboard user can press them too.
-export function installKeyActivation(): void {
-  document.addEventListener('keydown', (e) => {
+export function installKeyActivation(doc: Document = document): void {
+  doc.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const el = e.target as HTMLElement | null;
     if (!el || el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;

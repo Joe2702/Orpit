@@ -118,7 +118,7 @@ export function MilestoneSheet() {
       </div>
 
       {label(t('Color'))}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 20, paddingInlineStart: 2 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 20, paddingInlineStart: 2 }}>
         {PICK_COLORS.map((c) => (
           <Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={{ ...swatch(c, color === c), width: 34, height: 34 }} />
         ))}

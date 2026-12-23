@@ -163,7 +163,7 @@ export function AccountSheet() {
         </>
       )}
       {label(t('Color'))}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
         {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add account')}</Pressable>
@@ -325,7 +325,7 @@ export function GoalSheet() {
       {label(t('Target date'))}
       <input type="date" aria-label={t('Target date')} value={due} onChange={(e) => setDue(e.target.value)} style={{ ...input, marginBottom: 20, fontWeight: 600 }} />
       {label(t('Color'))}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 24, paddingInlineStart: 2 }}>
         {PICK_COLORS.map((c) => (<Pressable aria-pressed={color === c} aria-label={colorName(c)} key={c} onClick={() => setColor(c)} style={swatch(c, color === c)} />))}
       </div>
       <Pressable block onClick={save} style={cta(canSave)}>{editId ? t('Save changes') : t('Add goal')}</Pressable>

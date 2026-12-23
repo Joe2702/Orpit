@@ -1,5 +1,6 @@
 import Capacitor
 import UIKit
+import WebKit
 
 /// The Capacitor bridge (Main.storyboard), plus what lives in this app rather
 /// than in an npm package.
@@ -14,6 +15,20 @@ class OrpitViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OrbitSharePlugin())
         bridge?.registerPluginInstance(OrbitBankPlugin())
         bridge?.registerPluginInstance(OrbitGlassPlugin())
+        bridge?.registerPluginInstance(OrbitSheetPlugin())
+    }
+
+    /// The sheet and its own web view, once the page has opened it (OrbitSheet.swift).
+    private(set) var sheetHost: SheetHost?
+    private var windows: SheetWindows?
+
+    /// The photo picker, the share sheet, a question: over the sheet when it's
+    /// up, since a screen can show only one thing at a time.
+    override func present(_ screen: UIViewController, animated: Bool, completion: (() -> Void)? = nil) {
+        if let host = sheetHost, host !== screen, host.isUp {
+            return host.present(screen, animated: animated, completion: completion)
+        }
+        super.present(screen, animated: animated, completion: completion)
     }
 
     /// How much of the screen the keyboard covers now; 0 when it's away.
@@ -21,6 +36,14 @@ class OrpitViewController: CAPBridgeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *), let webView, let next = webView.uiDelegate as? NSObject & WKUIDelegate {
+            webView.configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+            windows = SheetWindows(next: next) { [weak self] window in
+                self?.sheetHost?.drop {}
+                self?.sheetHost = SheetHost(webView: window)
+            }
+            webView.uiDelegate = windows
+        }
         if let scrollView = webView?.scrollView {
             // The page runs edge to edge and keeps clear of the bars itself
             // (env(safe-area-inset-*)), so nothing native may make room for
@@ -61,6 +84,8 @@ class OrpitViewController: CAPBridgeViewController {
     /// the whole screen back.
     @objc private func keyboardWillChange(_ note: Notification) {
         guard let window = view.window else { return }
+        // Typing in the sheet: it makes its own room, and the page behind it stays put.
+        if sheetHost?.isUp == true { return }
         let info = note.userInfo ?? [:]
         let end = (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .zero
         let hiding = note.name != UIResponder.keyboardWillChangeFrameNotification
