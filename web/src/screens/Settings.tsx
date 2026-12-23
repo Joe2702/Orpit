@@ -42,7 +42,7 @@ export const MODULE_OPTS = [
 
 /** Every preference, one row down from You. */
 // The text size steps (lib/textScale TEXT_CHOICES), relative to the phone.
-const TEXT_LABELS = [tk('Smaller'), tk('Default'), tk('Larger'), tk('Largest')];
+const TEXT_LABELS = [tk('Default'), tk('Large'), tk('Larger'), tk('Largest')];
 
 export function Settings() {
   const { state, go, back, open, mutate, mutateOpt, signOut, showToast, haptic, confirm, askPassword, applyState, guest, needAccount } = useStore();
@@ -444,9 +444,9 @@ export function Settings() {
       />
       )}
 
-      {/* Relative to the phone's own text size (lib/textScale): Default
-          follows it, the others make Orpit a step smaller or larger than the
-          rest of the phone. */}
+      {/* Relative to the phone's own text size (lib/textScale): Default is a
+          step smaller than the rest of the phone, Large matches it, and the
+          others are larger. */}
       <SectionLabel>{t('Text size')}</SectionLabel>
       <Segmented
         label={t('Text size')}

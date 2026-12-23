@@ -1227,7 +1227,6 @@ export const AR: Dict = {
   "You need at least one": "تحتاج إلى واحد على الأقل",
   "Hides what you don't use. Nothing is deleted.": "يُخفي ما لا تستخدمه. لا يُحذف شيء.",
   "Text size": "حجم الخط",
-  "Smaller": "أصغر",
   "Default": "افتراضي",
   "Larger": "أكبر",
   "Largest": "الأكبر",
