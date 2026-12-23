@@ -106,9 +106,13 @@
 }
 /* Dashed lines, as a terminal draws boxes (its pills are square: --r-pill
    above). Inline styles are matched by their text, so no screen needs to
-   know. The theme picker's previews keep their own theme's lines. */
+   know. The width of 0 is for rows with a line on one side only: dashing
+   all four sides would otherwise draw the other three at the browser's
+   default width. A width set inline still wins. The theme picker's previews
+   keep their own theme's lines. */
 .orbit[data-skin='terminal'] [style*='solid var(--border)']:not(.skin-tile *),
 .orbit[data-skin='terminal'] [style*='solid var(--hairline)']:not(.skin-tile *) {
+  border-width: 0;
   border-style: dashed !important;
 }
 
