@@ -5,9 +5,19 @@ Capacitor 8, plus a few native parts written in Swift:
 
 - **Widgets:** Today (today's habits, tap one to tick it off), Safe to spend,
   and a Lock Screen widget for habits. Light and dark, English and Arabic.
-- **Siri and Shortcuts:** Log expense, Check off habit, Add to-do. They work
-  without opening Orpit. What you say waits on the phone, and Orpit adds it
-  the next time it opens or comes back to the front.
+- **Siri and Shortcuts:** Log expense, Check off habit, Add to-do, Start a
+  workout. All but the last work without opening Orpit. What you say waits on
+  the phone, and Orpit adds it the next time it opens or comes back to the
+  front.
+- **The workout going on** on the Lock Screen and in the Dynamic Island: the
+  set to do now with a Done button, or the rest counting down.
+- **Apple Watch:** today's habits to tick off, and the workout going on.
+- **Control Center buttons** (iOS 18), **quick choices** when you hold the
+  icon, a **menu** when you hold an item in a list, and Orpit's habits, tasks,
+  notes and payments in **iPhone search**.
+- **Focus:** a Focus can hide sections of Orpit (Settings → Focus → yours →
+  Add Filter → Orpit).
+- **Bank and Apple Pay payments** by themselves, through Apple's Shortcuts app.
 - **Apple Health:** steps, sleep and workouts, read only.
 - **App lock** with Face ID, Touch ID or your passcode, and text that follows
   the iPhone's Text Size setting.
@@ -72,7 +82,8 @@ In Xcode, click the blue **App** project at the top of the left sidebar.
    - Tick **Automatically manage signing**.
    - **Team:** choose yours. If it isn't listed, use Xcode → Settings →
      Accounts → **+** → Apple ID to sign in.
-2. Do the same for the **OrpitWidgets** target, with the same team.
+2. Do the same for the **OrpitWidgets** and **OrpitWatch** targets, with the
+   same team.
 3. The capabilities are already in the project, in
    `App/App.entitlements` and `OrpitWidgets/OrpitWidgets.entitlements`.
    Check that each one shows up under Signing & Capabilities without a red
@@ -92,7 +103,8 @@ developer already registered that identifier. Choose your own, for example
 - Select the blue **App** project (not a target), open **Build Settings**,
   search for **ORPIT_BUNDLE_ID** and set it.
 
-The app's id, the widget's id (yours plus `.widgets`) and the App Group
+The app's id, the widget's id (yours plus `.widgets`), the watch app's (yours
+plus `.watchkitapp`) and the App Group
 (`group.` plus yours) all follow that setting, in the entitlements and in both
 Info.plists (the Swift code reads the group from there). Change it there, not
 in a target's Bundle Identifier box, or the App Group stops matching. Then
@@ -183,6 +195,21 @@ To change what Orpit can read later, open the **Health** app, tap your picture,
 then **Apps → Orpit**. Health never tells an app what it was refused, so
 Orpit can't tell you.
 
+## The Apple Watch app
+
+It's built into the iPhone app and comes with it: on the iPhone, open the
+**Watch** app and install Orpit from the list, if it isn't there already. Open
+Orpit on the iPhone once, and the watch shows today's habits. While a workout
+is going it opens on that instead: tick a set, add 15 seconds of rest or skip
+it. What's done with the iPhone out of reach is handed over when it's near.
+
+Xcode builds it without anything extra. To try it in a simulator, download one
+first (Xcode → Settings → Components → watchOS).
+
+**To leave it out of a build** (a team that can't sign it): select the **App**
+target, and take OrpitWatch out of **Build Phases** → Target Dependencies and
+Embed Watch Content. `setup-ios.mjs` puts it back.
+
 ## Bank payments, by themselves
 
 iOS lets no app read texts, so Orpit brings a ready-made automation for
@@ -191,9 +218,14 @@ Apple's Shortcuts app (iOS 27 and later): Money → Automatic bank payments →
 with EGP, جنيه or مبلغ in them, and alerts from the banks' apps listed in
 `web/src/lib/egyptBanks.json`.
 
-The file, `web/public/orpit-bank-payments.shortcut`, names the app by its
-bundle id. **After changing the bundle id or the list of banks, make it again**
-on a Mac signed in to iCloud (Apple signs it), from `web/`:
+**Apple Pay payments**, just below it, is the same for what's paid with the
+iPhone: one automation, on any card in Wallet, that passes on the amount, the
+shop and the card. A bank's text about the same payment is counted once.
+
+The files, `web/public/orpit-bank-payments.shortcut` and
+`web/public/orpit-apple-pay.shortcut`, name the app by its bundle id. **After
+changing the bundle id or the list of banks, make them again** on a Mac signed
+in to iCloud (Apple signs them), from `web/`:
 
 ```
 ORPIT_BUNDLE_ID=com.example.orpit node ios/scripts/bank-shortcut.mjs
@@ -236,19 +268,25 @@ client id as a URL scheme).
   a reminder. Apple has no setting for an app's own text here, unlike the
   camera, photos, Health and Face ID prompts, which are in `Info.plist` with
   Arabic in `App/ar.lproj/InfoPlist.strings`.
-- **Not in this version:** Live Activities, StandBy layouts, FinanceKit (Apple
-  Card) and App Store submission. The privacy manifest is in
+- **Not in this version:** StandBy layouts, FinanceKit (Apple Card) and App
+  Store submission. The privacy manifest is in
   `App/PrivacyInfo.xcprivacy`; the privacy answers in App Store Connect must
   say the same.
 - **No Facebook SDK:** the sign-in plugin would bring it in, so every
   `npm install` takes it out (`ios/scripts/no-facebook.mjs`).
 - **Where things are:**
-  - `web/ios/App/App/Plugins/`: the local plugins: OrbitLock (Face ID), OrbitText
-    (Text Size) and OrbitWidgets (the widgets' data and the Siri queue).
+  - `web/ios/App/App/Plugins/`: the local plugins, each with a note at the top:
+    among them OrbitLock (Face ID), OrbitSheet (Apple's sheets), OrbitMenu (the
+    menu on an item), OrbitLive (the workout outside the app), OrbitPhone
+    (links, quick choices, search, Focus) and OrbitWidgets (the widgets' data
+    and the Siri queue).
   - `web/ios/App/Shared/`: the App Group store, the widget's check-off intent
     and what Siri can pick (habits, categories), used by both the app and the
     widgets.
-  - `web/ios/App/OrpitWidgets/`: the widgets.
+  - `web/ios/App/OrpitWidgets/`: the widgets, the Lock Screen workout and the
+    Control Center buttons.
+  - `web/ios/App/OrpitWatch/`: the watch app. `App/WatchLink.swift` is the
+    iPhone's end of the line to it.
   - `web/ios/App/App/SiriIntents.swift` and `AppShortcuts.swift`: the Siri and
     Shortcuts actions and their phrases, with Arabic in
     `App/ar.lproj/AppShortcuts.strings`.

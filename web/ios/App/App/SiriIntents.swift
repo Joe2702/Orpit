@@ -67,7 +67,7 @@ struct LogExpenseIntent: AppIntent {
     private static func format(_ value: Double) -> String {
         let data = OrpitStore.readData()
         guard let code = data?.currency, !code.isEmpty else { return value.formatted(.number.precision(.fractionLength(0...2))) }
-        let locale = data?.locale.map { Locale(identifier: $0) } ?? .current
+        let locale = data?.locale.map(Locale.init(page:)) ?? .current
         // "E£ 120", not "E£ 120.00": cents only when there are some.
         return value.formatted(.currency(code: code).precision(.fractionLength(0...2)).locale(locale))
     }
@@ -102,6 +102,54 @@ struct AddBankMessageIntent: AppIntent {
         var fields: [String: Any] = ["text": String(text.prefix(2000))]
         if let from = sender?.trimmingCharacters(in: .whitespacesAndNewlines), !from.isEmpty { fields["sender"] = String(from.prefix(60)) }
         guard OrpitStore.append(kind: "sms", fields) else { throw OrpitIntentError.notSaved }
+        return .result()
+    }
+}
+
+/// An Apple Pay payment, passed on by the Shortcuts automation "When I tap a
+/// Wallet card → Add Apple Pay payment" (web/src/lib/applePay.ts). The amount
+/// comes as the phone writes it ("EGP 120.00"); the app reads it. Queued like
+/// the bank texts above.
+struct AddApplePayIntent: AppIntent {
+    static let title: LocalizedStringResource = "Add Apple Pay payment"
+    static let description = IntentDescription("Adds a payment made with Apple Pay to Money.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Amount")
+    var amount: String?
+
+    @Parameter(title: "Merchant")
+    var merchant: String?
+
+    @Parameter(title: "Card")
+    var card: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Add Apple Pay payment \(\.$amount)") {
+            \.$merchant
+            \.$card
+        }
+    }
+
+    func perform() async throws -> some IntentResult {
+        // A pass tapped at a gate has no amount: nothing to add.
+        guard let amount, amount.rangeOfCharacter(from: .decimalDigits) != nil else { return .result() }
+        var fields: [String: Any] = ["amount": String(amount.prefix(60))]
+        if let merchant { fields["merchant"] = String(merchant.prefix(120)) }
+        if let card { fields["card"] = String(card.prefix(60)) }
+        guard OrpitStore.append(kind: "pay", fields) else { throw OrpitIntentError.notSaved }
+        return .result()
+    }
+}
+
+struct StartWorkoutIntent: AppIntent {
+    static let title: LocalizedStringResource = "Start workout"
+    static let description = IntentDescription("Starts the workout planned for today, or opens your routines.")
+    static let openAppWhenRun = true
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        OrpitLinks.follow(URL(string: OrpitLinks.workout))
         return .result()
     }
 }

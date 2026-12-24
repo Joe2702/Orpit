@@ -1,6 +1,7 @@
 import { useStore } from '../store';
 import { api } from '../api';
 import { isUnsynced, unsyncedMessage } from './offline';
+import { isRefund } from './money';
 import type { Workout, Night, Txn, AppState } from '../types';
 import { t } from '../i18n';
 
@@ -28,7 +29,7 @@ export function useEntryActions() {
       const x = item as Txn;
       // The receipt is re-attached from the copy grabbed before deleting — the
       // server row is gone, so this is the only way an undo can be complete.
-      mutate(() => api.addTxn({ name: x.name, cat: x.cat, amount: Math.abs(x.amount), income: x.income, accId: x.accId, note: x.note, ...(photo ? { photo } : {}), ts: x.ts }), toast).catch(() => {});
+      mutate(() => api.addTxn({ name: x.name, cat: x.cat, amount: x.adjust ? x.amount : Math.abs(x.amount), income: x.income, refund: isRefund(x), accId: x.accId, toAccId: x.toAccId, ...(x.adjust ? { adjust: true } : {}), note: x.note, ...(photo ? { photo } : {}), ts: x.ts }), toast).catch(() => {});
     }
   };
 

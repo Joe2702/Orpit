@@ -3,7 +3,8 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { BackButton, Pressable } from '../ui';
 import { SwipeRow } from '../SwipeRow';
-import { TodoRow, useTodoActions } from '../TodoRow';
+import { TodoRow } from '../TodoRow';
+import { useTodoActions } from '../lib/todoActions';
 import { doneIn, listCounts, openIn, rememberList } from '../lib/todos';
 import { t, tn } from '../i18n';
 

@@ -255,8 +255,7 @@ body {
   --glass-rim-a: rgba(255, 255, 255, 0.95);
   --glass-rim-b: rgba(255, 255, 255, 0.7);
   --glass-shadow: 0 10px 30px -10px rgba(10, 12, 30, 0.35);
-  --glass-drop: rgba(255, 255, 255, 0.16);
-  --glass-drop-glow: rgba(255, 255, 255, 0.6);
+  --glass-drop: rgba(0, 0, 0, 0.08);
   --glass-label-glow: 0 0 4px rgba(255, 255, 255, 0.95);
   --glass-shine: rgba(255, 255, 255, 0.1);
   --glass-hi: rgba(255, 255, 255, 0.95);
@@ -334,8 +333,7 @@ body {
   --glass-rim-a: rgba(255, 255, 255, 0.55);
   --glass-rim-b: rgba(255, 255, 255, 0.35);
   --glass-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
-  --glass-drop: rgba(255, 255, 255, 0.09);
-  --glass-drop-glow: rgba(255, 255, 255, 0.24);
+  --glass-drop: rgba(0, 0, 0, 0.42);
   --glass-label-glow: 0 1px 4px rgba(0, 0, 0, 0.85);
   --glass-shine: rgba(255, 255, 255, 0.06);
   --glass-hi: rgba(255, 255, 255, 0.22);
@@ -788,6 +786,59 @@ html[lang='ar'] .orbit input.display {
   padding: 1.35px;
   background: linear-gradient(135deg, var(--liquid-rim-a), rgba(255, 255, 255, 0.16) 28%, rgba(255, 255, 255, 0.04) 58%, var(--liquid-rim-b));
 }
+/* An item held (HoldMenu.tsx): it lifts off a dimmed page, its choices by it,
+   as the phone's own menu does. */
+.hold {
+  position: absolute;
+  inset: 0;
+  z-index: 96;
+  background: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  animation: holdIn 0.18s ease;
+  transition: opacity 0.16s ease;
+}
+.hold-lift {
+  position: absolute;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: holdLift 0.34s cubic-bezier(0.2, 1.25, 0.4, 1);
+}
+.hold-menu {
+  position: absolute;
+  padding: 8px 0;
+  border-radius: calc(var(--r-xl) * var(--sq));
+  overflow: hidden;
+  animation: holdMenu 0.32s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.hold[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes holdIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes holdLift {
+  from {
+    transform: scale(0.97);
+  }
+}
+@keyframes holdMenu {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-lift,
+  .hold-menu {
+    animation: holdIn 0.18s ease;
+  }
+}
 /* The window inside the phone's own sheet (lib/nativeSheet): nothing of its
    own behind the content, so the sheet's glass shows. */
 html[data-sheet-window],
@@ -839,19 +890,51 @@ html[data-sheet-window] .orbit {
     background: linear-gradient(to bottom, var(--bg) 70%, transparent);
   }
 }
-@keyframes squish {
-  0% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scaleX(1.3) scaleY(0.86);
-  }
-  65% {
-    transform: scaleX(0.95) scaleY(1.05);
-  }
-  100% {
-    transform: scale(1);
-  }
+/* The lit tab's pill, and the bubble it swells into (TabLens). */
+.tab-pill {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  /* Round in every skin, like the bar. */
+  border-radius: 38px;
+  background: var(--glass-drop);
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.tab-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 38px;
+  overflow: hidden;
+  pointer-events: none;
+  /* Clear once it's out: the pill's shade goes as it swells. */
+  background: color-mix(in srgb, var(--glass-drop) calc((1 - var(--swell, 0)) * 100%), transparent);
+  -webkit-backdrop-filter: blur(1px) brightness(1.12) saturate(140%);
+  backdrop-filter: blur(1px) brightness(1.12) saturate(140%);
+}
+/* Its edge: a dark curve along the top and bottom, and light split into
+   colours around the rim. */
+.tab-lens::before,
+.tab-lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  opacity: var(--swell, 0);
+}
+.tab-lens::before {
+  box-shadow: inset 0 9px 9px -7px rgba(0, 0, 0, 0.5), inset 0 -9px 9px -7px rgba(0, 0, 0, 0.5), inset 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+}
+.tab-lens::after {
+  padding: 2px;
+  background: conic-gradient(from 20deg, rgba(255, 255, 255, 0.5), rgba(120, 190, 255, 0.55) 12%, rgba(255, 255, 255, 0.05) 24%, rgba(255, 150, 90, 0.5) 40%, rgba(255, 240, 140, 0.5) 48%, rgba(130, 230, 255, 0.55) 60%, rgba(255, 255, 255, 0.05) 74%, rgba(200, 140, 255, 0.5) 90%, rgba(255, 255, 255, 0.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: blur(0.6px);
 }
 
 /* The accent sheet's brightness slider: a round, lifted thumb. */

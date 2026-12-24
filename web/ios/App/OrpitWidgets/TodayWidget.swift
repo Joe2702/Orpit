@@ -35,7 +35,9 @@ struct TodayView: View {
     }
 
     var body: some View {
-        if entry.data == nil && entry.habits.isEmpty {
+        if entry.hidden.contains("habits") {
+            FocusHidden()
+        } else if entry.data == nil && entry.habits.isEmpty {
             OpenOrpit()
         } else if family == .systemSmall {
             VStack(alignment: .leading, spacing: 8) {

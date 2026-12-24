@@ -1,13 +1,18 @@
-// Makes the ready-made shortcut that passes bank texts to Orpit on an iPhone:
+// Makes the two ready-made shortcuts that pass payments to Orpit on an iPhone,
+// bank texts and Apple Pay:
 //   node ios/scripts/bank-shortcut.mjs            (from web/, on a Mac)
+//   node ios/scripts/bank-shortcut.mjs apple-pay  (or bank-payments: only that one)
 //
 // iOS lets no app read texts, so the way in is an automation in Apple's
 // Shortcuts app. Since iOS 27 an automation lives inside its shortcut and goes
 // with it when it's shared, switched off until whoever adds it turns it on.
 // So instead of building it step by step, people add this file and flip its
-// switch (src/sheets/IosBankSheet.tsx).
+// switch (src/sheets/ShortcutSetup.tsx).
 //
-// What sets it off: a text with the pound in it, in English or Arabic, or an
+// Apple Pay: set off by any card in Wallet, it hands over what Wallet says of the
+// payment (src/lib/applePay.ts).
+//
+// Bank payments: what sets it off is a text with the pound in it, in English or Arabic, or an
 // alert from one of the banks' own apps (src/lib/egyptBanks.json; their
 // ids are from the Egyptian App Store). InstaPay, Fawry and the phone wallets are left out
 // of the apps: what's paid with them already arrives as a text, and one
@@ -24,7 +29,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const bundle = process.env.ORPIT_BUNDLE_ID || 'com.joeejoeyy.orpit';
-const out = process.env.OUT || path.resolve(here, '../../public/orpit-bank-payments.shortcut');
+/** Where they go: into the web build, or OUT to look at them. */
+const dir = process.env.OUT || path.resolve(here, '../../public');
+const only = process.argv[2];
 const banks = JSON.parse(fs.readFileSync(process.env.BANKS || path.resolve(here, '../../src/lib/egyptBanks.json'), 'utf8'));
 /** More than this and the Shortcuts editor struggles. */
 if (banks.length > 30) throw new Error('At most 30 apps');
@@ -72,7 +79,8 @@ const either = (text, alert) => ({
   WFSerializationType: 'WFTextTokenString',
 });
 
-const shortcut = {
+/** One of them: what sets it off, and the Orpit action it runs. */
+const shortcut = (triggers, intent, id, parameters) => ({
   WFWorkflowMinimumClientVersion: 900,
   WFWorkflowMinimumClientVersionString: '900',
   WFWorkflowClientVersion: '5114.0.8.3',
@@ -83,27 +91,45 @@ const shortcut = {
   WFWorkflowImportQuestions: [],
   WFWorkflowHasShortcutInputVariables: false,
   WFWorkflowHasOutputFallback: false,
-  WFWorkflowTriggers: [...TEXT.map(message), notification],
+  WFWorkflowTriggers: triggers,
   WFWorkflowActions: [
     {
-      WFWorkflowActionIdentifier: `${bundle}.AddBankMessageIntent`,
+      WFWorkflowActionIdentifier: `${bundle}.${intent}`,
       WFWorkflowActionParameters: {
-        AppIntentDescriptor: { AppIntentIdentifier: 'AddBankMessageIntent', BundleIdentifier: bundle, Name: 'Orpit' },
-        UUID: uuid(200),
-        message: either('Content', 'Body'),
-        sender: either('Sender', 'App'),
+        AppIntentDescriptor: { AppIntentIdentifier: intent, BundleIdentifier: bundle, Name: 'Orpit' },
+        UUID: uuid(id),
+        ...parameters,
       },
     },
   ],
+});
+
+/** Any card, at any shop. The names are Wallet's own for what it gives. */
+const wallet = { WFTriggerIdentifier: 'WFWalletTransactionTrigger', WFTriggerUUID: uuid(300), WFTriggerSerializedParameters: {} };
+const ofPayment = (property) => ({ Value: { string: '\uFFFC', attachmentsByRange: { '{0, 1}': part('WFWalletTransactionTrigger', property) } }, WFSerializationType: 'WFTextTokenString' });
+
+const all = {
+  // Shortcuts names each after its file.
+  'bank-payments': ['Orpit bank payments', shortcut([...TEXT.map(message), notification], 'AddBankMessageIntent', 200, { message: either('Content', 'Body'), sender: either('Sender', 'App') })],
+  'apple-pay': ['Orpit Apple Pay', shortcut([wallet], 'AddApplePayIntent', 400, { amount: ofPayment('Amount'), merchant: ofPayment('Merchant'), card: ofPayment('Card or Pass') })],
 };
+if (only && !all[only]) throw new Error(`One of: ${Object.keys(all).join(', ')}`);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orpit-shortcut-'));
-const json = path.join(tmp, 'in.json');
-const plain = path.join(tmp, 'Orpit bank payments.shortcut');
-fs.writeFileSync(json, JSON.stringify(shortcut));
-execFileSync('plutil', ['-convert', 'binary1', '-o', plain, json]);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-execFileSync('shortcuts', ['sign', '--mode', 'anyone', '--input', plain, '--output', out], { stdio: 'inherit' });
-// Which app this one is for, so setup-ios.mjs can say when it needs making again.
-if (!process.env.OUT) fs.writeFileSync(path.join(here, 'bank-shortcut.for'), `${bundle}\n`);
-console.log(`${path.relative(process.cwd(), out)}: ${fs.statSync(out).size} bytes, for ${bundle}`);
+fs.mkdirSync(dir, { recursive: true });
+for (const [key, [name, made]] of Object.entries(all)) {
+  if (only && key !== only) continue;
+  const json = path.join(tmp, `${key}.json`);
+  const plain = path.join(tmp, `${name}.shortcut`);
+  const out = path.join(dir, `orpit-${key}.shortcut`);
+  fs.writeFileSync(json, JSON.stringify(made));
+  execFileSync('plutil', ['-convert', 'binary1', '-o', plain, json]);
+  // Signed beside the plain one, then copied: a file `shortcuts` wrote itself
+  // has been seen to disappear again a minute later.
+  const signed = path.join(tmp, `${key}.signed.shortcut`);
+  execFileSync('shortcuts', ['sign', '--mode', 'anyone', '--input', plain, '--output', signed], { stdio: 'inherit' });
+  fs.writeFileSync(out, fs.readFileSync(signed), { mode: 0o644 });
+  console.log(`${path.relative(process.cwd(), out)}: ${fs.statSync(out).size} bytes, for ${bundle}`);
+}
+// Which app they're for, so setup-ios.mjs can say when they need making again.
+if (!process.env.OUT && !only) fs.writeFileSync(path.join(here, 'bank-shortcut.for'), `${bundle}\n`);

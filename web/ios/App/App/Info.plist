@@ -72,6 +72,8 @@
 	<string>Orpit never writes to Health. It only reads your steps, sleep and workouts.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Orpit saves a receipt photo to your library only when you ask it to.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Orpit opens your photos so you can pick a receipt to keep with a payment.</string>
 	<key>OrpitAppGroup</key>

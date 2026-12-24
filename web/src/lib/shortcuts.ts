@@ -7,18 +7,27 @@
 //   - cold start  → App.getLaunchUrl()
 //   - already open → the appUrlOpen event
 //
+// On iPhone the links wait in Orpit's own plugin instead (lib/phone.ts).
+//
 // A cold start also races the session restore, so the action is held until the
 // app is actually ready rather than fired at a screen that doesn't exist yet.
 
-export type ShortcutAction = 'workout' | 'sleep' | 'expense';
+import { onLink } from './phone';
+import { isIOS } from './platform';
+
+export type ShortcutAction = 'workout' | 'sleep' | 'expense' | 'todo' | 'note';
 
 /** Screens an analytics widget can send you to when tapped. */
-export type ShortcutScreen = 'habits' | 'workouts' | 'sleep' | 'finances';
+export type ShortcutScreen = 'habits' | 'workouts' | 'sleep' | 'finances' | 'wlive';
 
 /** Where a deep link wants to go: log something, or open a screen. */
 export type ShortcutTarget =
   | { kind: 'log'; action: ShortcutAction }
   | { kind: 'screen'; screen: ShortcutScreen }
+  // Start training: a Control Center button, the app's icon or Siri.
+  | { kind: 'start' }
+  // Something found in the phone's own search (lib/phone.ts).
+  | { kind: 'item'; what: 'habit' | 'todo' | 'note' | 'txn'; id: string }
   // A step notification: today's steps.
   | { kind: 'steps' }
   // Back from Google's sign-in for Fitbit (server/src/fitbit.ts).
@@ -27,7 +36,7 @@ export type ShortcutTarget =
 /** `orbit://log/workout` → 'workout'. Anything unrecognised is ignored. */
 export function parseShortcut(url: string | null | undefined): ShortcutAction | null {
   if (!url) return null;
-  const m = /^orbit:\/\/log\/(workout|sleep|expense)\b/i.exec(url.trim());
+  const m = /^orbit:\/\/log\/(workout|sleep|expense|todo|note)\b/i.exec(url.trim());
   return m ? (m[1].toLowerCase() as ShortcutAction) : null;
 }
 
@@ -37,6 +46,8 @@ export function parseShortcut(url: string | null | undefined): ShortcutAction | 
  */
 export function parseScreen(url: string | null | undefined): ShortcutScreen | null {
   if (!url) return null;
+  // The workout on the Lock Screen: the one going on.
+  if (/^orbit:\/\/open\/live\b/i.test(url.trim())) return 'wlive';
   const m = /^orbit:\/\/open\/(habits|workouts|sleep|finances)\b/i.exec(url.trim());
   return m ? (m[1].toLowerCase() as ShortcutScreen) : null;
 }
@@ -44,6 +55,15 @@ export function parseScreen(url: string | null | undefined): ShortcutScreen | nu
 /** Both link shapes, in the order they are tried. */
 export function parseTarget(url: string | null | undefined): ShortcutTarget | null {
   if (url && /^orbit:\/\/open\/steps\b/i.test(url.trim())) return { kind: 'steps' };
+  if (url && /^orbit:\/\/start\/workout\b/i.test(url.trim())) return { kind: 'start' };
+  const item = url ? /^orbit:\/\/item\/(habit|todo|note|txn)\/([^/?#]+)/i.exec(url.trim()) : null;
+  if (item) {
+    try {
+      return { kind: 'item', what: item[1].toLowerCase() as 'habit', id: decodeURIComponent(item[2]) };
+    } catch {
+      return null;
+    }
+  }
   const fb = url ? /^orbit:\/\/fitbit\/(connected|failed)\b/i.exec(url.trim()) : null;
   if (fb) return { kind: 'fitbit', ok: fb[1].toLowerCase() === 'connected' };
   const action = parseShortcut(url);
@@ -72,6 +92,12 @@ export function launchUsed(): boolean {
 export function listenForShortcuts(onAction: (t: ShortcutTarget) => void): () => void {
   let cancelled = false;
   let remove: (() => void) | undefined;
+  if (isIOS()) {
+    return onLink((url) => {
+      const t = parseTarget(url);
+      if (t) onAction(t);
+    });
+  }
 
   import('@capacitor/app')
     .then(async ({ App }) => {

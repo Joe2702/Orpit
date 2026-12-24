@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
 import { IconTrash } from '../icons';
-import { useTodoActions } from '../TodoRow';
+import { useTodoActions } from '../lib/todoActions';
 import { dueChoices, lastList, rememberList, LIST_COLORS } from '../lib/todos';
 import { t, tn } from '../i18n';
 import { Pressable } from '../ui';

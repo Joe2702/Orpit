@@ -11,6 +11,7 @@ import { sectionsOf } from '../lib/sections';
 import { PICK_COLORS } from '../lib/palette';
 import { dayLetter, dayName } from '../lib/period';
 import { colorName } from '../lib/pages';
+import { useHabitActions } from '../lib/itemMenus';
 
 const COLORS = PICK_COLORS;
 
@@ -108,24 +109,9 @@ export function HabitSheet() {
     closeSheet();
   };
 
+  const { remove } = useHabitActions();
   const del = async () => {
-    if (!editId) return;
-    if (pending) {
-      showToast(t('Still saving. Try again in a moment.'));
-      return;
-    }
-    if (!(await confirm({ title: t('Delete this habit?'), message: t('It and all its check-ins will be removed.') }))) return;
-    haptic();
-    mutateOpt(
-      (s) => ({
-        ...s,
-        habits: s.habits.filter((hb) => hb.id !== editId),
-        checkins: s.checkins.filter((c) => c.habitId !== editId),
-      }),
-      () => api.deleteHabit(editId),
-      t('Habit deleted')
-    ).catch(() => {});
-    closeSheet();
+    if (editId && (await remove(editId))) closeSheet();
   };
 
   return (

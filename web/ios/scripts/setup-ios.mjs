@@ -17,9 +17,10 @@
 //      one `cap add ios` starts from, in @capacitor/cli), then adds what Orpit
 //      needs: its bundle id, iOS 17, the entitlements, the local plugins
 //      (App/Plugins), the intents and App Group code shared with the widgets
-//      (Shared), the Arabic strings, and the OrpitWidgets WidgetKit extension,
-//      embedded in the app. Every Swift file in those folders is picked up, so
-//      adding one is: create it, run this.
+//      (Shared), the Arabic strings, the OrpitWidgets WidgetKit extension and
+//      the OrpitWatch app for the Apple Watch, both embedded in the app. Every
+//      Swift file in those folders is picked up, so adding one is: create it,
+//      run this.
 //   3. Runs `npx cap sync ios` (or `cap update ios` before the first web
 //      build), so Package.swift and the web assets match.
 //
@@ -39,12 +40,15 @@ const APP = path.join(IOS, 'App');
 const CLI = path.join(WEB, 'node_modules/@capacitor/cli');
 
 // The app's id, as on Android (capacitor.config.ts). It's one project-wide
-// setting, ORPIT_BUNDLE_ID, that the app's id, the widgets' (its id plus .widgets) and the
+// setting, ORPIT_BUNDLE_ID, that the app's id, the widgets' (its id plus .widgets), the watch's (.watchkitapp) and the
 // App Group (group.…) all follow, so if Apple says it's taken it's changed in
 // one place (IOS.md). A rerun keeps the one already in the project, and the
 // team chosen in Xcode, rather than putting the defaults back.
 const BUNDLE_ID = 'com.orbit.app';
 const IOS_VERSION = '17.0';
+const WATCH_VERSION = '10.0';
+// What the watch app shares: the data it's sent, and how it's sent.
+const ON_WATCH = new Set(['LiveData.swift', 'OrpitStore.swift', 'WatchTalk.swift']);
 
 // The template's own ids, which stay as they are.
 const T = {
@@ -117,7 +121,7 @@ function patchProject(pbx, existing) {
   const objects = {}; // section isa → text to add
   const add = (isa, text) => (objects[isa] = (objects[isa] || '') + text);
   const fileType = (f) =>
-    f.endsWith('.swift') ? 'sourcecode.swift' : f.endsWith('.strings') ? 'text.plist.strings' : f.endsWith('.entitlements') ? 'text.plist.entitlements' : f.endsWith('.xcprivacy') ? 'text.xml' : 'text.plist.xml';
+    f.endsWith('.swift') ? 'sourcecode.swift' : f.endsWith('.strings') ? 'text.plist.strings' : f.endsWith('.entitlements') ? 'text.plist.entitlements' : f.endsWith('.xcprivacy') ? 'text.xml' : f.endsWith('.xcassets') ? 'folder.assetcatalog' : 'text.plist.xml';
 
   /** A file in a group; returns its reference id. */
   const fileRef = (groupPath, file) => {
@@ -176,11 +180,14 @@ function patchProject(pbx, existing) {
   // -- Shared by the app and the widgets (Shared/)
   const widgetSources = [];
   const widgetResources = [];
+  const watchSources = [];
+  const watchResources = [];
   const sharedGroup = id('group:Shared');
   const sharedKids = swiftIn('Shared').map((f) => {
     const r = fileRef('Shared', f);
     appSources.push(buildFile('App', 'Sources', r, f));
     widgetSources.push(buildFile('OrpitWidgets', 'Sources', r, f));
+    if (ON_WATCH.has(f)) watchSources.push(buildFile('OrpitWatch', 'Sources', r, f));
     return [r, f];
   });
   for (const [name, langs] of Object.entries(stringsIn('Shared'))) {
@@ -252,20 +259,86 @@ function patchProject(pbx, existing) {
   }
   add('XCConfigurationList', `\t\t${W.configs} /* Build configuration list for PBXNativeTarget "OrpitWidgets" */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\t${W.debug} /* Debug */,\n\t\t\t\t${W.release} /* Release */,\n\t\t\t);\n\t\t\tdefaultConfigurationIsVisible = 0;\n\t\t\tdefaultConfigurationName = Release;\n\t\t};\n`);
 
+  // -- The watch app (OrpitWatch/)
+  const watchGroup = id('group:OrpitWatch');
+  const watchKids = swiftIn('OrpitWatch').map((f) => {
+    const r = fileRef('OrpitWatch', f);
+    watchSources.push(buildFile('OrpitWatch', 'Sources', r, f));
+    return [r, f];
+  });
+  for (const [name, langs] of Object.entries(stringsIn('OrpitWatch'))) {
+    const r = variantGroup('OrpitWatch', name, langs);
+    watchKids.push([r, name]);
+    watchResources.push(buildFile('OrpitWatch', 'Resources', r, name));
+  }
+  const watchAssets = fileRef('OrpitWatch', 'Assets.xcassets');
+  watchKids.push([watchAssets, 'Assets.xcassets'], [fileRef('OrpitWatch', 'Info.plist'), 'Info.plist']);
+  watchResources.push(buildFile('OrpitWatch', 'Resources', watchAssets, 'Assets.xcassets'));
+  group(watchGroup, 'OrpitWatch', watchKids);
+
+  const A = {
+    target: id('target:OrpitWatch'),
+    product: id('product:OrpitWatch.app'),
+    sources: id('phase:OrpitWatch:Sources'),
+    frameworks: id('phase:OrpitWatch:Frameworks'),
+    resources: id('phase:OrpitWatch:Resources'),
+    configs: id('configs:OrpitWatch'),
+    debug: id('config:OrpitWatch:Debug'),
+    release: id('config:OrpitWatch:Release'),
+    proxy: id('proxy:OrpitWatch'),
+    dependency: id('dependency:OrpitWatch'),
+    embed: id('phase:App:EmbedWatch'),
+    embedFile: id('build:App:embed:OrpitWatch.app'),
+  };
+  add('PBXFileReference', `\t\t${A.product} /* OrpitWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OrpitWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };\n`);
+  add('PBXBuildFile', `\t\t${A.embedFile} /* OrpitWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = ${A.product} /* OrpitWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };\n`);
+  add('PBXContainerItemProxy', `\t\t${A.proxy} /* PBXContainerItemProxy */ = {\n\t\t\tisa = PBXContainerItemProxy;\n\t\t\tcontainerPortal = ${T.project} /* Project object */;\n\t\t\tproxyType = 1;\n\t\t\tremoteGlobalIDString = ${A.target};\n\t\t\tremoteInfo = OrpitWatch;\n\t\t};\n`);
+  add('PBXTargetDependency', `\t\t${A.dependency} /* PBXTargetDependency */ = {\n\t\t\tisa = PBXTargetDependency;\n\t\t\ttarget = ${A.target} /* OrpitWatch */;\n\t\t\ttargetProxy = ${A.proxy} /* PBXContainerItemProxy */;\n\t\t};\n`);
+  add('PBXCopyFilesBuildPhase', `\t\t${A.embed} /* Embed Watch Content */ = {\n\t\t\tisa = PBXCopyFilesBuildPhase;\n\t\t\tbuildActionMask = 2147483647;\n\t\t\tdstPath = "$(CONTENTS_FOLDER_PATH)/Watch";\n\t\t\tdstSubfolderSpec = 16;\n\t\t\tfiles = (\n\t\t\t\t${A.embedFile} /* OrpitWatch.app in Embed Watch Content */,\n\t\t\t);\n\t\t\tname = "Embed Watch Content";\n\t\t\trunOnlyForDeploymentPostprocessing = 0;\n\t\t};\n`);
+  phase('PBXSourcesBuildPhase', A.sources, 'Sources', watchSources);
+  phase('PBXFrameworksBuildPhase', A.frameworks, 'Frameworks', []);
+  phase('PBXResourcesBuildPhase', A.resources, 'Resources', watchResources);
+  add('PBXNativeTarget', `\t\t${A.target} /* OrpitWatch */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = ${A.configs} /* Build configuration list for PBXNativeTarget "OrpitWatch" */;\n\t\t\tbuildPhases = (\n\t\t\t\t${A.sources} /* Sources */,\n\t\t\t\t${A.frameworks} /* Frameworks */,\n\t\t\t\t${A.resources} /* Resources */,\n\t\t\t);\n\t\t\tbuildRules = (\n\t\t\t);\n\t\t\tdependencies = (\n\t\t\t);\n\t\t\tname = OrpitWatch;\n\t\t\tproductName = OrpitWatch;\n\t\t\tproductReference = ${A.product} /* OrpitWatch.app */;\n\t\t\tproductType = "com.apple.product-type.application";\n\t\t};\n`);
+  const watchSettings = (debug) =>
+    [
+      ['ASSETCATALOG_COMPILER_APPICON_NAME', 'AppIcon'],
+      ['CODE_SIGN_STYLE', 'Automatic'],
+      ['CURRENT_PROJECT_VERSION', '1'],
+      ['GENERATE_INFOPLIST_FILE', 'NO'],
+      ['INFOPLIST_FILE', 'OrpitWatch/Info.plist'],
+      ['LD_RUNPATH_SEARCH_PATHS', '(\n\t\t\t\t\t"$(inherited)",\n\t\t\t\t\t"@executable_path/Frameworks",\n\t\t\t\t)'],
+      ['MARKETING_VERSION', '1.0'],
+      ['PRODUCT_BUNDLE_IDENTIFIER', '"$(ORPIT_BUNDLE_ID).watchkitapp"'],
+      ['PRODUCT_NAME', '"$(TARGET_NAME)"'],
+      ['SDKROOT', 'watchos'],
+      ['SKIP_INSTALL', 'YES'],
+      ['SWIFT_ACTIVE_COMPILATION_CONDITIONS', debug ? 'DEBUG' : '""'],
+      ['SWIFT_EMIT_LOC_STRINGS', 'YES'],
+      ['SWIFT_VERSION', '5.0'],
+      ['TARGETED_DEVICE_FAMILY', '4'],
+      ['WATCHOS_DEPLOYMENT_TARGET', WATCH_VERSION],
+    ]
+      .map(([k, v]) => `\t\t\t\t${k} = ${v};\n`)
+      .join('');
+  for (const [cid, name] of [[A.debug, 'Debug'], [A.release, 'Release']]) {
+    add('XCBuildConfiguration', `\t\t${cid} /* ${name} */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n${watchSettings(name === 'Debug')}\t\t\t};\n\t\t\tname = ${name};\n\t\t};\n`);
+  }
+  add('XCConfigurationList', `\t\t${A.configs} /* Build configuration list for PBXNativeTarget "OrpitWatch" */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\t${A.debug} /* Debug */,\n\t\t\t\t${A.release} /* Release */,\n\t\t\t);\n\t\t\tdefaultConfigurationIsVisible = 0;\n\t\t\tdefaultConfigurationName = Release;\n\t\t};\n`);
+
   // -- Into the file
   for (const [isa, text] of Object.entries(objects)) pbx = addToSection(pbx, isa, text);
   pbx = addToList(pbx, T.appGroup, 'children', appChildren.map(([r, n]) => `\t\t\t\t${r} /* ${n} */,\n`));
-  pbx = addToList(pbx, T.mainGroup, 'children', [`\t\t\t\t${sharedGroup} /* Shared */,\n`, `\t\t\t\t${widgetGroup} /* OrpitWidgets */,\n`]);
-  pbx = addToList(pbx, T.products, 'children', [`\t\t\t\t${W.product} /* OrpitWidgets.appex */,\n`]);
+  pbx = addToList(pbx, T.mainGroup, 'children', [`\t\t\t\t${sharedGroup} /* Shared */,\n`, `\t\t\t\t${widgetGroup} /* OrpitWidgets */,\n`, `\t\t\t\t${watchGroup} /* OrpitWatch */,\n`]);
+  pbx = addToList(pbx, T.products, 'children', [`\t\t\t\t${W.product} /* OrpitWidgets.appex */,\n`, `\t\t\t\t${A.product} /* OrpitWatch.app */,\n`]);
   pbx = addToList(pbx, T.appSources, 'files', appSources);
   pbx = addToList(pbx, T.appResources, 'files', appResources);
-  pbx = addToList(pbx, T.appTarget, 'buildPhases', [`\t\t\t\t${W.embed} /* Embed Foundation Extensions */,\n`]);
-  pbx = addToList(pbx, T.appTarget, 'dependencies', [`\t\t\t\t${W.dependency} /* PBXTargetDependency */,\n`]);
-  pbx = addToList(pbx, T.project, 'targets', [`\t\t\t\t${W.target} /* OrpitWidgets */,\n`]);
+  pbx = addToList(pbx, T.appTarget, 'buildPhases', [`\t\t\t\t${W.embed} /* Embed Foundation Extensions */,\n`, `\t\t\t\t${A.embed} /* Embed Watch Content */,\n`]);
+  pbx = addToList(pbx, T.appTarget, 'dependencies', [`\t\t\t\t${W.dependency} /* PBXTargetDependency */,\n`, `\t\t\t\t${A.dependency} /* PBXTargetDependency */,\n`]);
+  pbx = addToList(pbx, T.project, 'targets', [`\t\t\t\t${W.target} /* OrpitWidgets */,\n`, `\t\t\t\t${A.target} /* OrpitWatch */,\n`]);
   pbx = addToList(pbx, T.project, 'knownRegions', ['\t\t\t\tar,\n']);
   pbx = pbx.replace(
     /(TargetAttributes = \{\n)/,
-    `$1\t\t\t\t\t${W.target} = {\n\t\t\t\t\t\tCreatedOnToolsVersion = 15.0;\n\t\t\t\t\t};\n`
+    [W, A].reduce((all, x) => `${all}\t\t\t\t\t${x.target} = {\n\t\t\t\t\t\tCreatedOnToolsVersion = 15.0;\n\t\t\t\t\t};\n`, '$1')
   );
 
   // -- The app's settings
@@ -335,7 +408,7 @@ try {
   const target = path.join(APP, 'App.xcodeproj/project.pbxproj');
   const existing = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
   fs.writeFileSync(target, patchProject(template, existing));
-  console.log('  App.xcodeproj: App + OrpitWidgets');
+  console.log('  App.xcodeproj: App + OrpitWidgets + OrpitWatch');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
@@ -345,7 +418,7 @@ try {
 const dist = fs.existsSync(path.join(WEB, 'dist/index.html'));
 execFileSync('npx', ['cap', dist ? 'sync' : 'update', 'ios'], { cwd: WEB, stdio: 'inherit' });
 if (!dist) console.log('  No web/dist yet: run `npm run build` and `npx cap sync ios` before building in Xcode.');
-// The ready-made bank automation names the app by its id (bank-shortcut.mjs).
+// The ready-made automations name the app by its id (bank-shortcut.mjs).
 const projectId = kept(fs.readFileSync(path.join(APP, 'App.xcodeproj/project.pbxproj'), 'utf8'), 'ORPIT_BUNDLE_ID');
 const shortcutFor = fs.readFileSync(path.join(IOS, 'scripts/bank-shortcut.for'), 'utf8').trim();
-if (projectId !== shortcutFor) console.log(`  The bank payments shortcut is for ${shortcutFor}, not ${projectId}. Make it again: ORPIT_BUNDLE_ID=${projectId} node ios/scripts/bank-shortcut.mjs`);
+if (projectId !== shortcutFor) console.log(`  The bank and Apple Pay shortcuts are for ${shortcutFor}, not ${projectId}. Make them again: ORPIT_BUNDLE_ID=${projectId} node ios/scripts/bank-shortcut.mjs`);

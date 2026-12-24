@@ -13,6 +13,13 @@ struct OrpitWidgetBundle: WidgetBundle {
         TodayWidget()
         MoneyWidget()
         HabitsLockWidget()
+        WorkoutActivity()
+        if #available(iOS 18.0, *) {
+            ExpenseControl()
+            WorkoutControl()
+            SleepControl()
+            TodoControl()
+        }
     }
 }
 
@@ -24,13 +31,15 @@ struct OrpitEntry: TimelineEntry {
     let data: WidgetData?
     /// Today's habits, as tapped so far.
     let habits: [TodayHabit]
+    /// The sections a Focus is hiding.
+    var hidden: Set<String> = []
 
     var day: String { OrpitDay.key(date) }
     var done: Int { habits.filter(\.done).count }
 
     static func at(_ date: Date) -> OrpitEntry {
         let data = OrpitStore.readData()
-        return OrpitEntry(date: date, data: data, habits: data?.habits(on: date, queue: OrpitStore.queued()) ?? [])
+        return OrpitEntry(date: date, data: data, habits: data?.habits(on: date, queue: OrpitStore.queued()) ?? [], hidden: OrpitFocus.hidden())
     }
 
     /// The widget gallery's preview, before there's anything real to show.
@@ -79,6 +88,7 @@ enum Palette {
     static let onAccent = Color(light: 0xFFFFFF, dark: 0x0C0C0F)
     static let good = Color(light: 0x23926A, dark: 0x4DBB8F)
     static let money = Color(light: 0xC98420, dark: 0xE5A94E)
+    static let workouts = Color(light: 0xD65F47, dark: 0xEA8A76)
     static let warning = Color(light: 0xD9654E, dark: 0xEA8A76)
 }
 
@@ -98,6 +108,18 @@ struct OpenOrpit: View {
             .font(.footnote)
             .foregroundStyle(Palette.text2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+/// Shown instead of a section the Focus that's on hides.
+struct FocusHidden: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "moon.fill").font(.title3)
+            Text("Hidden by Focus").font(.footnote)
+        }
+        .foregroundStyle(Palette.text2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

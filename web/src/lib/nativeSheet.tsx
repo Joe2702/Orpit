@@ -38,7 +38,7 @@ interface OrbitSheetPlugin {
   drop(): Promise<void>;
   hold(o: { on: boolean }): Promise<void>;
   cover(o: { on: boolean }): Promise<void>;
-  ask(o: { title: string; message?: string; yes: string; no: string; danger: boolean; dark: boolean; tint: string }): Promise<{ yes: boolean }>;
+  ask(o: { title: string; message?: string; yes: string; no: string; danger: boolean; dark: boolean; rtl: boolean; tint: string }): Promise<{ yes: boolean }>;
   addListener(event: 'closed', fn: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'step', fn: (e: { tall: boolean }) => void): Promise<PluginListenerHandle>;
 }
@@ -170,11 +170,12 @@ if (isIOS()) window.addEventListener('pagehide', () => void OrbitSheet.drop().ca
 
 /**
  * Whether the phone draws the sheets. Settled only while none is showing
- * (`idle`), so a sheet never changes hands halfway.
+ * (`idle`), so a sheet never changes hands halfway. `known` once the phone has
+ * answered: a link that opens the app on a sheet waits for it.
  */
-export function useNativeSheets(idle: boolean): boolean {
-  const [ready, setReady] = useState(!!root);
-  const [on, setOn] = useState(ready);
+export function useNativeSheets(idle: boolean): { on: boolean; known: boolean } {
+  const [ready, setReady] = useState<boolean | null>(root ? true : isIOS() ? null : false);
+  const [on, setOn] = useState(!!ready);
   const asking = useRef(false);
   // Every render until it's asked: the app's root isn't there while it loads.
   useEffect(() => {
@@ -187,7 +188,7 @@ export function useNativeSheets(idle: boolean): boolean {
   useEffect(() => {
     if (ready && idle) setOn(true);
   }, [ready, idle]);
-  return on;
+  return { on, known: ready === false || on };
 }
 
 /** Draws over what's in the sheet, for a message that comes while it's open. */
@@ -352,7 +353,7 @@ export function useNativeQuestion(native: boolean, q: Question | null, answer: (
     if (!native || !q || !root) return;
     let live = true;
     const css = getComputedStyle(root.ownerDocument.body.firstElementChild ?? root);
-    OrbitSheet.ask({ ...q, dark: root.dataset.theme === 'dark', tint: hex((partsOf(paint(root, css.getPropertyValue('--indigo'))) ?? [61, 78, 216]).slice(0, 3)) }).then(
+    OrbitSheet.ask({ ...q, dark: root.dataset.theme === 'dark', rtl: document.documentElement.dir === 'rtl', tint: hex((partsOf(paint(root, css.getPropertyValue('--indigo'))) ?? [61, 78, 216]).slice(0, 3)) }).then(
       (r) => live && latest.current(!!r?.yes),
       () => live && setFailed(true),
     );

@@ -8,6 +8,8 @@ import { dayCompleteLine } from '../lib/dayComplete';
 import { currentIntention, reviewDue } from '../lib/weekReview';
 import { reflectionDue } from '../lib/reflection';
 import { TodoRow } from '../TodoRow';
+import { Hold } from '../HoldMenu';
+import { useItemMenus } from '../lib/itemMenus';
 import { useReminderSlide } from '../ReminderOnboarding';
 import { ForYou, SlideButton, SlideDismiss, SlideIcon, type Slide } from '../ForYou';
 import { freshStart } from '../lib/freshStart';
@@ -114,6 +116,7 @@ function TimeHeader({ group, label }: { group: TimeGroup<unknown>; label: string
 
 export function Home() {
   const { state, go, mutate, mutateOpt, open, haptic, openReport, showToast } = useStore();
+  const menus = useItemMenus();
   const skin = useSkin();
   const { d, h } = useData();
   const profile = state!.profile;
@@ -318,9 +321,10 @@ export function Home() {
               <React.Fragment key={g.section?.id ?? 'all'}>
                 {(g.section || groups.length > 1) && <TimeHeader group={g} label={g.section ? windowLabel(sections, g.section.id, t('midnight')) : ''} />}
                 {g.items.map((hb) => hb.auto === 'steps' ? (
-                  <StepsHabitRow key={hb.id} done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} />
+                  <Hold key={hb.id} items={() => menus.habit(hb.id)}><StepsHabitRow done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} /></Hold>
                 ) : (
-                  <Pressable block key={hb.id} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
+                  <Hold key={hb.id} items={() => menus.habit(hb.id)}>
+                  <Pressable block onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
                     <span style={{ display: 'inline-flex', opacity: locked(hb) ? 0.4 : 1 }}>
                       <HabitCheck done={hb.done} />
                     </span>
@@ -358,6 +362,7 @@ export function Home() {
                     <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{hb.total}</div>
                     <LikePop done={hb.done} />
                   </Pressable>
+                  </Hold>
                 ))}
               </React.Fragment>
             ))}

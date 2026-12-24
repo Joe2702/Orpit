@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { BackButton, SectionLabel, Pressable } from '../ui';
 import type { AppState } from '../types';
 import { money, relLabel, hm } from '../lib/format';
+import { focusNow } from '../lib/modules';
 import { setName } from '../lib/exercises';
 import { t, tData, tn } from '../i18n';
 
@@ -20,6 +21,8 @@ interface Hit {
   ts: number;
   open: () => void;
 }
+
+const SECTION: Record<Hit['kind'], string> = { workout: 'workouts', sleep: 'sleep', txn: 'finances', habit: 'habits', counter: 'counters' };
 
 // One search box across everything — entries, habits and counters — so people
 // can find "that gym session in March" without hunting through tabs.
@@ -107,7 +110,8 @@ function collect(s: AppState, ql: string, go: Go, open: Open): Hit[] {
       });
     });
   }
-  return hits;
+  // Not what a Focus is hiding.
+  return hits.filter((h) => !focusNow().has(SECTION[h.kind]));
 }
 
 const RECENT_KEY = 'orbit_recent_searches';
@@ -141,10 +145,11 @@ function suggestions(s: AppState): string[] {
     e.n += by;
     counts.set(k, e);
   };
-  s.txns.forEach((x) => !x.toAccId && !x.adjust && x.ts >= since && x.name !== x.cat && bump(x.name));
-  s.workouts.forEach((w) => w.ts >= since && bump(w.name));
+  const away = focusNow();
+  if (!away.has('finances')) s.txns.forEach((x) => !x.toAccId && !x.adjust && x.ts >= since && x.name !== x.cat && bump(x.name));
+  if (!away.has('workouts')) s.workouts.forEach((w) => w.ts >= since && bump(w.name));
   const places = [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 4).map((e) => e.name);
-  const habits = s.habits.filter((h) => !h.archived && !h.paused).map((h) => tData(h.name)).slice(0, 2);
+  const habits = away.has('habits') ? [] : s.habits.filter((h) => !h.archived && !h.paused).map((h) => tData(h.name)).slice(0, 2);
   return [...new Set([...places, ...habits])].slice(0, 6);
 }
 

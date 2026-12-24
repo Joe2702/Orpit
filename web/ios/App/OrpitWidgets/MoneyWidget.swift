@@ -23,7 +23,9 @@ struct MoneyView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if let d = entry.data, let m = d.money {
+        if entry.hidden.contains("finances") {
+            FocusHidden()
+        } else if let d = entry.data, let m = d.money {
             if family == .systemSmall {
                 VStack(alignment: .leading, spacing: 4) {
                     headline(d, m)

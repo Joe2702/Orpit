@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from './store';
 import { api } from './api';
+import { isPay } from './lib/ledger';
 import { dayKey, fmtClock, fmtDate, money, moneySymbol } from './lib/format';
 import { FinIcon } from './lib/iconPaths';
 import { Segmented, chip, Pressable } from './ui';
@@ -407,11 +408,11 @@ export function TxnComposer({
         <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', marginBottom: 24 }}>
           <div tabIndex={source ? 0 : undefined} onClick={() => source && setShowSource((v) => !v)} role={source ? 'button' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: source ? 'pointer' : 'default' }}>
             <span style={{ flex: 1, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>
-              {source ? t('From {sender} · {date}', { sender: source.sender, date: fmtDate(source.ts) }) : t('Read from a bank message')}
+              {source ? t('From {sender} · {date}', { sender: source.sender, date: fmtDate(source.ts) }) : isPay(edit.smsKey) ? t('Came in from Apple Pay') : t('Read from a bank message')}
             </span>
             {source && <span style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--indigo)' }}>{showSource ? t('Hide') : t('Show message')}</span>}
           </div>
-          {!source && (
+          {!source && !isPay(edit.smsKey) && (
             <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginTop: 4 }}>
               {t('The message itself stays on the phone that read it, and isn’t on this one.')}
             </div>

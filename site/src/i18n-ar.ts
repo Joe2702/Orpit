@@ -152,7 +152,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Bring back": "أعِدها",
   "Back on your list": "عادت إلى قائمتك",
   "Resume": "استئناف",
-  "Pause": "إيقاف مؤقت",
   "Resumed": "استُؤنفت",
   "Archived. Its history is kept.": "أُرشفت. سجلّها محفوظ.",
   "Done, last 30 days": "المُنجز، آخر 30 يومًا",

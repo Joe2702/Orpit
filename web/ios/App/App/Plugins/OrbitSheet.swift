@@ -25,6 +25,7 @@ public class OrbitSheetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var screen: OrpitViewController? { bridge?.viewController as? OrpitViewController }
     private weak var question: UIAlertController?
+    private var sides: [NSKeyValueObservation] = []
     private var answer: ((Bool) -> Void)?
 
     @objc func available(_ call: CAPPluginCall) {
@@ -82,13 +83,14 @@ public class OrbitSheetPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// { title, message, yes, no, danger, dark, tint }: resolves { yes }.
+    /// { title, message, yes, no, danger, dark, rtl, tint }: resolves { yes }.
     @objc func ask(_ call: CAPPluginCall) {
         let danger = call.getBool("danger") ?? true
         DispatchQueue.main.async { [weak self] in
             guard let self, let screen = self.screen else { return call.reject("no window") }
             self.settle(false)
-            let box = UIAlertController(title: call.getString("title"), message: call.getString("message"), preferredStyle: .alert)
+            let title = call.getString("title"), message = call.getString("message")
+            let box = UIAlertController(title: title, message: message, preferredStyle: .alert)
             box.overrideUserInterfaceStyle = call.getBool("dark") ?? true ? .dark : .light
             let tint = SheetLook.color(call.getString("tint") ?? "")
             if let tint { box.view.tintColor = tint }
@@ -100,6 +102,15 @@ public class OrbitSheetPlugin: CAPPlugin, CAPBridgedPlugin {
             if !danger, tint.map(SheetLook.carriesWhite) ?? true { box.preferredAction = yes }
             self.question = box
             screen.present(box, animated: true)
+            let rtl = call.getBool("rtl") ?? false
+            box.view.start(from: rtl)
+            // It lines its words up again whenever it's laid out, so they're held there.
+            self.sides = box.view.labels.filter { [title, message].contains($0.text) }.map { words in
+                words.observe(\.textAlignment, options: .initial) { words, _ in
+                    let side: NSTextAlignment = rtl ? .right : .left
+                    if words.textAlignment != side { words.textAlignment = side }
+                }
+            }
             // Something else has the screen: the page asks by itself instead.
             if box.presentingViewController == nil {
                 self.answer = nil
@@ -111,6 +122,7 @@ public class OrbitSheetPlugin: CAPPlugin, CAPBridgedPlugin {
     private func reply(_ yes: Bool) {
         let done = answer
         answer = nil
+        sides = []
         done?(yes)
     }
 
@@ -437,8 +449,9 @@ final class PullHandover: UIGestureRecognizer {
 
 /// Stands in front of Capacitor's own handler, to answer the one window the
 /// page opens for its sheets. Everything else goes on to Capacitor's.
-final class SheetWindows: NSObject, WKUIDelegate, WKNavigationDelegate {
+final class SheetWindows: NSObject, WKUIDelegate {
     private let next: NSObject & WKUIDelegate
+    private let links = SheetLinks()
     private let made: (WKWebView) -> Void
 
     init(next: NSObject & WKUIDelegate, made: @escaping (WKWebView) -> Void) {
@@ -476,7 +489,7 @@ final class SheetWindows: NSObject, WKUIDelegate, WKNavigationDelegate {
         }
         window.allowsLinkPreview = webView.allowsLinkPreview
         window.uiDelegate = next
-        window.navigationDelegate = self
+        window.navigationDelegate = links
         window.capacitor.setKeyboardShouldRequireUserInteraction(false)
         #if DEBUG
         window.isInspectable = true
@@ -484,9 +497,16 @@ final class SheetWindows: NSObject, WKUIDelegate, WKNavigationDelegate {
         made(window)
         return window
     }
+}
 
-    /// The sheet's window shows only what the page draws in it. A link opens in
-    /// the browser, as it does from the page.
+/// The sheet's window shows only what the page draws in it. A link opens in
+/// the browser, as it does from the page.
+///
+/// On its own, not part of `SheetWindows`: that one hands on whatever it
+/// doesn't answer, and Capacitor takes any window starting to load for the
+/// page being replaced, and drops everything the page listens for (a
+/// notification's buttons, coming back to the app, the widgets' queue).
+final class SheetLinks: NSObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url, url.absoluteString != "about:blank" else { return decisionHandler(.allow) }
         decisionHandler(.cancel)

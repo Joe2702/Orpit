@@ -32,6 +32,15 @@ struct OrpitShortcuts: AppShortcutsProvider {
             shortTitle: "Add to-do",
             systemImageName: "checklist"
         )
+        AppShortcut(
+            intent: StartWorkoutIntent(),
+            phrases: [
+                "Start a workout in \(.applicationName)",
+                "Start my workout in \(.applicationName)",
+            ],
+            shortTitle: "Start workout",
+            systemImageName: "dumbbell"
+        )
     }
 
     static let shortcutTileColor: ShortcutTileColor = .navy

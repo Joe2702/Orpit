@@ -45,3 +45,35 @@
 "Message" = "الرسالة";
 "Sender" = "المُرسِل";
 "The message is empty." = "الرسالة فارغة.";
+
+/* Control Center, the Lock Screen and the Action button */
+"Start workout" = "ابدأ التمرين";
+"Log sleep" = "سجّل النوم";
+"Opens Orpit ready to type what you spent." = "يفتح Orpit جاهزًا لكتابة ما أنفقته.";
+"Starts the workout planned for today, or opens your routines." = "يبدأ تمرين اليوم المخطط، أو يفتح روتيناتك.";
+"Opens Orpit ready to log last night." = "يفتح Orpit جاهزًا لتسجيل نوم الليلة الماضية.";
+"Opens Orpit ready to type a task." = "يفتح Orpit جاهزًا لكتابة مهمة.";
+
+/* Focus */
+"Hide sections" = "إخفاء أقسام";
+"Hides the parts of Orpit you choose while this Focus is on." = "يخفي أجزاء Orpit التي تختارها أثناء تفعيل نمط التركيز هذا.";
+"Hide Money" = "إخفاء المال";
+"Hide Habits" = "إخفاء العادات";
+"Hide Workouts" = "إخفاء التمارين";
+"Hide Sleep" = "إخفاء النوم";
+"Hide To-do lists" = "إخفاء قوائم المهام";
+"Hide Counters" = "إخفاء العدّادات";
+"Money" = "المال";
+"Workouts" = "التمارين";
+"Sleep" = "النوم";
+"To-do lists" = "قوائم المهام";
+"Counters" = "العدّادات";
+"Nothing chosen yet" = "لم تختر شيئًا بعد";
+"Hidden by Focus" = "مخفي أثناء التركيز";
+
+/* Apple Pay */
+"Add Apple Pay payment" = "أضف عملية Apple Pay";
+"Adds a payment made with Apple Pay to Money." = "يضيف عملية دفع تمت عبر Apple Pay إلى المال.";
+"Merchant" = "المتجر";
+"Card" = "البطاقة";
+"Add Apple Pay payment ${amount}" = "أضف عملية Apple Pay ${amount}";

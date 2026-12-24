@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../store';
+import { Hold } from '../../HoldMenu';
 import { api, type RoutineBody } from '../../api';
 import { useGym, useGymActions } from '../../lib/useGym';
 import { useDraft, writeDraft } from '../../lib/gymStore';
@@ -22,11 +23,34 @@ import { Button, CARD, Chevron, Dots, ExerciseMark, FieldLabel, Head, INPUT, LIN
 const tidyDays = (d: string | null | undefined): string => (/^[01]{7}$/.test(d || '') ? d! : '0000000');
 const planned = (r: Pick<WTemplate, 'days'>): boolean => tidyDays(r.days).includes('1');
 
+/** Copying and deleting a routine, from its page or from the list. */
+function useRoutineActions() {
+  const { mutateOpt, haptic, confirm, showToast } = useStore();
+  return {
+    /** Resolves to whether it went. */
+    remove: async (r: WTemplate): Promise<boolean> => {
+      if (isUnsynced(r.id)) {
+        showToast(unsyncedMessage());
+        return false;
+      }
+      if (!(await confirm({ title: t('Delete this routine?'), message: t('Workouts you did with it stay.'), confirmLabel: t('Delete'), danger: true }))) return false;
+      mutateOpt((s) => ({ ...s, wTemplates: s.wTemplates.filter((x) => x.id !== r.id) }), () => api.deleteRoutine(r.id), t('Routine deleted')).catch(() => {});
+      return true;
+    },
+    copy: (r: WTemplate) => {
+      haptic();
+      const body: RoutineBody = { name: t('{name} (copy)', { name: tData(r.name) }), catId: r.catId, dur: r.dur, intensity: r.intensity, items: r.items ?? null, plan: r.plan ?? null, days: null, note: r.note ?? null };
+      mutateOpt((s) => ({ ...s, wTemplates: [...s.wTemplates, { ...body, id: 'tmp_r' + Date.now() }] }), () => api.addRoutine(body), t('Routine copied')).catch(() => {});
+    },
+  };
+}
+
 /** Every routine, in the order they're done, each one tap from starting. */
 export function WRoutines() {
   const { state, go, mutateOpt, haptic, open, confirm } = useStore();
   const { f, custom, workouts } = useGym();
   const { start } = useGymActions();
+  const actions = useRoutineActions();
   const [moving, setMoving] = useState(false);
   const all = state!.wTemplates;
   const mine = all.filter(isRoutine);
@@ -46,6 +70,18 @@ export function WRoutines() {
     const last = lastDone(r, workouts);
     const c = state!.wCats.find((x) => x.id === r.catId);
     return (
+      <Hold
+        items={() =>
+          moving
+            ? []
+            : [
+                { label: t('Start'), icon: 'play', run: () => start({ routine: r }) },
+                { label: t('Edit'), icon: 'edit', run: () => go('wroutineEdit', { id: r.id }) },
+                { label: t('Duplicate'), icon: 'copy', run: () => actions.copy(r) },
+                { label: t('Delete'), icon: 'delete', danger: true, run: () => void actions.remove(r) },
+              ]
+        }
+      >
       <div style={{ ...CARD, display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px 4px 4px', paddingInline: '4px 12px' }}>
         <Pressable onClick={() => !moving && go('wroutine', { id: r.id })} className="pressRow" style={{ flex: 1, minWidth: 0, display: 'block', padding: '12px 12px', borderRadius: 'calc(var(--r-md) * var(--sq))', textAlign: 'start', cursor: 'pointer' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -61,6 +97,7 @@ export function WRoutines() {
           <Pressable onClick={() => start({ routine: r })} aria-label={t('Start {name}', { name: tData(r.name) })} className="press92" style={{ height: 44, padding: '0 16px', flex: 'none', borderRadius: 'var(--r-pill)', background: 'color-mix(in srgb, var(--indigo) 12%, transparent)', color: 'var(--indigo)', fontSize: 'var(--t-foot)', fontWeight: 700, cursor: 'pointer' }}>{t('Start')}</Pressable>
         )}
       </div>
+      </Hold>
     );
   };
 
@@ -157,9 +194,10 @@ function Items({ items, onOpen }: { items: RoutineItem[]; onOpen?: (key: string)
 
 /** One routine: what's in it, how it's gone, and the button that starts it. */
 export function WRoutine() {
-  const { state, screenData, go, back, open, confirm, mutateOpt, showToast, haptic } = useStore();
+  const { state, screenData, go, back, open } = useStore();
   const { f, workouts, custom, history } = useGym();
   const { start, logPast } = useGymActions();
+  const actions = useRoutineActions();
   // Just made, its stand-in id is replaced by the server's; its name finds it then.
   const r = state!.wTemplates.find((x) => x.id === screenData?.id) ?? [...state!.wTemplates].reverse().find((x) => screenData?.name && x.name === screenData.name);
   if (!r)
@@ -171,15 +209,10 @@ export function WRoutine() {
     );
   const done = workouts.filter((w) => doneWith(w, r)).sort((a, b) => b.ts - a.ts);
   const del = async () => {
-    if (isUnsynced(r.id)) return showToast(unsyncedMessage());
-    if (!(await confirm({ title: t('Delete this routine?'), message: t('Workouts you did with it stay.'), confirmLabel: t('Delete'), danger: true }))) return;
-    mutateOpt((s) => ({ ...s, wTemplates: s.wTemplates.filter((x) => x.id !== r.id) }), () => api.deleteRoutine(r.id), t('Routine deleted')).catch(() => {});
-    back();
+    if (await actions.remove(r)) back();
   };
   const copy = () => {
-    haptic();
-    const body: RoutineBody = { name: t('{name} (copy)', { name: tData(r.name) }), catId: r.catId, dur: r.dur, intensity: r.intensity, items: r.items ?? null, plan: r.plan ?? null, days: null, note: r.note ?? null };
-    mutateOpt((s) => ({ ...s, wTemplates: [...s.wTemplates, { ...body, id: 'tmp_r' + Date.now() }] }), () => api.addRoutine(body), t('Routine copied')).catch(() => {});
+    actions.copy(r);
     go('wroutines');
   };
   return (

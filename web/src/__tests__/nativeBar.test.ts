@@ -78,7 +78,9 @@ describe('the two sides agree', () => {
     const name = /jsName = "(\w+)"/.exec(swift)?.[1];
     expect(ts).toContain(`registerPlugin<OrbitGlassPlugin>('${name}')`);
     const native = [...swift.matchAll(/CAPPluginMethod\(name: "(\w+)"/g)].map((m) => m[1]).sort();
-    const asked = [...new Set([...ts.matchAll(/OrbitGlass\.(\w+)\(/g)].map((m) => m[1]))].sort();
+    const asked = [...new Set([...ts.matchAll(/OrbitGlass\.(\w+)\(/g)].map((m) => m[1]))].filter((x) => x !== 'addListener').sort();
     expect(asked).toEqual(native);
+    const said = /notifyListeners\("(\w+)"/.exec(swift)?.[1];
+    expect(ts).toContain(`OrbitGlass.addListener('${said}'`);
   });
 });
