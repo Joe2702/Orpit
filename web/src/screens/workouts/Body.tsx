@@ -9,6 +9,7 @@ import { ScrubChart } from '../../lib/ScrubChart';
 import { StickySave } from '../../StickySave';
 import { ChartCard, SectionLabel, Segmented } from '../../ui';
 import type { BodyLog, BodyMeasure } from '../../types';
+import { useSaved, useUnsaved } from '../../lib/unsaved';
 import { date, t } from '../../i18n';
 import { Button, CARD, FieldLabel, Head, INPUT, Nothing, Page, Plus, RoundButton, Row } from './bits';
 
@@ -88,6 +89,13 @@ export function WBodyLog() {
     return Object.fromEntries(MEASURES.map((m) => [m, l?.m[m] != null ? String(measureShown(m, l.m[m]!, f.unit)) : ''])) as Record<BodyMeasure, string>;
   };
   const [v, setV] = useState(() => typed(day));
+  /** What was filled in here, and isn't kept yet. */
+  const mine = () => {
+    const kept = typed(day);
+    return Object.fromEntries(MEASURES.filter((m) => v[m].trim() !== kept[m]).map((m) => [m, v[m]]));
+  };
+  useUnsaved([mine()]);
+  const saved = useSaved();
   const [more, setMore] = useState(() => MEASURES.slice(2).some((m) => logs.some((l) => l.m[m] != null)));
   const before = (m: BodyMeasure): string => {
     const l = logs.filter((x) => x.m[m] != null && x.day < day).sort((a, b) => (a.day < b.day ? 1 : -1))[0];
@@ -109,11 +117,13 @@ export function WBodyLog() {
     }
     haptic();
     mutateOpt((s) => ({ ...s, body: [...(s.body ?? []).filter((l) => l.day !== day), { day, m }] }), () => api.saveBody(day, m), t('Saved')).catch(() => {});
+    saved();
     back();
   };
   const del = async () => {
     if (!(await confirm({ title: t('Delete this day’s measurements?'), confirmLabel: t('Delete'), danger: true }))) return;
     mutateOpt((s) => ({ ...s, body: (s.body ?? []).filter((l) => l.day !== day) }), () => api.deleteBody(day), t('Deleted')).catch(() => {});
+    saved();
     back();
   };
   const field = (m: BodyMeasure) => (
@@ -134,7 +144,8 @@ export function WBodyLog() {
         onChange={(e) => {
           if (!e.target.value) return;
           setDay(e.target.value);
-          setV(typed(e.target.value));
+          // Picking the day last keeps the figures already typed.
+          setV({ ...typed(e.target.value), ...mine() });
         }}
         style={{ ...INPUT, marginBottom: 20 }}
       />

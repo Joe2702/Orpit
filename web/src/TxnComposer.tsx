@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from './store';
-import { useUnsaved } from './lib/unsaved';
+import { useSaved, useUnsaved } from './lib/unsaved';
 import { api } from './api';
 import { isPay } from './lib/ledger';
 import { dayKey, fmtClock, fmtDate, money, moneySymbol } from './lib/format';
@@ -73,9 +73,6 @@ export function TxnComposer({
   // Only used when creating: an existing transaction manages its receipt
   // directly through ReceiptField, which uploads on the spot.
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
-  // Looking at Income or another category on the way isn't something to lose.
-  useUnsaved([amount, date, note, !!newPhoto]);
-
   const isTransfer = kind === 'transfer';
   // The currency beside the amount being typed: raised, before the figure, in
   // English; on the baseline after it, a space away, in Arabic.
@@ -87,6 +84,10 @@ export function TxnComposer({
   );
   const income = kind === 'income';
   const cat = isTransfer ? 'Transfer' : income ? incCat : exCat;
+  // Looking at Income or another category on the way to a new one isn't
+  // something to lose; filing one that's already there elsewhere is.
+  useUnsaved([amount, date, note, !!newPhoto, edit ? [kind, refund, cat, accId, isTransfer && toAccId] : null]);
+  const saved = useSaved();
   const fromAcc = accounts.find((a) => a.id === accId);
   const toAcc = accounts.find((a) => a.id === toAccId);
   // Two accounts, both real, and not the same one.
@@ -117,7 +118,11 @@ export function TxnComposer({
   };
 
   // Leaving: a sheet closes where it was opened; the screen goes to the list.
-  const leave = () => (inSheet ? closeSheet() : go('ftxns', back ?? null));
+  const leave = () => {
+    if (inSheet) return closeSheet();
+    saved();
+    go('ftxns', back ?? null);
+  };
 
   const save = async () => {
     const amt = parseFloat(amount || '0');

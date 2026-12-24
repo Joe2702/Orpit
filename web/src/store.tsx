@@ -34,6 +34,7 @@ import { forgetWidgetQueue } from './lib/widgetQueue';
 import { forgetLive } from './lib/liveSync';
 import { forgetPhone } from './lib/phone';
 import { isIOS } from './lib/platform';
+import { discardQuestion, pageGuard } from './lib/unsaved';
 import { AccountNeededError, bootGuest, endGuest, guestMode, guestOwner, isGuest, parkGuest, readGuestState, recoverGuest, startGuest as beginGuest } from './lib/guest';
 import { importPlan, uploadGuest, withGuestPrefs } from './lib/guestImport';
 import type { AppState, Range } from './types';
@@ -188,6 +189,8 @@ interface StoreCtx {
   jump: (s: Screen, data?: any) => void;
   open: (s: SheetKind, data?: any) => void;
   closeSheet: () => void;
+  /** Whether the page's own form holds something unsaved: leaving then asks first (lib/unsaved). */
+  tellPage: (unsaved: boolean) => void;
   setRange: (r: Range) => void;
   setEmptyMode: (b: boolean) => void;
   // Pass `undo` to offer an Undo action in the toast, 'lock' for a padlock
@@ -605,7 +608,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [confirmState, setConfirmState] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
   const confirm = useCallback(
-    (opts: ConfirmOpts) => new Promise<boolean>((resolve) => setConfirmState({ ...opts, resolve })),
+    (opts: ConfirmOpts) =>
+      new Promise<boolean>((resolve) =>
+        setConfirmState((cur) => {
+          // One question at a time: the one it takes the place of gets its "no".
+          cur?.resolve(false);
+          return { ...opts, resolve };
+        })
+      ),
     []
   );
   const [passwordState, setPasswordState] = useState<(PasswordOpts & { resolve: (v: boolean) => void }) | null>(null);
@@ -1170,31 +1180,55 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const hist = useRef<{ s: Screen; data: any }[]>([]);
   const cur = useRef<{ s: Screen; data: any }>({ s: screen, data: screenData });
   cur.current = { s: screen, data: screenData };
-  const go = useCallback((s: Screen, data: any = null) => {
-    hist.current = nextHistory(hist.current, cur.current, s) as { s: Screen; data: any }[];
-    setScreenData(data);
-    setScreen(s);
-    setSheet(null);
-  }, []);
-  const jump = useCallback((s: Screen, data: any = null) => {
-    hist.current = deepStack(s) as { s: Screen; data: any }[];
-    setScreenData(data);
-    setScreen(s);
-    setSheet(null);
-  }, []);
-  const back = useCallback(() => {
-    // A new array rather than pop(): the screen transitions compare the stack
-    // before and after to tell a pop from a push.
-    const prev = hist.current[hist.current.length - 1];
-    hist.current = hist.current.slice(0, -1);
-    setScreenData(prev ? prev.data : null);
-    setScreen(prev ? prev.s : 'home');
-    setSheet(null);
-  }, []);
-  const open = useCallback((s: SheetKind, data: any = null) => {
-    setSheetData(data);
-    setSheet(s);
-  }, []);
+  // With something typed on the page that isn't saved, every way off it (Back,
+  // a swipe, a tab, a widget) asks first.
+  const [page] = useState(() =>
+    pageGuard(
+      () => {
+        const q = discardQuestion();
+        return confirm({ title: q.title, message: q.message, confirmLabel: q.discard, cancelLabel: q.keep, danger: true });
+      },
+      () => closeConfirm(false)
+    )
+  );
+  const move = useCallback(
+    (s: Screen, data: any, stack: () => { s: string; data: unknown }[]) => {
+      const to = () => {
+        hist.current = stack() as { s: Screen; data: any }[];
+        setScreenData(data);
+        setScreen(s);
+        setSheet(null);
+      };
+      // The same page again (the widget's "Add expense" while adding one) stays as it is.
+      const about = (d: any) => d?.edit?.id ?? d?.id ?? null;
+      if (s === cur.current.s && about(data) === about(cur.current.data)) to();
+      else page.leave(to);
+    },
+    [page]
+  );
+  const go = useCallback((s: Screen, data: any = null) => move(s, data, () => nextHistory(hist.current, cur.current, s)), [move]);
+  const jump = useCallback((s: Screen, data: any = null) => move(s, data, () => deepStack(s)), [move]);
+  const back = useCallback(
+    () =>
+      page.leave(() => {
+        // A new array rather than pop(): the screen transitions compare the stack
+        // before and after to tell a pop from a push.
+        const prev = hist.current[hist.current.length - 1];
+        hist.current = hist.current.slice(0, -1);
+        setScreenData(prev ? prev.data : null);
+        setScreen(prev ? prev.s : 'home');
+        setSheet(null);
+      }),
+    [page]
+  );
+  const open = useCallback(
+    (s: SheetKind, data: any = null) =>
+      page.after(() => {
+        setSheetData(data);
+        setSheet(s);
+      }),
+    [page]
+  );
   // Calm, never an error: what it would do, and the way to it. Sign-in comes
   // back here (finishAuth) and brings the phone's entries along.
   const needAccount = useCallback(async () => {
@@ -1250,6 +1284,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     jump,
     open,
     closeSheet,
+    tellPage: page.tell,
     setRange,
     rangeOffset,
     setRangeOffset,
