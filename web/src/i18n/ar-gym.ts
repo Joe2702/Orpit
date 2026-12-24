@@ -220,6 +220,12 @@ export const AR_GYM: Dict = {
   "Add exercises": "إضافة حركات",
   "Add an exercise first": "أضف حركة أولًا",
   "No workout going": "لا يوجد تمرين جارٍ",
+  // On the Lock Screen and the watch
+  "Set {n} of {total}": "المجموعة {n} من {total}",
+  "All sets done": "أنهيت كل المجموعات",
+  "Finish it in Orpit": "أنهِه في Orpit",
+  "Open Orpit to type this set": "افتح Orpit لكتابة هذه المجموعة",
+  "Start one in Orpit on your iPhone.": "ابدأ واحدًا في Orpit على iPhone.",
   "Start one and every set you tick is kept here, even if the app closes.": "ابدأ تمرينًا وتُحفظ هنا كل مجموعة تعلّم عليها، حتى لو أُغلق التطبيق.",
   "Throw this workout away?": "التخلص من هذا التمرين؟",
   "{n} sets you ticked are deleted.": { one: "ستُحذف مجموعة أتممتها.", two: "ستُحذف مجموعتان أتممتهما.", few: "ستُحذف {n} مجموعات أتممتها.", many: "ستُحذف {n} مجموعة أتممتها.", other: "ستُحذف {n} مجموعة أتممتها." },

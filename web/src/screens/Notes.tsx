@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { useStore } from '../store';
 import { BackButton, Pressable, SectionLabel } from '../ui';
 import { IconChevron } from '../icons';
+import { Hold } from '../HoldMenu';
+import { useItemMenus } from '../lib/itemMenus';
 import { Glyph } from '../lib/appIcons';
 import { dayKey } from '../lib/format';
 import { dotHex, fontCss, inkHex, pageTree, paperHex } from '../lib/pages';
@@ -64,8 +66,10 @@ function Swatch({ p, day }: { p: Pick<PageMeta, 'paper' | 'ink' | 'typeface'> | 
 /** One page in a list: its day, how long it is, and how it starts. */
 function PageRow({ p, last }: { p: PageMeta; last: boolean }) {
   const { go } = useStore();
+  const menus = useItemMenus();
   const at = new Date(`${p.day}T12:00:00`);
   return (
+    <Hold items={() => menus.page(p)}>
     <Pressable block onClick={() => go('page', { day: p.day })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
       <Swatch p={p} day={p.day} />
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -79,6 +83,7 @@ function PageRow({ p, last }: { p: PageMeta; last: boolean }) {
       </div>
       <IconChevron />
     </Pressable>
+    </Hold>
   );
 }
 

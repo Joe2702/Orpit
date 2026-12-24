@@ -17,7 +17,8 @@ import { SyncStatus } from './SyncStatus';
 import { Chooser } from './sheets/Chooser';
 import { MoneyWatcher } from './MoneyWatcher';
 import { GymBar, GymWatcher, RestBar } from './GymWatcher';
-import { useGoing } from './lib/gymStore';
+import { readDraft, useGoing } from './lib/gymStore';
+import { nextRoutine } from './lib/training';
 import { BadgeWatcher } from './BadgeWatcher';
 import { Glyph } from './lib/appIcons';
 import { LockScreen } from './LockScreen';
@@ -32,24 +33,29 @@ import { Wordmark } from './Wordmark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
-import { ROOTS, backStep, tourBack } from './lib/nav';
+import { ROOTS, backStep, tourBack, sectionOf } from './lib/nav';
 import { TEXT_DEFAULT, applyScale, effectiveScale, lastChoice, lastPhoneScale, phoneScale, rememberChoice, splitScale } from './lib/textScale';
 import { plusAction, type PlusAction } from './lib/plus';
-import { enabled } from './lib/modules';
+import { enabled, focusNow } from './lib/modules';
 import { reducedMotion } from './Motion';
 import { connectivity, subscribe as subscribeConnectivity, OfflineQueuedError } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
 import { coverOf, paintBars } from './lib/systemBars';
 import { dayKey } from './lib/format';
 import { updateWidget } from './lib/widget';
+import { followFocus, syncPhone } from './lib/phone';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
 import { isIOS } from './lib/platform';
 import { useNativeBar } from './lib/nativeBar';
+import TabLens, { type TabCell } from './TabLens';
 import { QuestionBox } from './QuestionBox';
+import { HoldMenu } from './HoldMenu';
+import { drawn } from './lib/hold';
 import { NativeSheet, overSheet, useNativeQuestion, useNativeSheets, useSheetCover } from './lib/nativeSheet';
 import type { AppState, Todo } from './types';
 import { noteBankHeard } from './lib/bankSetup';
-import { syncSms, importBankTexts, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
+import { notePay, payRow } from './lib/applePay';
+import { ratesFor, syncSms, importBankTexts, removeDeclined, smsEnabled, ensureLiveSms, onSmsArrived, SMS_CHANGED } from './lib/smsSync';
 import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
@@ -111,6 +117,7 @@ const LOAD = {
   SmsFoundSheet: () => import('./sheets/SmsFoundSheet'),
   BankAskSheet: () => import('./sheets/BankAskSheet'),
   IosBankSheet: () => import('./sheets/IosBankSheet'),
+  ApplePaySheet: () => import('./sheets/ApplePaySheet'),
 };
 function warmLazyScreens(): void {
   Object.values(LOAD).forEach((load) => load().catch(() => {}));
@@ -194,6 +201,7 @@ const GoalSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ defau
 const RecurringSheet = lazy(loadFresh(() => LOAD.FinanceSheets().then((m) => ({ default: m.RecurringSheet }))));
 const SmsFoundSheet = lazy(loadFresh(() => LOAD.SmsFoundSheet().then((m) => ({ default: m.SmsFoundSheet }))));
 const BankAskSheet = lazy(loadFresh(() => LOAD.BankAskSheet().then((m) => ({ default: m.BankAskSheet }))));
+const ApplePaySheet = lazy(loadFresh(() => LOAD.ApplePaySheet().then((m) => ({ default: m.ApplePaySheet }))));
 const IosBankSheet = lazy(loadFresh(() => LOAD.IosBankSheet().then((m) => ({ default: m.IosBankSheet }))));
 const WCatsSheet = lazy(loadFresh(() => LOAD.CategorySheets().then((m) => ({ default: m.WCatsSheet }))));
 const WCatSheet = lazy(loadFresh(() => LOAD.CategorySheets().then((m) => ({ default: m.WCatSheet }))));
@@ -424,6 +432,8 @@ function SheetBody() {
       return <BankAskSheet />;
     case 'iosBank':
       return <IosBankSheet />;
+    case 'applePay':
+      return <ApplePaySheet />;
     default:
       return null;
   }
@@ -508,8 +518,8 @@ function plusLabel(plus: PlusAction): string {
 
 /**
  * The tab bar, in liquid glass: the four tabs in one floating capsule and
- * + in a bubble of its own. A glass droplet sits behind the current tab and
- * stretches as it slides to the next. Scrolling down folds the capsule into a
+ * + in a bubble of its own. The current tab sits on a pill that swells into a
+ * magnifying bubble on its way to the next (TabLens). Scrolling down folds the capsule into a
  * single bubble showing where you are, so more of the screen shows; scrolling
  * up, or tapping the bubble, opens it again.
  */
@@ -528,17 +538,18 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const capsule = useRef<HTMLDivElement>(null);
   const shine = useRef<HTMLDivElement>(null);
+  const under = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ x: number; w: number } | null>(null);
-  const [squish, setSquish] = useState(0);
-  // Dragging the droplet along the bar, as on the phone's own tab bar: it
-  // follows the finger, the tab under it lights, and letting go opens that tab.
+  const [cells, setCells] = useState<Omit<TabCell, 'face'>[]>([]);
+  // The bubble is out of its pill, and shows the lit tab itself.
+  const [out, setOut] = useState(false);
+  // Dragging it along the bar, as on the phone's own tab bar: it follows the
+  // finger, the tab under it lights, and letting go opens that tab.
   const [dragX, setDragX] = useState<number | null>(null);
-  // Started off the droplet, it glides to the finger instead of jumping there.
-  const [glide, setGlide] = useState(false);
-  const dragGesture = useRef<{ id: number; x0: number; from: number; on: boolean; over: number } | null>(null);
+  const dragGesture = useRef<{ id: number; x0: number; from: number; on: boolean; over: number; hold: number } | null>(null);
   const justDragged = useRef(false);
   const tabAt = (x: number) => {
-    // The tab whose middle is nearest the droplet's middle.
+    // The tab whose middle is nearest the pill's middle.
     let best = slot < 0 ? 0 : slot;
     let bestD = Infinity;
     tabRefs.current.forEach((el, i) => {
@@ -555,6 +566,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
   const place = React.useCallback(() => {
     const el = slot >= 0 ? tabRefs.current[slot] : null;
     setDrop(el ? { x: el.offsetLeft + 5, w: el.offsetWidth - 10 } : null);
+    setCells(tabRefs.current.filter((x): x is HTMLButtonElement => !!x).map((x) => ({ left: x.offsetLeft, width: x.offsetWidth })));
   }, [slot]);
   React.useLayoutEffect(place, [place, folded]);
   useEffect(() => {
@@ -564,11 +576,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
     ro.observe(el);
     return () => ro.disconnect();
   }, [place]);
-  // A new tab: the droplet squashes and stretches on its way over.
-  const first = useRef(true);
   useEffect(() => {
-    if (first.current) first.current = false;
-    else setSquish((n) => n + 1);
     setFolded(false);
   }, [slot, screen]);
 
@@ -596,13 +604,47 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
     else go(s);
   };
 
-  // On an iPhone with Liquid Glass the phone draws this bar, following this one.
+  // On an iPhone with Liquid Glass this is Apple's own bar, following this one.
   const bar = useRef<HTMLDivElement>(null);
-  useNativeBar(bar, { names: tabs.map((x) => t(x.label)), slot, folded, drag: dragX });
+  useNativeBar(bar, { names: tabs.map((x) => t(x.label)), slot, folded, pick: (i) => tabs[i] && pick(tabs[i].s)() });
+
+  /** The finger is down, wherever on the bar: from here it holds the bubble. */
+  const grab = (g: NonNullable<typeof dragGesture.current>, el: HTMLElement) => {
+    window.clearTimeout(g.hold);
+    g.on = true;
+    try {
+      el.setPointerCapture(g.id);
+    } catch {
+      /* already gone */
+    }
+  };
+  const drag = (g: NonNullable<typeof dragGesture.current>, dx: number) => {
+    const els = tabRefs.current.filter((el): el is HTMLButtonElement => !!el);
+    const ends = [els[0], els[els.length - 1]].map((el) => (el ? el.offsetLeft + 5 : 5));
+    const x = Math.max(Math.min(...ends) - 6, Math.min(Math.max(...ends) + 6, g.from + dx));
+    const over = tabAt(x);
+    if (over !== g.over) {
+      g.over = over;
+      haptic(4);
+    }
+    setDragX(x);
+  };
 
   const spring = 'cubic-bezier(.3,1.2,.5,1)';
+  const face = (label: string, path: React.ReactNode, active: boolean) => (
+    <>
+      <svg width="22" height="22" viewBox="0 0 24 24" style={{ flex: 'none', fill: 'none', stroke: 'currentColor', strokeWidth: active ? 2.2 : 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', filter: 'drop-shadow(var(--glass-label-glow))' }} aria-hidden>
+        {path}
+      </svg>
+      {/* Tab labels stop growing at 12px, as iOS's don't follow Dynamic
+          Type either: four tabs share about 60px each at 360px, and the
+          Arabic "Trends" lost its first letter at the largest sizes. The
+          zoom layer still scales them; the root-font layer doesn't. */}
+      {!folded && <span style={{ fontSize: 'min(var(--t-cap2), 12px)', fontWeight: active ? 700 : 500, letterSpacing: '.01em', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+    </>
+  );
   const tab = (i: number, label: string, path: React.ReactNode, onClick: () => void) => {
-    const active = dragX != null ? dragGesture.current?.over === i : slot === i;
+    const active = !out && slot === i;
     const shown = !folded || i === shownWhenFolded;
     return (
       <Pressable
@@ -615,7 +657,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
         className="press92"
         role="tab"
         aria-label={label}
-        aria-selected={active}
+        aria-selected={slot === i}
         aria-hidden={!shown}
         style={{
           flex: shown ? '1 1 0%' : '0 0 0px',
@@ -630,17 +672,10 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           cursor: 'pointer',
           color: active ? 'var(--indigo)' : 'var(--text)',
           textShadow: 'var(--glass-label-glow)',
-          transition: `flex .45s ${spring}, opacity .25s, color .2s`,
+          transition: `flex .45s ${spring}, opacity .25s${out ? '' : ', color .2s'}`,
         }}
       >
-        <svg width="22" height="22" viewBox="0 0 24 24" style={{ flex: 'none', fill: 'none', stroke: 'currentColor', strokeWidth: active ? 2.2 : 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', filter: 'drop-shadow(var(--glass-label-glow))' }} aria-hidden>
-          {path}
-        </svg>
-        {/* Tab labels stop growing at 12px, as iOS's don't follow Dynamic
-            Type either: four tabs share about 60px each at 360px, and the
-            Arabic "Trends" lost its first letter at the largest sizes. The
-            zoom layer still scales them; the root-font layer doesn't. */}
-        {!folded && <span style={{ fontSize: 'min(var(--t-cap2), 12px)', fontWeight: active ? 700 : 500, letterSpacing: '.01em', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+        {face(label, path, active)}
       </Pressable>
     );
   };
@@ -665,16 +700,29 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
               justDragged.current = false;
             }
           }}
+          onClick={(e) => {
+            // Where the bubble is, the tabs have a hole.
+            if (out && !(e.target as HTMLElement).closest('[role=tab]') && drop) {
+              const to = tabs[tabAt(e.clientX - e.currentTarget.getBoundingClientRect().left - drop.w / 2)];
+              if (to) pick(to.s)();
+            }
+          }}
           onPointerDown={(e) => {
             // A touch drag ends with no click, so a new press starts clean;
             // otherwise the next tap would be the one swallowed.
             justDragged.current = false;
             if (folded || !drop) return;
-            // Pressed off the droplet, it comes to sit under the finger.
-            const at = e.clientX - e.currentTarget.getBoundingClientRect().left;
+            // Pressed off the pill, it comes to sit under the finger.
+            const el = e.currentTarget;
+            const at = e.clientX - el.getBoundingClientRect().left;
             const held = at >= drop.x && at <= drop.x + drop.w;
-            setGlide(!held);
-            dragGesture.current = { id: e.pointerId, x0: e.clientX, from: held ? drop.x : at - drop.w / 2, on: false, over: slot };
+            const g = { id: e.pointerId, x0: e.clientX, from: held ? drop.x : at - drop.w / 2, on: false, over: slot, hold: 0 };
+            g.hold = window.setTimeout(() => {
+              if (dragGesture.current !== g || g.on) return;
+              grab(g, el);
+              drag(g, 0);
+            }, 160);
+            dragGesture.current = g;
           }}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
@@ -683,30 +731,13 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
             if (!g || g.id !== e.pointerId || !drop) return;
             const dx = e.clientX - g.x0;
             if (!g.on && Math.abs(dx) < 8) return;
-            if (!g.on) {
-              g.on = true;
-              try {
-                e.currentTarget.setPointerCapture(e.pointerId);
-              } catch {
-                /* already gone */
-              }
-            }
-            const els = tabRefs.current.filter((el): el is HTMLButtonElement => !!el);
-            const min = els.length ? els[0].offsetLeft + 5 : 5;
-            const max = els.length ? els[els.length - 1].offsetLeft + 5 : 5;
-            const lo = Math.min(min, max);
-            const hi = Math.max(min, max);
-            const x = Math.max(lo - 6, Math.min(hi + 6, g.from + dx));
-            const over = tabAt(x);
-            if (over !== g.over) {
-              g.over = over;
-              haptic(4);
-            }
-            setDragX(x);
+            if (!g.on) grab(g, e.currentTarget);
+            drag(g, dx);
           }}
           onPointerUp={(e) => {
             const g = dragGesture.current;
             dragGesture.current = null;
+            window.clearTimeout(g?.hold);
             if (!g || g.id !== e.pointerId || !g.on) return;
             justDragged.current = true;
             setDragX(null);
@@ -714,6 +745,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
             if (to && g.over !== slot) go(to.s);
           }}
           onPointerCancel={() => {
+            window.clearTimeout(dragGesture.current?.hold);
             dragGesture.current = null;
             setDragX(null);
           }}
@@ -723,44 +755,16 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           {/* Glass layers are siblings, never nested: glass inside glass sees nothing behind. */}
           <div className="glass" data-lens="bar" style={{ position: 'absolute', inset: 0, borderRadius: 31 }} />
           <div
-            aria-hidden
-            className="glass-rim"
-            data-lens="drop"
-            style={{
-              position: 'absolute',
-              top: 5,
-              bottom: 5,
-              left: 0,
-              width: drop?.w ?? 0,
-              borderRadius: 'var(--r-pill)',
-              transform: `translateX(${dragX ?? drop?.x ?? 0}px)${dragX != null ? ' scale(1.08)' : ''}`,
-              opacity: folded || !drop ? 0 : 1,
-              backdropFilter: 'blur(3px) saturate(150%)',
-              WebkitBackdropFilter: 'blur(3px) saturate(150%)',
-              transition: dragX != null ? `${glide ? 'transform .14s ease-out, ' : ''}width .4s ${spring}, opacity .25s` : `transform .55s cubic-bezier(.3,1.35,.45,1), width .4s ${spring}, opacity .25s`,
-              pointerEvents: 'none',
-            }}
-          >
-            <div
-              key={squish}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                borderRadius: 'inherit',
-                background: 'var(--glass-drop)',
-                boxShadow: 'inset 0 0 10px var(--glass-drop-glow), 0 4px 14px -6px rgba(10,12,30,.4)',
-                animation: squish ? 'squish .55s cubic-bezier(.3,1.2,.4,1)' : undefined,
-              }}
-            />
-          </div>
-          <div
             ref={shine}
             aria-hidden
             style={{ position: 'absolute', inset: 0, borderRadius: 31, pointerEvents: 'none', background: 'radial-gradient(110px 70px at var(--mx, 30%) 10%, var(--glass-shine), transparent 70%)' }}
           />
-          <div style={{ position: 'relative', display: 'flex', height: '100%', borderRadius: 31, overflow: 'hidden' }}>
-            {tabs.map((x, i) => tab(i, t(x.label), x.path, pick(x.s)))}
-          </div>
+          {/* The pill goes under the tabs and the bubble over them. */}
+          <TabLens x={dragX ?? drop?.x ?? 0} w={drop?.w ?? 0} held={dragX != null} hidden={folded || !drop} under={under} onOut={setOut} cells={cells.flatMap((c, i) => (tabs[i] ? [{ ...c, face: face(t(tabs[i].label), tabs[i].path, true) }] : []))}>
+            <div ref={under} style={{ position: 'relative', display: 'flex', height: '100%', borderRadius: 31, overflow: 'hidden' }}>
+              {tabs.map((x, i) => tab(i, t(x.label), x.path, pick(x.s)))}
+            </div>
+          </TabLens>
         </div>
         {/* Add: the primary action, in its own bubble. */}
         <Pressable
@@ -1046,12 +1050,24 @@ export function App() {
     key: pageKey,
   });
 
+  // A Focus on the phone can hide sections ("Hide Money" in Work). A page of
+  // one it has just hidden makes way for Today.
+  const hiddenNow = focusNow();
+  useEffect(followFocus, []);
+  useEffect(() => {
+    const section = sectionOf(screen);
+    if (authed && section && hiddenNow.has(section)) go('home');
+  }, [hiddenNow, screen, authed, go]);
+
   // Keep the home-screen widget's summary current. Writing on every state
   // change is cheap (one small string) and means the value is already correct
   // when the activity refreshes the widget on its way to the background.
   useEffect(() => {
     updateWidget(state);
-  }, [state]);
+    // The app icon's choices and the phone's search, once a run of changes is over.
+    const id = setTimeout(() => syncPhone(state), 1500);
+    return () => clearTimeout(id);
+  }, [state, hiddenNow]);
 
   // ---- Bank messages ----
   // Read the phone's inbox on launch, on every return to the foreground, and
@@ -1284,6 +1300,8 @@ export function App() {
   // run once more when it ends rather than wait for the next resume.
   const widgetAgain = useRef(false);
   const widgetRun = useRef<(() => void) | null>(null);
+  const guestNow = useRef(store.guest);
+  guestNow.current = store.guest;
   // The first state from the cache may be out of date (a habit ticked on the
   // website since); habit actions wait for the server's.
   const cachedOnlyNow = useRef(store.cachedOnly);
@@ -1294,6 +1312,10 @@ export function App() {
     // A list made for a task said to Siri when there were none, so the next
     // task in the same run goes into it rather than a second new list.
     let madeList: string | null = null;
+    // Each answer is read by the next step at once. The screen only has it a
+    // moment later, and a payment and the bank's text about it often wait
+    // here together: read against the older state, both would be counted.
+    const seen = (s: AppState) => (liveState.current = s);
     // `opId` is the same on every try of an action, so the server applies it
     // once even if the app died before hearing back (lib/widgetQueue.ts).
     const apply = async (step: Exclude<Step, { do: 'skip' }>, opId: string) => {
@@ -1308,14 +1330,27 @@ export function App() {
       } else if (step.do === 'txn') {
         const { body } = step;
         const tmp = { id: `tmp_${body.ts}`, ...body, amount: -body.amount, toAccId: null, adjust: false, photo: false };
-        await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(body, opId));
+        await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(body, opId).then(seen));
       } else if (step.do === 'sms') {
         // A bank text from the Shortcuts automation: read and saved like one
         // from Android's inbox; the server drops one it already has.
         if (!cur) throw new Error('No state');
         noteBankHeard(step.ts);
         const r = await importBankTexts(cur, [{ sender: step.sender, body: step.text, ts: step.ts }], (items) => api.importSms(items), (base) => api.fx(base));
-        if (r.state) applyState(r.state);
+        if (r.state) applyState(seen(r.state));
+      } else if (step.do === 'pay') {
+        // An Apple Pay payment: with a bank's card, saved like that bank's
+        // texts, so the text about it isn't counted again; else as typed.
+        if (!cur) throw new Error('No state');
+        const { payment } = step;
+        const home = cur.profile.currency || 'EGP';
+        const { row, entry } = payRow(cur, payment, await ratesFor(home, [payment.currency ?? home], (base) => api.fx(base)));
+        if (row && !guestNow.current) applyState(seen(await api.importSms([row])));
+        else {
+          const tmp = { id: `tmp_${entry.ts}`, ...entry, amount: -entry.amount, toAccId: null, adjust: false, photo: false };
+          await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(entry, opId).then(seen));
+        }
+        notePay(payment);
       } else {
         let listId = step.listId ?? madeList;
         if (!listId) {
@@ -1384,15 +1419,56 @@ export function App() {
     // habit actions that waited for it.
   }, [authed, store.cachedOnly, mutateOpt, applyState, showToast]);
 
+  // ---- The sheet: springs up, follows a pull, springs away ----
+  // A closed sheet stays on screen while it slides away, showing the store as
+  // it was the moment it closed, then unmounts. Opening another mid-slide
+  // catches the same panel and brings it back up.
+  const [shownSheet, setShownSheet] = useState<SheetKind>(sheet);
+  const [leaving, setLeaving] = useState(false);
+  // Opened again while sliding away, it starts afresh: the same kind of sheet
+  // for another entry mustn't keep the form it showed for the last one.
+  const [sheetGen, setSheetGen] = useState(0);
+  if (sheet && (sheet !== shownSheet || leaving)) {
+    if (leaving) setSheetGen((g) => g + 1);
+    setShownSheet(sheet);
+    setLeaving(false);
+  } else if (!sheet && shownSheet && !leaving) setLeaving(true);
+  const openStore = useRef(store);
+  if (sheet) openStore.current = store;
+  const sheetExited = useCallback(() => {
+    setShownSheet(null);
+    setLeaving(false);
+  }, []);
+  const sheetPanel = useRef<HTMLDivElement>(null);
+  const sheetBody = useRef<HTMLDivElement>(null);
+  const sheetBackdrop = useRef<HTMLDivElement>(null);
+  // On an iPhone with Liquid Glass the phone draws the sheet (lib/nativeSheet).
+  const { on: nativeSheets, known: sheetsKnown } = useNativeSheets(!shownSheet && !sheet);
+  useSheetCover(nativeSheets, locked && authed);
+  const detents = !!shownSheet && DETENT_SHEETS.has(shownSheet);
+  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !nativeSheets && !!sheet, { detents, onExited: sheetExited });
+  const sheetContent = (
+    <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
+      <Suspense fallback={null}>
+        <SheetBody />
+      </Suspense>
+    </StoreSnapshot>
+  );
+
+  // Questions too: the phone's own box, over the page or over a sheet.
+  const question = confirmState && { title: confirmState.title, message: confirmState.message, yes: confirmState.confirmLabel || t('Delete'), no: confirmState.cancelLabel || t('Cancel'), danger: confirmState.danger !== false };
+  const nativeQuestion = useNativeQuestion(nativeSheets, question, closeConfirm);
+
   // ---- Home-screen shortcuts ----
   // A cold start arrives before the session is restored, so the action waits
-  // for `ready` rather than firing at a screen that isn't mounted yet.
+  // for `ready` rather than firing at a screen that isn't mounted yet, and for
+  // the phone to say whether it draws the sheets.
   const [shortcut, setShortcut] = useState<ShortcutTarget | null>(null);
   useEffect(() => {
     return listenForShortcuts(setShortcut);
   }, []);
   useEffect(() => {
-    if (!shortcut || !ready || !authed) return;
+    if (!shortcut || !ready || !authed || !sheetsKnown) return;
     setShortcut(null);
     if (shortcut.kind === 'steps') {
       go('home');
@@ -1420,50 +1496,39 @@ export function App() {
       jump(shortcut.screen);
       return;
     }
+    if (shortcut.kind === 'start') {
+      // The one going on, else today's planned one, begun; else the routines to pick from.
+      const planned = nextRoutine(state!);
+      if (readDraft('live')) jump('wlive');
+      else if (planned?.planned) jump('wlive', { start: { id: planned.routine.id, at: Date.now() } });
+      else jump('workouts');
+      return;
+    }
+    if (shortcut.kind === 'item') {
+      const { what, id } = shortcut;
+      const txn = what === 'txn' ? state!.txns.find((x) => x.id === id) : undefined;
+      const todo = what === 'todo' ? state!.todos.find((x) => x.id === id) : undefined;
+      if (what === 'note') jump('page', { day: id });
+      else if (txn) jump('faddtx', { edit: txn });
+      else if (todo) {
+        jump('todolist', { id: todo.listId });
+        open('todo', { id });
+      } else if (what === 'habit' && state!.habits.some((h) => h.id === id)) {
+        jump('habits');
+        open('habitcal', { habitId: id });
+      } else showToast(t('That’s no longer in Orpit'));
+      return;
+    }
     if (shortcut.action === 'workout') jump('wlog');
     else if (shortcut.action === 'sleep') open('sleep');
+    else if (shortcut.action === 'note') jump('page', { day: dayKey(Date.now()) });
+    else if (shortcut.action === 'todo') {
+      // Without a list there's nowhere to put one yet: the page makes the first.
+      if (state!.todoLists.length) open('todo');
+      else jump('todos');
+    }
     else jump('faddtx'); // expenses use the full add-transaction screen, over Money
-  }, [shortcut, ready, authed, open, go, jump, applyState, showToast]);
-
-  // ---- The sheet: springs up, follows a pull, springs away ----
-  // A closed sheet stays on screen while it slides away, showing the store as
-  // it was the moment it closed, then unmounts. Opening another mid-slide
-  // catches the same panel and brings it back up.
-  const [shownSheet, setShownSheet] = useState<SheetKind>(sheet);
-  const [leaving, setLeaving] = useState(false);
-  // Opened again while sliding away, it starts afresh: the same kind of sheet
-  // for another entry mustn't keep the form it showed for the last one.
-  const [sheetGen, setSheetGen] = useState(0);
-  if (sheet && (sheet !== shownSheet || leaving)) {
-    if (leaving) setSheetGen((g) => g + 1);
-    setShownSheet(sheet);
-    setLeaving(false);
-  } else if (!sheet && shownSheet && !leaving) setLeaving(true);
-  const openStore = useRef(store);
-  if (sheet) openStore.current = store;
-  const sheetExited = useCallback(() => {
-    setShownSheet(null);
-    setLeaving(false);
-  }, []);
-  const sheetPanel = useRef<HTMLDivElement>(null);
-  const sheetBody = useRef<HTMLDivElement>(null);
-  const sheetBackdrop = useRef<HTMLDivElement>(null);
-  // On an iPhone with Liquid Glass the phone draws the sheet (lib/nativeSheet).
-  const nativeSheets = useNativeSheets(!shownSheet && !sheet);
-  useSheetCover(nativeSheets, locked && authed);
-  const detents = !!shownSheet && DETENT_SHEETS.has(shownSheet);
-  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !nativeSheets && !!sheet, { detents, onExited: sheetExited });
-  const sheetContent = (
-    <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
-      <Suspense fallback={null}>
-        <SheetBody />
-      </Suspense>
-    </StoreSnapshot>
-  );
-
-  // Questions too: the phone's own box, over the page or over a sheet.
-  const question = confirmState && { title: confirmState.title, message: confirmState.message, yes: confirmState.confirmLabel || t('Delete'), no: confirmState.cancelLabel || t('Cancel'), danger: confirmState.danger !== false };
-  const nativeQuestion = useNativeQuestion(nativeSheets, question, closeConfirm);
+  }, [shortcut, ready, authed, sheetsKnown, open, go, jump, applyState, showToast]);
 
   // ---- Android hardware "Back" button handling ----
   // Back should navigate inside the app; only at the top level does it ask
@@ -1487,6 +1552,7 @@ export function App() {
   useEffect(() => {
     // What Back does now. False when a browser should let the next one leave.
     const onBack = (): boolean => {
+      if (drawn.close?.()) return true;
       const step = backStep(nav.current);
       // The tour goes back a step of its own; on its first, Back leaves.
       if (step === 'away' || (step === 'tour' && !tourBack.current?.())) {
@@ -1715,6 +1781,7 @@ export function App() {
       {question && !nativeQuestion && <QuestionBox {...question} answer={closeConfirm} />}
 
       {(passwordState || nativeSheets) && <PasswordDialog native={nativeSheets} />}
+      <HoldMenu />
 
       {/* First run: explain the app before asking about reminders. */}
       {locked && authed && <LockScreen onUnlocked={() => setLocked(false)} />}

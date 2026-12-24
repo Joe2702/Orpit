@@ -84,7 +84,6 @@
   --glass-rim-b: rgba(126, 231, 135, 0.2);
   --glass-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
   --glass-drop: rgba(126, 231, 135, 0.06);
-  --glass-drop-glow: rgba(126, 231, 135, 0.2);
   --glass-label-glow: none;
   --glass-shine: transparent;
   --glass-hi: rgba(126, 231, 135, 0.35);
@@ -281,7 +280,6 @@
   --glass-rim-b: rgba(241, 241, 232, 0.18);
   --glass-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
   --glass-drop: rgba(241, 241, 232, 0.06);
-  --glass-drop-glow: rgba(241, 241, 232, 0.2);
   --glass-label-glow: none;
   --glass-shine: transparent;
   --glass-hi: rgba(241, 241, 232, 0.3);

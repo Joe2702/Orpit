@@ -6,6 +6,8 @@ import { hm, fmtClock, minutes, relLabel } from '../lib/format';
 import { Card, ChartCard, DetailHeader, RangeSeg, SectionLabel, Stat, StatRow, TrackerAction, Pressable } from '../ui';
 import { IconSleep } from '../icons';
 import { SwipeRow } from '../SwipeRow';
+import { Hold } from '../HoldMenu';
+import { useItemMenus } from '../lib/itemMenus';
 import { useEntryActions } from '../lib/entryActions';
 import { UnsyncedDot } from '../UnsyncedDot';
 import { areaKey } from '../lib/areas';
@@ -14,6 +16,7 @@ import { t, tn } from '../i18n';
 
 export function Sleep() {
   const { state, open } = useStore();
+  const menus = useItemMenus();
   const { remove } = useEntryActions();
   const { d } = useData();
   const P = d.period;
@@ -79,6 +82,7 @@ export function Sleep() {
       <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', display: list.length ? undefined : 'none' }}>
         {list.slice(0, shown).map((n) => (
           <SwipeRow key={n.id} onEdit={() => open('edit', { kind: 'sleep', item: n })} onDelete={() => remove('sleep', n)}>
+            <Hold items={() => menus.night(n)}>
             <Pressable block
               onClick={() => open('edit', { kind: 'sleep', item: n })}
               className="pressRow"
@@ -100,6 +104,7 @@ export function Sleep() {
               </div>
               <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{hm(n.hours)}</div>
             </Pressable>
+            </Hold>
           </SwipeRow>
         ))}
       </div>

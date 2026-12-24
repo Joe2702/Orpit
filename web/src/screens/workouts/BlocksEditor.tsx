@@ -4,7 +4,7 @@ import { Pressable } from '../../ui';
 import type { MenuItem } from '../../sheets/GymMenu';
 import { changeDraft, type Draft, type DraftBlock, type DraftSet, type Fit, type Slot } from '../../lib/gymStore';
 import {
-  addSet, aimAt, carryOn, columns, emptySet, filled, lastText, mapBlock, mapSet, moveBlock, pairNext, restFor, takeAim, tidySupersets, unpair, valuesOf, type History,
+  addSet, aimAt, columns, emptySet, filled, lastText, mapBlock, mapSet, moveBlock, pairNext, takeAim, tickSet, tidySupersets, unpair, valuesOf, type History,
 } from '../../lib/gymDraft';
 import { clock, distName, exerciseKeyOf, fromKg, isWork, plain, recordName, suggest, unitName, warmups, weightText, type RecordKind } from '../../lib/gym';
 import { findExercise, setName } from '../../lib/exercises';
@@ -102,21 +102,13 @@ const Block = memo(
         change((d) => ({ ...mapSet(d, b.uid, s.uid, (x) => ({ ...x, done: false })), rest: d.rest?.ex === s.uid ? null : d.rest }));
         return;
       }
-      const full = takeAim(s, b.kind, f);
-      if (!filled(full, b.kind, f)) {
+      if (!filled(takeAim(s, b.kind, f), b.kind, f)) {
         showToast(b.kind === 'cardio' ? t('Type the distance or the time first') : b.kind === 'time' ? t('Type the time first') : t('Type the reps first'));
         return;
       }
       haptic(14);
       readySound();
-      change((d) => {
-        const next = mapBlock(mapSet(d, b.uid, s.uid, () => ({ ...full, done: true })), b.uid, (x) => carryOn(x, s.uid, f));
-        const now = Date.now();
-        // The last set of all has nothing to rest for.
-        const more = next.blocks.some((x) => x.sets.some((y) => !y.done));
-        const secs = more && s.k !== 'd' ? restFor(next, b.uid, f.rest) : 0;
-        return { ...next, lastTick: now, rest: secs > 0 ? { until: now + secs * 1000, total: secs, ex: s.uid } : null };
-      });
+      change((d) => tickSet(d, s.uid, f) ?? d);
     };
 
     const setMenu = (s: DraftSet, i: number) => {

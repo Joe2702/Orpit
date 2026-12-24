@@ -4,8 +4,11 @@ import { guessFinIcon, FinIcon } from '../lib/iconPaths';
 import { isRefund } from '../lib/money';
 import { UnsyncedDot } from '../UnsyncedDot';
 import type { Txn } from '../types';
+import { isPay } from '../lib/ledger';
 import { isRTL, t, tData } from '../i18n';
 import { Pressable } from '../ui';
+import { Hold } from '../HoldMenu';
+import { useItemMenus } from '../lib/itemMenus';
 import { catTone } from '../lib/catTone';
 
 // The ledger row and the category lookup it uses, on their own so the Finances
@@ -25,6 +28,7 @@ export function fcatByName(fcats: { name: string; icon: string; color: string }[
  */
 export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; last?: boolean }) {
   const { state } = useStore();
+  const menus = useItemMenus();
   const accById = Object.fromEntries(state!.accounts.map((a) => [a.id, a]));
   const fc = fcatByName(state!.fcats, tx.cat);
   const xfer = !!tx.toAccId;
@@ -38,6 +42,7 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
       ? [t('Balance correction'), acc].filter(Boolean).join(' · ')
       : [refund ? t('Refund') : null, tData(tx.cat), acc].filter(Boolean).join(' · ');
   return (
+    <Hold items={() => menus.txn(tx, onClick)}>
     <Pressable block onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderBottom: last ? 'none' : '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}>
       <span style={{ position: 'relative', width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {xfer ? (
@@ -78,14 +83,14 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
         <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
           {tx.sms && (
-            // Read out of a bank message rather than entered. Worth a tag: a
+            // Read out of a bank message, or passed on from Apple Pay, rather than entered. Worth a tag: a
             // machine picked the name and the category, and the user should be
             // able to see at a glance which figures came from that.
             <span
               style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: 'var(--indigo)', background: 'color-mix(in srgb,var(--indigo) 14%,transparent)', borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '2px 4px', flex: 'none' }}
-              aria-label={t('Imported from a bank message')}
+              aria-label={isPay(tx.smsKey) ? t('Came in from Apple Pay') : t('Imported from a bank message')}
             >
-              {t('SMS')}
+              {isPay(tx.smsKey) ? 'Apple Pay' : t('SMS')}
             </span>
           )}
         </div>
@@ -94,5 +99,6 @@ export function TxnRow({ t: tx, onClick, last }: { t: Txn; onClick: () => void; 
         {moneySign(xfer ? '' : tx.amount >= 0 ? '+' : '−') + money(tx.amount)}
       </div>
     </Pressable>
+    </Hold>
   );
 }

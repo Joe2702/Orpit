@@ -2,6 +2,8 @@ import React, { type CSSProperties } from 'react';
 import { useStore } from '../../store';
 import { BackButton, Pressable } from '../../ui';
 import { SwipeRow } from '../../SwipeRow';
+import { Hold } from '../../HoldMenu';
+import { useItemMenus } from '../../lib/itemMenus';
 import { UnsyncedDot } from '../../UnsyncedDot';
 import { useEntryActions } from '../../lib/entryActions';
 import { minutes, relLabel } from '../../lib/format';
@@ -148,9 +150,11 @@ export function WorkoutRow({ w, f, last, custom }: { w: Workout; f: Pick<Fit, 'u
   const { state, go } = useStore();
   const { remove } = useEntryActions();
   const c = state!.wCats.find((x) => x.id === w.catId);
+  const menus = useItemMenus();
   const line = workoutLine(w, f, custom);
   return (
     <SwipeRow onEdit={() => go('wlog', { edit: w.id })} onDelete={() => remove('workout', w)} style={{ borderRadius: 0 }}>
+      <Hold items={() => menus.workout(w)}>
       <Pressable block onClick={() => go('wsession', { id: w.id, ts: w.ts })} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: last ? 'none' : '1px solid var(--hairline)', background: 'var(--surface)', cursor: 'pointer' }}>
         <span style={{ width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span style={{ width: 13, height: 13, borderRadius: 4, background: `var(--${c?.color || 'coral'})` }} />
@@ -168,6 +172,7 @@ export function WorkoutRow({ w, f, last, custom }: { w: Workout; f: Pick<Fit, 'u
           <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 2 }}>{relLabel(w.ts)}</div>
         </div>
       </Pressable>
+      </Hold>
     </SwipeRow>
   );
 }

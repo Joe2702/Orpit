@@ -23,6 +23,8 @@ const EXCEPTIONS: { file: string; value: number; why: string }[] = [
   // The tab bar folds down to a 62px circle, so it's written at exactly half
   // its height.
   { file: 'App.tsx', value: 31, why: 'tab bar' },
+  // Half the height it swells to, round in every skin like the bar it's in.
+  { file: 'theme.css', value: 38, why: 'the tab bar’s bubble' },
   // The phone drawn around the app on a desktop browser, at a real phone's corners.
   { file: 'App.tsx', value: 56, why: 'desktop phone frame' },
   { file: 'App.tsx', value: 44, why: 'desktop phone screen' },

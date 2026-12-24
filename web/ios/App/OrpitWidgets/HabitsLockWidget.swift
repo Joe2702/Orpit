@@ -32,6 +32,21 @@ struct HabitsLockView: View {
     }
 
     var body: some View {
+        if entry.hidden.contains("habits") {
+            hiddenByFocus
+        } else {
+            shown
+        }
+    }
+
+    @ViewBuilder private var hiddenByFocus: some View {
+        switch family {
+        case .accessoryCircular: Image(systemName: "moon.fill")
+        default: Label("Hidden by Focus", systemImage: "moon.fill").font(.caption)
+        }
+    }
+
+    @ViewBuilder private var shown: some View {
         switch family {
         case .accessoryCircular:
             Gauge(value: Double(entry.done), in: 0...Double(max(entry.habits.count, 1))) {

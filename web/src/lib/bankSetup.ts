@@ -11,11 +11,14 @@ import BANKS from './egyptBanks.json';
 // on, rather than build it. It also listens to the banks' own apps, which
 // iOS 27 allows; before iOS 27 an automation couldn't be handed over at all.
 
+/** The automations Orpit brings, by file (public/<name>.shortcut). */
+export type ReadyMade = 'orpit-bank-payments' | 'orpit-apple-pay';
+
 interface OrbitBankPlugin {
   /** Whether this iPhone can take the ready-made automation (iOS 27). */
   check(): Promise<{ supported: boolean }>;
   /** Offer the file to Shortcuts. `offered` is false when nothing here opens it. */
-  add(): Promise<{ offered: boolean }>;
+  add(o: { file: ReadyMade }): Promise<{ offered: boolean }>;
   /** Open Shortcuts, to switch it on. */
   openShortcuts(): Promise<{ opened: boolean }>;
 }

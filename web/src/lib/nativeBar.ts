@@ -1,14 +1,15 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { isIOS } from './platform';
 
-// The tab bar in Apple's own Liquid Glass, on iPhones that have it (iOS 26 on).
+// Apple's own tab bar, on iPhones that have it in Liquid Glass (iOS 26 on).
 //
-// A page can blur what's behind it, but it can't bend it along the rim the way
-// iPhone's glass does. So there the bar and the + are drawn natively over the
-// page (OrbitGlassPlugin in ios/App/App/OrpitViewController.swift), and the
-// page's own bar turns invisible under them. It still does everything: touches
-// pass through the native one, which only follows what this tells it.
+// A page can blur what's behind it, but it can't bend it the way iPhone's glass
+// does, nor magnify the tabs under a finger. So there the bar and the + are
+// drawn natively over the page (OrbitGlassPlugin in
+// ios/App/App/OrpitViewController.swift), and the page's own bar turns
+// invisible under them. The native bar says which tab was picked; the +, the
+// folded bar and VoiceOver are still the page's, and what's lit always is.
 //
 // Anything that covers the bar (a sheet, a question, a story) is part of the
 // page, under the native bar, so while something does the page's own bar comes
@@ -23,6 +24,7 @@ export interface Box {
 }
 
 interface TabPictures {
+  name: string;
   icon: string;
   iconOn: string;
   label: string;
@@ -34,9 +36,7 @@ interface BarState extends Box {
   dark: boolean;
   folded: boolean;
   slot: number;
-  drag?: number;
   press: '' | 'bar' | 'plus';
-  ink: string;
   accent: string;
 }
 
@@ -45,6 +45,7 @@ interface OrbitGlassPlugin {
   pictures(o: { tabs: TabPictures[]; plus: string; scale: number }): Promise<void>;
   show(o: BarState): Promise<void>;
   hide(): Promise<void>;
+  addListener(event: 'tab', hear: (e: { index: number }) => void): Promise<PluginListenerHandle>;
 }
 const OrbitGlass = registerPlugin<OrbitGlassPlugin>('OrbitGlass');
 
@@ -161,8 +162,8 @@ export interface BarLook {
   names: string[];
   slot: number;
   folded: boolean;
-  /** Where the droplet is held, in the capsule's layout px. */
-  drag: number | null;
+  /** A tab was tapped, or the bubble let go on it. */
+  pick: (slot: number) => void;
 }
 
 /** Keep the native bar in step with the page's. `bar` is the outer element, a direct child of the app. */
@@ -205,31 +206,35 @@ function follow(bar: HTMLElement, look: () => BarLook, ready: (sync: () => void)
   const pictures = (unit: number): boolean => {
     const { names } = look();
     const tabs = Array.from(capsule.querySelectorAll<HTMLElement>('[role=tab]'));
-    const style = getComputedStyle(tabs[0] ?? capsule);
+    // Read now: once its tab is off the page, a style answers with nothing, and
+    // a name drawn in no font at all is tiny.
+    const family = getComputedStyle(tabs[0] ?? capsule).fontFamily;
     const span = tabs.map((x) => x.querySelector('span')).find(Boolean);
     const size = (span ? parseFloat(getComputedStyle(span).fontSize) : 11) * unit;
-    const scale = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+    // One more than the screen needs: the bubble magnifies them.
+    const scale = Math.max(2, Math.ceil(window.devicePixelRatio || 1)) + 1;
     const shapes = tabs.map((x) => x.querySelector('svg')?.innerHTML ?? '');
     // Folded, the names aren't on the page to measure, so the size stays out.
-    const key = JSON.stringify([names, shapes, style.fontFamily, unit.toFixed(3), scale, document.documentElement.style.fontSize]);
+    const key = JSON.stringify([names, shapes, family, unit.toFixed(3), scale, document.documentElement.style.fontSize]);
     if (key === sent) return true;
-    if (key === drawing || (!span && names.length)) return false;
+    if (key === drawing || !family || (!span && names.length)) return false;
     drawing = key;
     const rtl = document.documentElement.dir === 'rtl';
     void (async () => {
       // A font still loading would draw as the fallback, and stay that way.
-      await Promise.all(names.flatMap((n) => [500, 700].map((w) => document.fonts.load(`${w} 16px ${style.fontFamily}`, n)))).catch(() => {});
+      await Promise.all(names.flatMap((n) => [500, 700].map((w) => document.fonts.load(`${w} 16px ${family}`, n)))).catch(() => {});
       const made = await Promise.all(
         names.map(async (name, i) => ({
+          name,
           icon: await iconPicture(shapes[i], 22 * unit, 1.9, scale),
           iconOn: await iconPicture(shapes[i], 22 * unit, 2.2, scale),
-          label: labelPicture(name, style.fontFamily, size, 500, scale, rtl),
-          labelOn: labelPicture(name, style.fontFamily, size, 700, scale, rtl),
+          label: labelPicture(name, family, size, 500, scale, rtl),
+          labelOn: labelPicture(name, family, size, 700, scale, rtl),
         })),
       );
       const add = await iconPicture(plus.querySelector('svg')?.innerHTML ?? '', 24 * unit, 2.3, scale);
       if (done || drawing !== key) return;
-      await OrbitGlass.pictures({ tabs: made, plus: add, scale });
+      await OrbitGlass.pictures({ tabs: made, plus: add, scale: scale * unit });
       sent = key;
       sync();
     })().catch(() => {
@@ -263,9 +268,7 @@ function follow(bar: HTMLElement, look: () => BarLook, ready: (sync: () => void)
         folded: l.folded,
         slot: l.slot,
         press,
-        ink: hexOf(css.getPropertyValue('--text').trim()),
         accent: hexOf(css.getPropertyValue('--indigo').trim()),
-        ...(l.drag == null ? {} : { drag: l.drag * unit }),
       };
       const now = JSON.stringify(state);
       if (now === last) return;
@@ -293,6 +296,8 @@ function follow(bar: HTMLElement, look: () => BarLook, ready: (sync: () => void)
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
   window.addEventListener('resize', sync);
+  // Left while its pictures were being drawn, the phone may have dropped them.
+  document.addEventListener('visibilitychange', sync);
   const size = new ResizeObserver(sync);
   size.observe(row);
   const layers = new MutationObserver(sync);
@@ -301,6 +306,12 @@ function follow(bar: HTMLElement, look: () => BarLook, ready: (sync: () => void)
   // observer: one can't watch the same element in two ways.
   const looks = new MutationObserver(sync);
   looks.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-skin', 'style'] });
+  const picks = OrbitGlass.addListener('tab', ({ index }) => {
+    look().pick(index);
+    // Even when nothing changed on the page: the bar may show otherwise.
+    last = '';
+    sync();
+  });
   ready(sync);
   sync();
 
@@ -311,9 +322,11 @@ function follow(bar: HTMLElement, look: () => BarLook, ready: (sync: () => void)
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
     window.removeEventListener('resize', sync);
+    document.removeEventListener('visibilitychange', sync);
     size.disconnect();
     layers.disconnect();
     looks.disconnect();
+    void picks.then((x) => x.remove()).catch(() => {});
     mark(null);
     OrbitGlass.hide().catch(() => {});
   };

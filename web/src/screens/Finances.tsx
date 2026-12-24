@@ -10,6 +10,7 @@ import { TxnRow } from './TxnRow';
 import { NetWorthCard } from './NetWorthCard';
 import { smsEnabled, smsSupported } from '../lib/smsSync';
 import { bankHeardAt } from '../lib/bankSetup';
+import { payHeardAt } from '../lib/applePay';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { isIOS } from '../lib/platform';
 import { QuickLogTips } from './Empty';
@@ -92,19 +93,27 @@ export function Finances() {
         </Card>
       )}
 
-      {/* On an iPhone, bank payments come in through a ready-made automation
-          or pasted by hand (sheets/IosBankSheet): always one tap away. */}
+      {/* On an iPhone, payments come in through ready-made automations
+          (sheets/ShortcutSetup), and a bank's texts can be pasted too: always
+          one tap away. */}
       {ios && (
-        <Pressable block onClick={() => open('iosBank')} className="press99" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', marginBottom: 16, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', cursor: 'pointer' }}>
-          <span aria-hidden style={{ width: 36, height: 36, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="18" height="18" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d="M4 4h12v9H8l-4 3V4Z" /><path d="M7.5 8.5h5" /></svg>
-          </span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{t('Automatic bank payments')}</span>
-            <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{bankHeardAt() ? t('On · last heard from your bank {when}', { when: ago(bankHeardAt()) }) : t('One minute to set up, once')}</span>
-          </span>
-          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden style={{ fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }}><path className="flip-rtl" d="M8 4l6 6-6 6" /></svg>
-        </Pressable>
+        <div style={{ marginBottom: 16, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden' }}>
+          {([
+            ['iosBank', 'M4 4h12v9H8l-4 3V4Z M7.5 8.5h5', t('Automatic bank payments'), bankHeardAt() ? t('On · last heard from your bank {when}', { when: ago(bankHeardAt()) }) : t('One minute to set up, once')],
+            ['applePay', 'M3 6h14v9H3zM3 9.3h14M6 12.4h3', t('Apple Pay payments'), payHeardAt() ? t('On · last payment {when}', { when: ago(payHeardAt()) }) : t('One minute to set up, once')],
+          ] as const).map(([sheet, d, title, sub], i) => (
+            <Pressable block key={sheet} onClick={() => open(sheet)} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', borderTop: i ? '1px solid var(--hairline)' : 'none', cursor: 'pointer' }}>
+              <span aria-hidden style={{ width: 36, height: 36, flex: 'none', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="18" height="18" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d={d} /></svg>
+              </span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{title}</span>
+                <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>{sub}</span>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden style={{ fill: 'none', stroke: 'var(--text3)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none' }}><path className="flip-rtl" d="M8 4l6 6-6 6" /></svg>
+            </Pressable>
+          ))}
+        </div>
       )}
 
       {offer && !ios && (

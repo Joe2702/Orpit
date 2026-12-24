@@ -3,5 +3,7 @@
 "Add an expense in ${applicationName}" = "أضف مصروفًا في ${applicationName}";
 "Check off ${habit} in ${applicationName}" = "أنجز ${habit} في ${applicationName}";
 "Check off a habit in ${applicationName}" = "أنجز عادة في ${applicationName}";
+"Start a workout in ${applicationName}" = "ابدأ تمرينًا في ${applicationName}";
+"Start my workout in ${applicationName}" = "ابدأ تمريني في ${applicationName}";
 "Add a task in ${applicationName}" = "أضف مهمة في ${applicationName}";
 "Add to my to-do list in ${applicationName}" = "أضف إلى المهام في ${applicationName}";

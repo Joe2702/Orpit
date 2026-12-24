@@ -297,6 +297,24 @@ export function restFor(d: Draft, blockId: string, usual: number): number {
   return b.rest ?? usual;
 }
 
+/**
+ * A set done: what it aimed for fills the boxes left empty, a new weight
+ * carries on to the sets after it, and the rest starts. Null when there isn't
+ * enough in it to count, or it's already ticked or gone.
+ */
+export function tickSet(d: Draft, set: string, f: Units & { rest: number }, now = Date.now()): Draft | null {
+  const b = d.blocks.find((x) => x.sets.some((y) => y.uid === set));
+  const s = b?.sets.find((y) => y.uid === set);
+  if (!b || !s || s.done) return null;
+  const full = takeAim(s, b.kind, f);
+  if (!filled(full, b.kind, f)) return null;
+  const next = mapBlock(mapSet(d, b.uid, set, () => ({ ...full, done: true })), b.uid, (x) => carryOn(x, set, f));
+  // The last set of all has nothing to rest for.
+  const more = next.blocks.some((x) => x.sets.some((y) => !y.done));
+  const secs = more && s.k !== 'd' ? restFor(next, b.uid, f.rest) : 0;
+  return { ...next, lastTick: now, rest: secs > 0 ? { until: now + secs * 1000, total: secs, ex: set } : null };
+}
+
 /** Everything typed, as one string, to tell whether a page has anything on it to lose. */
 export const essence = (d: Draft): string =>
   JSON.stringify([d.name, d.catId, d.note, d.intensity, d.day, d.time, d.dur, d.far, d.kcal, d.days, d.blocks.map((b) => [b.ex, b.id, b.ss, b.rest, b.note, b.sets.map((s) => [s.w, s.r, s.s, s.m, s.k, s.rpe])])]);

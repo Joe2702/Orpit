@@ -12,7 +12,8 @@ import Foundation
 // two processes (the app and the widget extension) change the queue, and a
 // read-modify-write on shared defaults can lose an entry between them.
 //
-// This file is compiled into both the app and the widget extension.
+// This file is compiled into the app and the widget extension, and into the
+// watch app, which has no App Group but reads the same JSON (WatchTalk.swift).
 
 enum OrpitStore {
     /// "group." and the app's id (group.com.orbit.app), as the entitlements
@@ -33,8 +34,11 @@ enum OrpitStore {
     private static var container: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
     }
-    private static var dataURL: URL? { container?.appendingPathComponent("widget_v2.json") }
-    private static var queueURL: URL? { container?.appendingPathComponent("queue_v1.json") }
+    private static var dataURL: URL? { file("widget_v2.json") }
+    private static var queueURL: URL? { file("queue_v1.json") }
+
+    /// A file both the app and its widgets can reach; nil without the App Group.
+    static func file(_ name: String) -> URL? { container?.appendingPathComponent(name) }
 
     // MARK: - What the widgets show
 
@@ -49,16 +53,15 @@ enum OrpitStore {
         return ok
     }
 
-    static func readData() -> WidgetData? {
+    /// As the page wrote it: the watch reads it for itself.
+    static func rawData() -> Data? {
         guard let url = dataURL else { return nil }
-        var out: WidgetData?
-        coordinate(url, writing: false) { u in
-            guard let bytes = try? Data(contentsOf: u) else { return }
-            let d = try? JSONDecoder().decode(WidgetData.self, from: bytes)
-            out = d?.v == 2 ? d : nil
-        }
+        var out: Data?
+        coordinate(url, writing: false) { u in out = try? Data(contentsOf: u) }
         return out
     }
+
+    static func readData() -> WidgetData? { rawData().flatMap(WidgetData.read) }
 
     // MARK: - What the person did, waiting for the app
 
@@ -145,7 +148,7 @@ enum OrpitStore {
 
     // MARK: - Files
 
-    private static func coordinate(_ url: URL, writing: Bool, _ body: (URL) -> Void) {
+    static func coordinate(_ url: URL, writing: Bool, _ body: (URL) -> Void) {
         let c = NSFileCoordinator()
         var error: NSError?
         if writing {
@@ -155,14 +158,14 @@ enum OrpitStore {
         }
     }
 
-    private static func read(_ url: URL) -> [[String: Any]] {
+    static func read(_ url: URL) -> [[String: Any]] {
         guard let bytes = try? Data(contentsOf: url),
               let v = try? JSONSerialization.jsonObject(with: bytes) as? [[String: Any]] else { return [] }
         return v
     }
 
     @discardableResult
-    private static func write(_ q: [[String: Any]], to url: URL) -> Bool {
+    static func write(_ q: [[String: Any]], to url: URL) -> Bool {
         guard let bytes = try? JSONSerialization.data(withJSONObject: q) else { return false }
         return (try? bytes.write(to: url, options: .atomic)) != nil
     }
@@ -236,15 +239,34 @@ struct WidgetData: Decodable {
     let locale: String?
     let cats: [Category]?
 
+    static func read(_ bytes: Data) -> WidgetData? {
+        let d = try? JSONDecoder().decode(WidgetData.self, from: bytes)
+        return d?.v == 2 ? d : nil
+    }
+
     /// One of the app's words, or "" before it has written them.
     func word(_ key: String) -> String { t[key] ?? "" }
 
     /// A count in the digits the person chose (٣ or 3).
     func num(_ n: Int) -> String {
-        let s = String(n)
+        OrpitDigits.shape(String(n), digits)
+    }
+}
+
+/// The digits the person reads: ٣ or 3.
+enum OrpitDigits {
+    static func shape(_ s: String, _ digits: String?) -> String {
         guard digits == "arab" else { return s }
         let arabic = Array("٠١٢٣٤٥٦٧٨٩")
         return String(s.map { c in c.wholeNumberValue.map { arabic[$0] } ?? c })
+    }
+}
+
+extension Locale {
+    /// The page's language ("ar-EG-u-nu-arab"), in Apple's own spelling. Its
+    /// running clocks misread the web's: they count "1.0:14.0".
+    init(page tag: String) {
+        self.init(identifier: tag.replacingOccurrences(of: "-u-nu-", with: "@numbers=").replacingOccurrences(of: "-", with: "_"))
     }
 }
 

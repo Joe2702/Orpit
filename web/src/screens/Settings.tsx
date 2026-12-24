@@ -1,4 +1,5 @@
 import React from 'react';
+import { focusNow } from '../lib/modules';
 import { useStore } from '../store';
 import { api, setToken } from '../api';
 import { ago } from '../lib/format';
@@ -8,6 +9,7 @@ import { exportStepLabel, useDeleteAccount, useExportData } from '../lib/dataAct
 import { importBackup, readBackupFile } from '../lib/backupFile';
 import { setUsageSharing } from '../lib/usage';
 import { lockAvailable, lockEnabled, setLockEnabled, unlock } from '../lib/appLock';
+import { phoneSearchOn, setPhoneSearch, syncPhone } from '../lib/phone';
 import { BackButton, Pressable, SectionLabel, Segmented, toggleTrack, toggleKnob, chip } from '../ui';
 import { TEXT_CHOICES, choiceIndex, lastPhoneScale, percent, phoneScale } from '../lib/textScale';
 import { IconChevron } from '../icons';
@@ -184,13 +186,23 @@ export function Settings() {
     if (lockOn) {
       setLockEnabled(false);
       setLockOn(false);
+      syncPhone(state);
       showToast(t('App lock off'));
       return;
     }
     if (!(await unlock(t('Turn on app lock')))) return;
     setLockEnabled(true);
     setLockOn(true);
+    syncPhone(state);
     showToast(t('Orpit will ask to unlock when it opens'));
+  };
+
+  // The iPhone's own search. Nothing is in it while App lock is on.
+  const [searchOn, setSearchOn] = React.useState(phoneSearchOn);
+  const togglePhoneSearch = () => {
+    setPhoneSearch(!searchOn);
+    setSearchOn(!searchOn);
+    syncPhone(state);
   };
 
   // Usage counts are on unless turned off; turning them off also tells the
@@ -808,7 +820,10 @@ export function Settings() {
               <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                 <Glyph name={m.icon} size={19} color="var(--text2)" />
               </span>
-              <div style={{ flex: 1, fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{m.label}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{m.label}</div>
+                {on && focusNow().has(m.key) && <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 4 }}>{t('Hidden by your phone’s Focus')}</div>}
+              </div>
               <Pressable
                 className="hit"
                 onClick={() => {
@@ -874,8 +889,8 @@ export function Settings() {
       </div>
 
       {/* Without an account there's no password or other devices: only the app lock. */}
-      {(lockOffer || !guest) && <SectionLabel>{t('Security')}</SectionLabel>}
-      {(lockOffer || !guest) && (
+      {(lockOffer || isIOS() || !guest) && <SectionLabel>{t('Security')}</SectionLabel>}
+      {(lockOffer || isIOS() || !guest) && (
       <div style={{ background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 }}>
         {lockOffer && (
           <PrefRow
@@ -887,6 +902,22 @@ export function Settings() {
             icon={
               <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
                 <path d="M5.5 9h9v7.5h-9zM7.5 9V6.5a2.5 2.5 0 0 1 5 0V9" />
+              </svg>
+            }
+            border={isIOS() || !guest}
+          />
+        )}
+        {isIOS() && (
+          <PrefRow
+            iconKey="indigo"
+            title={t('Show in iPhone search')}
+            sub={lockOn ? t('Off while App lock is on') : t('Find your habits, notes and payments from the Home Screen')}
+            on={searchOn && !lockOn}
+            onToggle={() => (lockOn ? showToast(t('Off while App lock is on')) : togglePhoneSearch())}
+            icon={
+              <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+                <circle cx="8.5" cy="8.5" r="5" />
+                <path d="M12.3 12.3L16.5 16.5" />
               </svg>
             }
             border={!guest}

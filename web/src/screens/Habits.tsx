@@ -13,6 +13,8 @@ import { Glyph } from '../lib/appIcons';
 import { date, num, t, tData, tn } from '../i18n';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
 import { SwipeRow } from '../SwipeRow';
+import { Hold } from '../HoldMenu';
+import { useItemMenus } from '../lib/itemMenus';
 import { FORMED } from '../lib/dayComplete';
 import { sectionsOf, slotOf } from '../lib/sections';
 import { areaKey } from '../lib/areas';
@@ -21,6 +23,7 @@ import { signedPts, vsPrevious } from '../lib/chartMath';
 
 export function Habits() {
   const { open, mutate, state, showToast } = useStore();
+  const menus = useItemMenus();
   const { h } = useData();
   // Edit mode: the reorder handles show only after Edit is tapped.
   const [editing, setEditing] = React.useState(false);
@@ -53,6 +56,7 @@ export function Habits() {
       // The theme's shadow sits on SwipeRow's frame: its overflow: hidden
       // would clip one drawn by the row inside it (Kawaii's ledge, say).
       <SwipeRow disabled={editing} onEdit={hb.locked ? undefined : edit} onLocked={hb.locked ? whyLocked : undefined} style={{ boxShadow: 'var(--shadow)' }}>
+      <Hold items={() => (editing ? [] : menus.habit(hb.id))}>
       <Pressable block
         onClick={hb.locked ? whyLocked : edit}
         className={hb.locked ? undefined : 'press99'}
@@ -136,6 +140,7 @@ export function Habits() {
           })}
         </div>
       </Pressable>
+      </Hold>
       </SwipeRow>
     );
   };

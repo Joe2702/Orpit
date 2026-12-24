@@ -163,3 +163,16 @@ export function navKind(prev: NavEntry[], from: string, next: NavEntry[], to: st
   if (top && top.s === from && !prev.includes(top) && !ROOTS.includes(to)) return 'push';
   return 'switch';
 }
+
+/**
+ * The section a screen belongs to, by the names in lib/modules.ts, for leaving
+ * it when a Focus on the phone hides that section. Null for the rest, and for
+ * something being written down or a workout under way, which is let finish.
+ */
+export function sectionOf(screen: string): string | null {
+  if (['faddtx', 'wlive', 'wfinish', 'wlog'].includes(screen)) return null;
+  if (screen === 'workouts' || GYM_PAGES.includes(screen)) return 'workouts';
+  if (screen === 'todos' || screen === 'todolist') return 'todos';
+  if (['habits', 'sleep', 'counters'].includes(screen)) return screen;
+  return homeTab(screen) === 'finances' ? 'finances' : null;
+}

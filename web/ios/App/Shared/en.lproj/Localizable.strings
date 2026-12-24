@@ -45,3 +45,27 @@
 "Message" = "Message";
 "Sender" = "Sender";
 "The message is empty." = "The message is empty.";
+
+/* Focus */
+"Hide sections" = "Hide sections";
+"Hides the parts of Orpit you choose while this Focus is on." = "Hides the parts of Orpit you choose while this Focus is on.";
+"Hide Money" = "Hide Money";
+"Hide Habits" = "Hide Habits";
+"Hide Workouts" = "Hide Workouts";
+"Hide Sleep" = "Hide Sleep";
+"Hide To-do lists" = "Hide To-do lists";
+"Hide Counters" = "Hide Counters";
+"Money" = "Money";
+"Workouts" = "Workouts";
+"Sleep" = "Sleep";
+"To-do lists" = "To-do lists";
+"Counters" = "Counters";
+"Nothing chosen yet" = "Nothing chosen yet";
+"Hidden by Focus" = "Hidden by Focus";
+
+/* Apple Pay */
+"Add Apple Pay payment" = "Add Apple Pay payment";
+"Adds a payment made with Apple Pay to Money." = "Adds a payment made with Apple Pay to Money.";
+"Merchant" = "Merchant";
+"Card" = "Card";
+"Add Apple Pay payment ${amount}" = "Add Apple Pay payment ${amount}";

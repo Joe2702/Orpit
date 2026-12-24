@@ -1,9 +1,9 @@
 import Capacitor
 import UIKit
 
-/// Handing over the ready-made Shortcuts automation that passes bank texts and
-/// bank apps' alerts to Orpit (web/src/lib/bankSetup.ts). The file comes with
-/// the web build; iOS offers it to Shortcuts, which shows its own "Add
+/// Handing over the ready-made Shortcuts automations: the one that passes bank
+/// texts and bank apps' alerts to Orpit (web/src/lib/bankSetup.ts), and the one
+/// for Apple Pay (web/src/lib/applePay.ts). The files come with the web build; iOS offers it to Shortcuts, which shows its own "Add
 /// Shortcut" page. An automation has only travelled inside a shared shortcut
 /// since iOS 27.
 @objc(OrbitBankPlugin)
@@ -29,13 +29,15 @@ public class OrbitBankPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentInteraction
 
     @objc func add(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard let view = self.bridge?.viewController?.view,
-                  let source = Bundle.main.url(forResource: "orpit-bank-payments", withExtension: "shortcut", subdirectory: "public") else {
+            // Shortcuts names it after the file.
+            let names = ["orpit-bank-payments": "Orpit bank payments", "orpit-apple-pay": "Orpit Apple Pay"]
+            let which = call.getString("file") ?? "orpit-bank-payments"
+            guard let view = self.bridge?.viewController?.view, let name = names[which],
+                  let source = Bundle.main.url(forResource: which, withExtension: "shortcut", subdirectory: "public") else {
                 call.resolve(["offered": false])
                 return
             }
-            // Shortcuts names it after the file.
-            let file = FileManager.default.temporaryDirectory.appendingPathComponent("Orpit bank payments.shortcut")
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).shortcut")
             do {
                 try? FileManager.default.removeItem(at: file)
                 try FileManager.default.copyItem(at: source, to: file)

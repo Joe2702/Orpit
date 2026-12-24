@@ -162,6 +162,9 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
       stale: t('Open Orpit to update'),
       safeToSpend: t('Safe to spend'),
       done: t('Done'),
+      // The Apple Watch app's, with no workout going.
+      noWorkout: t('No workout going'),
+      startOne: t('Start one in Orpit on your iPhone.'),
     },
     habits: { list, week: t('{pct}% this week', { pct: num(h.habitPct) }), streak: h.longestStreak ? tn(h.longestStreak, 'Best run: {n} day', 'Best run: {n} days') : '' },
     steps,

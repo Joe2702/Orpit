@@ -10,6 +10,10 @@ import { canonicalFor, categoryFor, cleanMerchant, linkFor, merchantKey, type Ac
 // and a credit there are one transfer between two of their own accounts. That
 // is all decided here, without touching the network, so it can be tested.
 
+/** What an entry's key starts with when it came from Apple Pay (lib/applePay.ts) rather than a text. */
+export const PAY_KEY = 'pay-';
+export const isPay = (key: string | null | undefined): boolean => !!key && key.startsWith(PAY_KEY);
+
 export interface Fx {
   /** Multiply an amount in the foreign currency by this to get the home currency. */
   rate: number;
@@ -289,13 +293,16 @@ export function buildRows(
   // 2. Already in the ledger from an earlier scan, through another message.
   for (const d of kept) {
     const acc = accountForLink(state.accounts, d.link);
-    if (!acc) continue;
+    // Apple Pay names a card but not its number, so which of the bank's
+    // accounts it is can't settle it: any account of that bank's will do.
+    const ofBank = new Set(state.accounts.filter((a) => a.smsLinks?.some((l) => l.sender.toLowerCase() === d.link.sender.toLowerCase())).map((a) => a.id));
     const mine = new Set([d.key, ...(d.alsoKeys || [])]);
     const existing = state.txns.find(
       (t) =>
         t.sms &&
         !mine.has(t.smsKey || '') &&
-        t.accId === acc.id &&
+        !!t.accId &&
+        (t.accId === acc?.id || ((isPay(d.key) || isPay(t.smsKey)) && ofBank.has(t.accId))) &&
         !t.toAccId &&
         Math.abs(t.ts - d.ts) <= SAME_PAYMENT &&
         (close(Math.abs(t.amount), d.amount) || close(Math.abs(t.amount), d.principal)) &&

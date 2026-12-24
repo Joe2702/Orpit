@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
+import { focusNow, onFocus } from './lib/modules';
 import { deepStack, nextHistory, owningTab } from './lib/nav';
 import { api, flushQueue, getToken, setToken, clearToken, ApiError, probeServer, whenSessionOver } from './api';
 import {
@@ -27,7 +28,10 @@ import { forgetPages } from './lib/pages';
 import { forgetDrafts } from './lib/gymStore';
 import { forgetPast } from './lib/pastWorkouts';
 import { forgetBankHeard } from './lib/bankSetup';
+import { forgetPay } from './lib/applePay';
 import { forgetWidgetQueue } from './lib/widgetQueue';
+import { forgetLive } from './lib/liveSync';
+import { forgetPhone } from './lib/phone';
 import { isIOS } from './lib/platform';
 import { AccountNeededError, bootGuest, endGuest, guestMode, guestOwner, isGuest, parkGuest, readGuestState, recoverGuest, startGuest as beginGuest } from './lib/guest';
 import { importPlan, uploadGuest, withGuestPrefs } from './lib/guestImport';
@@ -127,6 +131,7 @@ export type SheetKind =
   | 'smsFound'
   | 'bankAsk'
   | 'iosBank'
+  | 'applePay'
   | 'todo'
   | 'todolistEdit'
   | 'health'
@@ -323,10 +328,13 @@ function forgetLast(): void {
   forgetDrafts();
   forgetPast();
   forgetBankHeard();
+  forgetPay();
   void sweepExports();
   // The iPhone's widgets and Siri: nothing waiting goes to the next account,
   // and the Home Screen stops showing this one's habits and money.
   forgetWidgetQueue(isIOS());
+  forgetLive();
+  forgetPhone();
 }
 
 /** Fill in lists that a cached or older-server state may not have. */
@@ -1267,6 +1275,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     closeReport,
     haptic,
   };
+
+  // What a Focus on the phone hides is asked for everywhere (lib/modules.enabled).
+  useSyncExternalStore(onFocus, focusNow);
 
   // Keep the money formatter in sync with the user's chosen currency.
   setCurrency(state?.profile.currency);

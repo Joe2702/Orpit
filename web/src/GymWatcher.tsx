@@ -3,6 +3,7 @@ import { useStore } from './store';
 import { api } from './api';
 import { changeDraft, restLeft, useDraft } from './lib/gymStore';
 import { clock, fitnessOf } from './lib/training';
+import { onLive, syncLive } from './lib/liveSync';
 import { cancelRest, scheduleRest } from './lib/notify';
 import { playRestOver } from './lib/restSound';
 import { dayKey } from './lib/format';
@@ -52,6 +53,26 @@ export function GymWatcher() {
       document.removeEventListener('visibilitychange', wake);
     };
   }, [until, haptic, showToast]);
+
+  // ---- The Lock Screen, the Dynamic Island and the watch ----
+  const custom = state?.exercises;
+  const outside = useRef(() => {});
+  outside.current = () => void syncLive(f, custom);
+  useEffect(() => {
+    // Typing changes the draft with every key; the Lock Screen can wait for the end of it.
+    const id = setTimeout(() => outside.current(), 250);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, custom, f.unit, f.dist, f.rest]);
+  useEffect(() => {
+    const look = () => document.visibilityState === 'visible' && outside.current();
+    document.addEventListener('visibilitychange', look);
+    const off = onLive(look);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      off();
+    };
+  }, []);
 
   // ---- The linked habit ----
   const habitId = f.habitId;

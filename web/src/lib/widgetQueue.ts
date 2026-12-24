@@ -1,4 +1,5 @@
 import { registerPlugin } from '@capacitor/core';
+import { readAmount, type Payment } from './applePay';
 import type { AppState } from '../types';
 
 // What was done outside the app on an iPhone: a habit ticked in the Today
@@ -29,7 +30,9 @@ export type WidgetAction =
   | { id: string; at: number; kind: 'expense'; amount: number; cat?: string; note?: string }
   | { id: string; at: number; kind: 'todo'; title: string }
   // A bank text passed on by the iPhone's Shortcuts automation ("Add bank message").
-  | { id: string; at: number; kind: 'sms'; text: string; sender: string };
+  | { id: string; at: number; kind: 'sms'; text: string; sender: string }
+  // An Apple Pay payment, from the other automation ("Add Apple Pay payment").
+  | { id: string; at: number; kind: 'pay'; amount: number; currency: string | null; merchant: string; card: string };
 
 /** What applying one action takes. */
 export type Step =
@@ -40,7 +43,8 @@ export type Step =
       body: { name: string; cat: string; amount: number; income: false; accId: string | null; note: string | null; ts: number };
     }
   | { do: 'todo'; title: string; listId: string | null }
-  | { do: 'sms'; text: string; sender: string; ts: number };
+  | { do: 'sms'; text: string; sender: string; ts: number }
+  | { do: 'pay'; payment: Payment };
 
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,6 +71,10 @@ export function parseActions(raw: unknown): WidgetAction[] {
       out.push({ id: a.id, at: a.at, kind: 'todo', title: a.title.trim().slice(0, 200) });
     } else if (a.kind === 'sms' && str(a.text) && a.text.trim()) {
       out.push({ id: a.id, at: a.at, kind: 'sms', text: a.text.trim().slice(0, 2000), sender: str(a.sender) ? a.sender.trim().slice(0, 60) : '' });
+    } else if (a.kind === 'pay') {
+      // Kept without a figure too, as nothing: it has to be taken off the queue.
+      const said = str(a.amount) ? readAmount(a.amount) : null;
+      out.push({ id: a.id, at: a.at, kind: 'pay', amount: said?.amount ?? 0, currency: said?.currency ?? null, merchant: str(a.merchant) ? a.merchant.trim().slice(0, 120) : '', card: str(a.card) ? a.card.trim().slice(0, 60) : '' });
     }
   }
   return out;
@@ -87,6 +95,12 @@ export function planAction(s: AppState, a: WidgetAction): Step {
     // The category said, if it still exists; otherwise the composer's own first choice.
     const cat = expense.find((c) => c.name === a.cat)?.name ?? expense[0]?.name ?? 'Food';
     return { do: 'txn', body: { name: cat, cat, amount: a.amount, income: false, accId: s.accounts[0]?.id ?? null, note: a.note ?? null, ts: a.at } };
+  }
+  if (a.kind === 'pay') {
+    const { id, at: ts, amount, currency, merchant, card } = a;
+    // A pass tapped at a gate, or already in as an ordinary entry.
+    if (!(amount > 0) || s.txns.some((x) => x.ts === ts && !x.income)) return { do: 'skip' };
+    return { do: 'pay', payment: { id, ts, amount, currency, merchant, card } };
   }
   if (a.kind === 'sms') return { do: 'sms', text: a.text, sender: a.sender, ts: a.at };
   return { do: 'todo', title: a.title, listId: s.todoLists[0]?.id ?? null };
