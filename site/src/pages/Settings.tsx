@@ -8,6 +8,7 @@ import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
 import { buildExportZip, exportName } from '@core/lib/exportFiles';
 import { dayKey } from '@core/lib/format';
 import { getDigits, setDigits } from '@core/i18n';
+import { tipsAfter, tipsHad } from '@core/lib/tipRules';
 import { date, t, tk, tn, getLang, setLangPref } from '../i18n';
 import { Avatar, Button, Dialog, Field, FormFoot, Seg, Switch } from '../ui/kit';
 import { Icon, type IconName } from '../ui/Icon';
@@ -88,6 +89,11 @@ function Profile() {
   const [name, setName] = useState(s.profile.name);
   const [email, setEmail] = useState(s.profile.email);
   const file = useRef<HTMLInputElement>(null);
+  /** On again starts them afresh: every page has its tips to give once more. */
+  const tips = (on: boolean) => {
+    tipsHad.clear();
+    mutate((st) => ({ ...st, profile: { ...st.profile, ...tipsAfter(st.profile, { tipsOn: on }) } }), () => api.updateMe({ tipsOn: on }), on ? t('Each page will show its tips again') : undefined);
+  };
   const pick = (f: File) => {
     const img = new Image();
     img.onload = () => {
@@ -129,6 +135,9 @@ function Profile() {
       </form>
       <Row title={t('Member since')}>
         <span className="muted">{s.profile.createdAt ? date(s.profile.createdAt, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
+      </Row>
+      <Row title={t('Page tips')} sub={t('A quick pointer the first time you open a page')}>
+        <Switch on={s.profile.tipsOn !== false} onChange={tips} label={t('Page tips')} />
       </Row>
       <Row title={t('Phone layout')} sub={t('Prefer the phone app’s layout on this computer? You can switch back from its menu.')}>
         <Button size="sm" icon="phone" onClick={() => (toast(t('Switching…')), switchToPhone())}>{t('Use the phone layout')}</Button>

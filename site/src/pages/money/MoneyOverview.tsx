@@ -62,7 +62,7 @@ export function MoneyOverview() {
           <div className="stat-value">{money0(d.incThisMonth)}</div>
           <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>{saved >= 0 ? t('{amount} more than went out', { amount: money0(saved) }) : t('{amount} less than went out', { amount: money0(-saved) })}</div>
         </div>
-        <div className="card card-pad">
+        <div data-tip={d.safe ? 'safe' : undefined} className="card card-pad">
           <div className="stat-label">{t('Safe to spend')}</div>
           <div className="stat-value">{d.safe ? money0(Math.max(0, d.safe.perDay)) : '—'}</div>
           <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>{d.safe ? t('a day until the month ends, after {amount} of bills', { amount: money0(d.safe.billsLeft) }) : t('Add income or a budget to see this')}</div>
@@ -94,7 +94,7 @@ export function MoneyOverview() {
             <button className="link" onClick={() => nav('/money/accounts')}>{t('Manage')}</button>
           </div>
           {d.accounts.map((a: (typeof d.accounts)[number]) => (
-            <div key={a.id} className="list-row hover-row click" onClick={() => nav(`/money/transactions?acc=${a.id}`)}>
+            <div key={a.id} data-tip="account" className="list-row hover-row click" onClick={() => nav(`/money/transactions?acc=${a.id}`)}>
               <ColorDot c={a.color} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span className="truncate" style={{ display: 'block', fontWeight: 500 }}>{tData(a.name)}</span>

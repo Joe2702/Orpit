@@ -91,7 +91,7 @@ export function Reflections() {
 
       {/* Today: how it felt is one tap from here, and opens the page to say more. */}
       {hasWords(todays) ? (
-        <Pressable block onClick={() => write(today)} className="press99" style={{ ...card, padding: 20, cursor: 'pointer', background: `linear-gradient(160deg, color-mix(in srgb,var(--${moodOf(todays!.mood)?.color ?? 'indigo'}) 16%,var(--surface)), var(--surface) 70%)` }}>
+        <Pressable block data-tip="wrote" onClick={() => write(today)} className="press99" style={{ ...card, padding: 20, cursor: 'pointer', background: `linear-gradient(160deg, color-mix(in srgb,var(--${moodOf(todays!.mood)?.color ?? 'indigo'}) 16%,var(--surface)), var(--surface) 70%)` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             {moodOf(todays!.mood) && <MoodFace mood={todays!.mood} size={36} />}
             <div style={{ flex: 1, fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Today')}</div>
@@ -100,7 +100,7 @@ export function Reflections() {
           <Words r={todays!} big />
         </Pressable>
       ) : (
-        <div style={card}>
+        <div data-tip="mood" style={card}>
           <div style={{ padding: '20px 12px 12px' }}>
             <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.15, color: 'var(--text)', textAlign: 'center', marginBottom: 12 }}>{t('How was today?')}</div>
             <MoodPicker
@@ -126,7 +126,7 @@ export function Reflections() {
 
       <MonthStep year={ym.year} month={ym.month} min={min} max={max} onChange={(year, month) => setYm({ year, month })} />
 
-      <div style={{ ...card, padding: '16px 12px 0', marginBottom: message ? 8 : 24 }}>
+      <div data-tip="days" style={{ ...card, padding: '16px 12px 0', marginBottom: message ? 8 : 24 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', rowGap: 4 }}>
           {[0, 1, 2, 3, 4, 5, 6].map((d) => (
             <div key={d} aria-hidden style={{ textAlign: 'center', fontSize: 'var(--t-cap2)', fontWeight: 600, color: 'var(--text3)', paddingBottom: 4 }}>{dayLetter(d)}</div>

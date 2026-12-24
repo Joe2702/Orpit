@@ -281,7 +281,7 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
     </Pressable>
   );
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div data-tip="range" style={{ marginBottom: 16 }}>
       <Segmented
         label={t('Range')}
         options={items.map((r) => ({ value: r, label: t(RANGE_LABEL[r]) }))}
@@ -315,6 +315,7 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
 export function TrackerAction({ label, onClick }: { color?: string; label: string; onClick: () => void }) {
   return (
     <Pressable block
+      data-tip="log"
       onClick={onClick}
       className="press99"
       style={{
@@ -426,10 +427,10 @@ export function Stat({
 }
 
 /** Headline figures side by side on one card, separated by hairlines. */
-export function StatRow({ children, style }: { children: React.ReactNode; style?: CSSProperties }) {
+export function StatRow({ children, style, tip }: { children: React.ReactNode; style?: CSSProperties; tip?: string }) {
   const kids = React.Children.toArray(children).filter(Boolean);
   return (
-    <Card style={{ display: 'flex', padding: '16px 4px', marginBottom: 12, ...style }}>
+    <Card tip={tip} style={{ display: 'flex', padding: '16px 4px', marginBottom: 12, ...style }}>
       {kids.map((k, i) => (
         <React.Fragment key={i}>
           {i > 0 && <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--hairline)', margin: '2px 0' }} />}
@@ -451,9 +452,11 @@ export function Skeleton({ w = '100%', h = 12, r = 'var(--r-pill)', style }: { w
   return <div aria-hidden className="skeleton" style={{ width: w, height: h, borderRadius: r, flex: 'none', ...style }} />;
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: CSSProperties }) {
+/** `tip` is what the page's own tips call it (lib/pageTips). */
+export function Card({ children, style, tip }: { children: React.ReactNode; style?: CSSProperties; tip?: string }) {
   return (
     <div
+      data-tip={tip}
       style={{
         background: 'var(--surface)',
         // A hairline in the light, none in the dark (--card-line, theme.css).

@@ -260,7 +260,7 @@ export function Overview() {
                       const streak = streakOf(s, h, now);
                       const slot = slotOf(sectionsOf(s.profile), h);
                       return (
-                        <tr key={h.id}>
+                        <tr key={h.id} data-tip="week">
                           <td>
                             <span className="row">
                               <ColorDot c={h.color} />
@@ -321,7 +321,7 @@ export function Overview() {
             </div>
             {s.todoLists.length > 0 && (
               <form onSubmit={(e) => (e.preventDefault(), addTask())} style={{ padding: 12, borderTop: '1px solid var(--line-soft)' }}>
-                <div className="input-wrap">
+                <div data-tip="quick" className="input-wrap">
                   <Icon name="plus" size={15} />
                   <input className="input" value={newTask} onChange={(e) => setNewTask(e.target.value)} placeholder={t('Add a task for today, press Enter')} />
                 </div>
@@ -358,23 +358,25 @@ export function Overview() {
                 {cats.length === 0 ? (
                   <div className="faint">{t('No spending logged this month.')}</div>
                 ) : (
-                  <RankBars
-                    fmt={money0}
-                    rows={cats.map((c) => {
-                      const f = s.fcats.find((x) => x.name === c.cat) || guessFinIcon(c.cat);
-                      return {
-                        key: c.cat,
-                        label: (
-                          <span className="row" style={{ gap: 8 }}>
-                            <FinIcon icon={f.icon} color="var(--text-3)" size={15} />
-                            {tData(c.cat)}
-                          </span>
-                        ),
-                        value: c.amount,
-                        onClick: () => nav(`/money/transactions?cat=${encodeURIComponent(c.cat)}&when=month`),
-                      };
-                    })}
-                  />
+                  <div data-tip="spent">
+                    <RankBars
+                      fmt={money0}
+                      rows={cats.map((c) => {
+                        const f = s.fcats.find((x) => x.name === c.cat) || guessFinIcon(c.cat);
+                        return {
+                          key: c.cat,
+                          label: (
+                            <span className="row" style={{ gap: 8 }}>
+                              <FinIcon icon={f.icon} color="var(--text-3)" size={15} />
+                              {tData(c.cat)}
+                            </span>
+                          ),
+                          value: c.amount,
+                          onClick: () => nav(`/money/transactions?cat=${encodeURIComponent(c.cat)}&when=month`),
+                        };
+                      })}
+                    />
+                  </div>
                 )}
                 {d.budgets.length > 0 && (
                   <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line-soft)', display: 'grid', gap: 8 }}>

@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOTS } from '../lib/nav';
 import { tourDue, tourHad, tourStops } from '../lib/quickTour';
-import { around, besideX, stretched, wholeScreen, Flight, at } from '../lib/spotlight';
+import { around, besideX, stretched, whenShifted, wholeScreen, Flight, at } from '../lib/spotlight';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -60,6 +60,34 @@ describe('the quick tour, had', () => {
 });
 
 describe('the light', () => {
+  it('follows what it’s on when a banner pushes it down, and rests when nothing moves', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { setInterval, clearInterval });
+    try {
+      let y: number | null = 100;
+      const moved = vi.fn();
+      const stop = whenShifted(() => y, moved);
+      vi.advanceTimersByTime(1000);
+      expect(moved).not.toHaveBeenCalled();
+      y = 140;
+      vi.advanceTimersByTime(1000);
+      expect(moved).toHaveBeenCalledTimes(1);
+      // Gone for a moment, as a list is while it's fetched again.
+      y = null;
+      vi.advanceTimersByTime(400);
+      y = 100;
+      vi.advanceTimersByTime(400);
+      expect(moved).toHaveBeenCalledTimes(2);
+      stop();
+      y = 300;
+      vi.advanceTimersByTime(1000);
+      expect(moved).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves the patch out of the dim', () => {
     const p = around({ x: 50, y: 50, w: 40, h: 20, r: 10 }, 100, 200);
     expect(p).toMatch(/^path\(evenodd, "M0 0H100\.00V200\.00H0Z M40\.00 40\.00H60\.00A10\.00/);

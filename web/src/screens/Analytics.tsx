@@ -56,7 +56,7 @@ export function Analytics() {
 
   const blocks: Record<string, React.ReactNode> = {
     workouts: (
-      <div style={cardB}>
+      <div data-tip="open" style={cardB}>
         <Head title={t('Workouts')} value={d.wTotalMin ? minutes(d.wTotalMin) : '—'} note={d.wTotalMin ? t('in total') : undefined} onClick={() => go('workouts')} />
         {pctVs(d.compare.workouts)}
         <BarChart buckets={d.buckets} values={d.wMinBuckets} color={areaKey('workouts')} height={88} grid={false} avg ghost={d.ghost?.wMin} ghostLabel={d.ghost?.label} format={(v) => minutes(v)} />
@@ -66,7 +66,7 @@ export function Analytics() {
       </div>
     ),
     sleep: (
-      <div style={cardB}>
+      <div data-tip="open" style={cardB}>
         <Head title={t('Sleep')} value={d.slNights ? hm(d.slAvg) : '—'} note={d.slNights ? t('a night') : undefined} onClick={() => go('sleep')} />
         {vs(sleepVs)}
         <BarChart buckets={d.buckets} values={d.slSeries} color={areaKey('sleep')} height={88} grid={false} max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} avg summary="average" summaryValue={d.slNights ? d.slAvg : null} format={(v) => hm(v)} />
@@ -76,7 +76,7 @@ export function Analytics() {
       </div>
     ),
     habits: (
-      <div style={cardB}>
+      <div data-tip="open" style={cardB}>
         <Pressable block onClick={() => go('habits')} style={{ display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer' }}>
           <div style={{ position: 'relative', width: 64, height: 64, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Ring pct={h.rangePct} colorKey={areaKey('habits')} size={64} stroke={7} />
@@ -121,7 +121,7 @@ export function Analytics() {
       </div>
     ),
     finances: (
-      <div style={cardB}>
+      <div data-tip="open" style={cardB}>
         <Head
           title={t('Money')}
           value={<span style={{ color: d.net < 0 ? 'var(--danger)' : 'var(--text)' }}>{moneySign(d.net >= 0 ? '+' : '−') + money0(d.net)}</span>}
@@ -145,7 +145,7 @@ export function Analytics() {
       </div>
     ),
     counters: (
-      <div style={cardB}>
+      <div data-tip="open" style={cardB}>
         <Head title={t('Counters')} onClick={() => go('counters')} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {d.counterRange.map((c) => (
@@ -215,7 +215,7 @@ export function Analytics() {
 
       <SectionLabel>{t('Look back')}</SectionLabel>
       <div style={{ ...cardB, padding: 0, overflow: 'hidden', marginBottom: 12 }}>
-        <Pressable block onClick={() => go('insights')} className="pressRow" aria-label={t('Open insights')} style={rowS}>
+        <Pressable block data-tip="insights" onClick={() => go('insights')} className="pressRow" aria-label={t('Open insights')} style={rowS}>
           <span style={iconBox}>
             <Glyph name="search" size={19} color="var(--text2)" />
           </span>

@@ -27,7 +27,7 @@ export function Journal() {
           <div className="page-sub">{t('A page for every day, a word on how it went, and the month as a story.')}</div>
         </div>
         <Routes>
-          <Route path="reflections" element={<Button kind="primary" icon="pencil" onClick={() => open({ kind: 'reflect' })}>{t('Today’s reflection')}</Button>} />
+          <Route path="reflections" element={<Button tip="write" kind="primary" icon="pencil" onClick={() => open({ kind: 'reflect' })}>{t('Today’s reflection')}</Button>} />
           <Route path="*" element={null} />
         </Routes>
       </div>

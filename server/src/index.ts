@@ -752,6 +752,23 @@ app.patch(
     if (typeof req.body.introDone === 'boolean') fields.intro_done = req.body.introDone;
     if (typeof req.body.tourPhone === 'boolean') fields.tour_phone = req.body.tourPhone;
     if (typeof req.body.tourDesk === 'boolean') fields.tour_desk = req.body.tourDesk;
+    // The pages' own tips. Turning them on again starts them afresh.
+    if (typeof req.body.tipsOn === 'boolean') {
+      fields.tips_on = req.body.tipsOn;
+      if (req.body.tipsOn) fields.tips_seen = [];
+    }
+    // Pages whose tips they've just had: added to the list, so a phone and a
+    // computer that each send their own both count.
+    const tips = Array.isArray(req.body.tipsSeen)
+      ? req.body.tipsSeen.filter((x: unknown): x is string => typeof x === 'string' && /^(d:)?[a-z]{2,24}$/.test(x)).slice(0, 40)
+      : [];
+    if (tips.length) {
+      await query(
+        `UPDATE users SET tips_seen = ARRAY(SELECT DISTINCT x FROM unnest(tips_seen || $2::text[]) x ORDER BY x)
+         WHERE id = $1 AND cardinality(tips_seen) < 80`,
+        [uid, tips]
+      );
+    }
     if (Number.isFinite(Number(req.body.textScale))) {
       fields.text_scale = Math.min(1.4, Math.max(0.85, Number(req.body.textScale)));
     }

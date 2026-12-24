@@ -1,5 +1,6 @@
 import React from 'react';
 import { tourHad } from '../lib/quickTour';
+import { tipsAfter, tipsHad } from '../lib/tipRules';
 import { focusNow } from '../lib/modules';
 import { useStore } from '../store';
 import { api, setToken } from '../api';
@@ -212,6 +213,16 @@ export function Settings() {
     const next = profile.shareUsage === false;
     setUsageSharing(next);
     mutateOpt((s) => ({ ...s, profile: { ...s.profile, shareUsage: next } }), () => api.updateMe({ shareUsage: next }));
+  };
+
+  // Turned on again, every page starts over with them.
+  const toggleTips = () => {
+    const next = profile.tipsOn === false;
+    if (next) {
+      tipsHad.clear();
+      showToast(t('Each page will show its tips again'));
+    }
+    mutateOpt((s) => ({ ...s, profile: { ...s.profile, ...tipsAfter(s.profile, { tipsOn: next }) } }), () => api.updateMe({ tipsOn: next }));
   };
 
   const toggle = (key: 'reminders' | 'haptics') => {
@@ -1075,6 +1086,20 @@ export function Settings() {
           </div>
           <IconChevron />
         </Pressable>
+        <div style={{ borderTop: '1px solid var(--hairline)' }}>
+          <PrefRow
+            iconKey="indigo"
+            title={t('Page tips')}
+            sub={t('A quick pointer the first time you open a page')}
+            on={profile.tipsOn !== false}
+            onToggle={toggleTips}
+            icon={
+              <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+                <path d="M7.5 13.6a5 5 0 1 1 5 0v1.6h-5zM8.4 17.6h3.2" />
+              </svg>
+            }
+          />
+        </div>
       </div>
 
       {/* No account to delete or leave yet: Reset all data above clears this phone's entries. */}

@@ -261,6 +261,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS intro_done BOOLEAN NOT NULL DEFAULT T
 -- and the website's are different, so each is remembered. Everyone gets each once.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS tour_phone BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS tour_desk BOOLEAN NOT NULL DEFAULT FALSE;
+-- The pages whose own tips they've had ('finances', or 'd:money' on the
+-- website), and whether they want tips at all.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS tips_seen TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS tips_on BOOLEAN NOT NULL DEFAULT TRUE;
 
 -- Built-in crash reporting: unhandled client errors, so a tester's crash is
 -- visible to the owner instead of disappearing on their phone.

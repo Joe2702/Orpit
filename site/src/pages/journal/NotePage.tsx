@@ -206,7 +206,7 @@ export function NotePage({ day }: { day: string }) {
   return (
     <section className="note-desk" aria-label={when}>
       <div className="card note-tools">
-        <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
+        <div data-tip="tools" className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
           {toolBtn('type', t('Type'), 'type')}
           {toolBtn('pen', t('Pencil'), 'pencil')}
           {toolBtn('hl', t('Highlighter'), 'marker')}
@@ -235,7 +235,7 @@ export function NotePage({ day }: { day: string }) {
             {status === 'saving' ? t('Saving…') : status === 'saved' ? t('Saved') : status === 'error' ? t('Not saved') : ''}
           </span>
           {status === 'error' && <Button size="sm" onClick={() => void send()}>{t('Try again')}</Button>}
-          <button type="button" className={`tool${styling ? ' on' : ''}`} aria-expanded={styling} aria-label={t('Page style')} title={t('Page style')} onClick={() => setStyling((v) => !v)} style={{ fontFamily: fontCss(look.typeface), fontSize: 16, fontWeight: 600 }}>
+          <button type="button" data-tip="style" className={`tool${styling ? ' on' : ''}`} aria-expanded={styling} aria-label={t('Page style')} title={t('Page style')} onClick={() => setStyling((v) => !v)} style={{ fontFamily: fontCss(look.typeface), fontSize: 16, fontWeight: 600 }}>
             Aa
           </button>
         </div>

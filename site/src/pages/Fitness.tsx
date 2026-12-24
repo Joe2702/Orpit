@@ -27,8 +27,8 @@ export function Fitness() {
           <div className="page-sub">{t('Workouts and sleep, side by side.')}</div>
         </div>
         <Routes>
-          <Route path="sleep" element={<Button kind="primary" icon="plus" onClick={() => open({ kind: 'night' })}>{t('Log sleep')}</Button>} />
-          <Route path="*" element={on('workouts') ? <Button kind="primary" icon="plus" onClick={() => open({ kind: 'workout' })}>{t('Log workout')}</Button> : null} />
+          <Route path="sleep" element={<Button tip="log" kind="primary" icon="plus" onClick={() => open({ kind: 'night' })}>{t('Log sleep')}</Button>} />
+          <Route path="*" element={on('workouts') ? <Button tip="log" kind="primary" icon="plus" onClick={() => open({ kind: 'workout' })}>{t('Log workout')}</Button> : null} />
         </Routes>
       </div>
       {tabs.length > 1 && <PageTabs tabs={tabs} />}
@@ -40,9 +40,9 @@ export function Fitness() {
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
+function Stat({ label, value, sub, tip }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tip?: string }) {
   return (
-    <div className="card card-pad">
+    <div data-tip={tip} className="card card-pad">
       <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
       {sub && <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>{sub}</div>}
@@ -109,20 +109,22 @@ function Workouts() {
           </div>
           <div className="card-body">
             {types.length ? (
-              <RankBars
-                fmt={minutes}
-                rows={types.slice(0, 7).map(([id, m]) => ({
-                  key: id,
-                  label: (
-                    <span className="row">
-                      <ColorDot c={cat(id)?.color} />
-                      {tData(cat(id)?.name || t('Other'))}
-                    </span>
-                  ),
-                  value: m,
-                  onClick: () => setType(id || 'all'),
-                }))}
-              />
+              <div data-tip="types">
+                <RankBars
+                  fmt={minutes}
+                  rows={types.slice(0, 7).map(([id, m]) => ({
+                    key: id,
+                    label: (
+                      <span className="row">
+                        <ColorDot c={cat(id)?.color} />
+                        {tData(cat(id)?.name || t('Other'))}
+                      </span>
+                    ),
+                    value: m,
+                    onClick: () => setType(id || 'all'),
+                  }))}
+                />
+              </div>
             ) : (
               <div className="faint">{t('Nothing in the last 90 days.')}</div>
             )}
@@ -169,7 +171,7 @@ function Workouts() {
             </thead>
             <tbody>
               {list.slice(0, shown).map((w) => (
-                <tr key={w.id} className="click" onClick={() => open({ kind: 'workout', workout: w })}>
+                <tr key={w.id} data-tip="workout" className="click" onClick={() => open({ kind: 'workout', workout: w })}>
                   <td className="num" style={{ whiteSpace: 'nowrap' }}>
                     {date(w.ts, { weekday: 'short', month: 'short', day: 'numeric' })}
                     <span className="faint" style={{ marginInlineStart: 8 }}>{date(w.ts, { hour: 'numeric', minute: '2-digit' })}</span>
@@ -235,7 +237,7 @@ function Sleep() {
         <Stat label={t('Last 7 nights')} value={a7 != null ? hm(a7) : '—'} sub={t('average a night')} />
         <Stat label={t('Last 30 nights')} value={a30 != null ? hm(a30) : '—'} sub={t('average a night')} />
         <Stat label={t('Sleep quality')} value={q30 != null ? `${num(Math.round(q30 * 10) / 10)}/10` : '—'} sub={t('average, last 30 nights')} />
-        <Stat label={t('Usual night')} value={bed != null && wake != null ? `${fmtClock(bed % 24)} – ${fmtClock(wake)}` : '—'} sub={t('last two weeks')} />
+        <Stat tip={bed != null && wake != null ? 'usual' : undefined} label={t('Usual night')} value={bed != null && wake != null ? `${fmtClock(bed % 24)} – ${fmtClock(wake)}` : '—'} sub={t('last two weeks')} />
       </div>
       <div className="grid" style={{ marginBottom: 16 }}>
         <div className="card c6">
@@ -246,7 +248,7 @@ function Sleep() {
             <BarChart height={240} minTop={9} data={n30.map((n, i) => ({ label: date(n.day, { day: 'numeric' }), value: n.hours, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), now: i === n30.length - 1 }))} fmt={(v) => t('{h}h', { h: Math.round(v) })} tipFmt={(v) => (v == null ? t('Not logged') : hm(v))} refLine={a30 ? { value: a30, label: t('avg {time}', { time: hm(a30) }) } : undefined} />
           </div>
         </div>
-        <div className="card c6">
+        <div data-tip="steady" className="card c6">
           <div className="card-head">
             <span className="card-title">{t('Bed and wake times')}</span>
           </div>

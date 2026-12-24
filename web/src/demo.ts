@@ -14,6 +14,7 @@ import { dayKey } from './lib/format';
 import { cleanPage, isBlank, pageMeta } from './lib/pages';
 import { entryOf, hasEntry, savedEntry } from './lib/journal';
 import { fitnessRequest } from './lib/fitnessLocal';
+import { tipsAfter } from './lib/tipRules';
 
 /**
  * The demo as an iPhone would have it: the iPhone can't read bank messages,
@@ -44,7 +45,7 @@ if (noSms) db = withoutBankMessages(db);
 // "#intro" on the demo's address starts it as a new account: the first-run
 // tour, and the quick one after it.
 try {
-  if (typeof location !== 'undefined' && location.hash === '#intro') Object.assign(db.profile, { introDone: false, tourPhone: false, tourDesk: false });
+  if (typeof location !== 'undefined' && location.hash === '#intro') Object.assign(db.profile, { introDone: false, tourPhone: false, tourDesk: false, tipsSeen: [] });
 } catch {
   /* not in a browser */
 }
@@ -162,7 +163,7 @@ function handle(method: string, path: string, body: any): { status: number; json
   }
 
   if (path === '/me' && method === 'PATCH') {
-    db = { ...db, profile: { ...db.profile, ...body } };
+    db = { ...db, profile: { ...db.profile, ...body, ...tipsAfter(db.profile, body) } };
     return ok();
   }
   const fit = fitnessRequest(db, method, path, body, Date.now(), newId);

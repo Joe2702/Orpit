@@ -90,7 +90,7 @@ export function Todos() {
       {due.length > 0 && (
         <>
           <SectionLabel>{t('Due today')}</SectionLabel>
-          <div style={{ ...card, marginBottom: 24 }}>
+          <div data-tip="due" style={{ ...card, marginBottom: 24 }}>
             {due.map((x, i) => {
               const l = listById.get(x.listId)!;
               return <TodoRow key={x.id} x={x} color={l.color} list={{ name: l.name, color: l.color }} onOpen={() => open('todo', { id: x.id })} border={i < due.length - 1} />;
@@ -103,15 +103,17 @@ export function Todos() {
         <>
           <SectionLabel action={lists.length > 1 ? { label: editing ? t('Done') : t('Edit'), onClick: () => setEditing((v) => !v) } : undefined}>{t('Lists')}</SectionLabel>
           {/* In Edit mode, drag a list by the handle beside it to move it. */}
-          <Reorderable
-            editing={editing}
-            items={lists.map((l) => ({ id: l.id, node: row(l) }))}
-            onReorder={(ids) =>
-              mutate(() => api.orderTodoLists(ids)).catch(() => {})
-            }
-            handleTop={21}
-          />
-          <Pressable block onClick={() => open('todolistEdit')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderRadius: 'calc(var(--r-lg) * var(--sq))', border: '1.5px dashed var(--border)' }}>
+          <div data-tip="lists">
+            <Reorderable
+              editing={editing}
+              items={lists.map((l) => ({ id: l.id, node: row(l) }))}
+              onReorder={(ids) =>
+                mutate(() => api.orderTodoLists(ids)).catch(() => {})
+              }
+              handleTop={21}
+            />
+          </div>
+          <Pressable block data-tip="new" onClick={() => open('todolistEdit')} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderRadius: 'calc(var(--r-lg) * var(--sq))', border: '1.5px dashed var(--border)' }}>
             <span style={{ width: 38, height: 38, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="18" height="18" aria-hidden style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2.2, strokeLinecap: 'round' }}><path d="M9 4v10M4 9h10" /></svg>
             </span>

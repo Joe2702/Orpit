@@ -99,7 +99,7 @@ export function Notes() {
     <div style={{ padding: '8px 20px 32px', animation: 'fadeIn .35s ease' }}>
       <Header title={t('Notes')} sub={t('A page of paper for every day. Write, draw, highlight.')} />
 
-      <Pressable block onClick={() => go('page', { day: today })} className="press99" style={{ ...card, display: 'flex', alignItems: 'center', gap: 16, padding: 16, cursor: 'pointer' }}>
+      <Pressable block data-tip="today" onClick={() => go('page', { day: today })} className="press99" style={{ ...card, display: 'flex', alignItems: 'center', gap: 16, padding: 16, cursor: 'pointer' }}>
         <Swatch p={todays} day={today} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text)' }}>{todays ? t('Today’s page') : t('Start today’s page')}</div>
@@ -113,7 +113,7 @@ export function Notes() {
       {tree.length > 0 ? (
         <>
           <SectionLabel>{t('Years')}</SectionLabel>
-          <div style={card}>
+          <div data-tip="years" style={card}>
             {tree.map((y, i) => (
               <Folder
                 key={y.year}

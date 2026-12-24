@@ -34,9 +34,9 @@ const savePartnerRow = (account: string, on: boolean) => {
 const line = (color: string): React.CSSProperties => ({ fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' });
 
 /** A row that opens something: icon, title, an optional line under it, a chevron. */
-function Row({ icon, title, note, onClick, end, last }: { icon: React.ReactNode; title: string; note?: string; onClick: () => void; end?: React.ReactNode; last?: boolean }) {
+function Row({ icon, title, note, onClick, end, last, tip }: { icon: React.ReactNode; title: string; note?: string; onClick: () => void; end?: React.ReactNode; last?: boolean; tip?: string }) {
   return (
-    <Pressable block onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
+    <Pressable block data-tip={tip} onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
       <span style={iconBox}>{icon}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{title}</div>
@@ -249,9 +249,10 @@ export function You() {
             gathers a month of everything into one card to share. */}
         <Row icon={<Glyph name="notebook" size={19} color="var(--text2)" />} title={t('Notes')} note={t('A page for every day')} onClick={() => go('notes')} />
         <Row icon={<Glyph name="sprout" size={19} color="var(--text2)" />} title={t('Get better tomorrow')} note={t('A few lines at the end of each day')} onClick={() => go('reflections')} />
-        <Row icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month as a story, to share')} onClick={() => { const m = defaultRecapMonth(); go('recap'); openRecap(m.year, m.month); }} />
+        <Row tip="recap" icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month as a story, to share')} onClick={() => { const m = defaultRecapMonth(); go('recap'); openRecap(m.year, m.month); }} />
         <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
         <Row
+          tip="badges"
           icon={<Glyph name="trophy" size={19} color="var(--text2)" />}
           title={t('Achievements')}
           note={t('{earned} of {total} earned', { earned: badgeInfo.earned, total: badgeInfo.total })}
@@ -260,6 +261,7 @@ export function You() {
         />
         {partnerRow && (
           <Row
+            tip="partner"
             icon={
               <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
                 <circle cx="7.2" cy="7" r="2.8" />
@@ -329,6 +331,7 @@ export function You() {
               <path d="M8.6 2.5h2.8l.5 2.1 1.6.9 2-.7 1.4 2.4-1.6 1.5v1.8l1.6 1.5-1.4 2.4-2-.7-1.6.9-.5 2.1H8.6l-.5-2.1-1.6-.9-2 .7-1.4-2.4 1.6-1.5V9.1L3.1 7.6l1.4-2.4 2 .7 1.6-.9.5-2.1Z" />
             </svg>
           }
+          tip="settings"
           title={t('Settings')}
           onClick={() => go('settings')}
           last
