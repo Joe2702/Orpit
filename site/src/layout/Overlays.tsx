@@ -33,6 +33,7 @@ export function Overlays() {
       </div>
       {confirming && (
         <Dialog
+          ask
           title={confirming.title}
           onClose={() => confirming.resolve(false)}
           onSubmit={() => confirming.resolve(true)}
@@ -40,7 +41,7 @@ export function Overlays() {
             <>
               <span className="spacer" />
               <Button kind="ghost" onClick={() => confirming.resolve(false)}>
-                {t('Cancel')}
+                {confirming.cancel || t('Cancel')}
               </Button>
               <Button kind={confirming.danger ? 'danger solid' : 'primary'} type="submit">
                 {confirming.confirm || t('OK')}

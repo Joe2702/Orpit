@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { Avatar, Pressable } from '../ui';
@@ -38,6 +39,7 @@ export function ProfileSheet() {
   const [email, setEmail] = useState(state!.profile.email);
   const [avatar, setAvatar] = useState<string | null>(state!.profile.avatar);
   const [busy, setBusy] = useState(false);
+  useUnsaved([name, email, avatar]);
   const fileRef = useRef<HTMLInputElement>(null);
   // The address is how they sign in and get back in: it can change, never go blank.
   const newEmail = email.trim().toLowerCase();

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { REPORT_REASONS } from '../lib/partner';
@@ -24,6 +25,7 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
   const [reason, setReason] = React.useState<string>('');
   const [detail, setDetail] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  useUnsaved([detail]);
 
   const send = async () => {
     if (!reason) return;

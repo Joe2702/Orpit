@@ -10,6 +10,7 @@ import { api } from '../api';
 import { useData, useStore } from '../store';
 import { num, t, tData } from '../i18n';
 import { Button, Dialog, Field, FormFoot, Seg } from '../ui/kit';
+import { useUnsaved } from '@core/lib/unsaved';
 import { DeleteBtn, useRemove, useSave } from './forms';
 
 // Data names, translated by the phone app's data dictionary.
@@ -34,6 +35,7 @@ export function WorkoutForm({ workout, onClose }: { workout?: Workout; onClose: 
     }
     return { ...blankDraft(f), ...logDefaults(s.workouts) };
   });
+  const unsaved = useUnsaved([d]);
   const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }));
   const catId = d.catId ?? guessCategory(toItems(d, f), s.wCats, custom);
   const routines = s.wTemplates.filter(isRoutine);
@@ -60,6 +62,7 @@ export function WorkoutForm({ workout, onClose }: { workout?: Workout; onClose: 
       wide
       title={workout ? t('Edit workout') : t('Log a workout')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={
         <FormFoot

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { chip, Pressable } from '../ui';
@@ -25,6 +26,7 @@ export function CounterSheet() {
   const [color, setColor] = useState<string>(sheetData?.color ?? 'indigo');
   const [icon, setIcon] = useState<string>(sheetData?.icon ?? 'reps');
   const [step, setStep] = useState<number>(sheetData?.step ?? 5);
+  useUnsaved([name, unit, color, icon, step]);
   const canSave = !!name.trim();
 
   // Apply the change to the UI immediately and close; the server call reconciles
@@ -181,6 +183,7 @@ export function CountLogSheet() {
   const counter = state!.counters.find((c) => c.id === sheetData?.counterId);
   const step = counter?.step || 1;
   const [amount, setAmount] = useState<number>(sheetData?.amount ?? step);
+  useUnsaved([amount]);
   // How much this counter has recorded in total — you can't remove more than
   // that, so the running total can never go negative.
   const runningTotal = state!.countLogs

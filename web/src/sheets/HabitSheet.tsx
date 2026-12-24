@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { daysLabel, fmtClock, parseClock } from '../lib/format';
@@ -31,9 +32,10 @@ export function HabitSheet() {
   // Its time of day (lib/sections.ts), or null for All day.
   const sections = sectionsOf(state?.profile);
   const [slot, setSlot] = useState<string | null>(sections.some((s) => s.id === sheetData?.slot) ? sheetData.slot : null);
+  const unsaved = useUnsaved([name, color, days, why, cue, hReminder, paused, slot], !!sheetData?.unsaved);
   // Editing the times leaves this sheet; the draft rides along and comes back.
   const editTimes = () =>
-    open('times', { back: { kind: 'habit', data: { ...sheetData, name, color, days, why, cue, reminderTime: hReminder || null, paused, slot } } });
+    open('times', { back: { kind: 'habit', data: { ...sheetData, name, color, days, why, cue, reminderTime: hReminder || null, paused, slot, unsaved } } });
 
   const toggleDay = (i: number) => {
     const arr = days.split('');

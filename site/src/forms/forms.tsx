@@ -12,6 +12,7 @@ import { api, type TxnBody } from '../api';
 import { useStore, useData } from '../store';
 import { t, tn, tData, date } from '../i18n';
 import { Button, Dialog, Drawer, Field, FormFoot, Seg, Swatches, Switch, paint } from '../ui/kit';
+import { useUnsaved } from '@core/lib/unsaved';
 import { Icon } from '../ui/Icon';
 import { reflectionOn, REFLECTION_MAX, SUMMARY_MAX } from '@core/lib/reflection';
 import { MOODS, entryOf, hasEntry, sameEntry, savedEntry, withEntry, type Entry } from '@core/lib/journal';
@@ -90,6 +91,7 @@ export function TxnForm({ txn, preset, onClose }: { txn?: Txn; preset?: { cat?: 
   const [when, setWhen] = useState(toLocalInput(txn?.ts ?? Date.now()));
   const [note, setNote] = useState(txn?.note || '');
   const [err, setErr] = useState('');
+  const unsaved = useUnsaved([kind, amount, name, cat, accId, toAccId, when, note]);
   const catNames = useMemo(() => {
     const names = cats.map((c) => c.name);
     if (txn?.cat && !names.includes(txn.cat) && kind !== 'transfer') names.unshift(txn.cat);
@@ -135,6 +137,7 @@ export function TxnForm({ txn, preset, onClose }: { txn?: Txn; preset?: { cat?: 
       title={title}
       sub={txn ? `${date(txn.ts, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${txn.sms ? ` · ${t('Read from a bank message')}` : ''}` : undefined}
       onClose={onClose}
+      unsaved={unsaved}
     >
       <form
         onSubmit={(e) => {
@@ -255,6 +258,7 @@ export function NightForm({ night, onClose }: { night?: Night; onClose: () => vo
   const [wake, setWake] = useState(hhmm(night?.wakeH ?? 7));
   const [quality, setQuality] = useState(night?.quality ?? 7);
   const [note, setNote] = useState(night?.note || '');
+  const unsaved = useUnsaved([day, bed, wake, quality, note]);
   const bedH = fromHHMM(bed);
   const wakeH = fromHHMM(wake);
   const hours = (((wakeH - bedH) % 24) + 24) % 24;
@@ -273,6 +277,7 @@ export function NightForm({ night, onClose }: { night?: Night; onClose: () => vo
     <Dialog
       title={night ? t('Edit night') : t('Log sleep')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={night ? t('Save') : t('Log sleep')} left={night && <DeleteBtn onClick={() => remove(t('this night'), () => api.deleteNight(night.id), onClose, (st) => ({ ...st, nights: st.nights.filter((x) => x.id !== night.id) }))} />} />}
     >
@@ -313,11 +318,13 @@ export function WCatForm({ cat, onClose }: { cat?: WCat; onClose: () => void }) 
   const remove = useRemove();
   const [name, setName] = useState(cat?.name || '');
   const [color, setColor] = useState(cat?.color || 'indigo');
+  const unsaved = useUnsaved([name, color]);
   const save = () => name.trim() && run(() => (cat ? api.editWCat(cat.id, { name: name.trim(), color }) : api.addWCat({ name: name.trim(), color })), t('Saved'), onClose);
   return (
     <Dialog
       title={cat ? t('Edit workout type') : t('New workout type')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={cat && <DeleteBtn onClick={() => remove(tData(cat.name), () => api.deleteWCat(cat.id), onClose)} />} />}
     >
@@ -336,7 +343,7 @@ export function WCatForm({ cat, onClose }: { cat?: WCat; onClose: () => void }) 
 /* ---------------- Habits and counters ---------------- */
 
 /** What's typed into the habit form, kept while the Times of day dialog is open. */
-export type HabitDraft = Pick<Habit, 'name' | 'days' | 'color' | 'cue' | 'why' | 'paused' | 'slot'>;
+export type HabitDraft = Pick<Habit, 'name' | 'days' | 'color' | 'cue' | 'why' | 'paused' | 'slot'> & { unsaved: boolean };
 
 export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; draft?: HabitDraft; onClose: () => void; onTimes: (draft: HabitDraft) => void }) {
   const s = useData();
@@ -355,6 +362,7 @@ export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; d
   // The Steps habit's daily goal; it ticks itself when the phone counts that many.
   const steps = habit?.auto === 'steps';
   const [goal, setGoal] = useState(String(habit?.goal || 8000));
+  const unsaved = useUnsaved([name, days, color, cue, why, paused, slot, goal], !!draft?.unsaved);
   const flip = (i: number) => {
     const next = days.split('');
     next[i] = next[i] === '1' ? '0' : '1';
@@ -371,6 +379,7 @@ export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; d
     <Dialog
       title={habit ? t('Edit habit') : t('New habit')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       wide
       footer={<FormFoot onCancel={onClose} busy={busy} left={habit && <DeleteBtn onClick={() => remove(tData(habit.name), () => api.deleteHabit(habit.id), onClose, undefined, t('Its history goes too. To keep the history, archive it instead.'))} />} />}
@@ -400,7 +409,7 @@ export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; d
             hint={
               <>
                 {s.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Today with the others due then.')}{' '}
-                <button type="button" className="link" style={{ fontSize: 'inherit' }} onClick={() => onTimes({ name, days, color, cue, why, paused, slot })}>
+                <button type="button" className="link" style={{ fontSize: 'inherit' }} onClick={() => onTimes({ name, days, color, cue, why, paused, slot, unsaved })}>
                   {t('Edit times')}
                 </button>
               </>
@@ -442,6 +451,7 @@ export function TimesForm({ onClose }: { onClose: () => void }) {
   const shown = (list: readonly DaySection[]) => list.map((x) => ({ ...x, name: tData(x.name) }));
   const [list, setList] = useState<DaySection[]>(() => shown(sectionsOf(s.profile)));
   const [lock, setLock] = useState(!!s.profile.sectionLock);
+  const unsaved = useUnsaved([list, lock]);
   const counts = new Map<string, number>();
   for (const h of s.habits) if (!h.archived && h.slot) counts.set(h.slot, (counts.get(h.slot) || 0) + 1);
   const edit = (id: string, patch: Partial<DaySection>) => setList((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -454,6 +464,7 @@ export function TimesForm({ onClose }: { onClose: () => void }) {
     <Dialog
       title={t('Times of day')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={
         <FormFoot
@@ -506,6 +517,7 @@ export function CounterForm({ counter, onClose }: { counter?: Counter; onClose: 
   const [unit, setUnit] = useState(counter?.unit || '');
   const [step, setStep] = useState(String(counter?.step ?? 1));
   const [color, setColor] = useState(counter?.color || 'indigo');
+  const unsaved = useUnsaved([name, unit, step, color]);
   const save = () => {
     const st = positive(step);
     if (!name.trim() || !st) return;
@@ -516,6 +528,7 @@ export function CounterForm({ counter, onClose }: { counter?: Counter; onClose: 
     <Dialog
       title={counter ? t('Edit counter') : t('New counter')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={counter && <DeleteBtn onClick={() => remove(tData(counter.name), () => api.deleteCounter(counter.id), onClose)} />} />}
     >
@@ -541,13 +554,14 @@ export function CountLogForm({ counter, onClose }: { counter: Counter; onClose: 
   const { busy, run } = useSave();
   const [amount, setAmount] = useState(String(counter.step));
   const [when, setWhen] = useState(toLocalInput(Date.now()));
+  const unsaved = useUnsaved([amount, when]);
   const save = () => {
     const a = parseFloat(amount);
     if (!isFinite(a) || a === 0) return;
     run(() => api.logCounter(counter.id, a, fromLocalInput(when)), t('Added to {name}', { name: tData(counter.name) }), onClose);
   };
   return (
-    <Dialog title={t('Add to {name}', { name: tData(counter.name) })} onClose={onClose} onSubmit={save} footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={t('Add')} />}>
+    <Dialog title={t('Add to {name}', { name: tData(counter.name) })} onClose={onClose} unsaved={unsaved} onSubmit={save} footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={t('Add')} />}>
       <div className="form-grid">
         <Field label={counter.unit ? `${t('Amount')} (${tData(counter.unit)})` : t('Amount')} hint={t('A negative number takes some off.')}>
           <input className="input lg num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -570,6 +584,7 @@ export function TaskForm({ task, listId, onClose, onNewList }: { task?: Todo; li
   const [list, setList] = useState(task?.listId || listId || s.todoLists[0]?.id || '');
   const [due, setDue] = useState(task?.due || '');
   const [note, setNote] = useState(task?.note || '');
+  const unsaved = useUnsaved([title, list, due, note]);
   const save = () => {
     if (!title.trim() || !list) return;
     const body = { title: title.trim(), listId: list, due: due || null, note: note.trim() || null };
@@ -580,6 +595,7 @@ export function TaskForm({ task, listId, onClose, onNewList }: { task?: Todo; li
     <Dialog
       title={task ? t('Edit task') : t('New task')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={
         s.todoLists.length === 0 ? (
@@ -631,11 +647,13 @@ export function ListForm({ list, onClose }: { list?: TodoList; onClose: () => vo
   const remove = useRemove();
   const [name, setName] = useState(list?.name || '');
   const [color, setColor] = useState(list?.color || 'indigo');
+  const unsaved = useUnsaved([name, color]);
   const save = () => name.trim() && run(() => (list ? api.editList(list.id, { name: name.trim(), color, icon: list.icon }) : api.addList({ name: name.trim(), color, icon: 'list' })), t('Saved'), onClose);
   return (
     <Dialog
       title={list ? t('Edit list') : t('New list')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={list && <DeleteBtn onClick={() => remove(tData(list.name), () => api.deleteList(list.id), onClose, undefined, t('Every task in it goes too.'))} />} />}
     >
@@ -665,6 +683,7 @@ export function AccountForm({ account, onClose }: { account?: Account; onClose: 
   const [type, setType] = useState(account?.type || 'Bank');
   const [color, setColor] = useState(account?.color || 'indigo');
   const [amount, setAmount] = useState(String(account ? Math.round(balance * 100) / 100 : ''));
+  const unsaved = useUnsaved([name, type, color, amount]);
   const save = () => {
     const v = parseFloat(amount.replace(/,/g, '')) || 0;
     if (!name.trim()) return;
@@ -675,6 +694,7 @@ export function AccountForm({ account, onClose }: { account?: Account; onClose: 
     <Dialog
       title={account ? t('Edit account') : t('New account')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={account && <DeleteBtn onClick={() => remove(tData(account.name), () => api.deleteAccount(account.id), onClose, undefined, t('Its transactions stay, without an account.'))} />} />}
     >
@@ -710,6 +730,7 @@ export function BudgetForm({ budget, onClose }: { budget?: Budget; onClose: () =
   const [cat, setCat] = useState(budget?.cat || free[0]?.name || '');
   const [limit, setLimit] = useState(budget ? String(budget.limit) : '');
   const [rollover, setRollover] = useState(!!budget?.rollover);
+  const unsaved = useUnsaved([cat, limit, rollover]);
   const save = () => {
     const l = positive(limit);
     if (!cat || !l) return;
@@ -719,6 +740,7 @@ export function BudgetForm({ budget, onClose }: { budget?: Budget; onClose: () =
     <Dialog
       title={budget ? t('Edit budget') : t('New budget')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={budget && <DeleteBtn onClick={() => remove(t('the {cat} budget', { cat: tData(budget.cat) }), () => api.deleteBudget(budget.id), onClose)} />} />}
     >
@@ -753,6 +775,7 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
   const [accId, setAccId] = useState(goal?.accId || '');
   const [due, setDue] = useState(goal?.dueTs ? dayKey(goal.dueTs) : '');
   const [color, setColor] = useState(goal?.color || 'indigo');
+  const unsaved = useUnsaved([name, target, current, accId, due, color]);
   const save = () => {
     const tg = positive(target);
     if (!name.trim() || !tg) return;
@@ -763,6 +786,7 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
     <Dialog
       title={goal ? t('Edit goal') : t('New goal')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={goal && <DeleteBtn onClick={() => remove(tData(goal.name), () => api.deleteGoal(goal.id), onClose)} />} />}
     >
@@ -815,6 +839,7 @@ export function BillForm({ bill, onClose }: { bill?: Recurring; onClose: () => v
   // The date it stands on, until another is picked; a new one starts a period from today.
   const due = bill?.nextTs ? dayKey(bill.nextTs) : null;
   const [picked, setPicked] = useState<string | null>(null);
+  const unsaved = useUnsaved([income, name, amount, cat, accId, freq, picked]);
   const next = picked ?? due ?? firstDue(freq);
   const save = () => {
     const a = positive(amount);
@@ -826,6 +851,7 @@ export function BillForm({ bill, onClose }: { bill?: Recurring; onClose: () => v
     <Dialog
       title={bill ? t('Edit repeating payment') : t('New repeating payment')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={bill && <DeleteBtn onClick={() => remove(tData(bill.name), () => api.deleteBill(bill.id), onClose)} />} />}
     >
@@ -895,6 +921,7 @@ export function FcatForm({ cat, onClose }: { cat?: FCat; onClose: () => void }) 
   const [name, setName] = useState(shown);
   const [kind, setKind] = useState<'expense' | 'income'>(cat?.kind || 'expense');
   const [icon, setIcon] = useState(cat?.icon || 'other');
+  const unsaved = useUnsaved([name, kind, icon]);
   // Not picked any more: the icon is red for spending and green for income,
   // as on the phone. The one saved before is kept.
   const color = cat?.color || (kind === 'income' ? 'emerald' : 'coral');
@@ -903,6 +930,7 @@ export function FcatForm({ cat, onClose }: { cat?: FCat; onClose: () => void }) 
     <Dialog
       title={cat ? t('Edit category') : t('New category')}
       onClose={onClose}
+      unsaved={unsaved}
       onSubmit={save}
       footer={<FormFoot onCancel={onClose} busy={busy} left={cat && <DeleteBtn onClick={() => remove(tData(cat.name), () => api.deleteFcat(cat.id), onClose, undefined, t('Transactions in it keep the name.'))} />} />}
     >

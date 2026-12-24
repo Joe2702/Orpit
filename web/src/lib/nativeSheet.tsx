@@ -24,7 +24,7 @@ interface Look {
   dark: boolean;
   /** Opens at half the screen and pulls up to all of it. */
   steps: boolean;
-  /** Can't be pulled away just now. */
+  /** Can't be pulled away just now: 'tried' says when someone does. */
   stay: boolean;
   /** #rrggbbaa for a theme with solid panels; '' is glass. */
   fill: string;
@@ -40,6 +40,7 @@ interface OrbitSheetPlugin {
   cover(o: { on: boolean }): Promise<void>;
   ask(o: { title: string; message?: string; yes: string; no: string; danger: boolean; dark: boolean; rtl: boolean; tint: string }): Promise<{ yes: boolean }>;
   addListener(event: 'closed', fn: () => void): Promise<PluginListenerHandle>;
+  addListener(event: 'tried', fn: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'step', fn: (e: { tall: boolean }) => void): Promise<PluginListenerHandle>;
 }
 const OrbitSheet = registerPlugin<OrbitSheetPlugin>('OrbitSheet');
@@ -205,18 +206,20 @@ interface SheetProps {
   /** Up while true; then it slides away, still showing its content, until `onGone`. */
   on: boolean;
   steps?: boolean;
+  /** Holds it up against a pull or a tap outside; `onTried` says there was one. */
   stay?: boolean;
+  onTried?: () => void;
   /** Pulled down, or tapped outside. */
   onPulled: () => void;
   onGone: () => void;
   children: React.ReactNode;
 }
 
-export function NativeSheet({ on, steps = false, stay = false, onPulled, onGone, children }: SheetProps) {
+export function NativeSheet({ on, steps = false, stay = false, onTried, onPulled, onGone, children }: SheetProps) {
   const head = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const latest = useRef({ on, steps, stay, onPulled, onGone });
-  latest.current = { on, steps, stay, onPulled, onGone };
+  const latest = useRef({ on, steps, stay, onTried, onPulled, onGone });
+  latest.current = { on, steps, stay, onTried, onPulled, onGone };
 
   // At half the screen what's in it doesn't scroll: a pull up anywhere takes
   // the sheet up instead.
@@ -290,6 +293,7 @@ export function NativeSheet({ on, steps = false, stay = false, onPulled, onGone,
       latest.current.onPulled();
       latest.current.onGone();
     }).then(keep, quiet);
+    OrbitSheet.addListener('tried', () => latest.current.onTried?.()).then(keep, quiet);
     OrbitSheet.addListener('step', (e) => setUp(e.tall)).then(keep, quiet);
     return () => {
       live = false;

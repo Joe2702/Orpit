@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore, type SheetKind } from '../store';
 import { api } from '../api';
 import { DEFAULT_SECTIONS, MAX_SECTIONS, blankSection, clashes, sectionsOf, sectionsToSave, sectionsValid } from '../lib/sections';
@@ -17,10 +18,12 @@ const shown = (list: readonly DaySection[]) => list.map((s) => ({ ...s, name: tD
 export function TimesSheet() {
   const { state, sheetData, open, closeSheet, mutateOpt, haptic } = useStore();
   const profile = state!.profile;
-  const back = sheetData?.back as { kind: SheetKind; data: unknown } | undefined;
+  const back = sheetData?.back as { kind: SheetKind; data: { unsaved?: boolean } } | undefined;
   const initial = shown(sectionsOf(profile));
   const [list, setList] = useState<DaySection[]>(initial);
   const [lock, setLock] = useState<boolean>(!!profile.sectionLock);
+  // The habit it goes back to is only here till then: closing this loses that too.
+  useUnsaved([list, lock], !!back?.data.unsaved);
 
   const counts = new Map<string, number>();
   for (const h of state!.habits) if (!h.archived && h.slot) counts.set(h.slot, (counts.get(h.slot) || 0) + 1);

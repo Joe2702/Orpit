@@ -992,6 +992,15 @@ tr:hover .row-actions,
 .dialog.wide {
   width: min(760px, calc(100vw - 32px));
 }
+/* A question, over whatever is open: the form behind it dims with the page. */
+.scrim.ask {
+  z-index: 92;
+}
+.dialog.ask {
+  z-index: 93;
+  top: 20vh;
+  width: min(420px, calc(100vw - 32px));
+}
 .dialog-head {
   display: flex;
   align-items: center;

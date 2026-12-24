@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { ago, dayKey } from '../lib/format';
@@ -108,6 +109,7 @@ export function StepsSheet() {
   // A goal of their own: any number of steps the server takes (500 to 100,000).
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
+  useUnsaved([typing ? typed : '']);
   const typedGoal = Math.round(Number(typed.replace(/[^\d]/g, '')));
   const typedOk = typedGoal >= GOAL_MIN && typedGoal <= GOAL_MAX;
   const saveTyped = () => {

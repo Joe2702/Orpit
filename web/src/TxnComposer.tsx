@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from './store';
+import { useUnsaved } from './lib/unsaved';
 import { api } from './api';
 import { isPay } from './lib/ledger';
 import { dayKey, fmtClock, fmtDate, money, moneySymbol } from './lib/format';
@@ -72,6 +73,8 @@ export function TxnComposer({
   // Only used when creating: an existing transaction manages its receipt
   // directly through ReceiptField, which uploads on the spot.
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
+  // Looking at Income or another category on the way isn't something to lose.
+  useUnsaved([amount, date, note, !!newPhoto]);
 
   const isTransfer = kind === 'transfer';
   // The currency beside the amount being typed: raised, before the figure, in

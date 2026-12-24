@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { t, tk } from '../i18n';
@@ -16,6 +17,7 @@ export function FeedbackSheet() {
   const [kind, setKind] = useState('suggestion');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  useUnsaved([message]);
   const canSend = !!message.trim() && !busy;
 
   const send = async () => {

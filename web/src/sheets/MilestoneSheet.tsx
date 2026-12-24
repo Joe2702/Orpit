@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { chip, Pressable } from '../ui';
@@ -48,6 +49,7 @@ export function MilestoneSheet() {
   const [since, setSince] = useState<string>(sheetData?.since ?? todayISO());
   const [color, setColor] = useState<string>(sheetData?.color ?? 'indigo');
   const [icon, setIcon] = useState<string>(sheetData?.icon ?? 'star');
+  useUnsaved([name, since, color, icon]);
 
   const canSave = !!name.trim() && /^\d{4}-\d{2}-\d{2}$/.test(since);
   // Noon, so the date can't drift a day either way through a timezone.
