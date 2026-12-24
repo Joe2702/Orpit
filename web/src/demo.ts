@@ -41,9 +41,10 @@ const noSms = (() => {
 
 let db: AppState = JSON.parse(JSON.stringify(seed));
 if (noSms) db = withoutBankMessages(db);
-// "#intro" on the demo's address starts it with the first-run tour.
+// "#intro" on the demo's address starts it as a new account: the first-run
+// tour, and the quick one after it.
 try {
-  if (typeof location !== 'undefined' && location.hash === '#intro') db.profile.introDone = false;
+  if (typeof location !== 'undefined' && location.hash === '#intro') Object.assign(db.profile, { introDone: false, tourPhone: false, tourDesk: false });
 } catch {
   /* not in a browser */
 }

@@ -365,6 +365,7 @@ export const api = {
         | 'reminderTz'
         | 'claimedBadges'
         | 'introDone'
+        | 'tourPhone'
         | 'accent'
         | 'skin'
         | 'sections'

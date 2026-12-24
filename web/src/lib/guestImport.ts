@@ -139,8 +139,9 @@ export function guestPrefs(phone: Profile, account: Profile): ProfilePatch {
     layout: phone.layout ?? undefined,
     sectionLock: phone.sectionLock,
     claimedBadges: Array.from(new Set([...(account.claimedBadges || []), ...(phone.claimedBadges || [])])),
-    // The intro was seen on this phone already.
+    // The intro and the quick tour were seen on this phone already.
     introDone: account.introDone || phone.introDone,
+    tourPhone: !!(account.tourPhone || phone.tourPhone),
   };
   if (phone.reminderTz) out.reminderTz = phone.reminderTz;
   if (phone.sections !== undefined) out.sections = phone.sections;

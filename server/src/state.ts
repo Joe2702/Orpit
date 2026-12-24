@@ -24,7 +24,7 @@ export async function buildState(userId: number) {
   const profileQ = one(
     `SELECT name, email, theme, reminders, haptics, onboarded, currency, avatar, layout,
             reminder_time AS "reminderTime", reminder_tz AS "reminderTz",
-            claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone",
+            claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone", tour_phone AS "tourPhone", tour_desk AS "tourDesk",
             accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage", fitness,
             email_verified AS "emailVerified",
             (password_hash IS NOT NULL) AS "hasPassword",

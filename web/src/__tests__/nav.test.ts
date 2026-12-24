@@ -46,7 +46,7 @@ describe('going back', () => {
 
 describe("the phone's Back button", () => {
   const at = (o: Partial<Parameters<typeof backStep>[0]>) =>
-    backStep({ booting: false, locked: false, authed: true, passwordState: null, confirmState: null, exitPrompt: false, intro: false, report: null, sheet: null, screen: 'home', ...o });
+    backStep({ booting: false, locked: false, authed: true, passwordState: null, confirmState: null, exitPrompt: false, intro: false, tips: false, report: null, sheet: null, screen: 'home', ...o });
 
   it('walks out one level at a time, then asks', () => {
     expect(at({ screen: 'settings', sheet: 'health' })).toBe('sheet');
@@ -60,6 +60,8 @@ describe("the phone's Back button", () => {
     expect(at({ screen: 'settings', confirmState: {}, sheet: 'health' })).toBe('confirm');
     expect(at({ screen: 'settings', passwordState: {}, confirmState: {} })).toBe('password');
     expect(at({ intro: true, screen: 'settings' })).toBe('tour');
+    expect(at({ tips: true })).toBe('tips');
+    expect(at({ tips: true, confirmState: {} })).toBe('confirm');
     expect(at({ report: {}, sheet: 'health' })).toBe('report');
   });
 

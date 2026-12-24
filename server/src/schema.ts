@@ -257,6 +257,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS claimed_badges TEXT;
 -- Whether the user finished the first-run intro. Defaults TRUE so existing
 -- accounts aren't shown the tour; signup explicitly sets it FALSE.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS intro_done BOOLEAN NOT NULL DEFAULT TRUE;
+-- Whether they've had the quick tour that points things out: the phone app's
+-- and the website's are different, so each is remembered. Everyone gets each once.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS tour_phone BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS tour_desk BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Built-in crash reporting: unhandled client errors, so a tester's crash is
 -- visible to the owner instead of disappearing on their phone.

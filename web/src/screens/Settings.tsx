@@ -1,4 +1,5 @@
 import React from 'react';
+import { tourHad } from '../lib/quickTour';
 import { focusNow } from '../lib/modules';
 import { useStore } from '../store';
 import { api, setToken } from '../api';
@@ -1048,6 +1049,29 @@ export function Settings() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Watch the tour again')}</div>
             <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('What Orpit does, in a minute')}</div>
+          </div>
+          <IconChevron />
+        </Pressable>
+        {/* The quick tour of the app itself starts by itself on Today (App.tsx). */}
+        <Pressable
+          block
+          onClick={() => {
+            tourHad.by = null;
+            applyState({ ...state!, profile: { ...state!.profile, tourPhone: false } }, false);
+            go('home');
+          }}
+          className="pressRow"
+          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderTop: '1px solid var(--hairline)' }}
+        >
+          <span style={{ width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+            <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
+              <circle cx="10" cy="10" r="3" />
+              <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
+            </svg>
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Quick tour')}</div>
+            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>{t('Where everything is, in a few taps')}</div>
           </div>
           <IconChevron />
         </Pressable>

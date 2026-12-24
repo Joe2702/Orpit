@@ -200,7 +200,7 @@ export function Overview() {
       )}
 
       {kpis.length > 0 && (
-        <div className={`kpis${kpis.length >= 3 ? ' many' : ''}`} style={{ '--n': kpis.length } as React.CSSProperties}>
+        <div data-tour="numbers" className={`kpis${kpis.length >= 3 ? ' many' : ''}`} style={{ '--n': kpis.length } as React.CSSProperties}>
           {kpis.map((k) => (
             <div key={k.key} className="card card-pad kpi" role="link" tabIndex={0} onClick={() => nav(k.to)} onKeyDown={(e) => e.key === 'Enter' && nav(k.to)} style={{ cursor: 'pointer' }}>
               <div className="stat-label">

@@ -750,6 +750,8 @@ app.patch(
       fields.claimed_badges = JSON.stringify(ids);
     }
     if (typeof req.body.introDone === 'boolean') fields.intro_done = req.body.introDone;
+    if (typeof req.body.tourPhone === 'boolean') fields.tour_phone = req.body.tourPhone;
+    if (typeof req.body.tourDesk === 'boolean') fields.tour_desk = req.body.tourDesk;
     if (Number.isFinite(Number(req.body.textScale))) {
       fields.text_scale = Math.min(1.4, Math.max(0.85, Number(req.body.textScale)));
     }
