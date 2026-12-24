@@ -2,10 +2,15 @@ import React, { useState } from 'react';
 import { useWidth } from '../ui/kit';
 import { isRTL, date, num, t, tn } from '../i18n';
 
-// Charts for a big screen: real axes and gridlines, one colour (the accent),
+// Charts for a big screen: real axes and gridlines, one colour (--mark: the
+// area's own, as on the phone, or the accent outside any),
 // a tooltip on every bar, point and square. Time runs right to left in Arabic,
 // the same as on the phone. Text there starts at its right edge, so a label's
 // anchor is the same word in both directions while its x is mirrored.
+
+/** How strongly a bar that isn't today's is drawn, mixed with the card: the phone's own (web/src/lib/charts.tsx). */
+export const PAST_MIX = 88;
+const PAST = `color-mix(in srgb, var(--mark) ${PAST_MIX}%, var(--panel))`;
 
 /** A round number at or above `v`, for the top of an axis: 1, 2, 2.5, 5 × 10ⁿ. */
 /**
@@ -151,7 +156,7 @@ export function BarChart({
               >
                 <rect x={X(i) - (slot - bw) / 2} y={8} width={slot} height={plotH} fill="transparent" />
                 {d.future ? null : h > 0 ? (
-                  <path d={roundTop(X(i), Y(v), bw, h, Math.min(4, bw / 2))} fill={d.now ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 58%, transparent)'} />
+                  <path d={roundTop(X(i), Y(v), bw, h, Math.min(4, bw / 2))} fill={d.now ? 'var(--mark)' : PAST} />
                 ) : (
                   <circle cx={X(i) + bw / 2} cy={Y(0) - 3} r={1.6} fill="var(--text-3)" />
                 )}
@@ -255,8 +260,8 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
         <svg width={w} height={height} role="img" aria-label={[label, chartSummary(data, fmt)].filter(Boolean).join('. ')}>
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--accent)" stopOpacity="0.28" />
-              <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--mark)" stopOpacity="0.28" />
+              <stop offset="1" stopColor="var(--mark)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <g className="grid">
@@ -280,11 +285,11 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
             )}
           </g>
           <path d={area} fill={`url(#${gid})`} />
-          <path d={line} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={line} fill="none" stroke="var(--mark)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {hover != null && data[hover] && (
             <g>
               <line x1={X(hover)} x2={X(hover)} y1={10} y2={10 + plotH} stroke="var(--line-2)" />
-              <circle cx={X(hover)} cy={Y(data[hover].value)} r={4.5} fill="var(--accent)" stroke="var(--panel)" strokeWidth={2} />
+              <circle cx={X(hover)} cy={Y(data[hover].value)} r={4.5} fill="var(--mark)" stroke="var(--panel)" strokeWidth={2} />
             </g>
           )}
         </svg>
@@ -365,7 +370,7 @@ export function SleepSchedule({ nights, height = 220, clock, label }: { nights: 
                 width={bw}
                 height={y2 - y1}
                 rx={Math.min(5, bw / 2)}
-                fill={i === nights.length - 1 ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 58%, transparent)'}
+                fill={i === nights.length - 1 ? 'var(--mark)' : PAST}
                 onMouseEnter={() => setTip({ x: X(i) + bw / 2, y: y1, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), value: `${clock(n.bedH!)} → ${clock(n.wakeH!)}` })}
               />
             );
@@ -399,7 +404,7 @@ export function Heatmap({ weeks, title, label }: { weeks: HeatCell[][]; title: (
     return rtl ? w - x - cell : x;
   };
   const tone = (c: HeatCell) =>
-    c.future ? 'transparent' : c.share === null ? 'var(--panel-2)' : c.share === 0 ? 'color-mix(in srgb, var(--accent) 8%, var(--panel-2))' : `color-mix(in srgb, var(--accent) ${Math.round(28 + c.share * 72)}%, var(--panel-2))`;
+    c.future ? 'transparent' : c.share === null ? 'var(--panel-2)' : c.share === 0 ? 'color-mix(in srgb, var(--mark) 8%, var(--panel-2))' : `color-mix(in srgb, var(--mark) ${Math.round(28 + c.share * 72)}%, var(--panel-2))`;
   const months: { i: number; label: string }[] = [];
   weeks.forEach((wk, i) => {
     const d = new Date(wk[0].day);
@@ -484,8 +489,8 @@ export function Spark({ values, height = 34, width = 110 }: { values: number[]; 
   const d = values.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
   return (
     <svg width={width} height={height} aria-hidden style={{ flex: 'none', overflow: 'visible' }}>
-      <path d={d} fill="none" stroke="var(--accent)" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={X(values.length - 1)} cy={Y(values[values.length - 1])} r={2.8} fill="var(--accent)" />
+      <path d={d} fill="none" stroke="var(--mark)" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={X(values.length - 1)} cy={Y(values[values.length - 1])} r={2.8} fill="var(--mark)" />
     </svg>
   );
 }

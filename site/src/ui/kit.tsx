@@ -5,6 +5,7 @@ import { t, isRTL } from '../i18n';
 import { useStore } from '../store';
 import { discardQuestion } from '@core/lib/unsaved';
 import { PICK_COLORS } from '@core/lib/palette';
+import type { Area } from '@core/lib/areas';
 import { useTickPop } from '@core/lib/tickPop';
 import { colorName } from '@core/lib/pages';
 
@@ -220,7 +221,7 @@ export function FormFoot({ onCancel, saveLabel, busy, left }: { onCancel: () => 
 }
 
 /** A panel sliding in from the side: the details of one thing, beside the list it came from. */
-export function Drawer({ title, sub, onClose, children, actions, wide, unsaved = false }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode; wide?: boolean; unsaved?: boolean }) {
+export function Drawer({ title, sub, onClose, children, actions, wide, area, unsaved = false }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode; wide?: boolean; /** Whose colour its charts and marks take: it's outside the page, so it can't inherit it. */ area?: Area; unsaved?: boolean }) {
   const box = useRef<HTMLElement>(null);
   const close = useCloseByHand(unsaved, onClose);
   useEsc(true, close, box);
@@ -228,7 +229,7 @@ export function Drawer({ title, sub, onClose, children, actions, wide, unsaved =
   return portal(
     <>
       <div className="scrim" style={{ background: 'color-mix(in srgb, var(--scrim) 50%, transparent)' }} onMouseDown={close} />
-      <aside ref={box} tabIndex={-1} className={`drawer${wide ? ' wide' : ''}`} role="dialog" aria-modal aria-label={typeof title === 'string' ? title : undefined}>
+      <aside ref={box} data-area={area} tabIndex={-1} className={`drawer${wide ? ' wide' : ''}`} role="dialog" aria-modal aria-label={typeof title === 'string' ? title : undefined}>
         <div className="dialog-head" style={{ padding: '16px 24px', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.015em' }}>{title}</div>
@@ -246,6 +247,8 @@ export function Drawer({ title, sub, onClose, children, actions, wide, unsaved =
 export interface MenuItem {
   label: string;
   icon?: IconName;
+  /** What it adds to: its icon is in that area's colour. */
+  area?: Area;
   run: () => void;
   danger?: boolean;
   hint?: React.ReactNode;
@@ -358,7 +361,7 @@ export function Menu({ trigger, items, align = 'end', width }: { trigger: (open:
                     it.run();
                   }}
                 >
-                  {it.icon && <Icon name={it.icon} size={15} />}
+                  {it.icon && <Icon name={it.icon} size={15} style={it.area ? { color: `var(--area-${it.area})` } : undefined} />}
                   <span style={{ flex: 1 }}>{it.label}</span>
                   {it.hint}
                 </button>

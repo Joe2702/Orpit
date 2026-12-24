@@ -292,7 +292,7 @@ export function NightForm({ night, onClose }: { night?: Night; onClose: () => vo
           <input className="input" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
         </Field>
         <div className="full card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg-2)' }}>
-          <Icon name="sleep" size={18} style={{ color: 'var(--accent)' }} />
+          <Icon name="sleep" size={18} style={{ color: 'var(--area-sleep)' }} />
           <span className="muted">{t('Time asleep')}</span>
           <span className="spacer" />
           <b className="num" style={{ fontSize: 16 }}>{t('{h}h {m}m', { h: Math.floor(hours), m: String(Math.round((hours % 1) * 60)).padStart(2, '0') })}</b>

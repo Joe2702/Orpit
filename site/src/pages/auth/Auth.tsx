@@ -93,7 +93,7 @@ function Showcase() {
           <div style={{ fontSize: 11, color: 'rgba(244,244,245,.55)' }}>{t('Habits this week')}</div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 54, marginTop: 8 }}>
             {bars.map((b, i) => (
-              <span key={i} style={{ flex: 1, height: `${b * 100}%`, borderRadius: '3px 3px 0 0', background: i === 6 ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 50%, transparent)' }} />
+              <span key={i} style={{ flex: 1, height: `${b * 100}%`, borderRadius: '3px 3px 0 0', background: i === 6 ? 'var(--area-habits)' : 'color-mix(in srgb, var(--area-habits) 50%, transparent)' }} />
             ))}
           </div>
         </div>
@@ -103,7 +103,7 @@ function Showcase() {
             {getLang() === 'ar' ? '٨٠٠ ج.م' : 'E£800'}
           </div>
           <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,.1)', marginTop: 8 }}>
-            <div style={{ width: '62%', height: '100%', borderRadius: 3, background: 'var(--accent)' }} />
+            <div style={{ width: '62%', height: '100%', borderRadius: 3, background: 'var(--area-money)' }} />
           </div>
         </div>
       </div>

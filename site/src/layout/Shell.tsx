@@ -108,12 +108,12 @@ export function Shell() {
   const setTheme = (th: 'light' | 'dark' | 'system') => mutate((st) => ({ ...st, profile: { ...st.profile, theme: th } }), () => api.updateMe({ theme: th }));
 
   const creates = [
-    on('finances') && { label: t('Transaction'), icon: 'money' as const, run: () => open({ kind: 'txn' }), hint: <Kbd>T</Kbd> },
-    on('workouts') && { label: t('Workout'), icon: 'fitness' as const, run: () => open({ kind: 'workout' }), hint: <Kbd>W</Kbd> },
-    on('sleep') && { label: t('Night of sleep'), icon: 'sleep' as const, run: () => open({ kind: 'night' }), hint: <Kbd>S</Kbd> },
-    on('todos') && { label: t('Task'), icon: 'tasks' as const, run: () => open({ kind: 'task' }), hint: <Kbd>K</Kbd> },
-    on('habits') && { label: t('Habit'), icon: 'habits' as const, run: () => open({ kind: 'habit' }), hint: <Kbd>H</Kbd> },
-    on('counters') && { label: t('Counter'), icon: 'counter' as const, run: () => open({ kind: 'counter' }) },
+    on('finances') && { label: t('Transaction'), icon: 'money' as const, area: 'money' as const, run: () => open({ kind: 'txn' }), hint: <Kbd>T</Kbd> },
+    on('workouts') && { label: t('Workout'), icon: 'fitness' as const, area: 'workouts' as const, run: () => open({ kind: 'workout' }), hint: <Kbd>W</Kbd> },
+    on('sleep') && { label: t('Night of sleep'), icon: 'sleep' as const, area: 'sleep' as const, run: () => open({ kind: 'night' }), hint: <Kbd>S</Kbd> },
+    on('todos') && { label: t('Task'), icon: 'tasks' as const, area: 'todo' as const, run: () => open({ kind: 'task' }), hint: <Kbd>K</Kbd> },
+    on('habits') && { label: t('Habit'), icon: 'habits' as const, area: 'habits' as const, run: () => open({ kind: 'habit' }), hint: <Kbd>H</Kbd> },
+    on('counters') && { label: t('Counter'), icon: 'counter' as const, area: 'counters' as const, run: () => open({ kind: 'counter' }) },
     { label: t('Today’s page'), icon: 'journal' as const, run: () => nav('/journal/notes') },
     { label: t('Today’s reflection'), icon: 'sprout' as const, run: () => open({ kind: 'reflect' }) },
   ].filter(Boolean) as { label: string; icon: 'money'; run: () => void; hint?: React.ReactNode }[];

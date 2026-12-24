@@ -26,7 +26,7 @@ export function Habits() {
   const on = (m: string) => enabled(s, m);
   const tabs = [on('habits') && { to: '/habits', label: t('Habits'), end: true }, on('counters') && { to: '/habits/counters', label: t('Counters') }].filter(Boolean) as { to: string; label: string; end?: boolean }[];
   return (
-    <div className="page">
+    <div className="page" data-area="habits">
       <div className="page-head">
         <div style={{ flex: 1 }}>
           <h1 className="page-title">{t('Habits')}</h1>
@@ -146,7 +146,7 @@ function HabitList() {
             </span>
           )}
         </td>
-        <td className="r">{streak ? <span className="row" style={{ justifyContent: 'flex-end', gap: 4 }}><Icon name="flame" size={14} style={{ color: 'var(--accent)' }} />{num(streak)}</span> : <span className="faint">—</span>}</td>
+        <td className="r">{streak ? <span className="row" style={{ justifyContent: 'flex-end', gap: 4 }}><Icon name="flame" size={14} style={{ color: 'var(--mark)' }} />{num(streak)}</span> : <span className="faint">—</span>}</td>
         <td className="r" style={{ width: 52 }} onClick={(e) => e.stopPropagation()}>
           <Menu
             trigger={(tg) => <Button size="sm" kind="ghost" icon="more" title={t('More')} onClick={tg} />}
@@ -242,7 +242,7 @@ function DaySquare({ h, d, done, today, locked, onToggle }: { h: Habit; d: numbe
         height: 18,
         borderRadius: 5,
         border: done ? 'none' : `1.5px ${plan ? 'solid' : 'dashed'} ${plan ? 'var(--line-2)' : 'var(--line)'}`,
-        background: done ? 'var(--accent)' : 'transparent',
+        background: done ? 'var(--mark)' : 'transparent',
         cursor: 'pointer',
         padding: 0,
         opacity: locked ? 0.35 : 1,
@@ -284,6 +284,7 @@ function HabitDetail({ habit, onClose }: { habit: Habit; onClose: () => void }) 
   return (
     <Drawer
       wide
+      area="habits"
       title={
         <span className="row">
           <ColorDot c={habit.color} size={10} />
@@ -390,7 +391,7 @@ function Counters() {
         </table>
       </div>
       {detail && (
-        <Drawer title={tData(detail.name)} sub={detail.unit ? tData(detail.unit) : undefined} onClose={() => setDetail(null)} wide>
+        <Drawer title={tData(detail.name)} sub={detail.unit ? tData(detail.unit) : undefined} onClose={() => setDetail(null)} wide area="counters">
           <div className="label" style={{ marginBottom: 8 }}>{t('Last 30 days')}</div>
           <BarChart
             height={220}
