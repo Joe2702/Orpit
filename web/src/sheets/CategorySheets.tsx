@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { IconPencil, IconTrash } from '../icons';
@@ -49,6 +50,7 @@ export function WCatSheet() {
   const editId: string | null = sheetData?.id ?? null;
   const [name, setName] = useState<string>(sheetData?.name ?? '');
   const [color, setColor] = useState<string>(sheetData?.color ?? 'coral');
+  useUnsaved([name, color]);
   const canSave = !!name.trim();
 
   const save = () => {

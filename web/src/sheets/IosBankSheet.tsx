@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { importBankTexts } from '../lib/smsSync';
@@ -21,6 +22,7 @@ export function IosBankSheet() {
   const [text, setText] = useState('');
   const [sender, setSender] = useState('');
   const [busy, setBusy] = useState(false);
+  useUnsaved([text]);
   const canAdd = !!text.trim() && !busy;
   const heard = bankHeardAt();
 

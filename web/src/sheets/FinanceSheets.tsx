@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
@@ -47,6 +48,7 @@ export function AccountSheet() {
   const openingNow = sheetData?.opening ?? 0;
   const balanceNow = editId ? (d.accounts.find((a) => a.id === editId)?.balance ?? openingNow) : 0;
   const [balance, setBalance] = useState(editId ? trim(balanceNow) : '');
+  useUnsaved([name, type, color, balance]);
   const typed = parseFloat(balance || '0') || 0;
   const diff = editId ? round2(typed - balanceNow) : 0;
   const canSave = !!name.trim();
@@ -182,6 +184,7 @@ export function FcatSheet() {
   const [kind, setKind] = useState<'expense' | 'income'>(sheetData?.kind ?? 'expense');
   const [color] = useState(sheetData?.color ?? 'coral');
   const [icon, setIcon] = useState(sheetData?.icon ?? 'food');
+  useUnsaved([name, kind, icon]);
   const canSave = !!name.trim();
   const ICONS = ['food', 'coffee', 'cart', 'car', 'home', 'bolt', 'cash', 'bag', 'laptop', 'chart', 'gift', 'phone', 'heart', 'repeat', 'star', 'other'];
 
@@ -232,6 +235,7 @@ export function BudgetSheet() {
   const [cat, setCat] = useState(sheetData?.cat ?? state!.fcats.find((c) => c.kind === 'expense')?.name ?? 'Food');
   const [limit, setLimit] = useState(sheetData?.limit != null ? String(sheetData.limit) : '');
   const [rollover, setRollover] = useState<boolean>(!!sheetData?.rollover);
+  useUnsaved([cat, limit, rollover]);
   const canSave = parseFloat(limit) > 0;
 
   const save = async () => {
@@ -291,6 +295,7 @@ export function GoalSheet() {
   const [color, setColor] = useState(sheetData?.color ?? 'indigo');
   const defaultDue = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
   const [due, setDue] = useState(sheetData?.dueTs ? new Date(sheetData.dueTs).toISOString().slice(0, 10) : defaultDue);
+  useUnsaved([accId, name, target, current, color, due]);
   const canSave = !!name.trim() && parseFloat(target) > 0;
 
   const save = async () => {
@@ -348,6 +353,7 @@ export function RecurringSheet() {
   // The date it stands on, until another is picked; a new one starts a period from today.
   const due = sheetData?.nextTs ? dayKey(sheetData.nextTs) : null;
   const [picked, setPicked] = useState<string | null>(null);
+  useUnsaved([name, income, cat, amount, freq, accId, picked]);
   const next = picked ?? due ?? firstDue(freq);
   const canSave = !!name.trim() && parseFloat(amount) > 0;
 

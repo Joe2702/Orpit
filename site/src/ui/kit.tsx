@@ -1,7 +1,9 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
 import { t, isRTL } from '../i18n';
+import { useStore } from '../store';
+import { discardQuestion } from '@core/lib/unsaved';
 import { PICK_COLORS } from '@core/lib/palette';
 import { useTickPop } from '@core/lib/tickPop';
 import { colorName } from '@core/lib/pages';
@@ -65,18 +67,38 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, first?: (
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function useEsc(on: boolean, close: () => void) {
+/** `box`: an overlay's own, so that with a question open over a form, Esc answers the question only. */
+function useEsc(on: boolean, close: () => void, box?: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!on) return;
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (box && traps[traps.length - 1] !== box.current) return;
         e.stopPropagation();
         close();
       }
     };
     window.addEventListener('keydown', k, true);
     return () => window.removeEventListener('keydown', k, true);
-  }, [on, close]);
+  }, [on, close, box]);
+}
+
+/**
+ * How a form closes by a touch (outside it, Esc, the ×): with something typed
+ * in it that isn't saved, only once they've said so. Cancel, Save and Delete
+ * say it themselves.
+ */
+function useCloseByHand(unsaved: boolean, onClose: () => void): () => void {
+  const { confirm } = useStore();
+  const latest = useRef({ unsaved, onClose });
+  latest.current = { unsaved, onClose };
+  return useCallback(() => {
+    if (!latest.current.unsaved) return latest.current.onClose();
+    const q = discardQuestion();
+    void confirm({ title: q.title, message: q.message, confirm: q.discard, cancel: q.keep, danger: true }).then((yes) => {
+      if (yes) latest.current.onClose();
+    });
+  }, [confirm]);
 }
 
 export function Button({
@@ -127,6 +149,8 @@ export function Dialog({
   footer,
   wide,
   onSubmit,
+  unsaved = false,
+  ask,
 }: {
   title: React.ReactNode;
   onClose: () => void;
@@ -134,18 +158,23 @@ export function Dialog({
   footer?: React.ReactNode;
   wide?: boolean;
   onSubmit?: () => void;
+  /** It holds something typed and not saved (lib/unsaved): ask before a touch closes it. */
+  unsaved?: boolean;
+  /** A question: small, over any form that's open, and starting on the button that changes nothing. */
+  ask?: boolean;
 }) {
-  useEsc(true, onClose);
   const box = useRef<HTMLFormElement>(null);
+  const close = useCloseByHand(unsaved, onClose);
+  useEsc(true, close, box);
   const titleId = useId();
-  useFocusTrap(box, () => box.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([disabled]), textarea, select'));
+  useFocusTrap(box, () => box.current?.querySelector<HTMLElement>(ask ? '.dialog-foot button' : 'input:not([type=checkbox]):not([disabled]), textarea, select'));
   return portal(
     <>
-      <div className="scrim" onMouseDown={onClose} />
+      <div className={`scrim${ask ? ' ask' : ''}`} onMouseDown={close} />
       <form
         ref={box}
         tabIndex={-1}
-        className={`dialog${wide ? ' wide' : ''}`}
+        className={`dialog${wide ? ' wide' : ''}${ask ? ' ask' : ''}`}
         role="dialog"
         aria-modal
         aria-labelledby={titleId}
@@ -157,7 +186,7 @@ export function Dialog({
         <div className="dialog-head">
           <div className="dialog-title" id={titleId}>{title}</div>
           <span className="spacer" />
-          <Button icon="x" kind="ghost" size="sm" title={t('Close')} onClick={onClose} />
+          <Button icon="x" kind="ghost" size="sm" title={t('Close')} onClick={close} />
         </div>
         <div className="dialog-body">{children}</div>
         {footer && <div className="dialog-foot">{footer}</div>}
@@ -183,13 +212,14 @@ export function FormFoot({ onCancel, saveLabel, busy, left }: { onCancel: () => 
 }
 
 /** A panel sliding in from the side: the details of one thing, beside the list it came from. */
-export function Drawer({ title, sub, onClose, children, actions, wide }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode; wide?: boolean }) {
-  useEsc(true, onClose);
+export function Drawer({ title, sub, onClose, children, actions, wide, unsaved = false }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode; wide?: boolean; unsaved?: boolean }) {
   const box = useRef<HTMLElement>(null);
+  const close = useCloseByHand(unsaved, onClose);
+  useEsc(true, close, box);
   useFocusTrap(box);
   return portal(
     <>
-      <div className="scrim" style={{ background: 'color-mix(in srgb, var(--scrim) 50%, transparent)' }} onMouseDown={onClose} />
+      <div className="scrim" style={{ background: 'color-mix(in srgb, var(--scrim) 50%, transparent)' }} onMouseDown={close} />
       <aside ref={box} tabIndex={-1} className={`drawer${wide ? ' wide' : ''}`} role="dialog" aria-modal aria-label={typeof title === 'string' ? title : undefined}>
         <div className="dialog-head" style={{ padding: '16px 24px', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -197,7 +227,7 @@ export function Drawer({ title, sub, onClose, children, actions, wide }: { title
             {sub && <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>{sub}</div>}
           </div>
           {actions}
-          <Button icon="x" kind="ghost" size="sm" title={t('Close')} onClick={onClose} />
+          <Button icon="x" kind="ghost" size="sm" title={t('Close')} onClick={close} />
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px' }}>{children}</div>
       </aside>

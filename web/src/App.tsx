@@ -51,6 +51,7 @@ import TabLens, { type TabCell } from './TabLens';
 import { QuestionBox } from './QuestionBox';
 import { HoldMenu } from './HoldMenu';
 import { drawn } from './lib/hold';
+import { UnsavedContext, discardQuestion } from './lib/unsaved';
 import { NativeSheet, overSheet, useNativeQuestion, useNativeSheets, useSheetCover } from './lib/nativeSheet';
 import type { AppState, Todo } from './types';
 import { noteBankHeard } from './lib/bankSetup';
@@ -861,7 +862,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 
 export function App() {
   const store = useStore();
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirmState, closeConfirm, passwordState, closePassword, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirm, confirmState, closeConfirm, passwordState, closePassword, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -1446,12 +1447,37 @@ export function App() {
   const { on: nativeSheets, known: sheetsKnown } = useNativeSheets(!shownSheet && !sheet);
   useSheetCover(nativeSheets, locked && authed);
   const detents = !!shownSheet && DETENT_SHEETS.has(shownSheet);
-  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, closeSheet, !nativeSheets && !!sheet, { detents, onExited: sheetExited });
+  // A tap outside, a pull down or Back closes it; with something typed in it
+  // that isn't saved, only once they've said so (lib/unsaved).
+  const [unsaved, setUnsaved] = useState(false);
+  const unsavedNow = useRef(false);
+  const tellUnsaved = useCallback((v: boolean) => {
+    unsavedNow.current = v;
+    setUnsaved(v);
+  }, []);
+  const discarding = useRef(false);
+  const dismissSheet = useCallback(() => {
+    if (!unsavedNow.current) return closeSheet();
+    if (discarding.current) return;
+    discarding.current = true;
+    const q = discardQuestion();
+    void confirm({ title: q.title, message: q.message, confirmLabel: q.discard, cancelLabel: q.keep, danger: true }).then((yes) => {
+      discarding.current = false;
+      if (yes) closeSheet();
+    });
+  }, [closeSheet, confirm]);
+  // It closed by itself meanwhile (what was being sent has gone): nothing left to ask.
+  useEffect(() => {
+    if (!sheet && discarding.current) closeConfirm(false);
+  }, [sheet, closeConfirm]);
+  useSheetDrag(sheetPanel, sheetBody, sheetBackdrop, dismissSheet, !nativeSheets && !!sheet, { detents, stay: unsaved, onExited: sheetExited });
   const sheetContent = (
     <StoreSnapshot key={sheetGen} value={leaving ? openStore.current : store}>
-      <Suspense fallback={null}>
-        <SheetBody />
-      </Suspense>
+      <UnsavedContext.Provider value={tellUnsaved}>
+        <Suspense fallback={null}>
+          <SheetBody />
+        </Suspense>
+      </UnsavedContext.Provider>
     </StoreSnapshot>
   );
 
@@ -1564,7 +1590,7 @@ export function App() {
       else if (step === 'confirm') closeConfirm(false);
       else if (step === 'stay') setExitPrompt(false);
       else if (step === 'report') closeReport();
-      else if (step === 'sheet') closeSheet();
+      else if (step === 'sheet') dismissSheet();
       else if (step === 'home') go('home');
       else if (step === 'back') back();
       else if (step === 'ask') setExitPrompt(true);
@@ -1748,7 +1774,7 @@ export function App() {
       {showTabs && <TabBar scroller={scrollRef} />}
 
       {shownSheet && nativeSheets && (
-        <NativeSheet on={!!sheet} steps={detents} onPulled={closeSheet} onGone={sheetExited}>
+        <NativeSheet on={!!sheet} steps={detents} stay={unsaved} onTried={dismissSheet} onPulled={closeSheet} onGone={sheetExited}>
           {sheetContent}
         </NativeSheet>
       )}
@@ -1758,7 +1784,7 @@ export function App() {
         // readers no longer see it. The dim behind it isn't blurred: a blur
         // over the whole page costs mid-range phones every frame it moves.
         <div aria-hidden={leaving || undefined} style={{ position: 'absolute', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: mobile ? '0 8px calc(8px + env(safe-area-inset-bottom))' : '0 8px 8px', pointerEvents: leaving ? 'none' : undefined }}>
-          <div ref={sheetBackdrop} onClick={closeSheet} style={{ position: 'absolute', inset: 0, background: 'var(--panel-dim)', willChange: 'opacity' }} />
+          <div ref={sheetBackdrop} onClick={dismissSheet} style={{ position: 'absolute', inset: 0, background: 'var(--panel-dim)', willChange: 'opacity' }} />
           <div ref={sheetPanel} className="glass-strong glass-panel" data-lens="sheet" style={{ position: 'relative', borderRadius: 'calc(var(--r-sheet) * var(--sq))', maxHeight: '92%', display: 'flex', flexDirection: 'column', willChange: 'transform' }}>
             {/* The handle: pull from here to close, whatever the content's scrolled to.
                 A sheet whose title stays put portals it in under the grabber

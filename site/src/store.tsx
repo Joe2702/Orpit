@@ -23,6 +23,8 @@ interface ConfirmOpts {
   title: string;
   message?: string;
   confirm?: string;
+  /** Instead of Cancel. */
+  cancel?: string;
   danger?: boolean;
 }
 

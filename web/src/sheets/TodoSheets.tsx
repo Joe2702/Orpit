@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { IconTrash } from '../icons';
@@ -74,6 +75,7 @@ export function TodoSheet() {
   const [due, setDue] = useState<string | null>(editing?.due ?? null);
   const [note, setNote] = useState(editing?.note ?? '');
   const [picking, setPicking] = useState(false);
+  useUnsaved([title, listId, due, note]);
   const choices = useMemo(() => dueChoices(), []);
   const canSave = !!title.trim() && !!listId;
 
@@ -195,6 +197,7 @@ export function TodoListSheet() {
   const editing = s.todoLists.find((l) => l.id === sheetData?.id) || null;
   const [name, setName] = useState(editing?.name ?? '');
   const [color, setColor] = useState(editing?.color ?? LIST_COLORS[s.todoLists.length % LIST_COLORS.length]);
+  useUnsaved([name, color]);
   const canSave = !!name.trim();
   const count = editing ? s.todos.filter((x) => x.listId === editing.id && x.doneTs == null).length : 0;
 

@@ -29,6 +29,9 @@ const OMEGA = 20;
  * the flick; otherwise it springs back. Pulled up past the top it gives a
  * third as much, and springs back.
  *
+ * With `stay` (something typed in it isn't saved), a pull that would close it
+ * springs back instead; `close` still hears of it, and asks.
+ *
  * With `detents`, it opens at medium (about half the screen) and can be
  * pulled up to large (full height) or down to close, settling on whichever
  * the finger was heading for. Its content scrolls only at large; at medium a
@@ -46,7 +49,7 @@ export function useSheetDrag(
   backdrop: React.RefObject<HTMLElement | null>,
   close: () => void,
   on: boolean,
-  { detents = false, onExited }: { detents?: boolean; onExited: () => void }
+  { detents = false, stay = false, onExited }: { detents?: boolean; stay?: boolean; onExited: () => void }
 ) {
   const M = useRef({
     el: null as HTMLElement | null,
@@ -58,8 +61,8 @@ export function useSheetDrag(
     // opened, it or the screen resized, a drag began) rather than every frame.
     geo: { h: 0, screen: 0, top: 0 },
   });
-  const latest = useRef({ on, detents, onExited });
-  latest.current = { on, detents, onExited };
+  const latest = useRef({ on, detents, stay, onExited });
+  latest.current = { on, detents, stay, onExited };
 
   const measure = (el: HTMLElement) => {
     M.current.geo = { h: el.offsetHeight, screen: el.parentElement?.clientHeight || window.innerHeight, top: el.offsetTop };
@@ -336,9 +339,9 @@ export function useSheetDrag(
       // Far enough below where it rests lowest (a third of what shows, at most 180px), or flicked down from a little below there.
       if (y - f > Math.min((h - f) / 3, 180) || (v > FLICK && y - f > FLICK_MIN)) {
         // Away at once, carrying the flick; the close catches up with it.
-        if (!reducedMotion()) exit(el, v);
+        if (!latest.current.stay && !reducedMotion()) exit(el, v);
         close();
-        return;
+        if (!latest.current.stay) return;
       }
       let to = 0;
       if (latest.current.detents) {

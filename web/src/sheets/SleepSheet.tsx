@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { hm, parseClock } from '../lib/format';
@@ -25,6 +26,7 @@ export function SleepSheet() {
   const wake = fmtClock(wakeH);
   const [day, setDay] = useState(todayISO());
   const [note, setNote] = useState('');
+  useUnsaved([quality, bedH, wakeH, day, note]);
 
   // Duration is derived from bedtime → wake-up.
   const hours = ((wakeH - bedH) % 24 + 24) % 24;

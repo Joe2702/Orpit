@@ -49,6 +49,7 @@ public class OrbitSheetPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let screen = self?.screen, let host = screen.sheetHost else { return call.reject("no window") }
             host.onClosed = { self?.notifyListeners("closed", data: [:]) }
+            host.onTried = { self?.notifyListeners("tried", data: [:]) }
             host.onStep = { self?.notifyListeners("step", data: ["tall": $0]) }
             host.show(look, from: screen) { call.resolve() }
         }
@@ -140,7 +141,8 @@ struct SheetLook {
     var dark = true
     /// Opens at half the screen and pulls up to all of it, instead of fitting what's in it.
     var steps = false
-    /// Can't be pulled away: something in it is still being saved.
+    /// Can't be pulled away: something in it is still being saved, or was typed
+    /// and isn't yet (the page asks first).
     var stay = false
     /// For themes with solid panels (Terminal, Chalkboard); nil is glass.
     var fill: UIColor?
@@ -166,10 +168,12 @@ struct SheetLook {
 }
 
 /// The sheet, and the see-through web view that fills it.
-final class SheetHost: UIViewController, UISheetPresentationControllerDelegate {
+final class SheetHost: UIViewController, UISheetPresentationControllerDelegate, UIGestureRecognizerDelegate {
     let webView: WKWebView
     /// Pulled down, or tapped outside.
     var onClosed: (() -> Void)?
+    /// Someone tried to, while it stays.
+    var onTried: (() -> Void)?
     /// Pulled up to its tall step (true), or back to half.
     var onStep: ((Bool) -> Void)?
 
@@ -186,6 +190,14 @@ final class SheetHost: UIViewController, UISheetPresentationControllerDelegate {
     private var risen: [() -> Void] = []
     private var fallen: [() -> Void] = []
     private var held: [UIGestureRecognizer] = []
+    /// iOS says when someone pulls a sheet that stays, but not when they tap
+    /// outside it, so that tap is listened for here.
+    private lazy var outside: UITapGestureRecognizer = {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tappedOutside))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        return tap
+    }()
 
     init(webView: WKWebView) {
         self.webView = webView
@@ -276,6 +288,7 @@ final class SheetHost: UIViewController, UISheetPresentationControllerDelegate {
         let style: UIUserInterfaceStyle = look.dark ? .dark : .light
         overrideUserInterfaceStyle = style
         isModalInPresentation = look.stay
+        outside.isEnabled = look.stay
         // Over the sheet's glass, a little of the theme's own dark or light, so
         // the quieter text reads well whatever's behind.
         viewIfLoaded?.backgroundColor = look.fill ?? (look.dark ? UIColor(white: 0.04, alpha: 0.35) : UIColor(white: 1, alpha: 0.3))
@@ -335,6 +348,7 @@ final class SheetHost: UIViewController, UISheetPresentationControllerDelegate {
         place = .rising
         onStep?(false)
         screen.present(self, animated: true) { [weak self] in
+            if let self { self.presentationController?.containerView?.addGestureRecognizer(self.outside) }
             guard let self else { return }
             self.place = .up
             // The window to type in, so a sheet that starts in a field gets the keyboard.
@@ -366,6 +380,26 @@ final class SheetHost: UIViewController, UISheetPresentationControllerDelegate {
 
     func sheetPresentationControllerDidChangeSelectedDetentIdentifier(_ sheet: UISheetPresentationController) {
         onStep?(sheet.selectedDetentIdentifier == .init("tall"))
+    }
+
+    func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+        tried()
+    }
+
+    @objc private func tappedOutside() { tried() }
+
+    private func tried() {
+        if place == .up, stands, presentedViewController == nil { onTried?() }
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === outside, let sheet = presentationController?.presentedView else { return true }
+        return !sheet.bounds.contains(touch.location(in: sheet))
+    }
+
+    /// The dimmed page has a tap of its own, which the sheet turns down without a word.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        gestureRecognizer === outside
     }
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
