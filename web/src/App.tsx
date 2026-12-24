@@ -862,7 +862,7 @@ function Splash({ error, onRetry }: { theme: 'light' | 'dark'; error: boolean; o
 
 export function App() {
   const store = useStore();
-  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirm, confirmState, closeConfirm, passwordState, closePassword, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
+  const { ready, authed, state, screen, sheet, toast, toastUndo, runUndo, closeSheet, tellPage, open, mutateOpt, booting, bootError, retryBoot, go, back, jump, confirm, confirmState, closeConfirm, passwordState, closePassword, report, closeReport, applyState, showToast, haptic, toastIcon, history } = store;
   // Dark until an account says otherwise: Orpit starts dark, and the
   // theme can be changed in Profile.
   const [localTheme, setLocalTheme] = useState<'light' | 'dark'>('dark');
@@ -1726,9 +1726,11 @@ export function App() {
                 scroller (a percentage min-height alone has no height to fill). */}
             <div key={screen} ref={screenRef} style={screen === 'signin' ? { minHeight: '100%', display: 'flex', flexDirection: 'column' } : undefined}>
               {ready ? (
-                <Suspense fallback={null}>
-                  <CurrentScreen />
-                </Suspense>
+                <UnsavedContext.Provider value={tellPage}>
+                  <Suspense fallback={null}>
+                    <CurrentScreen />
+                  </Suspense>
+                </UnsavedContext.Provider>
               ) : null}
             </div>
           </div>

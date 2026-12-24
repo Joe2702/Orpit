@@ -13,6 +13,7 @@ import { chip, ChartCard, Pressable, SectionLabel, Segmented } from '../../ui';
 import { StickySave } from '../../StickySave';
 import type { CustomExercise } from '../../types';
 import { date, num, t, tn } from '../../i18n';
+import { useSaved, useUnsaved } from '../../lib/unsaved';
 import { BodyMap } from './BodyMap';
 import { Button, CARD, ExerciseMark, FieldLabel, Head, INPUT, Nothing, Page, Plus, RoundButton, Row, Trophy } from './bits';
 
@@ -334,6 +335,8 @@ export function WExerciseEdit() {
   const [equip, setEquip] = useState<string>(editing?.equip ?? 'dumbbell');
   const [kind, setKind] = useState<string>(editing?.kind ?? 'weight');
   const [note, setNote] = useState(editing?.note ?? '');
+  useUnsaved([name, note, muscle, also, equip, kind]);
+  const saved = useSaved();
   const twin = findExercise({ ex: name }, state!.exercises);
   const taken = !!twin && twin.id !== editing?.id && !!name.trim();
 
@@ -342,6 +345,7 @@ export function WExerciseEdit() {
     haptic();
     const e: CustomExercise = { id: editing?.id ?? `c_${uid()}`, name: name.trim(), muscle, also: also.filter((m) => m !== muscle), equip, kind, note: note.trim() || null };
     mutateOpt((s) => ({ ...s, exercises: [...(s.exercises ?? []).filter((x) => x.id !== e.id), e] }), () => api.saveExercise(e), editing ? t('Exercise saved') : t('Exercise added')).catch(() => {});
+    saved();
     if (screenData?.pick) {
       held = [...(held ?? []), e.id];
       back();
@@ -352,6 +356,7 @@ export function WExerciseEdit() {
     if (!editing || !(await confirm({ title: t('Delete this exercise?'), message: t('Sets you logged with it stay in your workouts.'), confirmLabel: t('Delete'), danger: true }))) return;
     mutateOpt((s) => ({ ...s, exercises: (s.exercises ?? []).filter((x) => x.id !== editing.id) }), () => api.deleteExercise(editing.id)).catch(() => {});
     showToast(t('Exercise deleted'));
+    saved();
     go('wexercises');
   };
   const chips = (list: string[], on: (x: string) => boolean, label: (x: string) => string, pick: (x: string) => void) => (

@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { asTyped } from '../lib/unsaved';
+import { asTyped, pageGuard } from '../lib/unsaved';
 
 // A touch outside a sheet, a pull or Back never takes typed words with it
 // (lib/unsaved): each form says what it holds, and what closes it asks first.
@@ -60,5 +60,99 @@ describe('what closes a sheet', () => {
     expect(swift).toMatch(/func presentationControllerDidAttemptToDismiss/);
     expect(swift).toMatch(/notifyListeners\("tried"/);
     expect(read('../lib/nativeSheet.tsx')).toMatch(/addListener\('tried'/);
+  });
+});
+
+describe('leaving a page', () => {
+  const setup = () => {
+    let answer: (yes: boolean) => void = () => {};
+    const ask = vi.fn(() => new Promise<boolean>((r) => (answer = r)));
+    const went: string[] = [];
+    const page = pageGuard(ask, () => answer(false));
+    return { page, ask, went, to: (s: string) => () => void went.push(s), say: async (yes: boolean) => (answer(yes), await Promise.resolve()) };
+  };
+
+  it('is at once with nothing typed', () => {
+    const { page, ask, went, to } = setup();
+    page.leave(to('back'));
+    page.after(to('sheet'));
+    expect(went).toEqual(['back', 'sheet']);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('waits for a yes with something typed, and what follows waits with it', async () => {
+    const { page, ask, went, to, say } = setup();
+    page.tell(true);
+    page.leave(to('list'));
+    page.after(to('task'));
+    expect(went).toEqual([]);
+    await say(true);
+    expect(went).toEqual(['list', 'task']);
+    // Gone: the next page starts with nothing to ask about.
+    page.leave(to('home'));
+    expect(went).toEqual(['list', 'task', 'home']);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays on a no, and asks again the next time', async () => {
+    const { page, ask, went, to, say } = setup();
+    page.tell(true);
+    page.leave(to('list'));
+    page.after(to('task'));
+    await say(false);
+    expect(went).toEqual([]);
+    // A sheet over the page isn't leaving it.
+    page.after(to('sheet'));
+    expect(went).toEqual(['sheet']);
+    page.leave(to('back'));
+    expect(ask).toHaveBeenCalledTimes(2);
+    await say(true);
+    expect(went).toEqual(['sheet', 'back']);
+  });
+
+  it('asks one question, and goes where it was last sent', async () => {
+    const { page, ask, went, to, say } = setup();
+    page.tell(true);
+    page.leave(to('one'));
+    page.leave(to('two'));
+    expect(ask).toHaveBeenCalledTimes(1);
+    await say(true);
+    expect(went).toEqual(['two']);
+  });
+
+  it('goes without a question once saved, and stops asking when the page goes by itself', async () => {
+    const { page, ask, went, to } = setup();
+    page.tell(true);
+    page.tell(false);
+    page.leave(to('list'));
+    expect(ask).not.toHaveBeenCalled();
+    page.tell(true);
+    page.leave(to('back'));
+    page.tell(false);
+    await Promise.resolve();
+    expect(went).toEqual(['list']);
+  });
+});
+
+describe('a form on a page of its own', () => {
+  const store = read('../store.tsx');
+
+  it('is asked about on every way off the page', () => {
+    expect(store).toMatch(/const go = useCallback\([^\n]*=> move\(/);
+    expect(store).toMatch(/const jump = useCallback\([^\n]*=> move\(/);
+    expect(store).toMatch(/const back = useCallback\(\s*\(\) =>\s*page\.leave\(/);
+    expect(read('../App.tsx')).toMatch(/<UnsavedContext\.Provider value=\{tellPage\}>\s*<Suspense[^>]*>\s*<CurrentScreen/);
+  });
+
+  it('says what would be lost, and leaves without a question once saved or deleted', () => {
+    const forms = [
+      { form: read('../TxnComposer.tsx'), ways: 1 },
+      { form: read('../screens/workouts/Exercises.tsx').split('export function WExerciseEdit')[1], ways: 2 },
+      { form: read('../screens/workouts/Body.tsx').split('export function WBodyLog')[1], ways: 2 },
+    ];
+    for (const { form, ways } of forms) {
+      expect(form).toMatch(/useUnsaved\(\[/);
+      expect(form.match(/\n\s+saved\(\);/g)).toHaveLength(ways);
+    }
   });
 });

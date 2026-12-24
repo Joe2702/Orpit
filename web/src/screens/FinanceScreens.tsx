@@ -49,7 +49,7 @@ export function FAddTx() {
   const { screenData } = useStore();
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <TxnComposer edit={screenData?.edit} back={screenData?.back ?? null} header={(title) => <Header title={title} />} />
+      <TxnComposer key={screenData?.edit?.id ?? 'new'} edit={screenData?.edit} back={screenData?.back ?? null} header={(title) => <Header title={title} />} />
     </div>
   );
 }
