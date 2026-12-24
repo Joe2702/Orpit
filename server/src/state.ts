@@ -128,7 +128,7 @@ export async function buildState(userId: number) {
 
   // The evening reflection ("Get better tomorrow"), a row for each day one was written.
   const reflectionsQ = query(
-    `SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body, ${TS('updated_at')}
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body, good, mood, ${TS('updated_at')}
      FROM reflections WHERE user_id = $1 AND day > (now() - interval '400 days')::date ORDER BY day DESC`,
     [userId]
   );

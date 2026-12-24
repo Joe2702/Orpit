@@ -4,7 +4,9 @@ import { reflectionOn, skippedDays, skipMessage } from '@core/lib/reflection';
 import { useData } from '../../store';
 import { useOpen } from '../../forms/host';
 import { date, num, t } from '../../i18n';
-import { Button } from '../../ui/kit';
+import { MoodFace } from '@core/MoodFace';
+import { moodOf } from '@core/lib/journal';
+import { Button, paint } from '../../ui/kit';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -43,6 +45,7 @@ export function Reflections() {
         {days.map((k) => {
           const r = reflectionOn(s, k);
           const when = new Date(`${k}T12:00:00`);
+          const words = [r?.summary, r?.good, r?.body].filter((w): w is string => !!w);
           return (
             <button type="button" key={k} className="list-row click reflect-row" onClick={() => open({ kind: 'reflect', day: k })}>
               <span className="reflect-day">
@@ -52,13 +55,14 @@ export function Reflections() {
               <span style={{ flex: 1, minWidth: 0 }}>
                 {r ? (
                   <>
-                    <span className="own-words" style={{ fontWeight: 500 }}>{r.summary || r.body}</span>
-                    {r.summary && r.body && <span className="own-words muted">{r.body}</span>}
+                    <span className="own-words" style={{ fontWeight: 500 }}>{words[0] ?? t(moodOf(r.mood)?.name ?? '')}</span>
+                    {words.slice(1).map((w, i) => <span key={i} className="own-words muted">{w}</span>)}
                   </>
                 ) : (
                   <span className="faint">{k === today ? t('Not written yet') : t('Skipped')}</span>
                 )}
               </span>
+              {r?.mood != null && <MoodFace mood={r.mood} size={32} paint={paint} />}
             </button>
           );
         })}

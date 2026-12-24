@@ -412,6 +412,10 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Not logged": "غير مسجَّل",
   "Habits today": "عادات اليوم",
   // Journal
+  "A line about the day, and what would make tomorrow better.": "سطر عن اليوم، وما يجعل الغد أفضل.",
+  "Today’s reflection": "تأمّل اليوم",
+  "Today, {date}": "اليوم، {date}",
+  "Only you see this.": "لا يراه أحد غيرك.",
   "this reflection": "هذا التأمّل",
   "Write": "اكتب",
   "A page for every day, a word on how it went, and the month as a story.": "صفحة لكل يوم، وكلمة عن كيف مضى، والشهر كقصة.",

@@ -12,7 +12,7 @@ before(async () => {
 });
 after(() => server?.stop());
 
-interface Reflection { day: string; summary: string | null; body: string | null; ts: number }
+interface Reflection { day: string; summary: string | null; body: string | null; good: string | null; mood: number | null; ts: number }
 interface PageMeta { day: string; typeface: string; size: string; ink: string; paper: string; chars: number; words: number; preview: string; marks: number; ts: number }
 interface Page { day: string; body: string; typeface: string; size: string; ink: string; paper: string; strokes: { t: string; c: string; w: number; p: number[] }[]; ts: number }
 type S = { reflections: Reflection[]; pages: PageMeta[] };
@@ -53,6 +53,26 @@ test('a reflection a day: saved whole, changed, and taken back when emptied', as
   await assert.rejects(c.call('/api/reflections/yesterday', 'PUT', { summary: 'x' }), /400/);
   await assert.rejects(c.call('/api/reflections/2026-02-30', 'PUT', { summary: 'x' }), /400/);
   await assert.rejects(c.call('/api/reflections/2099-01-01', 'PUT', { summary: 'x' }), /400/);
+});
+
+test('how the day felt and what went well, kept when an older app doesn’t send them', async () => {
+  const c = await new Client(server.base).signup();
+  const day = () => st(c).reflections.find((r) => r.day === '2026-12-10');
+  // A face alone is an entry.
+  await c.call('/api/reflections/2026-12-10', 'PUT', { mood: 4, summary: null, good: null, body: null });
+  assert.deepEqual([day()!.mood, day()!.summary, day()!.good, day()!.body], [4, null, null, null]);
+  await c.call('/api/reflections/2026-12-10', 'PUT', { mood: 4, summary: 'Fine', good: ' Ran 6k ', body: null });
+  assert.equal(day()!.good, 'Ran 6k');
+  // The version from before them sends only its own two.
+  await c.call('/api/reflections/2026-12-10', 'PUT', { summary: 'Better than fine', body: 'Sleep' });
+  assert.deepEqual([day()!.mood, day()!.summary, day()!.good, day()!.body], [4, 'Better than fine', 'Ran 6k', 'Sleep']);
+  await c.call('/api/reflections/2026-12-10', 'PUT', { summary: null, body: null });
+  assert.deepEqual([day()!.mood, day()!.good], [4, 'Ran 6k']);
+  // Only the five faces there are.
+  await c.call('/api/reflections/2026-12-10', 'PUT', { mood: 9, summary: 'x', good: null, body: null });
+  assert.deepEqual([day()!.mood, day()!.good], [null, null]);
+  await c.call('/api/reflections/2026-12-10', 'PUT', { mood: null, summary: null, good: null, body: null });
+  assert.equal(day(), undefined);
 });
 
 test('a page a day: its outline in the state, the whole of it on request', async () => {
@@ -103,7 +123,7 @@ test('a page a day: its outline in the state, the whole of it on request', async
 
 test('both go in the export, come back from it, and go with a reset', async () => {
   const a = await new Client(server.base).signup();
-  await a.call('/api/reflections/2026-12-01', 'PUT', { summary: 'First of the month', body: 'Start the budget.' });
+  await a.call('/api/reflections/2026-12-01', 'PUT', { summary: 'First of the month', body: 'Start the budget.', good: 'Paid the rent', mood: 5 });
   await a.call('/api/pages/2026-12-01', 'PUT', { body: 'Page one', typeface: 'mono', strokes: [{ t: 'hl', c: 'rose', w: 20, p: [0, 0, 10, 10] }] });
   const file = await a.call<{ reflections: unknown[]; pages: unknown[] }>('/api/export');
   assert.equal(file.reflections.length, 1);
@@ -116,6 +136,7 @@ test('both go in the export, come back from it, and go with a reset', async () =
   assert.ok(r.added >= 1);
   await b.call('/api/state');
   assert.equal(st(b).reflections[0].body, 'Start the budget.');
+  assert.deepEqual([st(b).reflections[0].good, st(b).reflections[0].mood], ['Paid the rent', 5]);
   assert.equal((await b.call<Page>('/api/pages/2026-12-01')).body, 'Mine already');
 
   // Restoring the same file twice adds nothing the second time.

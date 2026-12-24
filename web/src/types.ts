@@ -422,14 +422,20 @@ export interface CountLog {
 }
 
 /**
- * The evening reflection, "Get better tomorrow": a line that sums the day up,
- * a few sentences on what would make tomorrow better, or both. One per day;
- * a day without one is a day skipped.
+ * The evening journal, "Get better tomorrow": how the day felt, a line that
+ * sums it up, what went well and what would make tomorrow better, any of them.
+ * One per day; a day without one is a day skipped.
  */
 export interface Reflection {
   day: string; // YYYY-MM-DD
+  /** The day in one line. */
   summary: string | null;
+  /** What would make tomorrow better. */
   body: string | null;
+  /** What went well. Missing in states from before it was asked. */
+  good?: string | null;
+  /** How the day felt, 1 (rough) to 5 (great). Missing in states from before it was asked. */
+  mood?: number | null;
   /** When it was last saved. */
   ts: number;
 }

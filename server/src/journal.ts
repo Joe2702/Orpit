@@ -92,8 +92,14 @@ export function cleanStrokes(v: unknown): Stroke[] {
 }
 
 /** A reflection as saved: null for a part left empty. */
-export function cleanReflection(b: Record<string, unknown>): { summary: string | null; body: string | null } {
-  return { summary: clean(b.summary, SUMMARY_MAX).replace(/\n+/g, ' ') || null, body: clean(b.body, REFLECTION_MAX) || null };
+export function cleanReflection(b: Record<string, unknown>): { summary: string | null; body: string | null; good: string | null; mood: number | null } {
+  const mood = Number(b.mood);
+  return {
+    summary: clean(b.summary, SUMMARY_MAX).replace(/\n+/g, ' ') || null,
+    body: clean(b.body, REFLECTION_MAX) || null,
+    good: clean(b.good, REFLECTION_MAX) || null,
+    mood: Number.isInteger(mood) && mood >= 1 && mood <= 5 ? mood : null,
+  };
 }
 
 /** A page as saved. */
@@ -110,8 +116,9 @@ export function cleanPage(b: Record<string, unknown>) {
 
 // ---- Get better tomorrow --------------------------------------------------------
 
-// Save the day's reflection whole. Both parts empty takes the day back to
-// not written, which is what the recap counts as skipped.
+// Save the day's reflection whole. Every part empty takes the day back to not
+// written, which is what the recap counts as skipped. A version of the app from
+// before the mood and "What went well" doesn't send them: what's there stays.
 journalRouter.put(
   '/api/reflections/:day',
   requireAuth,
@@ -119,13 +126,18 @@ journalRouter.put(
     const uid = req.userId!;
     const day = req.params.day;
     if (!dayOk(day)) return res.status(400).json({ error: 'Pick a date' });
-    const r = cleanReflection(req.body || {});
-    if (!r.summary && !r.body) await query('DELETE FROM reflections WHERE user_id = $1 AND day = $2', [uid, day]);
+    const b = req.body || {};
+    const r = cleanReflection(b);
+    const had = await one('SELECT good, mood FROM reflections WHERE user_id = $1 AND day = $2', [uid, day]);
+    const good = 'good' in b ? r.good : had?.good ?? null;
+    const mood = 'mood' in b ? r.mood : had?.mood ?? null;
+    if (!r.summary && !r.body && !good && !mood) await query('DELETE FROM reflections WHERE user_id = $1 AND day = $2', [uid, day]);
     else
       await query(
-        `INSERT INTO reflections (user_id, day, summary, body) VALUES ($1,$2,$3,$4)
-         ON CONFLICT (user_id, day) DO UPDATE SET summary = EXCLUDED.summary, body = EXCLUDED.body, updated_at = now()`,
-        [uid, day, r.summary, r.body]
+        `INSERT INTO reflections (user_id, day, summary, body, good, mood) VALUES ($1,$2,$3,$4,$5,$6)
+         ON CONFLICT (user_id, day) DO UPDATE SET summary = EXCLUDED.summary, body = EXCLUDED.body, good = EXCLUDED.good,
+           mood = EXCLUDED.mood, updated_at = now()`,
+        [uid, day, r.summary, r.body, good, mood]
       );
     res.json(await buildState(uid));
   })

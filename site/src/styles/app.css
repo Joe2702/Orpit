@@ -1622,6 +1622,35 @@ tr:hover .row-actions,
 [dir='rtl'] .own-words {
   text-align: right;
 }
+/* How the day felt: five faces, one to pick. */
+.moods {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.mood {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-lg);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mood:hover {
+  background: var(--panel-2);
+}
+.mood.on {
+  background: var(--panel-2);
+  border-color: var(--line-2);
+  color: var(--text);
+  font-weight: 600;
+}
 .reflect-day {
   flex: none;
   width: 40px;

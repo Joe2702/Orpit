@@ -81,7 +81,7 @@ export async function readBackup(uid: number) {
       query('SELECT id::text, name, category_id::text AS "catId", dur, intensity, items, plan, days, note FROM workout_templates WHERE user_id = $1 ORDER BY sort, id', [uid]),
       query(`SELECT title, sections, ${TS('created_at')} FROM assistant_briefs WHERE user_id = $1 ORDER BY created_at`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, count, source FROM steps WHERE user_id = $1 ORDER BY day`, [uid]),
-      query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body FROM reflections WHERE user_id = $1 ORDER BY day`, [uid]),
+      query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, summary, body, good, mood FROM reflections WHERE user_id = $1 ORDER BY day`, [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, body, typeface, size, ink, paper, strokes FROM pages WHERE user_id = $1 ORDER BY day`, [uid]),
       query('SELECT id, name, muscle, also, equip, kind, note FROM exercises WHERE user_id = $1 ORDER BY id', [uid]),
       query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, m FROM body_logs WHERE user_id = $1 ORDER BY day`, [uid]),
@@ -714,10 +714,10 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
     (x) => {
       if (!dayOk(x.day)) return null;
       const v = cleanReflection(x);
-      return v.summary || v.body ? { key: x.day, values: [uid, x.day, v.summary, v.body] } : null;
+      return v.summary || v.body || v.good || v.mood ? { key: x.day, values: [uid, x.day, v.summary, v.body, v.good, v.mood] } : null;
     },
     'reflections',
-    ['user_id', 'day', 'summary', 'body']
+    ['user_id', 'day', 'summary', 'body', 'good', 'mood']
   );
 
   await batch(

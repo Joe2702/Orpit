@@ -5,7 +5,8 @@ import { useEntryActions } from './entryActions';
 import type { HoldItem } from './hold';
 import { uncachePage } from './pages';
 import { useTodoActions } from './todoActions';
-import type { Habit, Night, PageMeta, Todo, Txn, Workout } from '../types';
+import { entryOf, savedEntry, withEntry } from './journal';
+import type { Habit, Night, PageMeta, Reflection, Todo, Txn, Workout } from '../types';
 
 // What each kind of item offers when it's held (lib/hold.ts). One place, so
 // the same thing has the same menu on every screen it's on.
@@ -87,6 +88,16 @@ export function useItemMenus() {
         haptic();
         uncachePage(p.day);
         mutateOpt((s) => ({ ...s, pages: (s.pages || []).filter((x) => x.day !== p.day) }), () => api.deletePage(p.day), t('Page deleted')).catch(() => {});
+      }),
+    ],
+    /** A day of the journal: one each, like a page. */
+    reflection: (r: Reflection): HoldItem[] => [
+      edit(() => go('reflect', { day: r.day })),
+      del(async () => {
+        if (!(await confirm({ title: t('Delete this day’s journal?'), message: t('What you wrote goes for good.'), confirmLabel: t('Delete'), danger: true }))) return;
+        haptic();
+        const blank = entryOf(null);
+        mutateOpt((s) => withEntry(s, r.day, blank), () => api.saveReflection(r.day, savedEntry(blank)), t('Journal deleted')).catch(() => {});
       }),
     ],
   };

@@ -499,11 +499,13 @@ html[lang='ar'] .display {
 .orbit textarea {
   font-family: var(--font-ui);
 }
-/* A title that can be typed over (the live workout's name). */
-.orbit input.display {
+/* A title that can be typed over (the live workout's name, the journal's line). */
+.orbit input.display,
+.orbit textarea.display {
   font-family: var(--font-display);
 }
-html[lang='ar'] .orbit input.display {
+html[lang='ar'] .orbit input.display,
+html[lang='ar'] .orbit textarea.display {
   font-family: var(--font-display-ar);
 }
 /* iOS sizes its own date field as content plus padding, whatever box-sizing

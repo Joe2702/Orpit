@@ -6,7 +6,8 @@ import { cNum, counterTotals, dayKey, money0, moneyShort, moneySign, relInline, 
 import { missedRun } from '../lib/comeback';
 import { dayCompleteLine } from '../lib/dayComplete';
 import { currentIntention, reviewDue } from '../lib/weekReview';
-import { reflectionDue } from '../lib/reflection';
+import { dayPlus, reflectionDay, reflectionDue } from '../lib/reflection';
+import { lastNightsWords } from '../lib/journal';
 import { TodoRow } from '../TodoRow';
 import { Hold } from '../HoldMenu';
 import { useItemMenus } from '../lib/itemMenus';
@@ -196,6 +197,7 @@ export function Home() {
   // "you missed it yesterday" would be both untrue and beside the point: what
   // helps then is a smaller first step, not a count of what was lost.
   const todayKey = dayKey();
+  const promise = reflectionDay() ? null : lastNightsWords(state!, todayKey);
   const nudge = todaysHabits
     .filter((hb) => !hb.done)
     .map((hb) => {
@@ -575,7 +577,15 @@ export function Home() {
       icon: SlideIcon.reflect,
       title: t('Get better tomorrow'),
       text: reflectDay === todayKey ? t('A line about today, and one thing to do better tomorrow.') : t('Yesterday has no reflection yet. A line before bed?'),
-      onOpen: () => open('reflect', { day: reflectDay }),
+      onOpen: () => go('reflect', { day: reflectDay }),
+    },
+    // What they said last night would make today better, back when it can still help.
+    !!promise && {
+      key: 'promise-' + todayKey,
+      icon: SlideIcon.reflect,
+      title: t('To make today better'),
+      text: <span dir="auto" className="own-text" style={{ display: 'block' }}>{promise}</span>,
+      onOpen: () => go('reflect', { day: dayPlus(todayKey, -1) }),
     },
     weekDue && {
       key: 'review',

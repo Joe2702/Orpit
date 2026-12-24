@@ -60,7 +60,7 @@ export function toBackup(s: AppState, now = Date.now()) {
     body: (s.body || []).map((x) => ({ day: x.day, m: x.m })),
     assistantBriefs: [],
     steps: (s.steps || []).map((d) => ({ day: d.day, count: d.count, source: d.source ?? null })),
-    reflections: (s.reflections || []).map((r) => ({ day: r.day, summary: r.summary, body: r.body })),
+    reflections: (s.reflections || []).map((r) => ({ day: r.day, summary: r.summary, body: r.body, good: r.good ?? null, mood: r.mood ?? null })),
     // The guest copy keeps each page whole beside the state (lib/guest.ts).
     pages: Object.values((s as AppState & { pageDocs?: Record<string, Page> }).pageDocs || {}).map((p) => ({
       day: p.day, body: p.body, typeface: p.typeface, size: p.size, ink: p.ink, paper: p.paper, strokes: p.strokes,

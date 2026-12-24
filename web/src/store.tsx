@@ -25,6 +25,7 @@ import { BADGES_ANNOUNCED_KEY } from './lib/badges';
 import { PARTNER_ROW_KEY } from './lib/flags';
 import { sweepExports } from './lib/exportCache';
 import { forgetPages } from './lib/pages';
+import { dropDraft, forgetJournal, leftDrafts, savedEntry, withEntry } from './lib/journal';
 import { forgetDrafts } from './lib/gymStore';
 import { forgetPast } from './lib/pastWorkouts';
 import { forgetBankHeard } from './lib/bankSetup';
@@ -72,6 +73,7 @@ export type Screen =
   | 'notesMonth'
   | 'page'
   | 'reflections'
+  | 'reflect'
   | 'recap'
   | 'todos'
   | 'todolist'
@@ -136,7 +138,6 @@ export type SheetKind =
   | 'todolistEdit'
   | 'health'
   | 'theme'
-  | 'reflect'
   | 'currency'
   | 'steps'
   | 'times'
@@ -324,6 +325,7 @@ const LAST_ACCOUNT_KEY = 'orbit_last_account';
 function forgetLast(): void {
   // Notes opened on this phone are kept beside it (lib/pages.ts).
   forgetPages();
+  forgetJournal();
   // A workout half done or half typed (lib/gymStore), and the older ones it had read.
   forgetDrafts();
   forgetPast();
@@ -1142,6 +1144,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     [showToast, settle]
   );
+
+  // Journal words typed just before the app was closed, and not yet known to be
+  // safe: they go back where they were, and on to the server.
+  useEffect(() => {
+    if (!authed) return;
+    for (const { day, entry } of leftDrafts()) {
+      const safe = () => dropDraft(day, entry);
+      mutateOpt((s) => withEntry(s, day, entry), () => api.saveReflection(day, savedEntry(entry))).then(safe, (e) => e instanceof OfflineQueuedError && safe());
+    }
+  }, [authed, mutateOpt]);
 
   const haptic = useCallback(
     (pattern: Pattern = 12) => {

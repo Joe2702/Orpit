@@ -681,6 +681,10 @@ CREATE TABLE IF NOT EXISTS reflections (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, day)
 );
+-- What went well, and how the day felt (1 rough to 5 great): asked since the
+-- journal got a page of its own.
+ALTER TABLE reflections ADD COLUMN IF NOT EXISTS good TEXT;
+ALTER TABLE reflections ADD COLUMN IF NOT EXISTS mood SMALLINT;
 
 -- ===== Notes: a page for every day =====
 -- Free writing on paper, in the person's own font and colours, with what they
