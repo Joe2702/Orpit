@@ -7,6 +7,7 @@ import { fetchBackup, importBackup, readBackupFile, receiptFiles } from '@core/l
 import { CODES, POPULAR, currencyName } from '@core/lib/currencies';
 import { buildExportZip, exportName } from '@core/lib/exportFiles';
 import { dayKey } from '@core/lib/format';
+import type { Area } from '@core/lib/areas';
 import { getDigits, setDigits } from '@core/i18n';
 import { tipsAfter, tipsHad } from '@core/lib/tipRules';
 import { date, t, tk, tn, getLang, setLangPref } from '../i18n';
@@ -20,13 +21,13 @@ import { switchToPhone } from '../layout/nav';
 
 // tk puts a phrase under the Arabic check. Without it, one missing its Arabic
 // showed in English and no test said so.
-const MODULES: [string, string, string, IconName][] = [
-  ['habits', 'Habits', tk('Things you want to do most days'), 'habits'],
-  ['workouts', 'Workouts', tk('Runs, gym sessions, matches'), 'fitness'],
-  ['sleep', 'Sleep', tk('When you went to bed and woke up'), 'sleep'],
-  ['finances', 'Money', tk('Spending, accounts, budgets and bills'), 'money'],
-  ['todos', 'Tasks', tk('To-do lists with due dates'), 'tasks'],
-  ['counters', 'Counters', tk('Pages read, glasses of water, reps'), 'counter'],
+const MODULES: [string, string, string, IconName, Area][] = [
+  ['habits', 'Habits', tk('Things you want to do most days'), 'habits', 'habits'],
+  ['workouts', 'Workouts', tk('Runs, gym sessions, matches'), 'fitness', 'workouts'],
+  ['sleep', 'Sleep', tk('When you went to bed and woke up'), 'sleep', 'sleep'],
+  ['finances', 'Money', tk('Spending, accounts, budgets and bills'), 'money', 'money'],
+  ['todos', 'Tasks', tk('To-do lists with due dates'), 'tasks', 'todo'],
+  ['counters', 'Counters', tk('Pages read, glasses of water, reps'), 'counter', 'counters'],
 ];
 const ALL = MODULES.map((m) => m[0]);
 
@@ -218,7 +219,7 @@ function Region() {
 function ModuleToggles({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-      {MODULES.map(([k, label, sub, icon]) => {
+      {MODULES.map(([k, label, sub, icon, area]) => {
         const on = value.includes(k);
         const flip = () => {
           const next = on ? value.filter((x) => x !== k) : [...value, k];
@@ -226,7 +227,7 @@ function ModuleToggles({ value, onChange }: { value: string[]; onChange: (v: str
         };
         return (
           <div key={k} className="card" role="checkbox" aria-checked={on} tabIndex={0} onClick={flip} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), flip())} style={{ padding: '16px 16px', display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer', borderColor: on ? 'var(--accent-line)' : undefined, background: on ? 'color-mix(in srgb, var(--accent) 6%, var(--panel))' : undefined }}>
-            <span style={{ width: 34, height: 34, borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: on ? 'var(--accent-soft)' : 'var(--panel-2)', color: on ? 'var(--accent)' : 'var(--text-3)' }}>
+            <span style={{ width: 34, height: 34, borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: on ? `color-mix(in srgb, var(--area-${area}) 14%, transparent)` : 'var(--panel-2)', color: on ? `var(--area-${area})` : 'var(--text-3)' }}>
               <Icon name={icon} size={17} />
             </span>
             <span style={{ flex: 1, minWidth: 0 }}>

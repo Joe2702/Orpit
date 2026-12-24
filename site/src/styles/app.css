@@ -25,6 +25,15 @@
   --text-3: #8a8a93; /* 4.9:1 or more on every dark surface */
   --accent: #8b93ff;
   --accent-ink: #0b0b12;
+  /* One colour per area, the phone app's own (web/src/theme.css), for its
+     charts, icons and progress marks. test/areaColors.test.ts keeps the two
+     the same. The accent stays for buttons, links and what's selected. */
+  --area-habits: #56bfd8;
+  --area-workouts: #ea8a76;
+  --area-sleep: #c58af0;
+  --area-money: #4dbb8f;
+  --area-todo: #e57fb4;
+  --area-counters: #e5a94e;
   --good: #4ade80;
   --warn: #fbbf24;
   --bad: #f87171;
@@ -49,6 +58,12 @@
   --text-3: #6b6b74; /* 4.8:1 or more on every light surface */
   --accent: #4f46e5;
   --accent-ink: #ffffff;
+  --area-habits: #1a8fab;
+  --area-workouts: #d65f47;
+  --area-sleep: #7c55d6;
+  --area-money: #23926a;
+  --area-todo: #c9488a;
+  --area-counters: #ad6c12;
   --good: #16a34a;
   --warn: #d97706;
   --bad: #dc2626;
@@ -57,6 +72,12 @@
   --card-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
 }
 :root {
+  /* What charts, bars and ticks are drawn in: the colour of the area they're
+     in (data-area, below), or the accent outside any. */
+  --mark: var(--accent);
+  --mark-ink: var(--accent-ink);
+  /* A tick on a filled Habits mark: white doesn't read on the cyan. */
+  --on-habits: #0c0c0f;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
   --r-sm: 6px;
@@ -65,6 +86,26 @@
   --font: 'Inter Variable', 'Noto Sans Arabic Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   --nav-h: 56px;
+}
+
+[data-area='habits'] {
+  --mark: var(--area-habits);
+  --mark-ink: var(--on-habits);
+}
+[data-area='workouts'] {
+  --mark: var(--area-workouts);
+}
+[data-area='sleep'] {
+  --mark: var(--area-sleep);
+}
+[data-area='money'] {
+  --mark: var(--area-money);
+}
+[data-area='todo'] {
+  --mark: var(--area-todo);
+}
+[data-area='counters'] {
+  --mark: var(--area-counters);
 }
 
 * {
@@ -683,7 +724,7 @@ textarea {
   justify-content: center;
   flex: none;
   cursor: pointer;
-  color: var(--accent-ink);
+  color: var(--mark-ink);
   transition: background 0.12s, border-color 0.12s;
 }
 .check.round {
@@ -692,11 +733,11 @@ textarea {
   height: 20px;
 }
 .check:hover {
-  border-color: var(--accent);
+  border-color: var(--mark);
 }
 .check.on {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--mark);
+  border-color: var(--mark);
 }
 .check {
   position: relative;
@@ -737,7 +778,7 @@ textarea {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid var(--accent);
+  border: 2px solid var(--mark);
   animation: tickRing 0.5s ease-out both;
 }
 .tick-burst > span {
@@ -747,12 +788,12 @@ textarea {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--mark);
   opacity: 0;
   animation: tickSpark 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
 }
 .tick-burst > span:nth-child(even) {
-  background: color-mix(in srgb, var(--accent) 50%, #fff);
+  background: color-mix(in srgb, var(--mark) 50%, #fff);
 }
 [data-skin='terminal'] .tick-burst::before,
 [data-skin='terminal'] .tick-burst > span {
@@ -866,7 +907,7 @@ textarea {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--mark);
   transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .link {

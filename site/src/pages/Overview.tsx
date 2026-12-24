@@ -4,6 +4,7 @@ import { useStore, useData } from '../store';
 import { useOpen } from '../forms/host';
 import { api } from '../api';
 import { enabled } from '@core/lib/modules';
+import type { Area } from '@core/lib/areas';
 import { derive } from '@core/lib/derive';
 import { dayCompleteLine } from '@core/lib/dayComplete';
 import { dayKey, greeting, hm, minutes, money, money0, moneyShort, moneySign, fmtClock } from '@core/lib/format';
@@ -121,15 +122,15 @@ export function Overview() {
   const weekPlanned = live.reduce((a, h) => a + days.filter((x) => mask(h)[new Date(x).getDay()] === '1').length, 0);
   const weekDone = live.reduce((a, h) => a + days.filter((x) => mask(h)[new Date(x).getDay()] === '1' && checked.has(`${h.id}|${dayKey(x)}`)).length, 0);
 
-  const kpis: { key: string; icon: IconName; label: string; value: React.ReactNode; sub: React.ReactNode; spark?: number[]; to: string }[] = [];
+  const kpis: { key: string; icon: IconName; label: string; value: React.ReactNode; sub: React.ReactNode; spark?: number[]; to: string; area: Area }[] = [];
   if (on('habits'))
-    kpis.push({ key: 'h', icon: 'habits', label: t('Habits today'), value: planned.length ? t('{done} of {total}', { done: doneN, total: planned.length }) : '—', sub: run > 0 ? tn(run, '{n} perfect day in a row', '{n} perfect days in a row') : t('Nothing missed yet today'), spark: habitSpark, to: '/habits' });
+    kpis.push({ key: 'h', icon: 'habits', label: t('Habits today'), value: planned.length ? t('{done} of {total}', { done: doneN, total: planned.length }) : '—', sub: run > 0 ? tn(run, '{n} perfect day in a row', '{n} perfect days in a row') : t('Nothing missed yet today'), spark: habitSpark, to: '/habits', area: 'habits' });
   if (on('finances'))
-    kpis.push({ key: 'm', icon: 'money', label: t('Spent this month'), value: money0(d.spentThisMonth), sub: <span className="row" style={{ gap: 8 }}><Delta pct={change(d.spentThisMonth, spentLastSoFar)} goodWhenUp={false} />{t('vs. this point last month')}</span>, spark: monthCum, to: '/money' });
+    kpis.push({ key: 'm', icon: 'money', label: t('Spent this month'), value: money0(d.spentThisMonth), sub: <span className="row" style={{ gap: 8 }}><Delta pct={change(d.spentThisMonth, spentLastSoFar)} goodWhenUp={false} />{t('vs. this point last month')}</span>, spark: monthCum, to: '/money', area: 'money' });
   if (on('sleep'))
-    kpis.push({ key: 's', icon: 'sleep', label: t('Sleep, last 7 nights'), value: sleep7 != null ? hm(sleep7) : '—', sub: sleep7 != null && sleepPrev != null ? <span className="row" style={{ gap: 8 }}><Delta pct={change(sleep7, sleepPrev)} />{t('vs. the week before')}</span> : t('Average a night'), spark: nights.map((n) => n.hours ?? 0), to: '/fitness/sleep' });
+    kpis.push({ key: 's', icon: 'sleep', label: t('Sleep, last 7 nights'), value: sleep7 != null ? hm(sleep7) : '—', sub: sleep7 != null && sleepPrev != null ? <span className="row" style={{ gap: 8 }}><Delta pct={change(sleep7, sleepPrev)} />{t('vs. the week before')}</span> : t('Average a night'), spark: nights.map((n) => n.hours ?? 0), to: '/fitness/sleep', area: 'sleep' });
   if (on('workouts'))
-    kpis.push({ key: 'w', icon: 'fitness', label: t('Training this week'), value: minutes(wk.minutes), sub: <span className="row" style={{ gap: 8 }}><Delta pct={change(wk.minutes, prev4)} />{t('vs. your 4-week average')}</span>, spark: weeks.map((w) => w.minutes), to: '/fitness' });
+    kpis.push({ key: 'w', icon: 'fitness', label: t('Training this week'), value: minutes(wk.minutes), sub: <span className="row" style={{ gap: 8 }}><Delta pct={change(wk.minutes, prev4)} />{t('vs. your 4-week average')}</span>, spark: weeks.map((w) => w.minutes), to: '/fitness', area: 'workouts' });
 
   const finOn = on('finances');
   const reflectDay = reflectionDue(s, now);
@@ -164,7 +165,7 @@ export function Overview() {
         </div>
         {d.safe && on('finances') && (
           <div className="card" style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Icon name="wallet" size={18} style={{ color: 'var(--accent)' }} />
+            <Icon name="wallet" size={18} style={{ color: 'var(--area-money)' }} />
             <div>
               <div className="faint" style={{ fontSize: 12 }}>{t('Safe to spend today')}</div>
               <div className="num" style={{ fontWeight: 600, fontSize: 16 }}>
@@ -202,9 +203,9 @@ export function Overview() {
       {kpis.length > 0 && (
         <div data-tour="numbers" className={`kpis${kpis.length >= 3 ? ' many' : ''}`} style={{ '--n': kpis.length } as React.CSSProperties}>
           {kpis.map((k) => (
-            <div key={k.key} className="card card-pad kpi" role="link" tabIndex={0} onClick={() => nav(k.to)} onKeyDown={(e) => e.key === 'Enter' && nav(k.to)} style={{ cursor: 'pointer' }}>
+            <div key={k.key} data-area={k.area} className="card card-pad kpi" role="link" tabIndex={0} onClick={() => nav(k.to)} onKeyDown={(e) => e.key === 'Enter' && nav(k.to)} style={{ cursor: 'pointer' }}>
               <div className="stat-label">
-                <Icon name={k.icon} size={15} style={{ color: 'var(--text-3)' }} />
+                <Icon name={k.icon} size={15} style={{ color: 'var(--mark)' }} />
                 {k.label}
               </div>
               <div className="row" style={{ alignItems: 'flex-end', marginTop: 2 }}>
@@ -227,7 +228,7 @@ export function Overview() {
 
       <div className="grid">
         {on('habits') && (
-          <div className="card c8">
+          <div data-area="habits" className="card c8">
             <div className="card-head">
               <span className="card-title">{t('This week')}</span>
               <span className="card-sub num">{t('{done} of {total} check-ins', { done: weekDone, total: weekPlanned })}</span>
@@ -247,7 +248,7 @@ export function Overview() {
                     <tr>
                       <th>{t('Habit')}</th>
                       {days.map((x) => (
-                        <th key={x} style={{ textAlign: 'center', color: x === today ? 'var(--accent)' : undefined, width: 56 }}>
+                        <th key={x} style={{ textAlign: 'center', color: x === today ? 'var(--text)' : undefined, width: 56 }}>
                           {date(x, { weekday: 'short' })}
                           <span style={{ display: 'block', fontWeight: 500, fontSize: 11 }}>{date(x, { day: 'numeric' })}</span>
                         </th>
@@ -273,7 +274,7 @@ export function Overview() {
                             const done = checked.has(`${h.id}|${dayKey(x)}`);
                             const future = x > today;
                             return (
-                              <td key={x} style={{ textAlign: 'center', background: x === today ? 'color-mix(in srgb, var(--accent) 5%, transparent)' : undefined }}>
+                              <td key={x} style={{ textAlign: 'center', background: x === today ? 'color-mix(in srgb, var(--mark) 5%, transparent)' : undefined }}>
                                 {future ? (
                                   <span className="dot" style={{ background: 'var(--line-2)', display: 'inline-block', width: 5, height: 5 }} />
                                 ) : plan && !done && tickBlocked(s, h.id, dayKey(x)) ? (
@@ -288,7 +289,7 @@ export function Overview() {
                               </td>
                             );
                           })}
-                          <td className="r">{streak > 0 ? <span className="row" style={{ justifyContent: 'flex-end', gap: 4 }}><Icon name="flame" size={13} style={{ color: 'var(--accent)' }} />{streak}</span> : <span className="faint">—</span>}</td>
+                          <td className="r">{streak > 0 ? <span className="row" style={{ justifyContent: 'flex-end', gap: 4 }}><Icon name="flame" size={13} style={{ color: 'var(--mark)' }} />{streak}</span> : <span className="faint">—</span>}</td>
                         </tr>
                       );
                     })}
@@ -332,7 +333,7 @@ export function Overview() {
 
         {on('finances') && (
           <>
-            <div className="card c8">
+            <div data-area="money" className="card c8">
               <div className="card-head">
                 <span className="card-title">{t('Spending, last 30 days')}</span>
                 <span className="card-sub num">{t('{amount} a day on average', { amount: money0(avg30) })}</span>
@@ -350,7 +351,7 @@ export function Overview() {
                 />
               </div>
             </div>
-            <div className="card c4">
+            <div data-area="money" className="card c4">
               <div className="card-head">
                 <span className="card-title">{t('Where it went this month')}</span>
               </div>
@@ -405,7 +406,7 @@ export function Overview() {
         )}
 
         {on('sleep') && (
-          <div className={`card ${on('workouts') ? 'c6' : 'c12'}`}>
+          <div data-area="sleep" className={`card ${on('workouts') ? 'c6' : 'c12'}`}>
             <div className="card-head">
               <span className="card-title">{t('Bedtimes, last two weeks')}</span>
               <span className="card-sub">{t('Steady bars mean a steady schedule')}</span>
@@ -420,7 +421,7 @@ export function Overview() {
           </div>
         )}
         {on('workouts') && (
-          <div className={`card ${on('sleep') ? 'c6' : 'c12'}`}>
+          <div data-area="workouts" className={`card ${on('sleep') ? 'c6' : 'c12'}`}>
             <div className="card-head">
               <span className="card-title">{t('Training, minutes per week')}</span>
               <span className="spacer" />

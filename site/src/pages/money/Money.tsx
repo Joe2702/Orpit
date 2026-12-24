@@ -21,7 +21,7 @@ export function Money() {
   const reviewN = s.txns.filter((x) => x.review).length;
   const add = (label: string, run: () => void) => <Button kind="primary" icon="plus" onClick={run}>{label}</Button>;
   return (
-    <div className="page">
+    <div className="page" data-area="money">
       <div className="page-head">
         <div style={{ flex: 1 }}>
           <h1 className="page-title">{t('Money')}</h1>

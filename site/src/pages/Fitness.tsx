@@ -33,8 +33,8 @@ export function Fitness() {
       </div>
       {tabs.length > 1 && <PageTabs tabs={tabs} />}
       <Routes>
-        <Route path="sleep" element={<Sleep />} />
-        <Route path="*" element={on('workouts') ? <Workouts /> : <Sleep />} />
+        <Route path="sleep" element={<div data-area="sleep"><Sleep /></div>} />
+        <Route path="*" element={on('workouts') ? <div data-area="workouts"><Workouts /></div> : <div data-area="sleep"><Sleep /></div>} />
       </Routes>
     </div>
   );
