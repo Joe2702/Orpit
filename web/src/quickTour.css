@@ -1,0 +1,187 @@
+/* The quick tour (QuickTour.tsx): the page dimmed but for one patch of light. */
+.tour {
+  position: absolute;
+  inset: 0;
+  /* Over the bar and its messages, under a question or the lock. */
+  z-index: 96;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  /* Lighter up the page, which is worth seeing: it's the one the words are about. */
+  background: linear-gradient(to top, rgba(5, 6, 12, 0.7) 24%, rgba(5, 6, 12, 0.5) 52%);
+  transition: opacity 0.5s ease;
+}
+/* Behind the words the page goes soft and dark from side to side, so its own
+   text doesn't run through them. Its place is set in QuickTour.tsx. */
+.tour-haze {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background: rgba(5, 6, 12, 0.46);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask: linear-gradient(to top, transparent, #000 40px, #000 calc(100% - 90px), transparent);
+  mask: linear-gradient(to top, transparent, #000 40px, #000 calc(100% - 90px), transparent);
+  animation: fadeIn 0.4s ease 0.3s both;
+}
+/* The light's edge: a fine white line with the bubble's colours running round it. */
+.tour-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--r-pill);
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 28px 2px rgba(255, 255, 255, 0.22);
+}
+.tour-ring::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from 20deg, rgba(255, 255, 255, 0.95), rgba(120, 190, 255, 0.9) 12%, rgba(255, 255, 255, 0.5) 24%, rgba(255, 150, 90, 0.8) 40%, rgba(255, 240, 140, 0.8) 48%, rgba(130, 230, 255, 0.9) 60%, rgba(255, 255, 255, 0.5) 74%, rgba(200, 140, 255, 0.85) 90%, rgba(255, 255, 255, 0.95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.tour-mark {
+  position: absolute;
+  width: 0;
+  pointer-events: none;
+}
+.tour-mark i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--w) / -2);
+  width: var(--w);
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  animation: tourHere 1.9s cubic-bezier(0.2, 0.6, 0.3, 1) calc(var(--late) + 0.25s) infinite;
+}
+.tour-mark b {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: -0.75px;
+  width: 1.5px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(to top, #fff, rgba(255, 255, 255, 0.35));
+  transform-origin: bottom;
+  animation: tourStem 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) var(--late) both;
+}
+@keyframes tourHere {
+  from {
+    opacity: 0.75;
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+@keyframes tourStem {
+  from {
+    transform: scaleY(0);
+  }
+}
+.tour-words {
+  position: absolute;
+  width: max-content;
+  max-width: min(320px, calc(100% - 48px));
+  color: #fff;
+  pointer-events: none;
+}
+.tour-words-out {
+  animation: tourAway 0.2s ease-in both;
+}
+@keyframes tourAway {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.tour-line {
+  font-size: var(--t-large);
+  line-height: 1.08;
+  text-wrap: balance;
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.5);
+}
+.tour-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  /* Only as the tour arrives: from stop to stop the dots stay put. */
+  animation: fadeIn calc(var(--late, 0s) + 0.001s) ease var(--late, 0s) both;
+}
+.tour-dots {
+  display: flex;
+  gap: 4px;
+}
+.tour-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.38);
+}
+.tour-dots i[data-on] {
+  width: 16px;
+  background: #fff;
+}
+.tour-hint {
+  font-size: var(--t-foot);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+  animation: fadeIn 0.5s ease 1s both;
+}
+.tour-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tour .tour-tap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tour .tour-skip {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: fadeIn 0.5s ease 1s both;
+}
+.tour .tour-skip span {
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-foot);
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+.tour[data-leaving] {
+  pointer-events: none;
+}
+.tour[data-leaving] .tour-dim {
+  opacity: 0;
+}
+.tour[data-leaving] :is(.tour-words, .tour-mark, .tour-haze) {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}

@@ -213,7 +213,7 @@ export function freshGuestState(now = Date.now()): AppState {
     profile: {
       name: '', email: '', theme: 'dark', reminders: true, haptics: true, onboarded: true, currency: 'EGP', avatar: null, layout: null,
       reminderTime: null, reminderTz: null, claimedBadges: [], accent: 'indigo', skin: 'classic', sections: null, sectionLock: false,
-      modules: null, textScale: TEXT_DEFAULT, windDown: false, shareUsage: true, emailVerified: false, introDone: false, createdAt: now,
+      modules: null, textScale: TEXT_DEFAULT, windDown: false, shareUsage: true, emailVerified: false, introDone: false, tourPhone: false, createdAt: now,
     },
     habits: [
       habit('1', 'Daily Check-In', 'indigo', 'Daily', { locked: true }),
@@ -526,6 +526,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       if (typeof b.reminderTz === 'string' && b.reminderTz.length < 64) pr.reminderTz = b.reminderTz;
       if (Array.isArray(b.claimedBadges)) pr.claimedBadges = b.claimedBadges.filter((x: unknown) => typeof x === 'string').slice(0, 200);
       if (typeof b.introDone === 'boolean') pr.introDone = b.introDone;
+      if (typeof b.tourPhone === 'boolean') pr.tourPhone = b.tourPhone;
       if (Number.isFinite(Number(b.textScale)) && b.textScale !== null) pr.textScale = Math.min(1.4, Math.max(0.85, Number(b.textScale)));
       if (typeof b.windDown === 'boolean') pr.windDown = b.windDown;
       if (typeof b.shareUsage === 'boolean') pr.shareUsage = b.shareUsage;

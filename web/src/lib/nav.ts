@@ -43,7 +43,7 @@ export function nextHistory(hist: NavEntry[], from: NavEntry, to: string): NavEn
   return [...hist, from].slice(-20);
 }
 
-export type BackStep = 'away' | 'password' | 'confirm' | 'stay' | 'tour' | 'report' | 'sheet' | 'home' | 'back' | 'ask';
+export type BackStep = 'away' | 'password' | 'confirm' | 'stay' | 'tour' | 'tips' | 'report' | 'sheet' | 'home' | 'back' | 'ask';
 
 /**
  * What the phone's Back button does, taking whatever is on top first: nothing
@@ -59,6 +59,7 @@ export function backStep(n: {
   confirmState: unknown;
   exitPrompt: boolean;
   intro: boolean;
+  tips: boolean;
   report: unknown;
   sheet: unknown;
   screen: string;
@@ -68,6 +69,7 @@ export function backStep(n: {
   if (n.confirmState) return 'confirm';
   if (n.exitPrompt) return 'stay';
   if (n.intro) return 'tour';
+  if (n.tips) return 'tips';
   if (n.report) return 'report';
   if (n.sheet) return 'sheet';
   if (n.screen === 'home') return 'ask';
@@ -78,6 +80,8 @@ export function backStep(n: {
 
 /** The tour's own step back, while it is on screen: false on its first step. */
 export const tourBack: { current: (() => boolean) | null } = { current: null };
+/** The same for the quick tour over the app (QuickTour.tsx): a stop back, or out of it from the first. */
+export const tipsBack: { current: (() => void) | null } = { current: null };
 
 // The tab a screen usually sits under, for when its stack doesn't say.
 // Anything not listed sits under Today.

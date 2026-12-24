@@ -44,6 +44,9 @@ export interface Profile {
   hasPassword?: boolean;
   // Whether the first-run intro has been completed.
   introDone: boolean;
+  /** Whether they've had the quick tour of the phone app, and of the website. Older servers don't send either. */
+  tourPhone?: boolean;
+  tourDesk?: boolean;
   createdAt: number;
 }
 

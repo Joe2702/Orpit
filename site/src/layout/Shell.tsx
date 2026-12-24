@@ -1,23 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, useData } from '../store';
 import { api } from '../api';
 import { t, getLang, setLangPref } from '../i18n';
 import { enabled } from '@core/lib/modules';
+import { loadFresh } from '@core/lib/freshVersion';
 import { Avatar, Button, Kbd, Menu } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { Brand } from '../ui/Brand';
 import { useOpen } from '../forms/host';
 import { PLACES, visiblePlaces, switchToPhone, MOD } from './nav';
 import { Palette } from './Palette';
-import { ShortcutHelp, useShortcuts } from './keys';
+import { ShortcutHelp, overlayOpen, useShortcuts } from './keys';
+
+const Tour = lazy(loadFresh(() => import('./Tour').then((m) => ({ default: m.Tour }))));
 
 // The frame around every signed-in page: a bar across the top with the
 // sections, search, "New" and the account menu.
 
 export function Shell() {
   const s = useData();
-  const { signOut, mutate, theme, skin } = useStore();
+  const { signOut, mutate, replace, theme, skin } = useStore();
   const open = useOpen();
   const nav = useNavigate();
   const loc = useLocation();
@@ -40,6 +43,38 @@ export function Shell() {
     window.scrollTo({ top: 0 });
   }, [loc.pathname]);
 
+  // The quick tour, once for each account: a moment after its first look at
+  // Overview, with nothing else open and the window in front.
+  const [touring, setTouring] = useState(false);
+  // Had just now: an answer from before that was saved doesn't start it again.
+  const had = useRef(false);
+  const home = loc.pathname === '/';
+  const due = home && s.profile.tourDesk === false && !had.current;
+  useEffect(() => {
+    if (!due || touring) return;
+    let timer = 0;
+    const wait = (ms: number) => {
+      timer = window.setTimeout(() => {
+        if (document.hidden || overlayOpen()) wait(800);
+        else {
+          window.scrollTo({ top: 0 });
+          setTouring(true);
+        }
+      }, ms);
+    };
+    wait(800);
+    return () => window.clearTimeout(timer);
+  }, [due, touring]);
+  useEffect(() => {
+    if (!home) setTouring(false);
+  }, [home]);
+  /** Again, from the account menu: unseen, on this screen only, so it starts as it did the first time. */
+  const showTour = () => {
+    had.current = false;
+    nav('/');
+    replace({ ...s, profile: { ...s.profile, tourDesk: false } });
+  };
+
   const setTheme = (th: 'light' | 'dark' | 'system') => mutate((st) => ({ ...st, profile: { ...st.profile, theme: th } }), () => api.updateMe({ theme: th }));
 
   const creates = [
@@ -59,7 +94,7 @@ export function Shell() {
         <NavLink to="/" className="brand" aria-label="Orpit">
           <Brand />
         </NavLink>
-        <nav style={{ display: 'flex', alignItems: 'center' }}>
+        <nav data-tour="nav" style={{ display: 'flex', alignItems: 'center' }}>
           {top.map((p) => (
             <NavLink key={p.to} to={p.to} end={p.to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
               {t(p.label)}
@@ -68,7 +103,7 @@ export function Shell() {
           ))}
         </nav>
         <span className="spacer" />
-        <div className="search-trigger" role="button" tabIndex={0} aria-label={t('Search or jump to…')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette('')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPalette(''))}>
+        <div className="search-trigger" data-tour="search" role="button" tabIndex={0} aria-label={t('Search or jump to…')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette('')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPalette(''))}>
           <Icon name="search" size={15} />
           <span className="search-label" aria-hidden>{t('Search or jump to…')}</span>
           <span className="search-keys" aria-hidden>
@@ -79,7 +114,7 @@ export function Shell() {
         <Menu
           width={240}
           trigger={(toggle) => (
-            <Button kind="primary" icon="plus" onClick={toggle} style={{ marginInlineStart: 8 }}>
+            <Button tour="new" kind="primary" icon="plus" onClick={toggle} style={{ marginInlineStart: 8 }}>
               {t('New')}
             </Button>
           )}
@@ -88,7 +123,7 @@ export function Shell() {
         <Menu
           width={260}
           trigger={(toggle) => (
-            <button className="btn ghost icon" onClick={toggle} aria-label={t('Account')} style={{ marginInlineStart: 4, width: 38 }}>
+            <button data-tour="account" className="btn ghost icon" onClick={toggle} aria-label={t('Account')} style={{ marginInlineStart: 4, width: 38 }}>
               <Avatar name={s.profile.name} src={s.profile.avatar} />
             </button>
           )}
@@ -96,6 +131,7 @@ export function Shell() {
             { label: s.profile.email, heading: true },
             { label: t('Settings'), icon: 'settings', run: () => nav('/settings'), hint: <Kbd>G S</Kbd> },
             { label: t('Keyboard shortcuts'), icon: 'keyboard', run: () => setHelp(true), hint: <Kbd>?</Kbd> },
+            { label: t('Quick tour'), icon: 'sparkle', run: showTour },
             '-',
             // A theme that is always light or always dark has nothing to switch.
             ...(skin.mode ? [] : [{ label: theme === 'dark' ? t('Light theme') : t('Dark theme'), icon: theme === 'dark' ? 'sun' : 'moon', run: () => setTheme(theme === 'dark' ? 'light' : 'dark') } as const]),
@@ -111,6 +147,16 @@ export function Shell() {
       </main>
       {palette !== null && <Palette initial={palette} onClose={() => setPalette(null)} showHelp={() => setHelp(true)} />}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
+      {touring && (
+        <Suspense fallback={null}>
+          <Tour
+            onDone={() => {
+              had.current = true;
+              setTouring(false);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

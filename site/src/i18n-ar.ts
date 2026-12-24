@@ -3,6 +3,12 @@ import type { Plural } from '@core/i18n';
 // Arabic for the website's own phrases. Words the phone app already says come
 // from its dictionary (web/src/i18n/ar.ts) and aren't repeated here.
 export const AR_SITE: Record<string, string | Plural> = {
+  // The quick tour (layout/Tour.tsx)
+  "Find anything, jump anywhere": "ابحث عن أي شيء وانتقل إلى أي مكان",
+  "Everything you track has a page": "لكل ما تتابعه صفحة",
+  "Click a number to see what’s behind it": "انقر على أي رقم لترى ما وراءه",
+  "Settings, themes and shortcuts": "الإعدادات والسمات والاختصارات",
+  "Click anywhere": "انقر في أي مكان",
   "Loading your Orpit…": "نجهّز لك Orpit…",
   // The phone app's Welcome now says "Get started"; the website still offers this.
   "Create an account": "إنشاء حساب",

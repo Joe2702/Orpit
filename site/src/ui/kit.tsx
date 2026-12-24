@@ -112,6 +112,7 @@ export function Button({
   title,
   style,
   className = '',
+  tour,
 }: {
   children?: React.ReactNode;
   icon?: IconName;
@@ -123,10 +124,13 @@ export function Button({
   title?: string;
   style?: React.CSSProperties;
   className?: string;
+  /** What the quick tour calls it (layout/Tour.tsx). */
+  tour?: string;
 }) {
   const only = icon && !children;
   return (
     <button
+      data-tour={tour}
       type={type}
       className={`btn ${kind || ''} ${size || ''} ${only ? 'icon' : ''} ${className}`}
       onClick={onClick}

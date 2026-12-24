@@ -33,7 +33,8 @@ import { Wordmark } from './Wordmark';
 import { syncDue, syncHealth } from './lib/health';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
-import { ROOTS, backStep, tourBack, sectionOf } from './lib/nav';
+import { ROOTS, backStep, tipsBack, tourBack, sectionOf } from './lib/nav';
+import { tourDue } from './lib/quickTour';
 import { TEXT_DEFAULT, applyScale, effectiveScale, lastChoice, lastPhoneScale, phoneScale, rememberChoice, splitScale } from './lib/textScale';
 import { plusAction, type PlusAction } from './lib/plus';
 import { enabled, focusNow } from './lib/modules';
@@ -81,6 +82,7 @@ const LOAD = {
   ForgotReset: () => import('./screens/ForgotReset'),
   Insights: () => import('./screens/Insights'),
   Intro: () => import('./screens/Intro'),
+  QuickTour: () => import('./QuickTour'),
   Partner: () => import('./screens/Partner'),
   PartnerThread: () => import('./screens/PartnerThread'),
   Privacy: () => import('./screens/Privacy'),
@@ -172,6 +174,7 @@ const VerifyEmail = lazy(loadFresh(() => LOAD.VerifyEmail().then((m) => ({ defau
 const RecapStory = lazy(loadFresh(() => LOAD.RecapStory().then((m) => ({ default: m.RecapStory }))));
 const StoryReport = lazy(loadFresh(() => LOAD.StoryReport().then((m) => ({ default: m.StoryReport }))));
 const Intro = lazy(loadFresh(() => LOAD.Intro().then((m) => ({ default: m.Intro }))));
+const QuickTour = lazy(loadFresh(() => LOAD.QuickTour().then((m) => ({ default: m.QuickTour }))));
 const Partner = lazy(loadFresh(() => LOAD.Partner().then((m) => ({ default: m.Partner }))));
 const PartnerThread = lazy(loadFresh(() => LOAD.PartnerThread().then((m) => ({ default: m.PartnerThread }))));
 const WeekReview = lazy(loadFresh(() => LOAD.WeekReview().then((m) => ({ default: m.WeekReview }))));
@@ -657,6 +660,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
         onClick={onClick}
         className="press92"
         role="tab"
+        data-tour={tabs[i].s}
         aria-label={label}
         aria-selected={slot === i}
         aria-hidden={!shown}
@@ -673,7 +677,9 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           cursor: 'pointer',
           color: active ? 'var(--indigo)' : 'var(--text)',
           textShadow: 'var(--glass-label-glow)',
-          transition: `flex .45s ${spring}, opacity .25s${out ? '' : ', color .2s'}`,
+          // Its colour has no fade: the bubble brings the lit one with it, and
+          // fading to it again as the bubble lands was a flash of white.
+          transition: `flex .45s ${spring}, opacity .25s`,
         }}
       >
         {face(label, path, active)}
@@ -772,6 +778,7 @@ function TabBar({ scroller }: { scroller: React.RefObject<HTMLDivElement | null>
           onClick={() => (plus.sheet ? open(plus.sheet, plus.data) : go(plus.screen, plus.data))}
           className="press92"
           aria-label={plusLabel(plus)}
+          data-tour="plus"
           style={{ position: 'relative', pointerEvents: 'auto', width: 62, height: 62, flex: 'none', borderRadius: '50%', boxShadow: 'var(--glass-shadow)', marginInlineStart: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
           <div className="glass" data-lens="fab" aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: '50%' }} />
@@ -1565,13 +1572,29 @@ export function App() {
   // app: the WebView skips an entry added without a touch, so a second Back in
   // a row did nothing.
   const inAndroidApp = Capacitor.getPlatform() === 'android';
-  // The strips behind the phone's bars dim with the page, not stay bright.
-  const dimLayers = cover ? 0 : [sheet, exitPrompt, confirmState, passwordState].filter(Boolean).length;
+  // ---- The quick tour (QuickTour.tsx) ----
+  // It points at the app itself, once, the first time Today is open with
+  // nothing over it. Something opening meanwhile (a widget, a notification)
+  // comes first, and the tour starts again once Today is clear.
+  const [touring, setTouring] = useState(false);
+  const clear = authed && !introShowing && !locked && !sheet && !shownSheet && !report && !exitPrompt && !confirmState && !passwordState;
+  const tourWaits = clear && screen === 'home' && !!state && !store.cachedOnly && tourDue(state.profile, store.guest);
   useEffect(() => {
-    paintBars(theme === 'dark' || !authed || !!cover, cover, dimLayers);
-  }, [theme, skin.id, authed, cover, booting, dimLayers]);
-  const nav = useRef({ booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing });
-  nav.current = { booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing };
+    if (touring || !tourWaits) return;
+    const id = window.setTimeout(() => setTouring(true), 700);
+    return () => window.clearTimeout(id);
+  }, [touring, tourWaits]);
+  useEffect(() => {
+    if (touring && (!clear || !ROOTS.includes(screen))) setTouring(false);
+  }, [touring, clear, screen]);
+  // The strips behind the phone's bars dim with the page, not stay bright.
+  // The quick tour's dim is as dark as several of a sheet's.
+  const dimLayers = cover ? 0 : [sheet, exitPrompt, confirmState, passwordState].filter(Boolean).length + (touring ? 4 : 0);
+  useEffect(() => {
+    paintBars(theme === 'dark' || !authed || !!cover || touring, cover, dimLayers);
+  }, [theme, skin.id, authed, cover, booting, dimLayers, touring]);
+  const nav = useRef({ booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing, tips: touring });
+  nav.current = { booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing, tips: touring };
 
   const rootScreens = ['home', 'welcome', 'signin'];
 
@@ -1589,6 +1612,7 @@ export function App() {
       if (step === 'password') closePassword(false);
       else if (step === 'confirm') closeConfirm(false);
       else if (step === 'stay') setExitPrompt(false);
+      else if (step === 'tips') tipsBack.current?.();
       else if (step === 'report') closeReport();
       else if (step === 'sheet') dismissSheet();
       else if (step === 'home') go('home');
@@ -1820,10 +1844,15 @@ export function App() {
       )}
       {authed && state && <MoneyWatcher />}
       {authed && state && <GymWatcher />}
-      {/* Not over the intro or the lock screen: a badge waits until the app is
-          open. Nor from an old offline copy: a badge celebrated on another
+      {/* Not over the intro, the quick tour or the lock screen: a badge waits
+          until the app is open. Nor from an old offline copy: a badge celebrated on another
           phone would look new until the server answers. */}
-      {authed && state && state.profile.introDone && !locked && !store.cachedOnly && <BadgeWatcher />}
+      {authed && state && state.profile.introDone && !locked && !store.cachedOnly && !touring && !tourWaits && <BadgeWatcher />}
+      {touring && state && (
+        <Suspense fallback={null}>
+          <QuickTour onDone={() => setTouring(false)} />
+        </Suspense>
+      )}
 
       {report && state && (
         <Suspense fallback={null}>
