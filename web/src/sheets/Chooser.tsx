@@ -2,6 +2,8 @@ import React from 'react';
 import { useStore } from '../store';
 import { IconWorkout, IconSleep, IconExpense, IconHabit } from '../icons';
 import { enabled } from '../lib/modules';
+import { Glyph } from '../lib/appIcons';
+import { dayKey } from '../lib/format';
 import { chooserOrder } from '../lib/plus';
 import { t } from '../i18n';
 import { Pressable } from '../ui';
@@ -39,11 +41,13 @@ export function Chooser() {
         </svg>
       ),
     },
+    // The journal belongs to no module: it's always there.
+    { mod: 'journal', label: t('Journal'), desc: t('How the day went, in a few lines'), icon: <Glyph name="sprout" size={22} color="var(--indigo)" />, sheet: null },
   ];
   // Only offer what the user chose to track. Keyed by module, not by label:
   // the labels are translated, and matching English ones hid everything in Arabic.
   // On Today, habits and to-dos come first (lib/plus).
-  const items = chooserOrder(allItems.filter((it) => enabled(state!, it.mod)), sheetData?.first);
+  const items = chooserOrder(allItems.filter((it) => it.mod === 'journal' || enabled(state!, it.mod)), sheetData?.first);
   return (
     <div style={{ padding: '8px 20px 32px' }}>
       <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)', margin: '8px 2px 16px' }}>{t('Log something')}</div>
@@ -55,7 +59,7 @@ export function Chooser() {
         {items.map((it, i) => (
           <Pressable block
             key={it.label}
-            onClick={() => (it.sheet ? open(it.sheet) : go('wlog'))}
+            onClick={() => (it.sheet ? open(it.sheet) : it.mod === 'journal' ? go('reflect', { day: dayKey() }) : go('wlog'))}
             className="pressRow"
             style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: i === items.length - 1 ? 'none' : '1px solid var(--hairline)', cursor: 'pointer' }}
           >

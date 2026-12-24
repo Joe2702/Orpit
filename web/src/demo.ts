@@ -12,6 +12,7 @@ import type { AppState, Page } from './types';
 import { t } from './i18n';
 import { dayKey } from './lib/format';
 import { cleanPage, isBlank, pageMeta } from './lib/pages';
+import { entryOf, hasEntry, savedEntry } from './lib/journal';
 import { fitnessRequest } from './lib/fitnessLocal';
 
 /**
@@ -54,19 +55,19 @@ const newId = () => `demo${nextId++}`;
 const pageDocs: Record<string, Page> = {};
 {
   const ago = (n: number) => dayKey(Date.now() - n * 86_400_000);
-  const lines: [number, string, string | null][] = [
-    [1, 'Long day, but the run felt easy', 'Lay out the running kit tonight so the morning starts itself.'],
-    [2, 'Got the report out', 'Start with the hardest task before checking messages.'],
-    [4, 'Slow start, strong finish', null],
-    [5, 'Too much coffee, not enough water', 'A glass of water before each coffee.'],
-    [6, 'Family lunch, good talk with Dad', null],
-    [8, 'Skipped the gym, felt it', 'Pack the gym bag the night before.'],
-    [9, 'Quiet, steady day', null],
-    [11, 'Finished the book', 'Pick the next one before bed so there is no gap.'],
-    [12, 'Overspent on takeaway', 'Cook twice this week.'],
-    [15, 'Best sleep in weeks', 'Phone out of the bedroom again.'],
+  const lines: [number, number, string, string | null, string | null][] = [
+    [1, 4, 'Long day, but the run felt easy', 'Ran 6k before work and still had legs for the stairs.', 'Lay out the running kit tonight so the morning starts itself.'],
+    [2, 5, 'Got the report out', 'Two hours with the phone in another room.', 'Start with the hardest task before checking messages.'],
+    [4, 4, 'Slow start, strong finish', null, null],
+    [5, 2, 'Too much coffee, not enough water', null, 'A glass of water before each coffee.'],
+    [6, 5, 'Family lunch, good talk with Dad', 'We talked for an hour without looking at a screen.', null],
+    [8, 2, 'Skipped the gym, felt it', null, 'Pack the gym bag the night before.'],
+    [9, 3, 'Quiet, steady day', null, null],
+    [11, 4, 'Finished the book', 'The last fifty pages in one sitting.', 'Pick the next one before bed so there is no gap.'],
+    [12, 1, 'Overspent on takeaway', null, 'Cook twice this week.'],
+    [15, 5, 'Best sleep in weeks', null, 'Phone out of the bedroom again.'],
   ];
-  db.reflections = lines.map(([n, summary, body]) => ({ day: ago(n), summary, body, ts: Date.now() - n * 86_400_000 }));
+  db.reflections = lines.map(([n, mood, summary, good, body]) => ({ day: ago(n), mood, summary, good, body, ts: Date.now() - n * 86_400_000 }));
   const put = (n: number, p: Partial<Page>) => (pageDocs[ago(n)] = cleanPage(ago(n), p, Date.now() - n * 86_400_000));
   put(1, {
     body: 'Morning pages\n\nRan 6k before work and the legs held up. Lunch with Sara: she wants to start the 30-day walking challenge too.\n\nTo remember: book the dentist, call the bank about the card.',
@@ -144,10 +145,9 @@ function handle(method: string, path: string, body: any): { status: number; json
   if (daily) {
     const [, kind, d] = daily;
     if (kind === 'reflections') {
-      const summary = String(body.summary ?? '').trim() || null;
-      const text = String(body.body ?? '').trim() || null;
+      const e = savedEntry(entryOf(body));
       const rest = (db.reflections || []).filter((r) => r.day !== d);
-      db = { ...db, reflections: method === 'PUT' && (summary || text) ? [{ day: d, summary, body: text, ts: Date.now() }, ...rest].sort((a, b) => (a.day < b.day ? 1 : -1)) : rest };
+      db = { ...db, reflections: method === 'PUT' && hasEntry(e) ? [{ day: d, ...e, ts: Date.now() }, ...rest].sort((a, b) => (a.day < b.day ? 1 : -1)) : rest };
       return ok();
     }
     if (method === 'GET') return pageDocs[d] ? ok(pageDocs[d]) : { status: 404, json: { error: 'No page for that day' } };

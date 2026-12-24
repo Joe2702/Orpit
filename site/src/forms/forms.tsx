@@ -14,6 +14,8 @@ import { t, tn, tData, date } from '../i18n';
 import { Button, Dialog, Drawer, Field, FormFoot, Seg, Swatches, Switch, paint } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { reflectionOn, REFLECTION_MAX, SUMMARY_MAX } from '@core/lib/reflection';
+import { MOODS, entryOf, hasEntry, sameEntry, savedEntry, withEntry, type Entry } from '@core/lib/journal';
+import { MoodFace } from '@core/MoodFace';
 import { DEFAULT_SECTIONS, MAX_SECTIONS, blankSection, clashes, sectionsOf, sectionsToSave, sectionsValid } from '@core/lib/sections';
 import type { DaySection } from '@core/types';
 
@@ -939,44 +941,59 @@ export { money, fmtClock };
 
 /* ---------------- The evening reflection ---------------- */
 
-/** A line about the day, and what would make tomorrow better: either or both. One a day. */
+/**
+ * A day's journal: how it felt, a line that sums it up, what went well and
+ * what would make tomorrow better, any of them. One a day.
+ *
+ * Only Cancel throws away what was typed. A click outside, Esc and the X save
+ * it: they're too easily done by accident to cost anyone their words.
+ */
 export function ReflectForm({ day = dayKey(), onClose }: { day?: string; onClose: () => void }) {
   const had = reflectionOn(useData(), day);
   const { busy, run } = useSave();
   const remove = useRemove();
-  const [summary, setSummary] = useState(had?.summary ?? '');
-  const [body, setBody] = useState(had?.body ?? '');
-  const without = (st: AppState) => (st.reflections || []).filter((r) => r.day !== day);
-  const erase = () => api.saveReflection(day, { summary: null, body: null });
+  const [e, setE] = useState(() => entryOf(had));
+  const edit = (part: Partial<Entry>) => setE((x) => ({ ...x, ...part }));
+  const blank = entryOf(null);
+  const erase = () => api.saveReflection(day, savedEntry(blank));
   const save = () => {
-    const s = summary.trim() || null;
-    const b = body.trim() || null;
-    if (!s && !b) {
-      if (had) void run(erase, t('Reflection removed'), onClose, (st) => ({ ...st, reflections: without(st) }));
-      else onClose();
-      return;
-    }
-    if (!had) void api.countUse(dayKey(), 'reflect_add').catch(() => {});
-    void run(() => api.saveReflection(day, { summary: s, body: b }), t('Saved. Here’s to tomorrow.'), onClose, (st) => ({
-      ...st,
-      reflections: [{ day, summary: s, body: b, ts: Date.now() }, ...without(st)].sort((x, y) => (x.day < y.day ? 1 : -1)),
-    }));
+    if (sameEntry(e, entryOf(had))) return onClose();
+    const kept = savedEntry(e);
+    if (!had && hasEntry(kept)) void api.countUse(dayKey(), 'reflect_add').catch(() => {});
+    void run(() => api.saveReflection(day, kept), hasEntry(kept) ? t('Saved. Here’s to tomorrow.') : t('Journal deleted'), onClose, (st) => withEntry(st, day, e));
   };
   const when = date(new Date(`${day}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' });
+  const isToday = day === dayKey();
   return (
     <Dialog
       title={t('Get better tomorrow')}
-      onClose={onClose}
+      onClose={save}
       onSubmit={save}
-      footer={<FormFoot onCancel={onClose} busy={busy} left={had && <DeleteBtn onClick={() => remove(t('this reflection'), erase, onClose, (st) => ({ ...st, reflections: without(st) }))} />} />}
+      footer={<FormFoot onCancel={onClose} busy={busy} left={had && <DeleteBtn onClick={() => remove(t('this reflection'), erase, onClose, (st) => withEntry(st, day, blank))} />} />}
     >
-      <div className="muted" style={{ marginBottom: 16 }}>{day === dayKey() ? t('Today, {date}', { date: when }) : when}</div>
+      <div className="muted" style={{ marginBottom: 16 }}>{isToday ? t('Today, {date}', { date: when }) : when}</div>
       <div className="form-grid">
-        <Field label={t('The day in one line')} full>
-          <input className="input lg" value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={SUMMARY_MAX} placeholder={t('e.g. Slow start, strong finish')} />
+        <Field label={isToday ? t('How was today?') : t('How was the day?')} full>
+          <div className="moods">
+            {MOODS.map((m) => {
+              const on = e.mood === m.mood;
+              return (
+                <button key={m.mood} type="button" className={`mood${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit({ mood: on ? null : m.mood })}>
+                  <MoodFace mood={m.mood} size={40} on={on} paint={paint} />
+                  <span>{t(m.name)}</span>
+                </button>
+              );
+            })}
+          </div>
         </Field>
-        <Field label={t('What would make tomorrow better?')} full hint={t('Only you see this. Skipped days show in your monthly recap.')}>
-          <textarea className="textarea" value={body} onChange={(e) => setBody(e.target.value)} maxLength={REFLECTION_MAX} rows={6} placeholder={t('A few sentences: what worked, what got in the way, one thing to change.')} />
+        <Field label={t('The day in one line')} full>
+          <input className="input lg" value={e.summary} onChange={(x) => edit({ summary: x.target.value })} maxLength={SUMMARY_MAX} placeholder={t('Slow start, strong finish')} />
+        </Field>
+        <Field label={t('What went well?')} full>
+          <textarea className="textarea" value={e.good} onChange={(x) => edit({ good: x.target.value })} maxLength={REFLECTION_MAX} rows={3} placeholder={t('Something small counts.')} />
+        </Field>
+        <Field label={isToday ? t('What would make tomorrow better?') : t('What would make the next day better?')} full hint={t('Only you see this.')}>
+          <textarea className="textarea" value={e.body} onChange={(x) => edit({ body: x.target.value })} maxLength={REFLECTION_MAX} rows={4} placeholder={t('One thing to change.')} />
         </Field>
       </div>
     </Dialog>

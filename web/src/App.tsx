@@ -94,8 +94,8 @@ const LOAD = {
   Notes: () => import('./screens/Notes'),
   PageEditor: () => import('./screens/PageEditor'),
   Reflections: () => import('./screens/Reflections'),
+  JournalPage: () => import('./screens/JournalPage'),
   Recap: () => import('./screens/Recap'),
-  ReflectSheet: () => import('./sheets/ReflectSheet'),
   Welcome: () => import('./screens/Welcome'),
   CatchUpSheet: () => import('./sheets/CatchUpSheet'),
   CategorySheets: () => import('./sheets/CategorySheets'),
@@ -179,8 +179,8 @@ const NotesYear = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.No
 const NotesMonth = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.NotesMonth }))));
 const PageEditor = lazy(loadFresh(() => LOAD.PageEditor().then((m) => ({ default: m.PageEditor }))));
 const Reflections = lazy(loadFresh(() => LOAD.Reflections().then((m) => ({ default: m.Reflections }))));
+const JournalPage = lazy(loadFresh(() => LOAD.JournalPage().then((m) => ({ default: m.JournalPage }))));
 const Recap = lazy(loadFresh(() => LOAD.Recap().then((m) => ({ default: m.Recap }))));
-const ReflectSheet = lazy(loadFresh(() => LOAD.ReflectSheet().then((m) => ({ default: m.ReflectSheet }))));
 const CounterSheet = lazy(loadFresh(() => LOAD.CounterSheets().then((m) => ({ default: m.CounterSheet }))));
 const CountLogSheet = lazy(loadFresh(() => LOAD.CounterSheets().then((m) => ({ default: m.CountLogSheet }))));
 const CountPickSheet = lazy(loadFresh(() => LOAD.CounterSheets().then((m) => ({ default: m.CountPickSheet }))));
@@ -323,6 +323,8 @@ function CurrentScreen() {
       return <PageEditor />;
     case 'reflections':
       return <Reflections />;
+    case 'reflect':
+      return <JournalPage />;
     case 'recap':
       return <Recap />;
     case 'todos':
@@ -398,8 +400,6 @@ function SheetBody() {
       return <TimesSheet />;
     case 'theme':
       return <ThemeSheet />;
-    case 'reflect':
-      return <ReflectSheet />;
     case 'currency':
       return <CurrencySheet />;
     case 'todolistEdit':

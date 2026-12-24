@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import type { AppState, Habit, Page, StepDay, Txn } from '../types';
+import type { AppState, Habit, Page, Reflection, StepDay, Txn } from '../types';
 import { nextDue } from './due';
 import { dayKey } from './format';
 import { sameNight } from './nights';
@@ -8,6 +8,7 @@ import { STEP_GOAL } from './steps';
 import { TEXT_DEFAULT } from './textScale';
 import { toBackup } from './guestImport';
 import { cleanPage, isBlank, pageMeta } from './pages';
+import { entryOf, hasEntry, savedEntry } from './journal';
 import { cleanFitness, fitnessRequest, joinWatch } from './fitnessLocal';
 import { t } from '../i18n';
 
@@ -472,9 +473,8 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       if (method !== 'PUT' && method !== 'DELETE') throw new AccountNeededError();
       db.reflections = (db.reflections || []).filter((r) => r.day !== day);
       if (method === 'PUT') {
-        const summary = text(String(b.summary ?? '').replace(/\s*\n\s*/g, ' '), 140);
-        const body = text(String(b.body ?? '').replace(/\r\n?/g, '\n'), 2000);
-        if (summary || body) db.reflections.push({ day, summary, body, ts: now });
+        const e = savedEntry(entryOf(b as Partial<Reflection>));
+        if (hasEntry(e)) db.reflections.push({ day, ...e, ts: now });
       }
       return done();
     }

@@ -1,5 +1,6 @@
 import type { AppState, BodyLog, CustomExercise, FitnessPrefs, PartnerState, Page, PageLook, RoutineItem, Stroke, Workout, WorkoutSet } from './types';
 import type { SmsRow } from './lib/ledger';
+import type { SavedEntry } from './lib/journal';
 import { track, type UsageName } from './lib/usage';
 import { dayKey } from './lib/format';
 import { serverError } from './lib/serverError';
@@ -74,7 +75,6 @@ function patience(path: string, queueable: boolean): number {
  * replayed later (it carries an op id) isn't counted again.
  */
 function usageOf(path: string, method: string): UsageName | null {
-  if (method === 'PUT' && /^\/reflections\//.test(path)) return 'reflect_add';
   if (method !== 'POST') return null;
   if (/^\/habits\/[^/]+\/toggle$/.test(path)) return 'habit_check';
   if (path === '/workouts') return 'workout_add';
@@ -555,8 +555,8 @@ export const api = {
     request<AppState & { imported?: { nights: number; workouts: number; steps: number } }>('/fitbit/sync', { method: 'POST' }),
   fitbitDisconnect: () => request<AppState>('/fitbit', { method: 'DELETE' }),
 
-  // "Get better tomorrow": a day's reflection, saved whole. Both parts empty takes it back.
-  saveReflection: (day: string, b: { summary: string | null; body: string | null }) =>
+  // "Get better tomorrow": a day's journal, saved whole. Every part empty takes it back.
+  saveReflection: (day: string, b: SavedEntry) =>
     request<AppState>(`/reflections/${day}`, { method: 'PUT', body: JSON.stringify(b) }),
   deleteReflection: (day: string) => request<AppState>(`/reflections/${day}`, { method: 'DELETE' }),
 

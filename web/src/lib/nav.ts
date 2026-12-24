@@ -106,6 +106,7 @@ const PARENT: Record<string, string> = {
   notesMonth: 'you',
   page: 'you',
   reflections: 'you',
+  reflect: 'you',
   recap: 'you',
 };
 

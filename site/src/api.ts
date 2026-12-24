@@ -5,6 +5,7 @@ import type { AppState, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
 import { getLang } from './i18n';
 import { dayKey } from '@core/lib/format';
 import { serverError } from '@core/lib/serverError';
+import type { SavedEntry } from '@core/lib/journal';
 import { networkMessage, serverMessage, sessionEnded, TOKEN_KEY as TOKEN } from '@core/lib/offline';
 
 const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
@@ -194,7 +195,7 @@ export const api = {
   deleteTodo: (id: Id) => req(`/todos/${id}`, 'DELETE'),
 
   // Journal. The state has only each page's outline; the page is fetched when it's opened.
-  saveReflection: (day: string, b: { summary: string | null; body: string | null }) => req(`/reflections/${day}`, 'PUT', b),
+  saveReflection: (day: string, b: SavedEntry) => req(`/reflections/${day}`, 'PUT', b),
   page: (day: string) => req<Page>(`/pages/${day}`),
   savePage: (day: string, b: PageLook & { body: string; strokes: Stroke[] }) => req(`/pages/${day}`, 'PUT', b),
 };
