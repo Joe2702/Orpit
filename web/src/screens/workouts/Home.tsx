@@ -66,7 +66,7 @@ export function Workouts() {
       <StartCard />
       <WeekCard />
 
-      <div style={{ ...CARD, marginBottom: 24 }}>
+      <div data-tip="more" style={{ ...CARD, marginBottom: 24 }}>
         {links.map((l, i) => (
           <Row key={l.screen} last={i === links.length - 1} icon={<LineIcon d={l.icon} color="var(--area-workouts)" />} label={l.label} value={l.value} onClick={() => go(l.screen)} />
         ))}
@@ -180,7 +180,7 @@ function StartCard() {
       </>
     );
     return (
-      <div style={{ ...CARD, padding: 16, marginBottom: 12 }}>
+      <div data-tip="start" style={{ ...CARD, padding: 16, marginBottom: 12 }}>
         {open ? <Pressable block onClick={open} style={{ textAlign: 'start', cursor: 'pointer', marginBottom: 16 }}>{text}</Pressable> : <div style={{ marginBottom: 16 }}>{text}</div>}
         {more}
       </div>
@@ -232,7 +232,7 @@ function WeekCard() {
   const streak = weekStreak(workouts, f.goal, now);
   const at = daysBetween(from, startOfDay(now));
   return (
-    <Pressable block onClick={() => go('whistory')} className="press99" aria-label={`${t('{n} of {goal} this week.', { n, goal: f.goal })} ${streak ? tn(streak, '{n} week in a row.', '{n} weeks in a row.') : ''}`} style={{ ...CARD, padding: 16, marginBottom: 24, cursor: 'pointer' }}>
+    <Pressable block data-tip="week" onClick={() => go('whistory')} className="press99" aria-label={`${t('{n} of {goal} this week.', { n, goal: f.goal })} ${streak ? tn(streak, '{n} week in a row.', '{n} weeks in a row.') : ''}`} style={{ ...CARD, padding: 16, marginBottom: 24, cursor: 'pointer' }}>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span style={{ flex: 1, textAlign: 'start', fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text)' }}>{n >= f.goal ? t('Goal met, {n} this week', { n }) : t('{n} of {goal} this week', { n, goal: f.goal })}</span>
         {streak > 0 && <span style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{tn(streak, '{n} week in a row', '{n} weeks in a row')}</span>}

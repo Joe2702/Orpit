@@ -132,6 +132,9 @@ export function Home() {
   const sections = sectionsOf(profile);
   const groups = groupByTime(todaysHabits, profile, now);
   const locked = (hb: (typeof todaysHabits)[number]) => !hb.done && isLocked(profile, hb, dayKey(now), now);
+  // The one the page's tips show how to tick: Steps ticks itself.
+  const plain = todaysHabits.filter((x) => x.auto !== 'steps' && !locked(x));
+  const toShow = (plain.find((x) => !x.done) ?? plain[0])?.id;
   const allDone = todaysHabits.length > 0 && doneCount === todaysHabits.length;
   // What to say when the list is done: something true about the person,
   // from their own record (see lib/dayComplete).
@@ -235,7 +238,7 @@ export function Home() {
     todos: (
       <>
         <SectionLabel action={lists.length ? { label: t('All tasks'), onClick: () => go('todos') } : undefined}>{t('To-do')}</SectionLabel>
-        <div style={listCard}>
+        <div data-tip="due" style={listCard}>
           {due.map((x) => {
             const l = lists.find((y) => y.id === x.listId)!;
             return <TodoRow key={x.id} x={x} color={l.color} list={{ name: l.name, color: l.color }} onOpen={() => open('todo', { id: x.id })} />;
@@ -326,7 +329,7 @@ export function Home() {
                   <Hold key={hb.id} items={() => menus.habit(hb.id)}><StepsHabitRow done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} /></Hold>
                 ) : (
                   <Hold key={hb.id} items={() => menus.habit(hb.id)}>
-                  <Pressable block onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
+                  <Pressable block data-tip={hb.id === toShow ? 'tick' : undefined} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
                     <span style={{ display: 'inline-flex', opacity: locked(hb) ? 0.4 : 1 }}>
                       <HabitCheck done={hb.done} />
                     </span>
@@ -633,7 +636,7 @@ export function Home() {
           </svg>
         </Pressable>
         {items.length > 1 && (
-          <Pressable onClick={() => setEditing((v) => !v)} className="press96 hit" aria-pressed={editing} aria-label={editing ? t('Done') : t('Edit Today')} style={editBtn(editing)}>
+          <Pressable data-tip="edit" onClick={() => setEditing((v) => !v)} className="press96 hit" aria-pressed={editing} aria-label={editing ? t('Done') : t('Edit Today')} style={editBtn(editing)}>
             {editing ? t('Done') : t('Edit')}
           </Pressable>
         )}

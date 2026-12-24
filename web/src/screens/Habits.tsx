@@ -186,6 +186,7 @@ export function Habits() {
       </Card>
 
       <Pressable block
+        data-tip="missed"
         onClick={() => open('catchup')}
         className="press99"
         style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', minHeight: 46, borderRadius: 'calc(var(--r-md) * var(--sq))', border: 'var(--card-line) solid var(--border)', background: 'var(--surface)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', marginBottom: 8 }}
@@ -225,6 +226,7 @@ export function Habits() {
         handleTop={14}
       />
       <Pressable block
+        data-tip="add"
         onClick={() => open('habit')}
         className="press99"
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1.5px dashed color-mix(in srgb,var(--indigo) 40%,var(--border))', color: 'var(--indigo)', fontSize: 'var(--t-sub)', fontWeight: 600, cursor: 'pointer', background: 'color-mix(in srgb,var(--indigo) 6%,transparent)', marginBottom: 8 }}
@@ -261,7 +263,7 @@ export function Habits() {
         </div>
       </Card>
 
-      <Card style={{ padding: 16, marginBottom: 16 }}>
+      <Card tip="days" style={{ padding: 16, marginBottom: 16 }}>
         {/* The same days the range control above is on, whichever it is. */}
         <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 16 }}>{t('Tap a day to see how much of it you did')}</div>
         <HabitHeat

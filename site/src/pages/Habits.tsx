@@ -38,7 +38,7 @@ export function Habits() {
             path="*"
             element={
               <span className="row" style={{ gap: 8 }}>
-                <Button icon="clock" onClick={() => open({ kind: 'times' })}>{t('Times of day')}</Button>
+                <Button tip="times" icon="clock" onClick={() => open({ kind: 'times' })}>{t('Times of day')}</Button>
                 <Button kind="primary" icon="plus" onClick={() => open({ kind: 'habit' })}>{t('New habit')}</Button>
               </span>
             }
@@ -116,7 +116,7 @@ function HabitList() {
     const rate = habitRate(s, h, 30, now);
     const streak = streakOf(s, h, now);
     return (
-      <tr key={h.id} className="click" onClick={() => setDetail(h.id)} style={h.archived ? { opacity: 0.6 } : undefined}>
+      <tr key={h.id} data-tip="habit" className="click" onClick={() => setDetail(h.id)} style={h.archived ? { opacity: 0.6 } : undefined}>
         <td>
           <span className="row" style={{ gap: 8 }}>
             <ColorDot c={h.color} size={9} />
@@ -128,7 +128,7 @@ function HabitList() {
           </span>
         </td>
         <td onClick={(e) => e.stopPropagation()}>
-          <span className="row" style={{ gap: 4 }}>
+          <span data-tip="squares" className="row" style={{ gap: 4 }}>
             {last14.map((d) => (
               <DaySquare key={d} h={h} d={d} done={checked.has(`${h.id}|${dayKey(d)}`)} today={d === today} locked={!checked.has(`${h.id}|${dayKey(d)}`) && tickBlocked(s, h.id, dayKey(d))} onToggle={() => toggle(h.id, d)} />
             ))}

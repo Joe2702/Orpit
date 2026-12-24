@@ -366,6 +366,8 @@ export const api = {
         | 'claimedBadges'
         | 'introDone'
         | 'tourPhone'
+        | 'tipsSeen' // adds to the list, never takes away
+        | 'tipsOn'
         | 'accent'
         | 'skin'
         | 'sections'

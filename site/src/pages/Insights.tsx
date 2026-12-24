@@ -82,6 +82,7 @@ export function Insights() {
           </div>
         </div>
         <Seg<Range>
+          tip="range"
           value={range}
           onChange={(r) => (setRange(r), setOffset(0))}
           options={[
@@ -91,7 +92,7 @@ export function Insights() {
           ]}
         />
         <div className="btn-group" style={{ gap: 4 }}>
-          <Button icon="chevLeft" title={t('Earlier')} onClick={() => setOffset(offset + 1)} disabled={!P.hasPrev} className="flip" />
+          <Button tip="back" icon="chevLeft" title={t('Earlier')} onClick={() => setOffset(offset + 1)} disabled={!P.hasPrev} className="flip" />
           <Button onClick={() => setOffset(0)} disabled={offset === 0}>
             {t('Now')}
           </Button>
@@ -113,7 +114,7 @@ export function Insights() {
         ))}
       </div>
 
-      <div className="card">
+      <div data-tip={found.length ? 'noticed' : undefined} className="card">
         <div className="card-head">
           <span className="card-title">{t('What Orpit noticed')}</span>
           <span className="card-sub">{t('Patterns across everything you track')}</span>

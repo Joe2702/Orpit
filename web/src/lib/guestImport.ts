@@ -142,7 +142,10 @@ export function guestPrefs(phone: Profile, account: Profile): ProfilePatch {
     // The intro and the quick tour were seen on this phone already.
     introDone: account.introDone || phone.introDone,
     tourPhone: !!(account.tourPhone || phone.tourPhone),
+    tipsSeen: phone.tipsSeen ?? [],
   };
+  // Only off is carried over: turning tips on starts them afresh.
+  if (phone.tipsOn === false) out.tipsOn = false;
   if (phone.reminderTz) out.reminderTz = phone.reminderTz;
   if (phone.sections !== undefined) out.sections = phone.sections;
   if (!account.name && phone.name) out.name = phone.name;

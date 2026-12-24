@@ -136,7 +136,7 @@
 /* Where you are, and the way out. */
 .tour-pill {
   position: absolute;
-  bottom: 32px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -199,8 +199,11 @@
 .tour-pill .tour-skip:hover {
   background: var(--line-2);
 }
-/* The section the cursor is passing over (the bar's own, in Shell.tsx). */
-.nav-link[data-lit] {
+/* What the cursor is passing over: a section in the bar (Shell.tsx), a tab, a tool. */
+.nav-link[data-lit],
+.tab[data-lit],
+.tool[data-lit],
+.seg button[data-lit] {
   color: var(--text);
 }
 .nav-link::before {

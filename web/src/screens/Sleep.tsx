@@ -37,7 +37,7 @@ export function Sleep() {
       <TrackerAction label={t('Log sleep')} onClick={() => open('sleep')} />
       <RangeSeg period={P} />
 
-      <StatRow>
+      <StatRow tip="usual">
         <Stat value={none ? '—' : hm(d.slAvg)} label={t('Average night')} />
         <Stat value={fmtClock(d.avgBed)} label={t('Usual bedtime')} />
         <Stat value={fmtClock(d.avgWake)} label={t('Usual wake-up')} />
@@ -55,7 +55,7 @@ export function Sleep() {
         </ChartCard>
       )}
 
-      <Card style={{ padding: '16px 16px', marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <Card tip="steady" style={{ padding: '16px 16px', marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
         <span style={{ width: 38, height: 38, borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
           <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
             <path d={d.slConsistGood ? 'M5 12l4 4 8-9' : d.bedDevMin == null ? 'M11 6v5l3 2' : 'M11 5v7M11 16v.5'} />

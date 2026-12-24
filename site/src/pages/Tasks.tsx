@@ -87,12 +87,12 @@ export function Tasks() {
           <h1 className="page-title">{t('Tasks')}</h1>
           <div className="page-sub">{tn(openTodos.length, '{n} open task across your lists', '{n} open tasks across your lists')}</div>
         </div>
-        <Button icon="plus" onClick={() => open({ kind: 'list' })}>
+        <Button tip="new" icon="plus" onClick={() => open({ kind: 'list' })}>
           {t('New list')}
         </Button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr)', gap: 24, alignItems: 'start' }}>
-        <nav className="settings-nav card" style={{ padding: 8, position: 'sticky', top: 80 }}>
+        <nav data-tip="views" className="settings-nav card" style={{ padding: 8, position: 'sticky', top: 80 }}>
           {side('/tasks/today', <Icon name="sunrise" size={16} />, t('Today'), dueToday.length)}
           {side('/tasks/upcoming', <Icon name="calendar" size={16} />, t('Upcoming'), openTodos.filter((x) => x.due && x.due > today).length)}
           {side('/tasks/all', <Icon name="list" size={16} />, t('All open'), openTodos.length)}
@@ -132,7 +132,7 @@ export function Tasks() {
           </div>
           {target ? (
             <form onSubmit={(e) => (e.preventDefault(), add())} className="row" style={{ padding: '12px 16px', borderBottom: '1px solid var(--line-soft)', gap: 8 }}>
-              <div className="input-wrap" style={{ flex: 1 }}>
+              <div data-tip="add" className="input-wrap" style={{ flex: 1 }}>
                 <Icon name="plus" size={15} />
                 <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={list ? t('Add a task to {list}, press Enter', { list: tData(list.name) }) : t('Add a task, press Enter')} />
               </div>

@@ -1,4 +1,4 @@
-/* The quick tour (QuickTour.tsx): the page dimmed but for one patch of light. */
+/* The quick tours (QuickTour.tsx): the page dimmed but for one patch of light. */
 .tour {
   position: absolute;
   inset: 0;
@@ -16,6 +16,10 @@
   background: linear-gradient(to top, rgba(5, 6, 12, 0.7) 24%, rgba(5, 6, 12, 0.5) 52%);
   transition: opacity 0.5s ease;
 }
+/* A page's own tips can be anywhere on it, so it's as dark all over. */
+.tour[data-page] .tour-dim {
+  background: rgba(5, 6, 12, 0.62);
+}
 /* Behind the words the page goes soft and dark from side to side, so its own
    text doesn't run through them. Its place is set in QuickTour.tsx. */
 .tour-haze {
@@ -29,6 +33,14 @@
   -webkit-mask: linear-gradient(to top, transparent, #000 40px, #000 calc(100% - 90px), transparent);
   mask: linear-gradient(to top, transparent, #000 40px, #000 calc(100% - 90px), transparent);
   animation: fadeIn 0.4s ease 0.3s both;
+}
+.tour[data-page] .tour-haze {
+  /* The page moves too: it goes along with the light rather than jump. */
+  transition: top 0.45s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.tour[data-under] .tour-haze {
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 90px), transparent);
+  mask: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 90px), transparent);
 }
 /* The light's edge: a fine white line with the bubble's colours running round it. */
 .tour-ring {
@@ -61,7 +73,7 @@
   bottom: 0;
   left: calc(var(--w) / -2);
   width: var(--w);
-  border-radius: var(--r-pill);
+  border-radius: var(--r);
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8);
   opacity: 0;
   animation: tourHere 1.9s cubic-bezier(0.2, 0.6, 0.3, 1) calc(var(--late) + 0.25s) infinite;
@@ -76,6 +88,12 @@
   transform-origin: bottom;
   animation: tourStem 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) var(--late) both;
 }
+.tour[data-under] .tour-mark b {
+  top: calc(100% + 8px);
+  bottom: auto;
+  background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0.35));
+  transform-origin: top;
+}
 @keyframes tourHere {
   from {
     opacity: 0.75;
@@ -83,7 +101,7 @@
   70%,
   to {
     opacity: 0;
-    transform: scale(1.32);
+    transform: scale(var(--gx), var(--gy));
   }
 }
 @keyframes tourStem {

@@ -47,7 +47,7 @@ export function Reflections() {
           const when = new Date(`${k}T12:00:00`);
           const words = [r?.summary, r?.good, r?.body].filter((w): w is string => !!w);
           return (
-            <button type="button" key={k} className="list-row click reflect-row" onClick={() => open({ kind: 'reflect', day: k })}>
+            <button type="button" key={k} data-tip="day" className="list-row click reflect-row" onClick={() => open({ kind: 'reflect', day: k })}>
               <span className="reflect-day">
                 <span className="faint" style={{ fontSize: 11 }}>{date(when, { weekday: 'short' })}</span>
                 <span className={r ? undefined : 'faint'} style={{ fontSize: 16, fontWeight: 600 }}>{date(when, { day: 'numeric' })}</span>

@@ -35,6 +35,8 @@ import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, 
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { ROOTS, backStep, tipsBack, tourBack, sectionOf } from './lib/nav';
 import { tourDue } from './lib/quickTour';
+import { tipsDue, tipsOn } from './lib/pageTips';
+import { whenStill } from './lib/tipRules';
 import { TEXT_DEFAULT, applyScale, effectiveScale, lastChoice, lastPhoneScale, phoneScale, rememberChoice, splitScale } from './lib/textScale';
 import { plusAction, type PlusAction } from './lib/plus';
 import { enabled, focusNow } from './lib/modules';
@@ -175,6 +177,7 @@ const RecapStory = lazy(loadFresh(() => LOAD.RecapStory().then((m) => ({ default
 const StoryReport = lazy(loadFresh(() => LOAD.StoryReport().then((m) => ({ default: m.StoryReport }))));
 const Intro = lazy(loadFresh(() => LOAD.Intro().then((m) => ({ default: m.Intro }))));
 const QuickTour = lazy(loadFresh(() => LOAD.QuickTour().then((m) => ({ default: m.QuickTour }))));
+const PageTips = lazy(loadFresh(() => LOAD.QuickTour().then((m) => ({ default: m.PageTips }))));
 const Partner = lazy(loadFresh(() => LOAD.Partner().then((m) => ({ default: m.Partner }))));
 const PartnerThread = lazy(loadFresh(() => LOAD.PartnerThread().then((m) => ({ default: m.PartnerThread }))));
 const WeekReview = lazy(loadFresh(() => LOAD.WeekReview().then((m) => ({ default: m.WeekReview }))));
@@ -1576,25 +1579,43 @@ export function App() {
   // It points at the app itself, once, the first time Today is open with
   // nothing over it. Something opening meanwhile (a widget, a notification)
   // comes first, and the tour starts again once Today is clear.
-  const [touring, setTouring] = useState(false);
+  // 'bar' for that one, or the page whose own tips are showing.
+  const [touring, setTouring] = useState<'bar' | Screen | null>(null);
   const clear = authed && !introShowing && !locked && !sheet && !shownSheet && !report && !exitPrompt && !confirmState && !passwordState;
   const tourWaits = clear && screen === 'home' && !!state && !store.cachedOnly && tourDue(state.profile, store.guest);
   useEffect(() => {
     if (touring || !tourWaits) return;
-    const id = window.setTimeout(() => setTouring(true), 700);
+    const id = window.setTimeout(() => setTouring('bar'), 700);
     return () => window.clearTimeout(id);
   }, [touring, tourWaits]);
   useEffect(() => {
-    if (touring && (!clear || !ROOTS.includes(screen))) setTouring(false);
+    if (touring && (!clear || (touring === 'bar' ? !ROOTS.includes(screen) : touring !== screen))) setTouring(null);
   }, [touring, clear, screen]);
+  // Each page's own tips (lib/pageTips), the first time it's opened. Someone
+  // who has already opened something from it has started without them: theirs
+  // wait for the next visit.
+  const visit = useRef({ screen, used: false });
+  useEffect(() => {
+    if (visit.current.screen !== screen) visit.current = { screen, used: false };
+    if (sheet || report) visit.current.used = true;
+  }, [screen, sheet, report]);
+  const tipsWait = clear && !touring && !tourWaits && !!state && !store.cachedOnly && tipsDue(state.profile, screen, store.guest);
+  useEffect(() => {
+    if (!tipsWait || visit.current.used) return;
+    return whenStill(() => {
+      if (!tipsOn(screen, scrollRef.current).length) return false;
+      setTouring(screen);
+      return true;
+    });
+  }, [tipsWait, screen]);
   // The strips behind the phone's bars dim with the page, not stay bright.
   // The quick tour's dim is as dark as several of a sheet's.
   const dimLayers = cover ? 0 : [sheet, exitPrompt, confirmState, passwordState].filter(Boolean).length + (touring ? 4 : 0);
   useEffect(() => {
-    paintBars(theme === 'dark' || !authed || !!cover || touring, cover, dimLayers);
+    paintBars(theme === 'dark' || !authed || !!cover || !!touring, cover, dimLayers);
   }, [theme, skin.id, authed, cover, booting, dimLayers, touring]);
-  const nav = useRef({ booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing, tips: touring });
-  nav.current = { booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing, tips: touring };
+  const nav = useRef({ booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing, tips: !!touring });
+  nav.current = { booting, screen, sheet, authed, report, locked, exitPrompt, confirmState, passwordState, intro: introShowing, tips: !!touring };
 
   const rootScreens = ['home', 'welcome', 'signin'];
 
@@ -1850,7 +1871,7 @@ export function App() {
       {authed && state && state.profile.introDone && !locked && !store.cachedOnly && !touring && !tourWaits && <BadgeWatcher />}
       {touring && state && (
         <Suspense fallback={null}>
-          <QuickTour onDone={() => setTouring(false)} />
+          {touring === 'bar' ? <QuickTour onDone={() => setTouring(null)} /> : <PageTips key={touring} screen={touring} page={scrollRef} onDone={() => setTouring(null)} />}
         </Suspense>
       )}
 

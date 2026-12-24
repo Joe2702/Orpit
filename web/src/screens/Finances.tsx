@@ -146,7 +146,7 @@ export function Finances() {
 
       {d.safe && (
         // The question people open a money app with: can I afford this?
-        <Card style={{ padding: '16px 16px', marginBottom: 16 }}>
+        <Card tip="safe" style={{ padding: '16px 16px', marginBottom: 16 }}>
           <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)' }}>{t('Safe to spend this month')}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 'var(--t-title1)', fontWeight: 700, letterSpacing: '-.03em', color: d.safe.left < 0 ? 'var(--danger)' : 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
@@ -176,7 +176,7 @@ export function Finances() {
           balance a bank reported an hour ago and one typed in last spring
           deserve different amounts of trust, and the card says which it is. */}
       {d.accounts.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '-4px -20px 16px', padding: '4px 20px 8px', scrollSnapType: 'x proximity', scrollPaddingInline: 20 }}>
+        <div data-tip="accounts" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '-4px -20px 16px', padding: '4px 20px 8px', scrollSnapType: 'x proximity', scrollPaddingInline: 20 }}>
           {d.accounts.map((a) => {
             const fromBank = a.smsBalanceTs != null;
             const tracked = (a.smsLinks || []).length > 0;
@@ -321,7 +321,7 @@ export function Finances() {
       {/* A plain list, not a grid of coloured tiles: these are places to go,
           and a list reads faster than seven equal squares. */}
       <SectionLabel style={{ marginTop: 16 }}>{t('Manage')}</SectionLabel>
-      <Card style={{ overflow: 'hidden', marginBottom: 24 }}>
+      <Card tip="manage" style={{ overflow: 'hidden', marginBottom: 24 }}>
         {HUB.map((h, i) => (
           <Pressable block key={h.label} onClick={() => go(h.screen)} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: i === HUB.length - 1 ? 'none' : '1px solid var(--hairline)', cursor: 'pointer' }}>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden style={{ flex: 'none', fill: 'none', stroke: 'var(--text2)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>

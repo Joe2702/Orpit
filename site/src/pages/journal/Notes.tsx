@@ -52,7 +52,7 @@ export function Notes({ day }: { day: string }) {
 
   return (
     <div className="notes">
-      <nav className="card notes-list" aria-label={t('Notes')}>
+      <nav data-tip="pages" className="card notes-list" aria-label={t('Notes')}>
         {row(pages.find((p) => p.day === today) ?? null, today, t('Today’s page'))}
         {months.map((m) => {
           const shown = folds[m.key] ?? m.key === here;

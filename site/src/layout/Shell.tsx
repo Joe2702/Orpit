@@ -5,15 +5,18 @@ import { api } from '../api';
 import { t, getLang, setLangPref } from '../i18n';
 import { enabled } from '@core/lib/modules';
 import { loadFresh } from '@core/lib/freshVersion';
+import { tipsLeft, whenStill } from '@core/lib/tipRules';
 import { Avatar, Button, Kbd, Menu } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { Brand } from '../ui/Brand';
 import { useOpen } from '../forms/host';
 import { PLACES, visiblePlaces, switchToPhone, MOD } from './nav';
 import { Palette } from './Palette';
+import { deskKey, pageAt, tipsOn, type DeskPage } from './tips';
 import { ShortcutHelp, overlayOpen, useShortcuts } from './keys';
 
 const Tour = lazy(loadFresh(() => import('./Tour').then((m) => ({ default: m.Tour }))));
+const PageTips = lazy(loadFresh(() => import('./Tour').then((m) => ({ default: m.PageTips }))));
 
 // The frame around every signed-in page: a bar across the top with the
 // sections, search, "New" and the account menu.
@@ -45,7 +48,8 @@ export function Shell() {
 
   // The quick tour, once for each account: a moment after its first look at
   // Overview, with nothing else open and the window in front.
-  const [touring, setTouring] = useState(false);
+  // 'bar' for that one, or the page whose own tips are showing.
+  const [touring, setTouring] = useState<'bar' | DeskPage | null>(null);
   // Had just now: an answer from before that was saved doesn't start it again.
   const had = useRef(false);
   const home = loc.pathname === '/';
@@ -58,7 +62,7 @@ export function Shell() {
         if (document.hidden || overlayOpen()) wait(800);
         else {
           window.scrollTo({ top: 0 });
-          setTouring(true);
+          setTouring('bar');
         }
       }, ms);
     };
@@ -66,8 +70,34 @@ export function Shell() {
     return () => window.clearTimeout(timer);
   }, [due, touring]);
   useEffect(() => {
-    if (!home) setTouring(false);
+    if (!home) setTouring((x) => (x === 'bar' ? null : x));
   }, [home]);
+  // Each page's own tips (layout/tips.ts), the first time it's opened. Once a
+  // form has been opened from it they wait for the next visit, and Overview's
+  // for the next time Orpit is opened when the tour has only just been had.
+  const page = pageAt(loc.pathname, on);
+  const tips = !!page && !touring && !due && !(page === 'overview' && had.current) && tipsLeft(s.profile, deskKey(page), false);
+  useEffect(() => {
+    if (!tips || !page) return;
+    let used = false;
+    // Every form, menu and panel is added to <body> as it opens.
+    const opened = new MutationObserver((ms) => {
+      if (ms.some((m) => m.addedNodes.length) && overlayOpen()) used = true;
+    });
+    opened.observe(document.body, { childList: true });
+    const stop = whenStill(() => {
+      if (used || overlayOpen() || !tipsOn(page).length) return false;
+      setTouring(page);
+      return true;
+    });
+    return () => {
+      opened.disconnect();
+      stop();
+    };
+  }, [tips, page]);
+  useEffect(() => {
+    setTouring((x) => (x === 'bar' || x === page ? x : null));
+  }, [page]);
   /** Again, from the account menu: unseen, on this screen only, so it starts as it did the first time. */
   const showTour = () => {
     had.current = false;
@@ -149,12 +179,16 @@ export function Shell() {
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {touring && (
         <Suspense fallback={null}>
-          <Tour
-            onDone={() => {
-              had.current = true;
-              setTouring(false);
-            }}
-          />
+          {touring === 'bar' ? (
+            <Tour
+              onDone={() => {
+                had.current = true;
+                setTouring(null);
+              }}
+            />
+          ) : (
+            <PageTips key={touring} page={touring} onDone={() => setTouring(null)} />
+          )}
         </Suspense>
       )}
     </>
@@ -164,7 +198,7 @@ export function Shell() {
 /** A page's own row of tabs, each a real address. */
 export function PageTabs({ tabs }: { tabs: { to: string; label: string; badge?: number; end?: boolean }[] }) {
   return (
-    <div className="tabs" role="tablist">
+    <div data-tip="tabs" className="tabs" role="tablist">
       {tabs.map((x) => (
         <NavLink key={x.to} to={x.to} end={x.end} role="tab" className={({ isActive }) => `tab${isActive ? ' active' : ''}`}>
           {x.label}

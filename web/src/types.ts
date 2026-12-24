@@ -47,6 +47,9 @@ export interface Profile {
   /** Whether they've had the quick tour of the phone app, and of the website. Older servers don't send either. */
   tourPhone?: boolean;
   tourDesk?: boolean;
+  /** The pages whose own tips they've had (lib/pageTips; the website's start with `d:`), and whether they want tips. Older servers send neither. */
+  tipsSeen?: string[];
+  tipsOn?: boolean;
   createdAt: number;
 }
 

@@ -113,6 +113,7 @@ export function Button({
   style,
   className = '',
   tour,
+  tip,
 }: {
   children?: React.ReactNode;
   icon?: IconName;
@@ -126,11 +127,14 @@ export function Button({
   className?: string;
   /** What the quick tour calls it (layout/Tour.tsx). */
   tour?: string;
+  /** What its page's tips call it (layout/tips.ts). */
+  tip?: string;
 }) {
   const only = icon && !children;
   return (
     <button
       data-tour={tour}
+      data-tip={tip}
       type={type}
       className={`btn ${kind || ''} ${size || ''} ${only ? 'icon' : ''} ${className}`}
       onClick={onClick}
@@ -396,9 +400,9 @@ export function Field({ label, children, hint, full, style }: { label: React.Rea
   );
 }
 
-export function Seg<T extends string>({ value, options, onChange, full }: { value: T; options: [T, React.ReactNode][]; onChange: (v: T) => void; full?: boolean }) {
+export function Seg<T extends string>({ value, options, onChange, full, tip }: { value: T; options: [T, React.ReactNode][]; onChange: (v: T) => void; full?: boolean; tip?: string }) {
   return (
-    <div className={`seg${full ? ' full' : ''}`} role="radiogroup">
+    <div data-tip={tip} className={`seg${full ? ' full' : ''}`} role="radiogroup">
       {options.map(([v, label]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
           {label}

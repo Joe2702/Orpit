@@ -99,3 +99,19 @@ export class Flight<K extends string> {
     this.draw();
   };
 }
+
+/**
+ * Calls `moved` when something has been shifted by what came or went above it
+ * (a banner, a list arriving): its size stays the same, so nothing else says
+ * so. `where` is its place on the page, whatever that's scrolled to.
+ */
+export function whenShifted(where: () => number | null, moved: () => void): () => void {
+  let was = where();
+  const id = window.setInterval(() => {
+    const now = where();
+    if (now == null) return;
+    if (was != null && Math.abs(now - was) > 2) moved();
+    was = now;
+  }, 160);
+  return () => window.clearInterval(id);
+}
