@@ -35,6 +35,20 @@
             android:data="orbit://log/sleep" />
     </shortcut>
 
+    <!-- Starts the night, or ends one that's going (web/src/lib/bedtime.ts). -->
+    <shortcut
+        android:shortcutId="good_night"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_sleep"
+        android:shortcutShortLabel="@string/shortcut_night_short"
+        android:shortcutLongLabel="@string/shortcut_night_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.orbit.app"
+            android:targetClass="com.orbit.app.MainActivity"
+            android:data="orbit://sleep/bed" />
+    </shortcut>
+
     <shortcut
         android:shortcutId="log_expense"
         android:enabled="true"

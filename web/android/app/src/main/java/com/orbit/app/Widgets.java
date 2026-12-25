@@ -93,6 +93,26 @@ final class Widgets {
         return NumberFormat.getIntegerInstance(locale(d)).format(n);
     }
 
+    /** 7h 12m, as the app writes it (web/src/lib/format.ts, hm). */
+    static String hm(JSONObject d, double hours) {
+        long all = Math.round(hours * 60);
+        NumberFormat two = NumberFormat.getIntegerInstance(locale(d));
+        two.setMinimumIntegerDigits(2);
+        return t(d, "hm").replace("{h}", num(d, all / 60)).replace("{m}", two.format(all % 60));
+    }
+
+    /**
+     * Last night: as the app wrote it, or as the background check found it
+     * since (SleepWatch). Null when there isn't one yet today.
+     */
+    static String lastNight(Context c, JSONObject d) {
+        JSONObject s = d == null ? null : d.optJSONObject("sleep");
+        if (s == null) return null;
+        if (fresh(d) && !s.isNull("last")) return s.optString("last");
+        SleepNights.Night n = SleepWatch.today(c);
+        return n == null ? null : hm(d, n.getHours());
+    }
+
     static String date(JSONObject d) {
         try {
             return LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", locale(d)));
@@ -174,6 +194,12 @@ final class Widgets {
     /** The widgets showing steps, after the background step check. */
     static void refreshSteps(Context c) {
         refresh(c, StepsWidget.class);
+        refresh(c, SummaryWidget.class);
+    }
+
+    /** The widgets showing last night, after the background sleep check. */
+    static void refreshSleep(Context c) {
+        refresh(c, SleepWidget.class);
         refresh(c, SummaryWidget.class);
     }
 

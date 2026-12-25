@@ -6,6 +6,7 @@ import { useEntryActions } from '../../lib/entryActions';
 import { blocksOf, distText, newRecords, paceText, recordName, recordValue, routineFrom, setText, volume, volumeText, weekCount, weekStreak, workoutMetres, workSets } from '../../lib/gym';
 import { exerciseKey, findExercise, setName } from '../../lib/exercises';
 import { fmtClock, minutes, relLabel } from '../../lib/format';
+import { nightOn } from '../../lib/nights';
 import { startOfDay } from '../../lib/period';
 import { Pressable, SectionLabel, Stat, StatRow } from '../../ui';
 import { UnsyncedDot } from '../../UnsyncedDot';
@@ -37,7 +38,7 @@ export function WSession() {
   const vol = volume(w.sets);
   const records = newRecords(w, history, custom);
   const at = new Date(w.ts);
-  const night = state.nights.find((n) => startOfDay(n.ts) === startOfDay(w.ts));
+  const night = nightOn(state.nights, startOfDay(w.ts));
   const pace = metres && w.dur ? paceText(metres, w.dur * 60, f.dist) : null;
   const week = weekCount(workouts, w.ts);
   const streak = weekStreak(workouts, f.goal);

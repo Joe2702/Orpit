@@ -47,10 +47,10 @@ test('imported nights and workouts arrive once, however often the phone syncs', 
   assert.deepEqual([run.dur, run.dist, run.kcal, run.source], [42, '6.1 km', 410, 'Fitbit']);
 });
 
-test('what was logged by hand wins, and a deleted import stays deleted', async () => {
+test('a measured night takes a typed one’s place and keeps what only they could say; a deleted import stays deleted', async () => {
   const c = await new Client(server.base).signup();
   // Logged by hand: last night, and a gym session at 18:00.
-  await c.call('/api/nights', 'POST', { hours: 7, quality: 9, bedH: 0, wakeH: 7, ts: MORNING + 30 * 60_000 });
+  await c.call('/api/nights', 'POST', { hours: 7, quality: 9, bedH: 0, wakeH: 7, note: 'Hot night', ts: MORNING + 30 * 60_000 });
   const cat = (c.state as unknown as { wCats: { id: string }[] }).wCats[0];
   await c.call('/api/workouts', 'POST', { catId: cat.id, dur: 60, ts: MORNING + 11 * H });
 
@@ -58,16 +58,18 @@ test('what was logged by hand wins, and a deleted import stays deleted', async (
     nights: [night('hc-n1', MORNING), night('hc-n9', MORNING - D)],
     workouts: [workout('hc-w1', MORNING + 11 * H + 20 * 60_000), workout('hc-w9', MORNING + 4 * H)],
   });
-  assert.deepEqual(r.imported, { nights: 1, workouts: 1, skipped: 2 });
+  assert.deepEqual(r.imported, { nights: 2, workouts: 1, skipped: 1 });
   const s = r as unknown as S;
-  assert.equal(s.nights.find((x) => Math.abs(x.ts - MORNING) < 2 * H)!.quality, 9, 'the hand-logged night is untouched');
+  const merged = s.nights.find((x) => Math.abs(x.ts - MORNING) < 2 * H)! as S['nights'][number] & { note: string; rated: boolean };
+  assert.equal(s.nights.length, 2, 'one night, not two');
+  assert.deepEqual([merged.hours, merged.bedH, merged.source, merged.quality, merged.rated, merged.note], [7.4, 23.5, 'Fitbit', 9, true, 'Hot night']);
 
   // Delete the imported night: the next sync leaves it out.
-  const imported = s.nights.find((x) => x.source === 'Fitbit')!;
+  const imported = s.nights.find((x) => Math.abs(x.ts - (MORNING - D)) < H)!;
   await c.call(`/api/nights/${imported.id}`, 'DELETE');
   const later = await c.call<Imported>('/api/health/import', 'POST', { nights: [night('hc-n9', MORNING - D)], workouts: [] });
   assert.deepEqual(later.imported, { nights: 0, workouts: 0, skipped: 1 });
-  assert.equal((later as unknown as S).nights.filter((x) => x.source === 'Fitbit').length, 0);
+  assert.equal((later as unknown as S).nights.length, 1);
 });
 
 test('nonsense is skipped, and a category must be the person’s own', async () => {

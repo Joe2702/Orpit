@@ -142,6 +142,35 @@ struct AddApplePayIntent: AppIntent {
     }
 }
 
+/// "Good night": from now until "I'm awake" is the night. Shortcuts can run
+/// both by themselves, when the phone's own Sleep Focus starts and ends.
+struct GoodNightIntent: AppIntent {
+    static let title: LocalizedStringResource = "Good night"
+    static let description = IntentDescription("Starts your night. Say I’m awake when you get up, and Orpit logs it.")
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard OrpitSleep.goodNight() else { throw OrpitIntentError.notSaved }
+        return .result(dialog: "Good night. Tell Orpit you’re awake when you get up.")
+    }
+}
+
+struct AwakeIntent: AppIntent {
+    static let title: LocalizedStringResource = "I’m awake"
+    static let description = IntentDescription("Ends the night you started with Good night, and logs it.")
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let data = OrpitStore.readData()
+        guard let since = OrpitSleep.since(data: data) else {
+            return .result(dialog: "You didn’t say good night, so there’s no night to end. Open Orpit to log it.")
+        }
+        guard OrpitSleep.awake() else { throw OrpitIntentError.notSaved }
+        let slept = Date().timeIntervalSince(since)
+        guard slept >= OrpitSleep.shortest else { return .result(dialog: "That was too short to log.") }
+        let time = data?.hm(slept / 3600) ?? Duration.seconds(slept).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+        return .result(dialog: "Good morning. That was \(time) in bed.")
+    }
+}
+
 struct StartWorkoutIntent: AppIntent {
     static let title: LocalizedStringResource = "Start workout"
     static let description = IntentDescription("Starts the workout planned for today, or opens your routines.")

@@ -775,3 +775,20 @@ CREATE TABLE IF NOT EXISTS body_logs (
 );
 -- How they train: units, weekly goal, rest timer (web/src/lib/gym.ts).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS fitness JSONB;
+
+-- ===== Sleep: naps, stages, a goal and the habit it ticks (sleep.ts) =====
+-- NULL means nobody said, as on every night from before these: nap goes by
+-- the length and the hour, asleep and rated by whether a device logged it.
+ALTER TABLE nights ADD COLUMN IF NOT EXISTS nap BOOLEAN;
+-- Whether the hours are sleep a device measured, rather than time in bed.
+ALTER TABLE nights ADD COLUMN IF NOT EXISTS asleep BOOLEAN;
+-- Whether the quality is the person's own word for it, not an estimate.
+ALTER TABLE nights ADD COLUMN IF NOT EXISTS rated BOOLEAN;
+-- Minutes deep, REM, light and awake, and the order they came in.
+ALTER TABLE nights ADD COLUMN IF NOT EXISTS stages JSONB;
+-- Whether its times were put right by hand, so a sync leaves them alone.
+ALTER TABLE nights ADD COLUMN IF NOT EXISTS edited BOOLEAN;
+-- Set once the night has had its chance to tick the Sleep habit.
+ALTER TABLE nights ADD COLUMN IF NOT EXISTS ticked BOOLEAN NOT NULL DEFAULT FALSE;
+-- Sleep goal, bedtime, wind-down and the morning message (web/src/lib/nights.ts).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS sleep JSONB;

@@ -36,7 +36,8 @@ describe('every sheet with something to type in', () => {
 
   it('says what would be lost', () => {
     // Nothing typed in the list of currencies is worth keeping: it's a search.
-    expect(sheets.filter((s) => !s.says).map((s) => s.name)).toEqual(['CurrencySheet']);
+    // The sleep goal saves each choice as it's made.
+    expect(sheets.filter((s) => !s.says).map((s) => s.name)).toEqual(['CurrencySheet', 'SleepPlanSheet']);
   });
 
   it('counts the amount tapped in on the money keypad, and the one on a counter', () => {

@@ -5,5 +5,9 @@
 "Check off a habit in ${applicationName}" = "أنجز عادة في ${applicationName}";
 "Start a workout in ${applicationName}" = "ابدأ تمرينًا في ${applicationName}";
 "Start my workout in ${applicationName}" = "ابدأ تمريني في ${applicationName}";
+"Good night ${applicationName}" = "تصبح على خير ${applicationName}";
+"I’m going to bed in ${applicationName}" = "سأنام الآن في ${applicationName}";
+"I’m awake ${applicationName}" = "استيقظت ${applicationName}";
+"Good morning ${applicationName}" = "صباح الخير ${applicationName}";
 "Add a task in ${applicationName}" = "أضف مهمة في ${applicationName}";
 "Add to my to-do list in ${applicationName}" = "أضف إلى المهام في ${applicationName}";

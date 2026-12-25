@@ -41,6 +41,8 @@ export function HealthSheet() {
   const [avail, setAvail] = useState<{ ok: boolean; reason?: string } | null>(null);
   const [granted, setGranted] = useState<HealthGrant | null>(null);
   const [busy, setBusy] = useState(false);
+  // Reading while Orpit is closed is a separate yes on Android; undefined where there's nothing to ask.
+  const [closed, setClosed] = useState<boolean | undefined>();
   const ios = isIOS();
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function HealthSheet() {
       setAvail(a);
       if (a.ok) healthGranted().then(setGranted);
     });
+    void backgroundStatus().then((bg) => bg.available && setClosed(bg.granted));
   }, []);
 
   const s = state!;
@@ -104,12 +107,14 @@ export function HealthSheet() {
     }
     await sync(false);
     configureStepAlerts(s);
-    // Step notifications need to read steps while Orpit is closed; where the
-    // phone supports it, that's one more yes, asked now while it makes sense.
-    if (g.steps && stepPrefs().notify) {
-      const bg = await backgroundStatus();
-      if (bg.available && !bg.granted) await requestBackground();
-    }
+    // Step notifications, and last night before Orpit is opened, need to read
+    // while it's closed; where the phone supports it, that's one more yes,
+    // asked now while it makes sense.
+    if ((g.steps && stepPrefs().notify) || g.sleep) await allowClosed();
+  };
+  const allowClosed = async () => {
+    const bg = await backgroundStatus();
+    if (bg.available) setClosed(bg.granted || (await requestBackground()));
   };
 
   const disconnect = () => {
@@ -224,6 +229,14 @@ export function HealthSheet() {
               <div style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5 }}>{t('Make your steps a habit that ticks itself when you reach your goal.')}</div>
               <Pressable onClick={addStepsHabit} className="press" style={{ ...btn(false), height: 44, padding: '0 16px', marginTop: 0, flex: 'none' }}>
                 {t('Add')}
+              </Pressable>
+            </div>
+          )}
+          {closed === false && !none && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', margin: '8px 0' }}>
+              <div style={{ flex: 1, fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5 }}>{t('Let Orpit read while it’s closed, so last night is there before you open it.')}</div>
+              <Pressable onClick={() => void allowClosed()} className="press" style={{ ...btn(false), height: 44, padding: '0 16px', marginTop: 0, flex: 'none' }}>
+                {t('Allow')}
               </Pressable>
             </div>
           )}

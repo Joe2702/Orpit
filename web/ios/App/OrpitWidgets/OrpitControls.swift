@@ -48,3 +48,23 @@ struct TodoControl: ControlWidget {
         .description("Opens Orpit ready to type a task.")
     }
 }
+
+/// On at bedtime, off when they're up: the night logs itself.
+@available(iOS 18.0, *)
+struct GoodNightControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "OrpitGoodNightControl", provider: Provider()) { asleep in
+            ControlWidgetToggle("Good night", isOn: asleep, action: SleepingIntent()) { on in
+                Label(on ? "Asleep" : "Good night", systemImage: on ? "sun.max.fill" : "moon.fill")
+            }
+            .tint(Palette.sleep)
+        }
+        .displayName("Good night")
+        .description("Turn it on when you go to bed and off when you’re up.")
+    }
+
+    struct Provider: ControlValueProvider {
+        let previewValue = false
+        func currentValue() async throws -> Bool { OrpitSleep.since() != nil }
+    }
+}

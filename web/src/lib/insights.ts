@@ -3,6 +3,7 @@ import type { GlyphName } from './appIcons';
 import type { AppState } from '../types';
 import { dayKey, fmtDate, money, hm } from './format';
 import { dayName } from './period';
+import { bedtimeOf, clockDiff, nightsOnly, sleepDebt, sleepGoal, sleepPrefs } from './nights';
 import { t } from '../i18n';
 
 // Cross-tracker insights — the thing no single-purpose tracker can do.
@@ -39,7 +40,8 @@ export function buildInsights(s: AppState): Insight[] {
   const now = Date.now();
 
   const workoutDays = byDay(s.workouts);
-  const nightsByDay = byDay(s.nights);
+  // Naps have their own place; in here an hour's doze would read as a short night.
+  const nights = nightsOnly(s.nights);
   // Transfers are money moving between the user's own accounts, so they are
   // neither spending nor income. Left in, a payday sweep into savings reads as
   // the biggest spending day of the month and every correlation below inherits
@@ -52,7 +54,7 @@ export function buildInsights(s: AppState): Insight[] {
   {
     const trained: number[] = [];
     const rested: number[] = [];
-    s.nights.forEach((n) => {
+    nights.forEach((n) => {
       // The night belongs to the day that preceded the wake-up.
       const prevDay = dayKey(n.ts - D);
       (workoutDays.has(prevDay) ? trained : rested).push(n.hours);
@@ -80,7 +82,7 @@ export function buildInsights(s: AppState): Insight[] {
   {
     const afterShort: number[] = [];
     const afterNormal: number[] = [];
-    s.nights.forEach((n) => {
+    nights.forEach((n) => {
       const nextDay = dayKey(n.ts);
       const spend = (txnsByDay.get(nextDay) || []).filter((t) => isSpend(t)).reduce((a, t) => a - t.amount, 0);
       (n.hours < 6 ? afterShort : afterNormal).push(spend);
@@ -217,8 +219,8 @@ export function buildInsights(s: AppState): Insight[] {
         detail: `${longest.name} · ${fmtDate(longest.ts)}`,
       });
     }
-    if (s.nights.length >= 3) {
-      const best = s.nights.reduce((a, b) => (b.hours > a.hours ? b : a));
+    if (nights.length >= 3) {
+      const best = nights.reduce((a, b) => (b.hours > a.hours ? b : a));
       out.push({
         id: 'pr-sleep',
         icon: 'moon' as GlyphName,
@@ -253,38 +255,30 @@ export function buildInsights(s: AppState): Insight[] {
     }
   }
 
-  // ---- 7. Sleep debt (last 7 nights vs an 8h target) ----
+  // ---- 7. Sleep debt (last 7 mornings against their goal) ----
   {
-    // Seven mornings, today's included. Counted back in hours, the one a week
-    // ago got in too whenever that wake-up was later than the time it is now.
-    const from = new Date(now);
-    from.setHours(0, 0, 0, 0);
-    from.setDate(from.getDate() - 6);
-    const recent = s.nights.filter((n) => n.ts >= from.getTime());
-    if (recent.length >= 4) {
-      const debt = recent.length * 8 - recent.reduce((a, n) => a + n.hours, 0);
-      if (debt >= 2) {
-        out.push({
-          id: 'sleep-debt',
-          icon: 'bed' as GlyphName,
-          color: 'danger',
-          kind: 'alert',
-          title: t('You\'re {time} short on sleep over the last 7 days.', { time: hm(debt) }),
-          detail: t('Against 8h a night across {n} logged nights.', { n: recent.length }),
-        });
-      } else if (debt <= -2) {
-        out.push({
-          id: 'sleep-surplus',
-          icon: 'sparkle' as GlyphName,
-          color: 'success',
-          kind: 'pattern',
-          title: t('You\'re {time} ahead on sleep over the last 7 days.', { time: hm(-debt) }),
-          detail: t('Against 8h a night across {n} logged nights.', { n: recent.length }),
-        });
-      }
+    const d = sleepDebt(s, now);
+    const goal = hm(sleepGoal(s));
+    if (d && d.hours >= 2) {
+      out.push({
+        id: 'sleep-debt',
+        icon: 'bed' as GlyphName,
+        color: 'danger',
+        kind: 'alert',
+        title: t('You\'re {time} short on sleep over the last 7 days.', { time: hm(d.hours) }),
+        detail: t('Against your goal of {goal} a night, across {n} nights.', { goal, n: d.nights }),
+      });
+    } else if (d && d.hours <= -2) {
+      out.push({
+        id: 'sleep-surplus',
+        icon: 'sparkle' as GlyphName,
+        color: 'success',
+        kind: 'pattern',
+        title: t('You\'re {time} ahead on sleep over the last 7 days.', { time: hm(-d.hours) }),
+        detail: t('Against your goal of {goal} a night, across {n} nights.', { goal, n: d.nights }),
+      });
     }
   }
-
 
   // ---- 8. Keystone habit ----
   // Which single habit, on the days you do it, coincides with getting more of
@@ -336,31 +330,29 @@ export function buildInsights(s: AppState): Insight[] {
     }
   }
 
-  // ---- 9. Bedtime consistency ↔ sleep quality ----
-  // Not "sleep more" but "sleep at the same time", which is the advice people
-  // rarely get from a tracker and can act on tonight.
+  // ---- 9. Going to bed on time ↔ sleep ----
+  // Not "sleep more" but "go to bed at the same time", which is the advice
+  // people rarely get from a tracker and can act on tonight. Measured in
+  // minutes slept, so it needs no rating from them.
   {
-    const withBed = s.nights.filter((n) => n.bedH != null && n.quality > 0).slice(0, 60);
-    if (withBed.length >= 10) {
-      // Treat bedtimes before noon as after-midnight, so 23:30 and 00:30 sit
-      // next to each other rather than 24 hours apart.
-      const norm = (h: number) => (h < 12 ? h + 24 : h);
-      const median = [...withBed.map((n) => norm(n.bedH!))].sort((a, b) => a - b)[Math.floor(withBed.length / 2)];
-      const steady = withBed.filter((n) => Math.abs(norm(n.bedH!) - median) <= 0.5);
-      const erratic = withBed.filter((n) => Math.abs(norm(n.bedH!) - median) > 1.5);
-      if (steady.length >= 4 && erratic.length >= 4) {
-        const qs = avg(steady.map((n) => n.quality));
-        const qe = avg(erratic.map((n) => n.quality));
-        if (qs - qe >= 0.8) {
-          out.push({
-            id: 'bedtime-consistency',
-            icon: 'moon' as GlyphName,
-            color: 'blue',
-            kind: 'link',
-            title: t('A steady bedtime is worth {v} points of sleep quality.', { v: (qs - qe).toFixed(1) }),
-            detail: t('{v}/10 on your usual schedule vs {v2}/10 when it drifts over an hour.', { v: qs.toFixed(1), v2: qe.toFixed(1) }),
-          });
-        }
+    const bed = bedtimeOf(s);
+    const withBed = nights.filter((n) => n.bedH != null).sort((a, b) => b.ts - a.ts).slice(0, 60);
+    if (bed != null && withBed.length >= 10) {
+      const off = (n: { bedH: number | null }) => Math.abs(clockDiff(bed, n.bedH!));
+      const onTime = withBed.filter((n) => off(n) <= 0.5).map((n) => n.hours);
+      const late = withBed.filter((n) => off(n) > 1.5).map((n) => n.hours);
+      const more = Math.round((avg(onTime) - avg(late)) * 60);
+      // A usual bedtime has to be one: an even split between two has no middle.
+      const real = sleepPrefs(s).bed != null || onTime.length > withBed.length / 2;
+      if (real && onTime.length >= 4 && late.length >= 4 && more >= 20) {
+        out.push({
+          id: 'bedtime-consistency',
+          icon: 'moon' as GlyphName,
+          color: 'blue',
+          kind: 'link',
+          title: t('You sleep {n} min more when you go to bed on time.', { n: more }),
+          detail: t('{time} near your bedtime vs {time2} when you’re more than an hour and a half off.', { time: hm(avg(onTime)), time2: hm(avg(late)) }),
+        });
       }
     }
   }
@@ -383,9 +375,9 @@ export function buildInsights(s: AppState): Insight[] {
     const wPrev = inRange(s.workouts, m1, m0).length;
     if (wPrev >= 3) moves.push({ label: t('Workouts'), delta: pct(wNow, wPrev), better: wNow >= wPrev, detail: t('{wNow} sessions vs {wPrev} in the 30 days before.', { wNow, wPrev }) });
 
-    const sNow = avg(inRange(s.nights, m0, now).map((n) => n.hours));
-    const sPrev = avg(inRange(s.nights, m1, m0).map((n) => n.hours));
-    if (sPrev > 0 && inRange(s.nights, m1, m0).length >= 5)
+    const sNow = avg(inRange(nights, m0, now).map((n) => n.hours));
+    const sPrev = avg(inRange(nights, m1, m0).map((n) => n.hours));
+    if (sPrev > 0 && inRange(nights, m1, m0).length >= 5)
       moves.push({ label: t('Sleep'), delta: pct(sNow, sPrev), better: sNow >= sPrev, detail: t('{time} a night vs {time2}.', { time: hm(sNow), time2: hm(sPrev) }) });
 
     const spNow = inRange(spendTxns, m0, now).filter((t) => isSpend(t)).reduce((a, t) => a - t.amount, 0);
@@ -409,6 +401,9 @@ export function buildInsights(s: AppState): Insight[] {
   const order = { alert: 0, link: 1, pattern: 2, record: 3 };
   return out.sort((a, b) => order[a.kind] - order[b.kind]);
 }
+
+/** The findings about sleep, for the Sleep page to show where they can be acted on. */
+export const SLEEP_INSIGHTS = ['sleep-debt', 'sleep-surplus', 'bedtime-consistency', 'sleep-workout', 'spend-sleep'];
 
 /** Rough "is there enough data yet" check, for the empty state. */
 export function insightsReady(s: AppState): boolean {

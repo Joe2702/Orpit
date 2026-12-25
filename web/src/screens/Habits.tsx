@@ -6,7 +6,8 @@ import { HabitHeat } from '../HabitHeat';
 import { dayShares } from '../lib/habitDay';
 import { Card, DetailHeader, RangeSeg, SectionLabel, Pressable } from '../ui';
 import { dayLetter, dayName, startOfDay } from '../lib/period';
-import { dayKey, habitSubtitle } from '../lib/format';
+import { dayKey, habitSubtitle, hm } from '../lib/format';
+import { sleepGoal } from '../lib/nights';
 import { Reorderable } from '../Reorderable';
 import { api } from '../api';
 import { Glyph } from '../lib/appIcons';
@@ -50,7 +51,7 @@ export function Habits() {
     // One action per habit, on a tap and in the swipe alike: edit it, or for
     // the permanent Daily check-in, say why it can't be.
     const edit = () =>
-      hb.auto === 'steps' ? open('steps') : open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime, slot: hb.slot });
+      hb.auto === 'steps' ? open('steps') : hb.auto === 'sleep' ? open('sleepPlan') : open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime, slot: hb.slot });
     const whyLocked = () => showToast(t('This habit is permanent and can’t be edited'), undefined, 'lock');
     return (
       // The theme's shadow sits on SwipeRow's frame: its overflow: hidden
@@ -72,13 +73,15 @@ export function Habits() {
               {hb.paused && <span style={{ fontSize: 'var(--t-cap2)', color: 'var(--warning)', fontWeight: 600, marginInlineStart: 8, padding: '2px 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'color-mix(in srgb,var(--warning) 14%,transparent)' }}>{t('Paused')}</span>}
             </div>
             <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 1, minWidth: 0 }}>
-              <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontVariantNumeric: hb.auto === 'steps' ? 'tabular-nums' : undefined }}>
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontVariantNumeric: hb.auto ? 'tabular-nums' : undefined }}>
                 {/* The Steps habit says how today is going; it ticks itself. */}
                 {/* A habit with its own reminder ends its line with the time
                     ("In bed · 22:00"), so it's plain which habits will nudge
                     you; it used to float in the middle of the row. */}
                 {hb.auto === 'steps'
                   ? t('{n} of {goal} steps today', { n: num(stepsOn(state!, dayKey())?.count ?? 0), goal: num(hb.goal || STEP_GOAL) })
+                  : hb.auto === 'sleep'
+                  ? t('{goal} a night, ticks itself', { goal: hm(sleepGoal(state!)) })
                   : habitSubtitle(hb, slotName(hb))}
               </span>
             </div>

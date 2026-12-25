@@ -3,10 +3,11 @@
 // website's spreadsheet downloads (site/src/lib/exports.ts), so a row reads
 // the same wherever it was saved from.
 
-import type { FitnessPrefs, Txn, WorkoutSet } from '../types';
+import type { FitnessPrefs, Night, Txn, WorkoutSet } from '../types';
 import { csvDate, toCsv, type Cell } from './csv';
 import { zipStore, type ZipEntry } from './zip';
 import { currentCurrency, dayKey, fmtClock } from './format';
+import { feelName, feelOf, isNap } from './nights';
 import { distName, fitnessOf, fromKg, fromMetres, unitName } from './training';
 import { t, tData } from '../i18n';
 
@@ -17,7 +18,7 @@ export type FullExport = {
   accounts?: { id: string; name: string }[];
   workouts?: { name: string; catId: string | null; dur: number; dist: string | null; kcal: number | null; intensity: string | null; note: string | null; sets?: WorkoutSet[] | null; ts: number }[];
   wCats?: { id: string; name: string }[];
-  nights?: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note: string | null; ts: number }[];
+  nights?: Omit<Night, 'id'>[];
   habits?: { id: string; name: string }[];
   checkins?: { habitId: string; day: string }[];
   todoLists?: { id: string; name: string }[];
@@ -88,10 +89,16 @@ export function setRows(all: FullExport): Table {
 
 export function sleepRows(all: FullExport): Table {
   return {
-    header: [t('Night of'), t('Hours'), t('Quality (1–10)'), t('Bedtime'), t('Woke up'), t('Note')],
+    header: [t('Night of'), t('Kind'), t('Hours'), t('How it felt'), t('Bedtime'), t('Woke up'), t('Deep sleep, minutes'), t('REM sleep, minutes'), t('Core sleep, minutes'), t('Awake, minutes'), t('Source'), t('Note')],
     rows: [...(all.nights || [])]
       .sort((a, b) => b.ts - a.ts)
-      .map((n) => [dayKey(n.ts), n.hours, n.quality, n.bedH == null ? '' : fmtClock(n.bedH), n.wakeH == null ? '' : fmtClock(n.wakeH), n.note || '']),
+      .map((n) => {
+        const feel = feelOf(n);
+        return [
+          dayKey(n.ts), isNap(n) ? t('Nap') : t('Night'), n.hours, feel ? feelName(feel) : '', n.bedH == null ? '' : fmtClock(n.bedH), n.wakeH == null ? '' : fmtClock(n.wakeH),
+          n.stages?.deep ?? '', n.stages?.rem ?? '', n.stages?.light ?? '', n.stages ? n.stages.awake : '', n.source || '', n.note || '',
+        ];
+      }),
   };
 }
 

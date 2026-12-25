@@ -56,7 +56,7 @@
 
 /* Focus */
 "Hide sections" = "إخفاء أقسام";
-"Hides the parts of Orpit you choose while this Focus is on." = "يخفي أجزاء Orpit التي تختارها أثناء تفعيل نمط التركيز هذا.";
+"Hides the parts of Orpit you choose while this Focus is on, and can log your sleep with it." = "يخفي أجزاء Orpit التي تختارها أثناء تفعيل نمط التركيز هذا، ويمكنه تسجيل نومك معه.";
 "Hide Money" = "إخفاء المال";
 "Hide Habits" = "إخفاء العادات";
 "Hide Workouts" = "إخفاء التمارين";
@@ -77,3 +77,18 @@
 "Merchant" = "المتجر";
 "Card" = "البطاقة";
 "Add Apple Pay payment ${amount}" = "أضف عملية Apple Pay ${amount}";
+
+/* Sleep */
+"Good night" = "تصبح على خير";
+"I’m awake" = "استيقظت";
+"Awake" = "مستيقظ";
+"Asleep" = "نائم";
+"Starts your night. Say I’m awake when you get up, and Orpit logs it." = "يبدأ ليلتك. قل «استيقظت» حين تنهض، ويسجّلها Orpit.";
+"Ends the night you started with Good night, and logs it." = "ينهي الليلة التي بدأتها بـ«تصبح على خير» ويسجّلها.";
+"Good night. Tell Orpit you’re awake when you get up." = "تصبح على خير. أخبر Orpit أنك استيقظت حين تنهض.";
+"You didn’t say good night, so there’s no night to end. Open Orpit to log it." = "لم تقل «تصبح على خير»، فلا ليلة لإنهائها. افتح Orpit لتسجيلها.";
+"That was too short to log." = "كانت أقصر من أن تُسجَّل.";
+"Good morning. That was %@ in bed." = "صباح الخير. كانت %@ في السرير.";
+"Last night, tonight’s bedtime, and one tap for good night." = "الليلة الماضية وموعد نوم الليلة، ولمسة واحدة لقول «تصبح على خير».";
+"Turn it on when you go to bed and off when you’re up." = "فعّله حين تذهب إلى النوم وأوقفه حين تستيقظ.";
+"Log my sleep" = "سجّل نومي";

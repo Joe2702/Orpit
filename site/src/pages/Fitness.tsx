@@ -1,17 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { useData } from '../store';
+import { useData, useStore } from '../store';
+import { api } from '../api';
 import { useOpen } from '../forms/host';
-import type { Workout } from '@core/types';
+import type { Night, Workout } from '@core/types';
 import { enabled } from '@core/lib/modules';
 import { fmtClock, hm, minutes } from '@core/lib/format';
+import { bandName, bedtimeOf, feelName, feelOf, isMeasured, isNap, lastNight, metGoal, nightScore, scoreBand, sleepGoal, sourceName, STEADY, suggestNight, usualTimes, vsUsual } from '@core/lib/nights';
+import { buildInsights, SLEEP_INSIGHTS } from '@core/lib/insights';
+import { ScoreRing, StageBar, StageList } from '@core/SleepParts';
+import { MoodFace } from '@core/MoodFace';
+import { FEEL_MOOD } from '@core/FeelPicker';
 import { fitnessOf, parseDist, distText, volumeText } from '@core/lib/training';
 import { t, tn, tData, date, num } from '../i18n';
-import { Button, Empty } from '../ui/kit';
+import { Button, Empty, paint } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { BarChart, RankBars, SleepSchedule } from '../charts/charts';
 import { addDays, sleepNights, startOfDay, trainingWeeks } from '../lib/series';
 import { ColorDot } from '../forms/forms';
+import { usualWords } from '../forms/sleep';
 import { PageTabs } from '../layout/Shell';
 
 export function Fitness() {
@@ -205,6 +212,68 @@ function Workouts() {
   );
 }
 
+/** Last night at the top: how it went, or the quickest way to log it. */
+function LastNight() {
+  const s = useData();
+  const open = useOpen();
+  const { mutate } = useStore();
+  const n = lastNight(s);
+  if (!n) {
+    const guess = suggestNight(s);
+    return (
+      <div className="card c5">
+        <div className="card-head">
+          <span className="card-title">{t('Last night')}</span>
+        </div>
+        <div className="card-body">
+          <div style={{ fontSize: 20, fontWeight: 700 }}>{guess ? `${fmtClock(guess.bedH)} – ${fmtClock(guess.wakeH)}` : t('Not logged yet')}</div>
+          <div className="muted" style={{ marginTop: 4, marginBottom: 16 }}>{guess ? t('Your usual times. Was it a usual night?') : t('It takes two times and a click.')}</div>
+          <div className="row" style={{ gap: 8 }}>
+            {guess && (
+              <Button kind="primary" onClick={() => mutate(null, () => api.addNight({ hours: guess.hours, bedH: guess.bedH, wakeH: guess.wakeH, ts: guess.ts, nap: false, asleep: false, quality: 0, rated: false, note: null, quick: true }), t('Sleep logged'))}>
+                {t('Yes, log it')}
+              </Button>
+            )}
+            <Button kind={guess ? undefined : 'primary'} onClick={() => open({ kind: 'night' })}>{guess ? t('Change') : t('Log last night')}</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const score = nightScore(s, n);
+  const more = vsUsual(s, n);
+  return (
+    <div className="card c5">
+      <div className="card-head">
+        <span className="card-title">{isMeasured(n) ? t('Last night, asleep') : t('Last night, in bed')}</span>
+        <span className="spacer" />
+        <Button size="sm" kind="ghost" onClick={() => open({ kind: 'nightView', id: n.id })}>{t('See the night')}</Button>
+      </div>
+      <div className="card-body core-parts">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="num" style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{hm(n.hours)}</div>
+            {n.bedH != null && n.wakeH != null && <div className="muted" style={{ marginTop: 8 }}>{fmtClock(n.bedH)} – {fmtClock(n.wakeH)}</div>}
+            {more != null && <div className="muted" style={{ marginTop: 4 }}>{usualWords(more)}</div>}
+          </div>
+          {score && (
+            <div style={{ textAlign: 'center' }}>
+              <ScoreRing score={score} size={92} />
+              <div className="muted" style={{ fontSize: 12, fontWeight: 600, marginTop: 4 }}>{bandName(scoreBand(score.total))}</div>
+            </div>
+          )}
+        </div>
+        {n.stages && (
+          <div style={{ display: 'grid', gap: 16, marginTop: 20 }}>
+            <StageBar stages={n.stages} />
+            <StageList stages={n.stages} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Sleep() {
   const s = useData();
   const open = useOpen();
@@ -216,51 +285,67 @@ function Sleep() {
     const v = xs.filter((x): x is number => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   };
+  const goal = sleepGoal(s);
+  const bed = bedtimeOf(s);
+  const logged = n30.map((x) => x.night).filter((x): x is Night => !!x);
   const a7 = avg(n30.slice(-7).map((n) => n.hours));
   const a30 = avg(n30.map((n) => n.hours));
-  const q30 = avg(n30.map((n) => n.quality));
-  // Bedtimes either side of midnight average as times, not as numbers.
-  const bed = avg(n30.slice(-14).map((n) => (n.bedH == null ? null : n.bedH < 12 ? n.bedH + 24 : n.bedH)));
-  const wake = avg(n30.slice(-14).map((n) => n.wakeH));
-  const list = [...s.nights].sort((a, b) => b.ts - a.ts);
+  const score = useMemo(() => avg(logged.map((n) => nightScore(s, n)!.total)), [s, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const usual = usualTimes(s.nights);
+  const list = useMemo(() => [...s.nights].sort((a, b) => b.ts - a.ts), [s.nights]);
+  const noticed = useMemo(() => buildInsights(s).filter((x) => SLEEP_INSIGHTS.includes(x.id)).slice(0, 3), [s]);
   if (!s.nights.length)
     return (
       <div className="card">
         <Empty icon="sleep" title={t('No nights logged yet')} action={<Button kind="primary" icon="plus" onClick={() => open({ kind: 'night' })}>{t('Log sleep')}</Button>}>
-          {t('Log when you went to bed and woke up, or bring nights in from Health Connect on your phone.')}
+          {t('Log when you went to bed and woke up, or connect Apple Health or Health Connect in the phone app and nights come in by themselves.')}
         </Empty>
       </div>
     );
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 16, marginBottom: 16 }}>
-        <Stat label={t('Last 7 nights')} value={a7 != null ? hm(a7) : '—'} sub={t('average a night')} />
-        <Stat label={t('Last 30 nights')} value={a30 != null ? hm(a30) : '—'} sub={t('average a night')} />
-        <Stat label={t('Sleep quality')} value={q30 != null ? `${num(Math.round(q30 * 10) / 10)}/10` : '—'} sub={t('average, last 30 nights')} />
-        <Stat tip={bed != null && wake != null ? 'usual' : undefined} label={t('Usual night')} value={bed != null && wake != null ? `${fmtClock(bed % 24)} – ${fmtClock(wake)}` : '—'} sub={t('last two weeks')} />
-      </div>
       <div className="grid" style={{ marginBottom: 16 }}>
-        <div className="card c6">
+        <LastNight />
+        <div className="card c7">
           <div className="card-head">
-            <span className="card-title">{t('Hours a night')}</span>
+            <span className="card-title">{t('When you slept, last 30 nights')}</span>
+            <span className="spacer" />
+            <span className="card-sub">{t('Brighter bars reached your goal')}</span>
           </div>
           <div className="card-body">
-            <BarChart height={240} minTop={9} data={n30.map((n, i) => ({ label: date(n.day, { day: 'numeric' }), value: n.hours, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), now: i === n30.length - 1 }))} fmt={(v) => t('{h}h', { h: Math.round(v) })} tipFmt={(v) => (v == null ? t('Not logged') : hm(v))} refLine={a30 ? { value: a30, label: t('avg {time}', { time: hm(a30) }) } : undefined} />
-          </div>
-        </div>
-        <div data-tip="steady" className="card c6">
-          <div className="card-head">
-            <span className="card-title">{t('Bed and wake times')}</span>
-          </div>
-          <div className="card-body">
-            <SleepSchedule height={240} nights={n30} clock={fmtClock} />
+            <SleepSchedule height={240} nights={n30} clock={fmtClock} goal={goal} label={t('When you slept, last 30 nights')} />
           </div>
         </div>
       </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 16, marginBottom: 16 }}>
+        <Stat label={t('Average night')} value={a30 != null ? hm(a30) : '—'} sub={a7 != null ? t('{time} over the last 7', { time: hm(a7) }) : t('last 30 nights')} />
+        <Stat label={t('Average score')} value={score != null ? num(Math.round(score)) : '—'} sub={t('out of 100, last 30 nights')} />
+        <Stat tip={usual ? 'usual' : undefined} label={t('Usual night')} value={usual ? `${fmtClock(usual.bed)} – ${fmtClock(usual.wake)}` : '—'} sub={usual ? (usual.varies <= STEADY ? t('Steady: within about {n} min', { n: num(Math.max(5, Math.round(usual.varies / 5) * 5)) }) : t('Moves by about {time}', { time: minutes(Math.round(usual.varies / 5) * 5) })) : t('after 3 nights with times')} />
+        <button type="button" data-tip="goal" className="card card-pad hover-row" onClick={() => open({ kind: 'sleepPlan' })} style={{ textAlign: 'start', cursor: 'pointer' }}>
+          <div className="stat-label">{t('Your goal')}</div>
+          <div className="stat-value">{hm(goal)}</div>
+          <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>{t('Reached {n} of {total}', { n: num(logged.filter((n) => metGoal(n.hours, goal)).length), total: num(logged.length) })}{bed != null ? ` · ${t('in bed by {time}', { time: fmtClock(bed) })}` : ''}</div>
+        </button>
+      </div>
+      {noticed.length > 0 && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div className="card-head">
+            <span className="card-title">{t('What Orpit noticed')}</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${noticed.length}, minmax(0, 1fr))` }}>
+            {noticed.map((x) => (
+              <div key={x.id} style={{ padding: 16 }}>
+                <div style={{ fontWeight: 600, lineHeight: 1.45 }}>{x.title}</div>
+                <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>{x.detail}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="card">
         <div className="card-head">
           <span className="card-title">{t('Every night')}</span>
-          <span className="card-sub">{tn(list.length, '{n} night', '{n} nights')}</span>
+          <span className="card-sub">{tn(list.length, '{n} entry', '{n} entries')}</span>
         </div>
         <table className="t">
           <thead>
@@ -269,31 +354,31 @@ function Sleep() {
               <th>{t('Went to bed')}</th>
               <th>{t('Woke up')}</th>
               <th className="r">{t('Slept')}</th>
-              <th className="r">{t('Quality')}</th>
+              <th className="r">{t('Score')}</th>
+              <th>{t('Felt')}</th>
               <th>{t('Note')}</th>
             </tr>
           </thead>
           <tbody>
-            {list.slice(0, shown).map((n) => (
-              <tr key={n.id} className="click" onClick={() => open({ kind: 'night', night: n })}>
-                <td className="num">
-                  {date(n.ts, { weekday: 'short', month: 'short', day: 'numeric' })}
-                  {n.source && <span className="badge" style={{ marginInlineStart: 8 }}>{n.source}</span>}
-                </td>
-                <td className="muted num">{n.bedH != null ? fmtClock(n.bedH) : '—'}</td>
-                <td className="muted num">{n.wakeH != null ? fmtClock(n.wakeH) : '—'}</td>
-                <td className="r" style={{ fontWeight: 600 }}>{hm(n.hours)}</td>
-                <td className="r">
-                  <span className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
-                    <span className="bar" style={{ width: 60 }}>
-                      <span style={{ width: `${(n.quality / 10) * 100}%` }} />
-                    </span>
-                    <span className="num" style={{ width: 20 }}>{num(n.quality)}</span>
-                  </span>
-                </td>
-                <td className="muted truncate" style={{ maxWidth: 280 }}>{n.note || ''}</td>
-              </tr>
-            ))}
+            {list.slice(0, shown).map((n) => {
+              const sc = nightScore(s, n);
+              const feel = feelOf(n);
+              return (
+                <tr key={n.id} className="click" onClick={() => open({ kind: 'nightView', id: n.id })}>
+                  <td className="num">
+                    {date(n.ts, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {isNap(n) && <span className="badge" style={{ marginInlineStart: 8 }}>{t('Nap')}</span>}
+                    {n.source && <span className="badge" style={{ marginInlineStart: 8 }}>{sourceName(n.source)}</span>}
+                  </td>
+                  <td className="muted num">{n.bedH != null ? fmtClock(n.bedH) : '—'}</td>
+                  <td className="muted num">{n.wakeH != null ? fmtClock(n.wakeH) : '—'}</td>
+                  <td className="r" style={{ fontWeight: 600 }}>{hm(n.hours)}</td>
+                  <td className="r num">{sc ? num(sc.total) : '—'}</td>
+                  <td>{feel ? <span className="row" style={{ gap: 8 }}><MoodFace mood={FEEL_MOOD[feel]} size={20} paint={paint} /><span className="muted">{feelName(feel)}</span></span> : <span className="faint">—</span>}</td>
+                  <td dir="auto" className="muted truncate" style={{ maxWidth: 280 }}>{n.note || ''}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {list.length > shown && (
@@ -304,7 +389,7 @@ function Sleep() {
       </div>
       <div className="faint row" style={{ marginTop: 12, fontSize: 12, gap: 8 }}>
         <Icon name="info" size={14} />
-        {t('Nights from Health Connect come in through the phone app.')}
+        {t('Nights from Apple Health and Health Connect come in through the phone app.')}
       </div>
     </>
   );

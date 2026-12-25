@@ -20,6 +20,7 @@
 		E5C8AF197EAC1FB8084D03CE /* OrpitViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE82B0EF07B87F4B28E1370 /* OrpitViewController.swift */; };
 		07494F5FB1BCD6A3E891926D /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64320DD07CC98C59F2D450B7 /* SceneDelegate.swift */; };
 		25451E1D202840E980AEDFA9 /* SiriIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44EE7B3CF4E947F8D9042C7 /* SiriIntents.swift */; };
+		1D28053003BCF1434FF1F07A /* SleepWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCEC7639C7EB2A358B61808 /* SleepWatch.swift */; };
 		C2EA4C826DCB41C9C6E94AD9 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90CA5027942EFA6136A9815 /* WatchLink.swift */; };
 		37482A491AE95E14A51E2435 /* OrbitBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5489BA33B1E4CB0876B2ABAF /* OrbitBank.swift */; };
 		C984CA218A7000B9060C781D /* OrbitLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2442F50C17459989F2F08CF9 /* OrbitLive.swift */; };
@@ -41,7 +42,9 @@
 		FC016AEFEAB66F7A6CF9AF3A /* OrpitFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30387DEEA0F209E879A32E71 /* OrpitFocus.swift */; };
 		76BDDA3AB1329FEC0C4CF3CC /* OrpitFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30387DEEA0F209E879A32E71 /* OrpitFocus.swift */; };
 		66D04F94838301F75429C547 /* OrpitIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE384EE0153E49D260398C2 /* OrpitIntents.swift */; };
+		2D67190471AC43A0C0DAC5D5 /* OrpitSleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD138D1F295C209DDBDEE95 /* OrpitSleep.swift */; };
 		05096F620CA9A780614DB73E /* OrpitIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE384EE0153E49D260398C2 /* OrpitIntents.swift */; };
+		ED3B312BB76CD155411B960F /* OrpitSleep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD138D1F295C209DDBDEE95 /* OrpitSleep.swift */; };
 		BC2952BB615E3F00077BE557 /* OrpitLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FE9E91DA710E7202D08058 /* OrpitLinks.swift */; };
 		95052915A4534F1BD62EE812 /* OrpitLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FE9E91DA710E7202D08058 /* OrpitLinks.swift */; };
 		B97378A07CFD3A77046883FF /* OrpitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEDC503A6539A45E6DDD2BB /* OrpitStore.swift */; };
@@ -54,6 +57,7 @@
 		B1C83F191EC394C5740ABDF3 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = F9077DE6403EB09C75DDE0AA /* Localizable.strings */; };
 		75CE5169E54F55938FD56D00 /* HabitsLockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32C9E764D36FBECFB57A056 /* HabitsLockWidget.swift */; };
 		C104A8BFD93AEC3EB6B2CA10 /* MoneyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 819D247505992F7CFDC38059 /* MoneyWidget.swift */; };
+		ED9D3D2A406F0CB0112BA861 /* SleepWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E5AA96663C1A4B23EED261A /* SleepWidget.swift */; };
 		A5851A87479D5B6A58815C44 /* OrpitControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F87EFD40DF2A21ADD96B6B /* OrpitControls.swift */; };
 		9007EC35F4CD45D56AA4EF9B /* OrpitWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBC5FAF5C30CDA579A23DC9 /* OrpitWidgets.swift */; };
 		702CD7F1DE1023338E7C3E29 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 256C683EF0C4656F3589CF2A /* TodayWidget.swift */; };
@@ -126,6 +130,7 @@
 		BBE82B0EF07B87F4B28E1370 /* OrpitViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitViewController.swift; sourceTree = "<group>"; };
 		64320DD07CC98C59F2D450B7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		B44EE7B3CF4E947F8D9042C7 /* SiriIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntents.swift; sourceTree = "<group>"; };
+		8FCEC7639C7EB2A358B61808 /* SleepWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepWatch.swift; sourceTree = "<group>"; };
 		A90CA5027942EFA6136A9815 /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
 		5489BA33B1E4CB0876B2ABAF /* OrbitBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitBank.swift; sourceTree = "<group>"; };
 		2442F50C17459989F2F08CF9 /* OrbitLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitLive.swift; sourceTree = "<group>"; };
@@ -144,6 +149,7 @@
 		67DE74ED20CF10C09BB34D53 /* LiveWorkout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWorkout.swift; sourceTree = "<group>"; };
 		30387DEEA0F209E879A32E71 /* OrpitFocus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitFocus.swift; sourceTree = "<group>"; };
 		0EE384EE0153E49D260398C2 /* OrpitIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitIntents.swift; sourceTree = "<group>"; };
+		4CD138D1F295C209DDBDEE95 /* OrpitSleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitSleep.swift; sourceTree = "<group>"; };
 		92FE9E91DA710E7202D08058 /* OrpitLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitLinks.swift; sourceTree = "<group>"; };
 		BEEDC503A6539A45E6DDD2BB /* OrpitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitStore.swift; sourceTree = "<group>"; };
 		D246E9D060433D91827BF77B /* WatchTalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTalk.swift; sourceTree = "<group>"; };
@@ -151,6 +157,7 @@
 		77E15EF6172576D7701BD8CC /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A32C9E764D36FBECFB57A056 /* HabitsLockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsLockWidget.swift; sourceTree = "<group>"; };
 		819D247505992F7CFDC38059 /* MoneyWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyWidget.swift; sourceTree = "<group>"; };
+		6E5AA96663C1A4B23EED261A /* SleepWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepWidget.swift; sourceTree = "<group>"; };
 		51F87EFD40DF2A21ADD96B6B /* OrpitControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitControls.swift; sourceTree = "<group>"; };
 		ADBC5FAF5C30CDA579A23DC9 /* OrpitWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrpitWidgets.swift; sourceTree = "<group>"; };
 		256C683EF0C4656F3589CF2A /* TodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
@@ -233,6 +240,7 @@
 				BBE82B0EF07B87F4B28E1370 /* OrpitViewController.swift */,
 				64320DD07CC98C59F2D450B7 /* SceneDelegate.swift */,
 				B44EE7B3CF4E947F8D9042C7 /* SiriIntents.swift */,
+				8FCEC7639C7EB2A358B61808 /* SleepWatch.swift */,
 				A90CA5027942EFA6136A9815 /* WatchLink.swift */,
 				9E3EB6506C19335FD651764E /* Plugins */,
 				8243235250B93AB96AB4E347 /* AppShortcuts.strings */,
@@ -266,6 +274,7 @@
 				67DE74ED20CF10C09BB34D53 /* LiveWorkout.swift */,
 				30387DEEA0F209E879A32E71 /* OrpitFocus.swift */,
 				0EE384EE0153E49D260398C2 /* OrpitIntents.swift */,
+				4CD138D1F295C209DDBDEE95 /* OrpitSleep.swift */,
 				92FE9E91DA710E7202D08058 /* OrpitLinks.swift */,
 				BEEDC503A6539A45E6DDD2BB /* OrpitStore.swift */,
 				D246E9D060433D91827BF77B /* WatchTalk.swift */,
@@ -279,6 +288,7 @@
 			children = (
 				A32C9E764D36FBECFB57A056 /* HabitsLockWidget.swift */,
 				819D247505992F7CFDC38059 /* MoneyWidget.swift */,
+				6E5AA96663C1A4B23EED261A /* SleepWidget.swift */,
 				51F87EFD40DF2A21ADD96B6B /* OrpitControls.swift */,
 				ADBC5FAF5C30CDA579A23DC9 /* OrpitWidgets.swift */,
 				256C683EF0C4656F3589CF2A /* TodayWidget.swift */,
@@ -458,6 +468,7 @@
 				E5C8AF197EAC1FB8084D03CE /* OrpitViewController.swift in Sources */,
 				07494F5FB1BCD6A3E891926D /* SceneDelegate.swift in Sources */,
 				25451E1D202840E980AEDFA9 /* SiriIntents.swift in Sources */,
+				1D28053003BCF1434FF1F07A /* SleepWatch.swift in Sources */,
 				C2EA4C826DCB41C9C6E94AD9 /* WatchLink.swift in Sources */,
 				37482A491AE95E14A51E2435 /* OrbitBank.swift in Sources */,
 				C984CA218A7000B9060C781D /* OrbitLive.swift in Sources */,
@@ -472,6 +483,7 @@
 				1DEC18766F68FAAA8D4AB60F /* LiveWorkout.swift in Sources */,
 				FC016AEFEAB66F7A6CF9AF3A /* OrpitFocus.swift in Sources */,
 				66D04F94838301F75429C547 /* OrpitIntents.swift in Sources */,
+				2D67190471AC43A0C0DAC5D5 /* OrpitSleep.swift in Sources */,
 				BC2952BB615E3F00077BE557 /* OrpitLinks.swift in Sources */,
 				B97378A07CFD3A77046883FF /* OrpitStore.swift in Sources */,
 				3BA706DA59B4BC6543029A7C /* WatchTalk.swift in Sources */,
@@ -486,11 +498,13 @@
 				5EEB13A98F7FB40E6A1C2753 /* LiveWorkout.swift in Sources */,
 				76BDDA3AB1329FEC0C4CF3CC /* OrpitFocus.swift in Sources */,
 				05096F620CA9A780614DB73E /* OrpitIntents.swift in Sources */,
+				ED3B312BB76CD155411B960F /* OrpitSleep.swift in Sources */,
 				95052915A4534F1BD62EE812 /* OrpitLinks.swift in Sources */,
 				4AB049A05232C7E130AE2C74 /* OrpitStore.swift in Sources */,
 				8E3B806C22F185D0F5E46134 /* WatchTalk.swift in Sources */,
 				75CE5169E54F55938FD56D00 /* HabitsLockWidget.swift in Sources */,
 				C104A8BFD93AEC3EB6B2CA10 /* MoneyWidget.swift in Sources */,
+				ED9D3D2A406F0CB0112BA861 /* SleepWidget.swift in Sources */,
 				A5851A87479D5B6A58815C44 /* OrpitControls.swift in Sources */,
 				9007EC35F4CD45D56AA4EF9B /* OrpitWidgets.swift in Sources */,
 				702CD7F1DE1023338E7C3E29 /* TodayWidget.swift in Sources */,

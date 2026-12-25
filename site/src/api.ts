@@ -1,7 +1,7 @@
 // The website talks to the same server as the phone app, with the same sign-in
 // token, so someone already signed in on this browser stays signed in.
 
-import type { AppState, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
+import type { AppState, Night, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
 import { getLang } from './i18n';
 import { dayKey } from '@core/lib/format';
 import { serverError } from '@core/lib/serverError';
@@ -98,7 +98,7 @@ export interface Auth {
   state: AppState;
 }
 type Id = string;
-export type HabitBody = { name: string; color: string; target: string; days: string; why?: string | null; cue?: string | null; reminderTime?: string | null; paused?: boolean; archived?: boolean; goal?: number };
+export type HabitBody = { name: string; color: string; target: string; days: string; why?: string | null; cue?: string | null; reminderTime?: string | null; paused?: boolean; archived?: boolean; goal?: number; auto?: 'steps' | 'sleep' };
 export type TxnBody = { name: string; cat: string; amount: number; income: boolean; refund?: boolean; accId?: string | null; toAccId?: string | null; adjust?: boolean; note?: string | null; ts?: number };
 
 export interface AdminMetrics {
@@ -150,9 +150,9 @@ export const api = {
   addWCat: (b: { name: string; color: string }) => req('/categories', 'POST', b),
   editWCat: (id: Id, b: { name: string; color: string }) => req(`/categories/${id}`, 'PATCH', b),
   deleteWCat: (id: Id) => req(`/categories/${id}`, 'DELETE'),
-  addNight: (b: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note?: string | null; ts?: number }) => req('/nights', 'POST', b),
+  addNight: (b: Partial<Night> & { quick?: boolean }) => req('/nights', 'POST', b),
   deleteNight: (id: Id) => req(`/nights/${id}`, 'DELETE'),
-  editNight: (id: Id, b: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note?: string | null; ts?: number }) => req(`/nights/${id}`, 'PATCH', b),
+  editNight: (id: Id, b: Partial<Night>) => req(`/nights/${id}`, 'PATCH', b),
 
   // Money
   addTxn: (b: TxnBody) => req('/txns', 'POST', b),

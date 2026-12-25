@@ -163,12 +163,18 @@ object StepAlerts {
      */
     fun reportGoal(ctx: Context, day: String, steps: Long) {
         val p = prefs(ctx)
-        val base = p.getString("apiBase", "") ?: ""
         val token = p.getString("token", null) ?: return
-        if (!base.startsWith("https://")) return
+        val body = JSONObject().put("days", JSONArray().put(JSONObject().put("day", day).put("count", steps)))
+        // Not through: the app sends it again when it next opens.
+        post(p.getString("apiBase", "") ?: "", token, "/api/steps?lean=1", body)
+    }
+
+    /** One request to the account, as the signed-in person; whether it landed. Only ever over https. */
+    fun post(base: String, token: String, path: String, body: JSONObject): Boolean {
+        if (!base.startsWith("https://")) return false
         var c: HttpURLConnection? = null
-        try {
-            c = (URL("$base/api/steps?lean=1").openConnection() as HttpURLConnection).apply {
+        return try {
+            c = (URL("$base$path").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 20_000
                 readTimeout = 30_000
@@ -176,11 +182,10 @@ object StepAlerts {
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Authorization", "Bearer $token")
             }
-            val body = JSONObject().put("days", JSONArray().put(JSONObject().put("day", day).put("count", steps)))
             c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            c.responseCode
+            c.responseCode in 200..299
         } catch (e: Exception) {
-            // The app sends it again when it next opens.
+            false
         } finally {
             c?.disconnect()
         }

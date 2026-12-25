@@ -28,6 +28,8 @@ export type ShortcutTarget =
   | { kind: 'start' }
   // Something found in the phone's own search (lib/phone.ts).
   | { kind: 'item'; what: 'habit' | 'todo' | 'note' | 'txn'; id: string }
+  // Going to bed, or getting up (lib/bedtime.ts): a Shortcut, a tag by the bed, a widget.
+  | { kind: 'sleep'; what: 'bed' | 'awake' }
   // A step notification: today's steps.
   | { kind: 'steps' }
   // Back from Google's sign-in for Fitbit (server/src/fitbit.ts).
@@ -56,6 +58,8 @@ export function parseScreen(url: string | null | undefined): ShortcutScreen | nu
 export function parseTarget(url: string | null | undefined): ShortcutTarget | null {
   if (url && /^orbit:\/\/open\/steps\b/i.test(url.trim())) return { kind: 'steps' };
   if (url && /^orbit:\/\/start\/workout\b/i.test(url.trim())) return { kind: 'start' };
+  const night = url ? /^orbit:\/\/sleep\/(bed|awake)\b/i.exec(url.trim()) : null;
+  if (night) return { kind: 'sleep', what: night[1].toLowerCase() as 'bed' | 'awake' };
   const item = url ? /^orbit:\/\/item\/(habit|todo|note|txn)\/([^/?#]+)/i.exec(url.trim()) : null;
   if (item) {
     try {

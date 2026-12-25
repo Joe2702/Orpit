@@ -2,6 +2,7 @@ import express from 'express';
 import { query, one, tx } from './db.js';
 import { requireAuth } from './auth.js';
 import { wrapper } from './wrap.js';
+import { sleepWeek } from './sleep.js';
 
 // Accountability partners.
 //
@@ -259,15 +260,11 @@ async function cardFor(module: Module, userId: number, level: number): Promise<C
           { label: 'Time', value: `${Math.round((t?.mins ?? 0) / 60)}h ${(t?.mins ?? 0) % 60}m` },
         ];
       } else if (module === 'sleep') {
-        const t = await one<{ avg: number; q: number }>(
-          `SELECT COALESCE(avg(hours),0)::float8 AS avg, COALESCE(avg(quality),0)::float8 AS q
-           FROM nights WHERE user_id = $1 AND ts >= now() - interval '7 days'`,
-          [userId]
-        );
-        const h = t?.avg ?? 0;
+        const w = await sleepWeek(userId);
+        const min = Math.round(w.avg * 60);
         stats = [
-          { label: 'Average', value: `${Math.floor(h)}h ${Math.round((h % 1) * 60)}m` },
-          { label: 'Quality', value: `${(t?.q ?? 0).toFixed(1)} / 10` },
+          { label: 'Average', value: `${Math.floor(min / 60)}h ${min % 60}m` },
+          { label: 'Reached the goal', value: `${w.reached} of ${w.nights} nights` },
         ];
       } else {
         const t = await one<{ n: number }>(

@@ -138,6 +138,7 @@ export function owningTab(hist: NavEntry[], screen: string): string {
 export function deepStack(screen: string): NavEntry[] {
   if (ROOTS.includes(screen)) return [];
   const tab = { s: homeTab(screen), data: null };
+  if (screen === 'night') return [tab, { s: 'sleep', data: null }];
   return GYM_PAGES.includes(screen) ? [tab, { s: 'workouts', data: null }] : [tab];
 }
 
@@ -178,6 +179,7 @@ export function sectionOf(screen: string): string | null {
   if (['faddtx', 'wlive', 'wfinish', 'wlog'].includes(screen)) return null;
   if (screen === 'workouts' || GYM_PAGES.includes(screen)) return 'workouts';
   if (screen === 'todos' || screen === 'todolist') return 'todos';
+  if (screen === 'night') return 'sleep';
   if (['habits', 'sleep', 'counters'].includes(screen)) return screen;
   return homeTab(screen) === 'finances' ? 'finances' : null;
 }

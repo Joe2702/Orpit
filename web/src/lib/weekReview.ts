@@ -3,6 +3,7 @@ import { dayKey } from './format';
 import { addDays, startOfDay } from './period';
 import { isSpend } from './money';
 import { merchantKey, isGenericName } from './merchants';
+import { nightsOnly } from './nights';
 
 // A week, looked back on in a minute.
 //
@@ -74,7 +75,7 @@ export function summariseWeek(state: AppState, now: number = Date.now()): WeekSu
     if (planned >= 3 && did === planned && (!steady || planned > steady.planned)) steady = { name: h.name, planned };
   }
 
-  const nights = state.nights.filter((n) => inWeek(n.ts));
+  const nights = nightsOnly(state.nights).filter((n) => inWeek(n.ts));
   return {
     from,
     to,

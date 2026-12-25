@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import type { Account, AppState, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat } from '@core/types';
+import type { Account, AppState, Budget, Counter, FCat, Goal, Habit, Recurring, Todo, TodoList, Txn, WCat } from '@core/types';
 import { dueTs, firstDue } from '@core/lib/due';
-import { daysLabel, dayKey, fmtClock, hm, money, parseClock } from '@core/lib/format';
-import { sameNight } from '@core/lib/nights';
+import { daysLabel, dayKey, fmtClock, money, parseClock } from '@core/lib/format';
 import { accountBalance } from '@core/lib/ledger';
 import { derive, endOfToday } from '@core/lib/derive';
 import { savedTxnMessage } from '@core/lib/endings';
@@ -30,11 +29,6 @@ export const toLocalInput = (ts: number) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 export const fromLocalInput = (s: string) => (s ? new Date(s).getTime() : Date.now());
-const hhmm = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
-const fromHHMM = (s: string) => {
-  const [h, m] = s.split(':').map(Number);
-  return (h || 0) + (m || 0) / 60;
-};
 const positive = (s: string) => {
   const n = parseFloat(String(s).replace(/,/g, ''));
   return isFinite(n) && n > 0 ? n : null;
@@ -246,72 +240,7 @@ export function TxnForm({ txn, preset, onClose }: { txn?: Txn; preset?: { cat?: 
   );
 }
 
-/* ---------------- Sleep ---------------- */
-// Workouts have their own file (./WorkoutForm), loaded when it's opened: it brings the exercise library.
-
-export function NightForm({ night, onClose }: { night?: Night; onClose: () => void }) {
-  const s = useData();
-  const { busy, run } = useSave();
-  const remove = useRemove();
-  const [day, setDay] = useState(dayKey(night?.ts ?? Date.now()));
-  const [bed, setBed] = useState(hhmm(night?.bedH ?? 23));
-  const [wake, setWake] = useState(hhmm(night?.wakeH ?? 7));
-  const [quality, setQuality] = useState(night?.quality ?? 7);
-  const [note, setNote] = useState(night?.note || '');
-  const unsaved = useUnsaved([day, bed, wake, quality, note]);
-  const bedH = fromHHMM(bed);
-  const wakeH = fromHHMM(wake);
-  const hours = (((wakeH - bedH) % 24) + 24) % 24;
-  const ts = new Date(`${day}T${wake || '07:00'}`).getTime();
-  // Logged already (by hand, or by the health app): the server puts that one
-  // right instead of counting the night twice.
-  const logged = night ? undefined : sameNight(s.nights, ts);
-  const save = () => {
-    const body = { hours: Math.round(hours * 100) / 100, quality, bedH, wakeH, note: note.trim() || null, ts };
-    // One change to the same night: it keeps where it came from, and a failed
-    // save leaves it exactly as it was.
-    if (night) run(() => api.editNight(night.id, body), t('Saved'), onClose);
-    else run(() => api.addNight(body), t('Sleep logged'), onClose);
-  };
-  return (
-    <Dialog
-      title={night ? t('Edit night') : t('Log sleep')}
-      onClose={onClose}
-      unsaved={unsaved}
-      onSubmit={save}
-      footer={<FormFoot onCancel={onClose} busy={busy} saveLabel={night ? t('Save') : t('Log sleep')} left={night && <DeleteBtn onClick={() => remove(t('this night'), () => api.deleteNight(night.id), onClose, (st) => ({ ...st, nights: st.nights.filter((x) => x.id !== night.id) }))} />} />}
-    >
-      <div className="form-grid">
-        <Field label={t('The morning you woke up')} full>
-          <input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-        </Field>
-        <Field label={t('Went to bed')}>
-          <input className="input" type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
-        </Field>
-        <Field label={t('Woke up')}>
-          <input className="input" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
-        </Field>
-        <div className="full card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg-2)' }}>
-          <Icon name="sleep" size={18} style={{ color: 'var(--area-sleep)' }} />
-          <span className="muted">{t('Time asleep')}</span>
-          <span className="spacer" />
-          <b className="num" style={{ fontSize: 16 }}>{t('{h}h {m}m', { h: Math.floor(hours), m: String(Math.round((hours % 1) * 60)).padStart(2, '0') })}</b>
-        </div>
-        <Field label={t('How well did you sleep? {q}/10', { q: quality })} full>
-          <input type="range" min={1} max={10} value={quality} onChange={(e) => setQuality(Number(e.target.value))} style={{ accentColor: 'var(--accent)', width: '100%' }} />
-        </Field>
-        <Field label={t('Note')} full>
-          <textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
-        {logged && (
-          <div className="full muted" role="status" style={{ fontSize: 14 }}>
-            {t('You already logged {duration} for this night. Saving replaces it.', { duration: hm(logged.hours) })}
-          </div>
-        )}
-      </div>
-    </Dialog>
-  );
-}
+// Workouts and sleep have their own files (./WorkoutForm, ./sleep).
 
 export function WCatForm({ cat, onClose }: { cat?: WCat; onClose: () => void }) {
   const { busy, run } = useSave();

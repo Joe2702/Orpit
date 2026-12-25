@@ -3,6 +3,8 @@
      widget has before Orpit writes its data. Everything else comes from the
      app in the person's language. -->
 <resources>
+    <string name="shortcut_night_short">تصبح على خير</string>
+    <string name="shortcut_night_long">تصبح على خير، سأنام الآن</string>
     <string name="w_today">اليوم</string>
     <string name="w_habits">العادات</string>
     <string name="w_steps">الخطوات</string>

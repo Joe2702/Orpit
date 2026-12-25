@@ -54,8 +54,9 @@ public class OrbitWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
         let ok = OrpitStore.writeData(json)
         if ok {
             lastData = json
-            WidgetCenter.shared.reloadAllTimelines()
+            OrpitSleep.changed()
             WatchLink.shared.tell()
+            SleepWatch.shared.refresh()
             // Siri learns the habits' names for "Check off Read in Orpit".
             OrpitShortcuts.updateAppShortcutParameters()
         }
@@ -75,8 +76,9 @@ public class OrbitWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func clear(_ call: CAPPluginCall) {
         OrpitStore.clear()
         lastData = nil
-        WidgetCenter.shared.reloadAllTimelines()
+        OrpitSleep.changed()
         WatchLink.shared.tell()
+        SleepWatch.shared.refresh()
         call.resolve()
     }
 }

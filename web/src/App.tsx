@@ -10,6 +10,7 @@ import { api, API_BASE } from './api';
 import { Home } from './screens/Home';
 import { Habits } from './screens/Habits';
 import { Sleep } from './screens/Sleep';
+import { NightPage } from './screens/Night';
 import { Finances } from './screens/Finances';
 import { HomeEmpty, HabitsEmpty, SleepEmpty, FinancesEmpty } from './screens/Empty';
 import { SyncStatus } from './SyncStatus';
@@ -24,13 +25,15 @@ import { Glyph } from './lib/appIcons';
 import { LockScreen } from './LockScreen';
 import { lockSupported, lockEnabled, RELOCK_AFTER } from './lib/appLock';
 import { SleepSheet } from './sheets/SleepSheet';
+import { SleepPlanSheet } from './sheets/SleepPlanSheet';
 import { ExpenseSheet } from './sheets/ExpenseSheet';
 import { HabitSheet } from './sheets/HabitSheet';
 import { EditSheet } from './sheets/EditSheet';
-import { syncReminders, scheduleExtras, listenForNotificationActions, snoozeDaily, cancelBriefs } from './lib/notify';
+import { syncReminders, scheduleExtras, listenForNotificationActions, scheduleSleep, snoozeDaily, cancelBriefs, type AskedNight } from './lib/notify';
 import { OrbitMark } from './OrbitMark';
 import { Wordmark } from './Wordmark';
-import { syncDue, syncHealth } from './lib/health';
+import { syncDue, syncHealth, useHealthOn } from './lib/health';
+import { configureSleepWatch, takePhoneNights, usePhoneSleep } from './lib/phoneSleep';
 import { configureStepAlerts, milestoneToast, reportSteps, stepPrefs, stepsDue, stepsHabit, syncSteps } from './lib/steps';
 import { skinOf, loadSkinFonts, lastSkin, SKIN_KEY } from './lib/skins';
 import { ROOTS, backStep, tipsBack, tourBack, sectionOf } from './lib/nav';
@@ -44,7 +47,10 @@ import { reducedMotion } from './Motion';
 import { connectivity, subscribe as subscribeConnectivity, OfflineQueuedError } from './lib/offline';
 import { listenForShortcuts, type ShortcutTarget } from './lib/shortcuts';
 import { coverOf, paintBars } from './lib/systemBars';
-import { dayKey } from './lib/format';
+import { dayKey, hm } from './lib/format';
+import { askMornings, bedtimeOf, lastNight, nightLine, nightsOnly, sameNight, sleepPrefs, windDownAt } from './lib/nights';
+import { setSleeping, SHORTEST, sleepingSince, sleptBetween, useSleepingSince } from './lib/bedtime';
+import { useSleepActions } from './lib/sleepActions';
 import { updateWidget } from './lib/widget';
 import { followFocus, syncPhone } from './lib/phone';
 import { ackNativeQueue, applyWidgetQueue, onNativeQueue, takeNativeQueue, type Step } from './lib/widgetQueue';
@@ -221,7 +227,7 @@ const PartnerReportSheet = lazy(loadFresh(() => LOAD.PartnerReportSheet().then((
 
 // Screens that keep the tab bar: the tabs and what's pushed under them. The
 // rest (forms, sign-in, the intro) take the whole screen.
-const APP_SCREENS = ['home', 'workouts', 'wsession', 'wroutines', 'wroutine', 'wexercises', 'wexercise', 'whistory', 'wrecords', 'wmuscles', 'wbody', 'wplans', 'wtools', 'wsettings', 'habits', 'sleep', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
+const APP_SCREENS = ['home', 'workouts', 'wsession', 'wroutines', 'wroutine', 'wexercises', 'wexercise', 'whistory', 'wrecords', 'wmuscles', 'wbody', 'wplans', 'wtools', 'wsettings', 'habits', 'sleep', 'night', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
 
 function CurrentScreen() {
   const { screen, emptyMode } = useStore();
@@ -286,6 +292,8 @@ function CurrentScreen() {
       return emptyMode ? <HabitsEmpty /> : <Habits />;
     case 'sleep':
       return emptyMode ? <SleepEmpty /> : <Sleep />;
+    case 'night':
+      return <NightPage />;
     case 'finances':
       return emptyMode ? <FinancesEmpty /> : <Finances />;
     case 'analytics':
@@ -381,6 +389,8 @@ function SheetBody() {
       return <GymMenu />;
     case 'sleep':
       return <SleepSheet />;
+    case 'sleepPlan':
+      return <SleepPlanSheet />;
     case 'expense':
       return <ExpenseSheet />;
     case 'habit':
@@ -911,15 +921,38 @@ export function App() {
   const billsKey = state ? state.recurring.map((r) => `${r.id}:${r.nextTs}:${r.income}`).join(',') : '';
   useEffect(() => {
     if (remOn && state) {
-      // Usual bedtime from the last 14 logged nights.
-      const recent = state.nights.filter((n) => n.bedH != null).slice(0, 14);
-      const bedHour = recent.length
-        ? recent.reduce((a, n) => a + (n.bedH! < 12 ? n.bedH! + 24 : n.bedH!), 0) / recent.length
-        : null;
-      scheduleExtras(state.habits, state.recurring, { on: !!state.profile.windDown, bedHour });
+      scheduleExtras(state.habits, state.recurring);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remOn, habitsKey, billsKey, state?.profile.windDown]);
+  }, [remOn, habitsKey, billsKey]);
+
+  // Winding down before bed, and the morning question. Their own switches, and
+  // their own bedtime: a night logged, a goal or a bedtime changed writes them
+  // again (lib/nights.ts says when).
+  // A phone that notices sleep says how it went itself, so it doesn't ask.
+  const phoneSleep = usePhoneSleep().on;
+  const sleepPlanKey = React.useMemo(() => {
+    if (!state || !enabled(state, 'sleep')) return JSON.stringify({ wind: null, asks: [] });
+    const bed = bedtimeOf(state);
+    const { lead } = sleepPrefs(state);
+    return JSON.stringify({ wind: state.profile.windDown && bed != null ? { ...windDownAt(bed, lead), lead } : null, asks: phoneSleep ? [] : askMornings(state) });
+  }, [state, phoneSleep]);
+  useEffect(() => {
+    if (ready) void scheduleSleep(authed ? JSON.parse(sleepPlanKey) : { wind: null, asks: [] });
+  }, [ready, authed, sleepPlanKey]);
+  // What Android looks for with Orpit closed (lib/phoneSleep.ts).
+  const healthOn = useHealthOn();
+  useEffect(() => {
+    if (ready) configureSleepWatch(authed && state && enabled(state, 'sleep') ? state : null, JSON.parse(sleepPlanKey).asks);
+  }, [ready, authed, !!state, sleepPlanKey, phoneSleep, healthOn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Said good night, and the night has come in some other way (the watch, the
+  // form): they're up.
+  const sleepActs = useSleepActions();
+  const sleeping = useSleepingSince();
+  useEffect(() => {
+    if (sleeping != null && state && nightsOnly(state.nights).some((n) => n.ts > sleeping + SHORTEST)) setSleeping(null);
+  }, [sleeping, state?.nights]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The morning brief is gone: its notifications, written up to two weeks
   // ahead by an older Orpit, are taken back so none fires after the update.
@@ -1075,10 +1108,11 @@ export function App() {
   // when the activity refreshes the widget on its way to the background.
   useEffect(() => {
     updateWidget(state);
+    // `sleeping`: the Sleep widget counts from good night.
     // The app icon's choices and the phone's search, once a run of changes is over.
     const id = setTimeout(() => syncPhone(state), 1500);
     return () => clearTimeout(id);
-  }, [state, hiddenNow]);
+  }, [state, hiddenNow, sleeping, healthOn]); // `healthOn`: whether the phone listens for nights
 
   // ---- Bank messages ----
   // Read the phone's inbox on launch, on every return to the foreground, and
@@ -1191,6 +1225,28 @@ export function App() {
   // nothing: the next open tries again, and the health app screen in Profile
   // shows when it last worked.
   const healthBusy = useRef(false);
+  const readHealth = useRef(async (_wanted?: boolean) => {});
+  readHealth.current = async (wanted = false) => {
+    const cur = liveState.current;
+    if (!cur || healthBusy.current) return;
+    healthBusy.current = true;
+    try {
+      const noticed = await takePhoneNights();
+      if (noticed) applyState(noticed.state);
+      const read = syncDue() || wanted ? await syncHealth(noticed?.state ?? cur) : null;
+      const r = read ? { ...read, nights: read.nights + (noticed?.nights ?? 0) } : noticed && { ...noticed, workouts: 0 };
+      if (!r || !(r.nights || r.workouts)) return;
+      applyState(r.state);
+      // Last night just in: say how it went, not only that it came.
+      const last = lastNight(r.state);
+      if (last && last.source && last.hours !== lastNight(cur)?.hours) showToast(t('Last night: {line}', { line: nightLine(r.state, last) }));
+      else showToast(t('Imported {what}', { what: [r.nights ? tn(r.nights, 'one night', '{n} nights') : '', r.workouts ? tn(r.workouts, 'one workout', '{n} workouts') : ''].filter(Boolean).join(' · ') }));
+    } catch {
+      /* the next open tries again */
+    } finally {
+      healthBusy.current = false;
+    }
+  };
   const stepsBusy = useRef(false);
   const fitbitBusy = useRef(false);
   useEffect(() => {
@@ -1236,19 +1292,7 @@ export function App() {
             fitbitBusy.current = false;
           });
       }
-      if (healthBusy.current || !syncDue()) return;
-      healthBusy.current = true;
-      syncHealth(cur)
-        .then((r) => {
-          if (r && (r.nights || r.workouts)) {
-            applyState(r.state);
-            showToast(t('Imported {what}', { what: [r.nights ? tn(r.nights, 'one night', '{n} nights') : '', r.workouts ? tn(r.workouts, 'one workout', '{n} workouts') : ''].filter(Boolean).join(' · ') }));
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          healthBusy.current = false;
-        });
+      void readHealth.current();
     };
     const first = setTimeout(run, 2500);
     document.addEventListener('visibilitychange', run);
@@ -1273,9 +1317,21 @@ export function App() {
   // making the effect depend on every state change.
   const liveState = useRef(state);
   liveState.current = state;
+  // The morning question answered on the notification. The app may only be
+  // starting, so the answer waits for the account.
+  const [asked, setAsked] = useState<AskedNight | 'change' | null>(null);
+  useEffect(() => {
+    if (!asked || !ready || !authed || !state) return;
+    setAsked(null);
+    jump('sleep');
+    if (asked === 'change') open('sleep');
+    else if (!sameNight(state.nights, asked.ts)) void sleepActs.log(asked, { quick: true });
+  }, [asked, ready, authed, !!state]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     return listenForNotificationActions({
       onSnooze: () => snoozeDaily(),
+      onSlept: setAsked,
+      onChangeSleep: () => setAsked('change'),
       // Under its own tab: the bill reminder opens Recurring with Money behind it.
       onOpen: (screen) => jump(screen as Parameters<typeof jump>[0]),
       onDone: (habitId) => {
@@ -1362,6 +1418,25 @@ export function App() {
           await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(entry, opId).then(seen));
         }
         notePay(payment);
+      } else if (step.do === 'health') {
+        if (!cur) throw new Error('No state');
+        await readHealth.current(true);
+      } else if (step.do === 'bed') {
+        setSleeping(step.at);
+      } else if (step.do === 'wake') {
+        const since = sleepingSince(step.at);
+        const slept = since == null ? null : sleptBetween(since, step.at);
+        const upNow = () => sleepingSince() === since && setSleeping(null);
+        if (!slept) return void upNow();
+        const body = { ...slept, asleep: false, note: null, quality: 0, rated: false };
+        try {
+          await mutateOpt((s) => (sameNight(s.nights, body.ts, body.nap) ? s : { ...s, nights: [...s.nights, { id: `tmp_${body.ts}`, ...body }] }), () => api.addNight(body, opId).then(seen));
+        } catch (e) {
+          if (e instanceof OfflineQueuedError) upNow();
+          throw e;
+        }
+        upNow();
+        showToast(t('Good morning. {time} logged.', { time: hm(slept.hours) }));
       } else {
         let listId = step.listId ?? madeList;
         if (!listId) {
@@ -1394,7 +1469,7 @@ export function App() {
       })
         .then((changed) => {
           // Ticks were seen being made; entries said to Siri weren't.
-          const added = changed.filter((x) => x.do !== 'toggle').length;
+          const added = changed.filter((x) => !['toggle', 'bed', 'wake', 'health'].includes(x.do)).length;
           if (added) showToast(tn(added, 'Added {n} entry from Siri and Shortcuts', 'Added {n} entries from Siri and Shortcuts'));
         })
         .catch(() => {})
@@ -1509,6 +1584,14 @@ export function App() {
     if (shortcut.kind === 'steps') {
       go('home');
       open('steps');
+      return;
+    }
+    if (shortcut.kind === 'sleep') {
+      jump('sleep');
+      if (shortcut.what === 'bed') sleepActs.goodNight();
+      // No good night to count from: the form, at their usual times.
+      else if (sleepingSince() == null) open('sleep');
+      else sleepActs.awake();
       return;
     }
     if (shortcut.kind === 'fitbit') {

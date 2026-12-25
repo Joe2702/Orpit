@@ -17,6 +17,7 @@ import { TEXT_CHOICES, choiceIndex, lastPhoneScale, percent, phoneScale } from '
 import { IconChevron } from '../icons';
 import { useSkin } from '../HabitCheck';
 import { deviceTimezone } from '../lib/push';
+import { sleepPrefs } from '../lib/nights';
 import { enableReminders, disableReminders, updateReminderTime, sendTestNotification, diagnose, requestExactAlarms, isNative, notificationsAllowed, ensureNotificationPermission, type NotifyDiagnostics } from '../lib/notify';
 import { Glyph } from '../lib/appIcons';
 import { buzz } from '../lib/haptics';
@@ -32,7 +33,7 @@ import {
   type SmsDiag,
   type SmsDiagEntry,
 } from '../lib/smsSync';
-import { getDigits, getLang, langPref, setDigits, setLangPref, t, tk, tn } from '../i18n';
+import { num, getDigits, getLang, langPref, setDigits, setLangPref, t, tk, tn } from '../i18n';
 
 export const MODULE_OPTS = [
   { key: 'habits', label: t('Habits'), icon: 'sprout' as const, color: 'area-habits' },
@@ -645,15 +646,17 @@ export function Settings() {
         )}
         <PrefRow
           iconKey="indigo"
-          title={t('Wind-down nudge')}
-          sub={t('30 min before your usual bedtime')}
+          title={t('Wind-down reminder')}
+          sub={t('{n} min before bed. Set your bedtime in Sleep', { n: num(sleepPrefs(state!).lead) })}
           on={profile.windDown}
-          onToggle={() =>
+          onToggle={async () => {
+            // Its own switch now, so it asks the phone itself.
+            if (!profile.windDown && isNative() && !(await ensureNotificationPermission())) return showToast(t('Allow notifications for Orpit in your phone’s settings first'));
             mutateOpt(
               (st) => ({ ...st, profile: { ...st.profile, windDown: !profile.windDown } }),
               () => api.updateMe({ windDown: !profile.windDown })
-            )
-          }
+            );
+          }}
           icon={
             <svg width="19" height="19" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }} aria-hidden>
               <path d="M16 10.5A6.5 6.5 0 1 1 7.5 2a5 5 0 0 0 8.5 8.5Z" />

@@ -1,5 +1,6 @@
 import { readSections } from './sections.js';
 import { query, one } from './db.js';
+import { NAP_SQL } from './sleepRules.js';
 
 const TS = (col: string) => `(EXTRACT(EPOCH FROM ${col}) * 1000)::float8 AS ts`;
 
@@ -26,7 +27,7 @@ export async function buildState(userId: number) {
             reminder_time AS "reminderTime", reminder_tz AS "reminderTz",
             claimed_badges AS "claimedBadgesRaw", intro_done AS "introDone", tour_phone AS "tourPhone", tour_desk AS "tourDesk",
             tips_seen AS "tipsSeen", tips_on AS "tipsOn",
-            accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage", fitness,
+            accent, skin, day_sections AS "sectionsRaw", section_lock AS "sectionLock", modules AS "modulesRaw", text_scale AS "textScale", wind_down AS "windDown", share_usage AS "shareUsage", fitness, sleep,
             email_verified AS "emailVerified",
             (password_hash IS NOT NULL) AS "hasPassword",
             (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt"
@@ -174,7 +175,12 @@ export async function buildState(userId: number) {
   );
 
   const nightsQ = query(
-    `SELECT id::text, hours, quality, bed_h AS "bedH", wake_h AS "wakeH", note, source,
+    // The order a night's stages came in is a page of numbers, and only a
+    // night opened to look at draws it: the last month's travel, older ones
+    // keep their totals.
+    `SELECT id::text, hours, quality, bed_h AS "bedH", wake_h AS "wakeH", note, source, ext_id AS "extId",
+            ${NAP_SQL} AS nap, COALESCE(asleep, source IS NOT NULL) AS asleep, COALESCE(rated, source IS NULL) AS rated,
+            CASE WHEN ts > now() - interval '30 days' THEN stages ELSE stages - 'segs' END AS stages,
             ${TS('ts')}
      FROM nights WHERE user_id = $1 AND ts > now() - interval '400 days' ORDER BY ts DESC`,
     [userId]
@@ -209,7 +215,7 @@ export async function buildState(userId: number) {
   const archiveRowQ = one<Record<string, any>>(
     `SELECT
        (SELECT count(*) FROM workouts   WHERE user_id = $1 AND ts <= now() - interval '400 days')::int AS workouts,
-       (SELECT count(*) FROM nights     WHERE user_id = $1 AND ts <= now() - interval '400 days')::int AS nights,
+       (SELECT count(*) FROM nights     WHERE user_id = $1 AND ts <= now() - interval '400 days' AND NOT ${NAP_SQL})::int AS nights,
        (SELECT count(*) FROM txns       WHERE user_id = $1 AND ts <= now() - interval '400 days')::int AS txns,
        (SELECT count(*) FROM count_logs WHERE user_id = $1 AND ts <= now() - interval '400 days')::int AS "countLogs",
        (SELECT count(*) FROM habit_checkins WHERE user_id = $1 AND day <= (now() - interval '400 days')::date)::int AS checkins,

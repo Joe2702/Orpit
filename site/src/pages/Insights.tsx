@@ -4,6 +4,7 @@ import { useData } from '../store';
 import { enabled } from '@core/lib/modules';
 import type { Area } from '@core/lib/areas';
 import { period, type Bucket } from '@core/lib/period';
+import { nightsOnly, sleepGoal } from '@core/lib/nights';
 import { buildInsights } from '@core/lib/insights';
 import { dayKey, hm, minutes, money0, moneyShort } from '@core/lib/format';
 import { isSpend } from '@core/lib/money';
@@ -35,7 +36,7 @@ function measure(s: AppState, from: number, to: number): Totals {
         planned++;
         if (done.has(`${h.id}|${dayKey(d)}`)) hit++;
       }
-  const nights = s.nights.filter((n) => n.ts >= from && n.ts < to);
+  const nights = nightsOnly(s.nights).filter((n) => n.ts >= from && n.ts < to);
   return {
     habits: planned ? hit / planned : null,
     training: s.workouts.filter((w) => w.ts >= from && w.ts < to).reduce((a, w) => a + w.dur, 0),
@@ -70,7 +71,7 @@ export function Insights() {
   if (on('habits'))
     cards.push({ key: 'h', area: 'habits', title: t('Habits done'), value: cur.habits == null ? '—' : `${Math.round(cur.habits * 100)}%`, delta: cur.habits != null && before.habits ? change(cur.habits, before.habits) : null, body: chart((m) => (m.habits == null ? null : Math.round(m.habits * 100)), (v) => `${Math.round(v)}%`, (v) => (v == null ? t('Nothing planned') : `${v}%`), { minTop: 100 }) });
   if (on('workouts')) cards.push({ key: 'w', area: 'workouts', title: t('Workouts'), value: minutes(cur.training), delta: change(cur.training, before.training), body: chart((m) => m.training, (v) => `${Math.round(v)}`, (v) => minutes(v || 0)) });
-  if (on('sleep')) cards.push({ key: 's', area: 'sleep', title: t('Sleep a night'), value: cur.sleep == null ? '—' : hm(cur.sleep), delta: cur.sleep != null && before.sleep ? change(cur.sleep, before.sleep) : null, body: chart((m) => m.sleep, (v) => t('{h}h', { h: Math.round(v) }), (v) => (v == null ? t('Not logged') : hm(v)), { minTop: 8 }) });
+  if (on('sleep')) cards.push({ key: 's', area: 'sleep', title: t('Sleep a night'), value: cur.sleep == null ? '—' : hm(cur.sleep), delta: cur.sleep != null && before.sleep ? change(cur.sleep, before.sleep) : null, body: chart((m) => m.sleep, (v) => t('{h}h', { h: Math.round(v) }), (v) => (v == null ? t('Not logged') : hm(v)), { minTop: sleepGoal(s) }) });
   if (on('finances')) cards.push({ key: 'm', area: 'money', title: t('Spent'), value: money0(cur.spent), delta: change(cur.spent, before.spent), good: false, body: chart((m) => m.spent, moneyShort, (v) => money0(v || 0)) });
 
   return (

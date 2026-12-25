@@ -1,15 +1,16 @@
 import React from 'react';
 import { num, t, tData } from './i18n';
+import { hm } from './lib/format';
+import { Glyph } from './lib/appIcons';
 import { Pressable } from './ui';
 
 /**
- * The Steps habit in Home's list for today. Orpit ticks it itself, so instead
- * of a checkbox it shows how far along the day is: the circle fills as the
- * steps add up and turns into the tick when the goal is reached. Tapping opens
- * today's steps.
+ * A habit Orpit ticks itself (Steps, Sleep), in Home's list for today. Instead
+ * of a checkbox it shows how far along the goal is: the circle fills and turns
+ * into the tick when it's reached. Tapping opens what it's counted from.
  */
-export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: boolean; total: number; goal: number; count: number; onOpen: () => void }) {
-  const pct = Math.min(1, goal ? count / goal : 0);
+function AutoHabitRow({ name, label, line, icon, done, total, share, onOpen }: { name: string; label: string; line: string; icon: (color: string) => React.ReactNode; done: boolean; total: number; share: number; onOpen: () => void }) {
+  const pct = Math.min(1, Math.max(0, share));
   const S = 26;
   const W = 2.5;
   const R = (S - W) / 2;
@@ -17,7 +18,7 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
   return (
     <Pressable block
       onClick={onOpen}
-      aria-label={t('Steps: {n} of {goal}', { n: num(count), goal: num(goal) })}
+      aria-label={label}
       style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}
     >
       <div style={{ position: 'relative', width: S, height: S, flex: 'none' }}>
@@ -33,10 +34,10 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
             />
           )}
         </svg>
-        {/* Footprints in the middle, so a part-filled circle reads as steps and not as loading. */}
+        {/* What it counts in the middle, so a part-filled circle doesn't read as loading. */}
         {!done && (
           <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <StepsIcon size={12} color={pct > 0 ? 'var(--indigo)' : 'var(--text3)'} />
+            {icon(pct > 0 ? 'var(--indigo)' : 'var(--text3)')}
           </span>
         )}
         {done && (
@@ -46,9 +47,9 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
         )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: done ? 'var(--text3)' : 'var(--text)', transition: 'color .2s' }}>{tData('Steps')}</div>
+        <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: done ? 'var(--text3)' : 'var(--text)', transition: 'color .2s' }}>{name}</div>
         <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 2, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {t('{n} of {goal} steps', { n: num(count), goal: num(goal) })}
+          {line}
         </div>
         {/* How far along the goal, under the count: the bar most of the row is about. */}
         {!done && (
@@ -59,6 +60,38 @@ export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: bool
       </div>
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text3)', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{total}</div>
     </Pressable>
+  );
+}
+
+export function StepsHabitRow({ done, total, goal, count, onOpen }: { done: boolean; total: number; goal: number; count: number; onOpen: () => void }) {
+  return (
+    <AutoHabitRow
+      name={tData('Steps')}
+      label={t('Steps: {n} of {goal}', { n: num(count), goal: num(goal) })}
+      line={t('{n} of {goal} steps', { n: num(count), goal: num(goal) })}
+      icon={(c) => <StepsIcon size={12} color={c} />}
+      done={done}
+      total={total}
+      share={goal ? count / goal : 0}
+      onOpen={onOpen}
+    />
+  );
+}
+
+/** Last night against the goal; `hours` is null until it's logged. */
+export function SleepHabitRow({ done, total, goal, hours, onOpen }: { done: boolean; total: number; goal: number; hours: number | null; onOpen: () => void }) {
+  const line = hours == null ? t('Ticks itself once last night is in') : t('{time} of {goal}', { time: hm(hours), goal: hm(goal) });
+  return (
+    <AutoHabitRow
+      name={tData('Sleep')}
+      label={`${tData('Sleep')}. ${line}`}
+      line={line}
+      icon={(c) => <Glyph name="moon" size={12} color={c} />}
+      done={done}
+      total={total}
+      share={hours == null ? 0 : hours / goal}
+      onOpen={onOpen}
+    />
   );
 }
 

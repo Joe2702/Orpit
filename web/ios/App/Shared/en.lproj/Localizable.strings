@@ -48,7 +48,7 @@
 
 /* Focus */
 "Hide sections" = "Hide sections";
-"Hides the parts of Orpit you choose while this Focus is on." = "Hides the parts of Orpit you choose while this Focus is on.";
+"Hides the parts of Orpit you choose while this Focus is on, and can log your sleep with it." = "Hides the parts of Orpit you choose while this Focus is on, and can log your sleep with it.";
 "Hide Money" = "Hide Money";
 "Hide Habits" = "Hide Habits";
 "Hide Workouts" = "Hide Workouts";
@@ -69,3 +69,18 @@
 "Merchant" = "Merchant";
 "Card" = "Card";
 "Add Apple Pay payment ${amount}" = "Add Apple Pay payment ${amount}";
+
+/* Sleep */
+"Good night" = "Good night";
+"I’m awake" = "I’m awake";
+"Awake" = "Awake";
+"Asleep" = "Asleep";
+"Starts your night. Say I’m awake when you get up, and Orpit logs it." = "Starts your night. Say I’m awake when you get up, and Orpit logs it.";
+"Ends the night you started with Good night, and logs it." = "Ends the night you started with Good night, and logs it.";
+"Good night. Tell Orpit you’re awake when you get up." = "Good night. Tell Orpit you’re awake when you get up.";
+"You didn’t say good night, so there’s no night to end. Open Orpit to log it." = "You didn’t say good night, so there’s no night to end. Open Orpit to log it.";
+"That was too short to log." = "That was too short to log.";
+"Good morning. That was %@ in bed." = "Good morning. That was %@ in bed.";
+"Last night, tonight’s bedtime, and one tap for good night." = "Last night, tonight’s bedtime, and one tap for good night.";
+"Turn it on when you go to bed and off when you’re up." = "Turn it on when you go to bed and off when you’re up.";
+"Log my sleep" = "Log my sleep";

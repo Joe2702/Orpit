@@ -57,7 +57,7 @@ export function useItemMenus() {
       del(() => entry.remove('txn', x)),
     ],
     workout: (w: Workout): HoldItem[] => [edit(() => go('wlog', { edit: w.id })), copy(() => entry.duplicate('workout', w)), del(() => entry.remove('workout', w))],
-    night: (n: Night): HoldItem[] => [edit(() => open('edit', { kind: 'sleep', item: n })), copy(() => entry.duplicate('sleep', n)), del(() => entry.remove('sleep', n))],
+    night: (n: Night): HoldItem[] => [edit(() => open('sleep', { night: n })), del(() => entry.remove('sleep', n))],
     todo: (x: Todo, onOpen: () => void): HoldItem[] => [
       x.doneTs == null ? { label: t('Mark as done'), icon: 'done', run: () => todos.toggle(x) } : { label: t('Mark as not done'), icon: 'undo', run: () => todos.toggle(x) },
       edit(onOpen),
@@ -72,7 +72,7 @@ export function useItemMenus() {
       if (h.locked) return [days];
       const form = { name: tData(h.name), color: h.color, target: h.target, days: h.days, why: h.why, cue: h.cue, reminderTime: h.reminderTime, slot: h.slot };
       return [
-        edit(() => (h.auto === 'steps' ? open('steps') : open('habit', { ...form, id: h.id, name: h.name, paused: h.paused }))),
+        edit(() => (h.auto === 'steps' ? open('steps') : h.auto === 'sleep' ? open('sleepPlan') : open('habit', { ...form, id: h.id, name: h.name, paused: h.paused }))),
         days,
         // Opens the form filled in, to be given a name of its own.
         ...(h.auto ? [] : [copy(() => open('habit', form))]),

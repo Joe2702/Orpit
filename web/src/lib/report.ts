@@ -3,6 +3,7 @@ import type { GlyphName } from './appIcons';
 import type { AppState } from '../types';
 import { dayKey, minutes, money0, moneySign } from './format';
 import { addDays, period } from './period';
+import { nightsOnly } from './nights';
 import { t, tn, yearStr } from '../i18n';
 
 export interface ReportSlide {
@@ -37,7 +38,7 @@ export function buildReport(s: AppState, kind: 'week' | 'month' | 'year', offset
   const wMin = workouts.reduce((a, w) => a + (w.dur || 0), 0);
   const wActiveDays = new Set(workouts.map((w) => new Date(w.ts).setHours(0, 0, 0, 0))).size;
 
-  const nights = s.nights.filter((n) => inWin(n.ts));
+  const nights = nightsOnly(s.nights).filter((n) => inWin(n.ts));
   const slAvg = nights.length ? nights.reduce((a, n) => a + n.hours, 0) / nights.length : 0;
   const slBest = nights.length ? Math.max(...nights.map((n) => n.hours)) : 0;
   const fmtDur = (h: number) => `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}m`;

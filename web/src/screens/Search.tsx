@@ -4,6 +4,7 @@ import { BackButton, SectionLabel, Pressable } from '../ui';
 import type { AppState } from '../types';
 import { money, relLabel, hm } from '../lib/format';
 import { focusNow } from '../lib/modules';
+import { isNap } from '../lib/nights';
 import { setName } from '../lib/exercises';
 import { t, tData, tn } from '../i18n';
 
@@ -49,17 +50,17 @@ function collect(s: AppState, ql: string, go: Go, open: Open): Hit[] {
     });
 
     s.nights.forEach((n) => {
-      const hay = `sleep night ${n.note || ''}`.toLowerCase();
+      const hay = `sleep ${isNap(n) ? 'nap' : 'night'} ${n.note || ''}`.toLowerCase();
       if (!hay.includes(ql)) return;
       hits.push({
         id: 'n' + n.id,
         kind: 'sleep',
-        title: t('Sleep'),
+        title: isNap(n) ? t('Nap') : t('Sleep'),
         sub: `${relLabel(n.ts)}${n.note ? ` · ${n.note}` : ''}`,
         right: hm(n.hours),
-        color: 'blue',
+        color: 'area-sleep',
         ts: n.ts,
-        open: () => open('edit', { kind: 'sleep', item: n }),
+        open: () => go('night', { id: n.id, ts: n.ts, nap: isNap(n) }),
       });
     });
 

@@ -5,6 +5,7 @@ import { date, getLang, isRTL, t } from '../i18n';
 import { useStore } from '../store';
 import { selectionEnd } from './haptics';
 import { bucketAt, seriesMean, seriesSummary } from './chartMath';
+import { metGoal } from './nights';
 
 let sparkId = 0;
 
@@ -172,15 +173,12 @@ export function Ring({
   );
 }
 
-// Short, healthy and long sleep need three colours that read as three things.
-// Long was coral beside short's red — the legend showed two near-identical
-// reds for opposite problems.
-export function sleepColor(h: number): string {
-  // In the healthy range the bar takes Sleep's colour; outside it, quiet grey.
-  // Three hues for short, healthy and long sleep was one more rainbow on a
-  // screen that only needs to answer "was this a good night?".
-  return h >= 7 && h <= 9 ? 'var(--area-sleep)' : 'var(--text3)';
-}
+/**
+ * A night on the chart: Sleep's own colour once it's as long as their goal, a
+ * paler one under it. One question, "was it enough?", so one hue; 70% keeps
+ * the paler one at 3:1 on the card.
+ */
+export const sleepColor = (hours: number, goal: number): string => (metGoal(hours, goal) ? 'var(--area-sleep)' : 'color-mix(in srgb, var(--area-sleep) 52%, var(--surface))');
 
 /** How strongly each heatmap level (1–4) is drawn (HabitHeat.tsx); Habits' legend uses the
  *  same steps. The first is 40% so a light day still stands off an empty one. */
@@ -298,7 +296,7 @@ function useScrub(n: number, ok: (i: number) => boolean, sel: number | null, set
   return { plot, handlers, scrubbed };
 }
 
-function Bubble({ idx, n, title, value, top, onOpen }: { idx: number; n: number; title: string; value: string; top: number; onOpen?: () => void }) {
+function Bubble({ idx, n, title, value, top, onOpen, openLabel }: { idx: number; n: number; title: string; value: string; top: number; onOpen?: () => void; openLabel?: string }) {
   const x = ((idx + 0.5) / n) * 100;
   // Anchor to the nearer edge near the ends, so the bubble never leaves the card.
   // Start and end, not left and right: in Arabic the bars run the other way.
@@ -332,7 +330,7 @@ function Bubble({ idx, n, title, value, top, onOpen }: { idx: number; n: number;
     >
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 700, letterSpacing: '-.01em' }}>{value}</div>
       <div style={{ fontSize: 'var(--t-cap2)', opacity: 0.7, marginTop: 1 }}>{title}</div>
-      {onOpen && <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, marginTop: 4 }}>{t('See payments ›')}</div>}
+      {onOpen && <div style={{ fontSize: 'var(--t-cap2)', fontWeight: 600, marginTop: 4 }}>{openLabel ?? t('See payments ›')}</div>}
     </div>
   );
 }
@@ -378,8 +376,8 @@ export function BarChart({
   format,
   max: maxProp,
   min: floor = 0,
-  band,
-  bandLabel,
+  goal,
+  goalLabel,
   dots = false,
   interactive = true,
   axis = true,
@@ -400,10 +398,10 @@ export function BarChart({
   max?: number;
   /** Where the scale starts. Only worth raising with `dots`: a bar from 4 h would lie. */
   min?: number;
-  /** A shaded target range, e.g. 7–9 hours of sleep. */
-  band?: [number, number];
-  /** Names the band, at its end: "7–9 h goal". */
-  bandLabel?: string;
+  /** What they aim for, as a line across the bars. */
+  goal?: number;
+  /** Names the line, at its end: "8h goal". The scale's own figures step aside for it. */
+  goalLabel?: string;
   /** A dot per value on the min..max scale, not a bar from zero, so twelve
    *  monthly averages that all sit near 7 h still show which way they moved. */
   dots?: boolean;
@@ -465,27 +463,13 @@ export function BarChart({
           {grid &&
             [1, 0.5].map((f) => (
               <div key={f} style={{ position: 'absolute', left: 0, right: 0, bottom: `${f * 100}%`, borderTop: '1px dashed var(--hairline)' }}>
-                {hasData && (
+                {hasData && goal == null && (
                   <span aria-hidden style={{ position: 'absolute', insetInlineEnd: 0, top: -15, fontSize: 'var(--t-cap2)', color: 'var(--text3)', background: 'var(--surface)', paddingInlineStart: 4 }}>
                     {format(floor + (max - floor) * f)}
                   </span>
                 )}
               </div>
             ))}
-          {band && (
-            <div
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: `${pct(band[0])}%`,
-                height: `${pct(band[1]) - pct(band[0])}%`,
-                // The same strength as its legend swatch (Sleep).
-                background: `color-mix(in srgb, ${col} 12%, transparent)`,
-                borderRadius: 4,
-              }}
-            />
-          )}
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', gap }}>
             {buckets.map((b, i) => {
               const v = values[i];
@@ -535,6 +519,7 @@ export function BarChart({
               );
             })}
           </div>
+          {goal != null && <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: `${pct(goal)}%`, borderTop: '1.5px solid var(--text)', opacity: 0.45, pointerEvents: 'none' }} />}
           {mean != null && (
             <div aria-hidden style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: figure != null ? `${format(figure).length + 1}ch` : 0, fontSize: 'var(--t-cap2)', bottom: `${pct(mean)}%`, borderTop: '1px dashed var(--text2)', pointerEvents: 'none' }}>
               {/* A halo of the card's colour rather than a box, so the label
@@ -580,15 +565,16 @@ export function BarChart({
             })}
           </div>
         )}
-        {band && bandLabel && sel == null && (
-          // Over the bars, on the card's colour, like the grid's figures; it
-          // steps aside while a bubble is open so the two never collide.
+        {goal != null && goalLabel && sel == null && (
+          // Above its line and over any bar, on the card's colour, like the
+          // grid's figures; it steps aside while a bubble is open so the two
+          // never collide.
           <span
             aria-hidden
             style={{
               position: 'absolute',
               insetInlineEnd: 0,
-              bottom: `calc(${pct(band[1])}% - 15px)`,
+              bottom: `calc(${pct(goal)}% + 3px)`,
               zIndex: 1,
               pointerEvents: 'none',
               fontSize: 'var(--t-cap2)',
@@ -601,7 +587,7 @@ export function BarChart({
               whiteSpace: 'nowrap',
             }}
           >
-            {bandLabel}
+            {goalLabel}
           </span>
         )}
         {sel != null && !buckets[sel].future && (
@@ -635,11 +621,17 @@ export function BarChart({
 export function SleepClock({
   buckets,
   slots,
+  goal,
   height = 150,
+  onOpen,
 }: {
   buckets: Bucket[];
   slots: ({ hours: number; bedH: number | null; wakeH: number | null } | null)[];
+  /** Hours: the nights that reached it stand out. */
+  goal: number;
   height?: number;
+  /** Opens a night. Offered in its bubble, and on a second tap. */
+  onOpen?: (i: number) => void;
 }) {
   const n = buckets.length;
   const [sel, setSel] = useSelection(n);
@@ -685,7 +677,7 @@ export function SleepClock({
             <div style={{ position: 'absolute', inset: 0, display: 'flex', gap }}>
               {buckets.map((b, i) => {
                 const nt = nights.find((x) => x.i === i);
-                const c = nt ? sleepColor(nt.hours) : 'transparent';
+                const c = nt ? sleepColor(nt.hours, goal) : 'transparent';
                 return (
                   <div key={i} style={{ flex: 1, minWidth: 0, position: 'relative' }}>
                     {nt ? (
@@ -698,7 +690,7 @@ export function SleepClock({
                           height: `${y(nt.b) - y(nt.a)}%`,
                           borderRadius: n > 16 ? 3 : 4,
                           background: c,
-                          opacity: sel != null && sel !== i ? 0.35 : b.current || sel === i ? 1 : 0.85,
+                          opacity: sel != null && sel !== i ? 0.35 : 1,
                           transition: 'opacity .15s',
                         }}
                       />
@@ -722,7 +714,7 @@ export function SleepClock({
                   tabIndex={nt ? 0 : undefined}
                   aria-label={nt ? `${b.name}: ${fmtClock(s.bedH)} → ${fmtClock(s.wakeH)}, ${hm(s.hours)}` : undefined}
                   aria-hidden={nt ? undefined : true}
-                  onClick={nt ? () => !scrubbed() && setSel(sel === i ? null : i) : undefined}
+                  onClick={nt ? () => !scrubbed() && (sel === i && onOpen ? onOpen(i) : setSel(sel === i ? null : i)) : undefined}
                   className={nt && n <= 8 ? 'hit' : undefined}
                   style={{ flex: 1, minWidth: 0, position: 'relative', cursor: nt ? 'pointer' : 'default' }}
                 />
@@ -735,7 +727,9 @@ export function SleepClock({
               n={n}
               value={`${fmtClock(slots[selNight.i]!.bedH)} → ${fmtClock(slots[selNight.i]!.wakeH)}`}
               title={`${buckets[selNight.i].name} · ${hm(selNight.hours)}`}
-              top={Math.max(-8, (y(selNight.a) / 100) * height - 54)}
+              top={Math.max(-8, (y(selNight.a) / 100) * height - (onOpen ? 70 : 54))}
+              onOpen={onOpen ? () => onOpen(selNight.i) : undefined}
+              openLabel={t('See the night ›')}
             />
           )}
         </div>

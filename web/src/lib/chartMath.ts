@@ -23,13 +23,21 @@ export interface Window {
  * comparison would mislead: all time has nothing before it, and in the first
  * days of a week, month or year a percentage is mostly noise
  * (MONTH_PCT_FROM_DAY for the month and the year, two whole days for a week).
+ *
+ * `withToday`, for sleep: a night belongs to the morning it ended on, so by
+ * then today's is whole, and leaving it out left last night out.
  */
-export function comparisonWindow(P: Pick<Period, 'range' | 'start' | 'end' | 'isCurrent'>, now: number = Date.now()): Window | null {
+export function comparisonWindow(P: Pick<Period, 'range' | 'start' | 'end' | 'isCurrent'>, now: number = Date.now(), withToday = false): Window | null {
   const { range, start, end } = P;
   if (range === 'All') return null;
   if (!P.isCurrent) {
     const prevStart = range === 'Week' ? addDays(start, -7) : range === 'Month' ? startOfMonth(start, -1) : new Date(new Date(start).getFullYear() - 1, 0, 1).getTime();
     return { start, end, prevStart, prevEnd: start };
+  }
+  if (withToday) {
+    // As it will stand at midnight; on a period's last day, that's all of it.
+    const midnight = addDays(startOfDay(now), 1);
+    return comparisonWindow(midnight >= end ? { ...P, isCurrent: false } : P, midnight);
   }
   const today = startOfDay(now);
   if (range === 'Week') {

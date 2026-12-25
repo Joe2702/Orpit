@@ -44,7 +44,7 @@ export function Overlays() {
                 {confirming.cancel || t('Cancel')}
               </Button>
               <Button kind={confirming.danger ? 'danger solid' : 'primary'} type="submit">
-                {confirming.confirm || t('OK')}
+                {confirming.confirm || t('Continue')}
               </Button>
             </>
           }

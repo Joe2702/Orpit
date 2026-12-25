@@ -1,6 +1,7 @@
 import type { GlyphName } from './appIcons';
 import type { AppState } from '../types';
 import { dayKey } from './format';
+import { bedtimeOf, clockDiff, metGoal, nightsOnly, sleepGoal } from './nights';
 import { t, tn } from '../i18n';
 
 export interface BadgeDef {
@@ -22,6 +23,9 @@ export interface Badge extends BadgeDef {
 interface Metrics {
   workouts: number;
   nights: number;
+  /** Nights as long as the goal, and the most in a row gone to bed on time (within half an hour). */
+  goalNights: number;
+  onTimeRun: number;
   checkins: number;
   txns: number;
   counts: number;
@@ -54,9 +58,20 @@ export function metrics(s: AppState): Metrics {
   // Every count is window + archive: a badge earned in year one must not
   // un-earn itself when those rows fall out of the state window.
   const a = s.archive;
+  const nights = nightsOnly(s.nights).sort((x, y) => x.ts - y.ts);
+  const goal = sleepGoal(s);
+  const bed = bedtimeOf(s);
+  let run = 0;
+  let onTimeRun = 0;
+  for (const n of nights) {
+    run = bed != null && n.bedH != null && Math.abs(clockDiff(bed, n.bedH)) <= 0.5 ? run + 1 : 0;
+    onTimeRun = Math.max(onTimeRun, run);
+  }
   return {
     workouts: s.workouts.length + a.workouts,
-    nights: s.nights.length + a.nights,
+    nights: nights.length + a.nights,
+    goalNights: nights.filter((n) => metGoal(n.hours, goal)).length,
+    onTimeRun,
     checkins: s.checkins.length + a.checkins,
     txns: s.txns.length + a.txns,
     counts: s.countLogs.length + a.countLogs,
@@ -88,6 +103,10 @@ export const BADGES: BadgeDef[] = [
   { id: 's2', name: t('7 nights logged'), desc: t('Log 7 nights'), icon: 'bed', color: 'area-sleep', metric: 'nights', goal: 7 },
   { id: 's3', name: t('30 nights logged'), desc: t('Log 30 nights'), icon: 'zen', color: 'area-sleep', metric: 'nights', goal: 30 },
   { id: 's4', name: t('100 nights logged'), desc: t('Log 100 nights'), icon: 'sparkle', color: 'area-sleep', metric: 'nights', goal: 100 },
+  // For sleeping well, not only for writing it down.
+  { id: 's5', name: t('7 nights at your goal'), desc: t('Reach your sleep goal 7 times'), icon: 'target', color: 'area-sleep', metric: 'goalNights', goal: 7 },
+  { id: 's6', name: t('30 nights at your goal'), desc: t('Reach your sleep goal 30 times'), icon: 'medal', color: 'area-sleep', metric: 'goalNights', goal: 30 },
+  { id: 's7', name: t('A week of steady bedtimes'), desc: t('Go to bed on time 7 nights in a row'), icon: 'calendar', color: 'area-sleep', metric: 'onTimeRun', goal: 7 },
   // Habits
   { id: 'h1', name: t('First habit done'), desc: t('Complete a habit once'), icon: 'check', color: 'area-habits', metric: 'checkins', goal: 1 },
   { id: 'h2', name: t('25 habit check-ins'), desc: t('25 habit check-ins'), icon: 'sprout', color: 'area-habits', metric: 'checkins', goal: 25 },
@@ -118,8 +137,11 @@ export const BADGES: BadgeDef[] = [
 
 export function computeBadges(state: AppState): Badge[] {
   const m = metrics(state);
+  // The two about sleeping well go by the goal and the nights at hand, and a
+  // higher goal, or a year passing, mustn't take one back.
+  const kept = new Set(state.profile.claimedBadges ?? []);
   return BADGES.map((b) => {
-    const value = m[b.metric];
+    const value = (b.metric === 'goalNights' || b.metric === 'onTimeRun') && kept.has(b.id) ? Math.max(m[b.metric], b.goal) : m[b.metric];
     const unlocked = value >= b.goal;
     return { ...b, value, unlocked, pct: Math.min(100, Math.round((value / b.goal) * 100)) };
   });

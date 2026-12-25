@@ -1,6 +1,9 @@
 import { derive, deriveHabits } from './derive';
-import { dayKey, minutes, money, money0, moneySign } from './format';
+import { dayKey, fmtClock, minutes, money, money0, moneySign, hm as nightHm } from './format';
 import { addDays, startOfDay } from './period';
+import { sleepingSince } from './bedtime';
+import { healthPrefs } from './health';
+import { bedtimeOf, lastNight, nightOn, nightScore, sleepGoal, sleepPrefs, usualTimes } from './nights';
 import { stepsHabit, stepsOn, STEP_GOAL } from './steps';
 import type { AppState } from '../types';
 import { date, getDigits, isRTL, locale, num, t, tData, tn } from '../i18n';
@@ -46,7 +49,33 @@ export interface WidgetData {
   habits: { list: WidgetHabit[]; week: string; streak: string };
   /** Null when there's no Steps habit. */
   steps: { count: number; goal: number; goalText: string } | null;
-  sleep: { last: string | null; quality: string | null; avg: string; series: number[]; labels: string[] };
+  sleep: {
+    /** The night that ended today; null until it's in. */
+    last: string | null;
+    /** Its score in words. (Named for what Android's widget showed here before.) */
+    quality: string | null;
+    avg: string;
+    series: number[];
+    labels: string[];
+    /** Its score out of 100, for the ring. */
+    score: number | null;
+    /** "11:50 PM – 7:05 AM". */
+    times: string | null;
+    /** "In bed by 11:30 PM", for the evening. */
+    bed: string | null;
+    /** That bedtime as an hour of the day, so the widget knows when evening is. */
+    bedH: number | null;
+    /** Hours a night they aim for. */
+    goal: number;
+    /** When they said good night (lib/bedtime.ts), in ms. */
+    since: number | null;
+    /** Their usual hours, for "20 min more than usual" when a night comes in with the app closed. */
+    usual: number | null;
+    /** Whether nights come from the phone's health app, so the phone listens for them (SleepWatch.swift, SleepWorker.kt). */
+    health: boolean;
+    /** Whether they want the morning message. */
+    morning: boolean;
+  };
   training: { total: string; sessions: string; series: number[]; labels: string[] };
   money: {
     spent: string;
@@ -81,7 +110,7 @@ function week(now: number): { start: number; label: string }[] {
   });
 }
 
-export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetData {
+export function buildWidgetData(s: AppState, now: number = Date.now(), since: number | null = sleepingSince(now)): WidgetData {
   const today = dayKey(now);
   const d = derive(s, 'Week', 0, now);
   const h = deriveHabits(s, 'Week', 0, now);
@@ -100,13 +129,25 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
   const steps = sh ? { count: stepsOn(s, today)?.count ?? 0, goal, goalText: t('of {goal}', { goal: num(goal) }) } : null;
 
   // ---- Sleep: each of the last seven mornings, and last night if it's logged ----
-  const nightOn = (start: number) => s.nights.filter((n) => n.ts >= start && n.ts < addDays(start, 1)).sort((a, b) => b.ts - a.ts)[0];
-  const lastNight = nightOn(days[6].start) || nightOn(days[5].start);
+  // Last night is the one that ended today: yesterday's was shown under that
+  // name until the new one was in.
+  const last = lastNight(s, now);
+  const score = last ? nightScore(s, last)!.total : null;
+  const bed = bedtimeOf(s);
   const sleep = {
-    last: lastNight ? hm(lastNight.hours) : null,
-    quality: lastNight ? t('{n}/10 quality', { n: num(lastNight.quality) }) : null,
-    avg: d.slAvg ? t('{time} on average', { time: hm(d.slAvg) }) : t('No nights this week'),
-    series: days.map((x) => Math.round((nightOn(x.start)?.hours ?? 0) * 10) / 10),
+    last: last ? nightHm(last.hours) : null,
+    quality: score == null ? null : t('Score {n}', { n: num(score) }),
+    score,
+    times: last?.bedH != null && last.wakeH != null ? `${fmtClock(last.bedH)} – ${fmtClock(last.wakeH)}` : null,
+    bed: bed == null ? null : t('In bed by {time}', { time: fmtClock(bed) }),
+    bedH: bed,
+    goal: sleepGoal(s),
+    since,
+    usual: usualTimes(s.nights, now)?.hours ?? null,
+    health: healthPrefs().on,
+    morning: sleepPrefs(s).morning,
+    avg: d.slAvg ? t('{time} on average', { time: nightHm(d.slAvg) }) : t('No nights this week'),
+    series: days.map((x) => Math.round((nightOn(s.nights, x.start)?.hours ?? 0) * 10) / 10),
     labels: days.map((x) => x.label),
   };
 
@@ -155,6 +196,20 @@ export function buildWidgetData(s: AppState, now: number = Date.now()): WidgetDa
       toGo: t('{n} to go'),
       reached: t('Goal reached'),
       noSleep: t('No night logged'),
+      goodNight: t('Good night'),
+      awake: t('I’m awake'),
+      sleeping: t('Sleeping since'),
+      logSleep: t('Log sleep'),
+      // The morning message, when the phone writes it itself (lib/nights.ts, nightLine).
+      goodMorning: t('Good morning'),
+      nightMore: t('{time}, {more} more than usual'),
+      nightLess: t('{time}, {less} less than usual'),
+      nightSame: t('{time}, about your usual'),
+      nightAsleep: t('{time} asleep'),
+      nightInBed: t('{time} in bed'),
+      hm: t('{h}h {m}m'),
+      h: t('{h}h'),
+      min: t('{n} min'),
       log: t('Log'),
       habit: t('Habit'),
       workout: t('Workout'),

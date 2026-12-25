@@ -2,12 +2,13 @@ import { isSpend, isIncome, monthToDate, spendBetween } from './money';
 import { accountBalance } from './ledger';
 import { merchantKey, isGenericName } from './merchants';
 import { safeToSpend } from './safeToSpend';
-import type { AppState, Range } from '../types';
-import { dayKey, fmtDate } from './format';
+import type { AppState, Night, Range } from '../types';
+import { dayKey } from './format';
 import { addDays, bucketOf, daysBetween, monthShort, period, startOfDay, startOfMonth, startOfWeek, type Bucket, type Period } from './period';
 import { t } from '../i18n';
 import { comparisonWindow, pctChange } from './chartMath';
 import { inNetWorth } from './nwExclude';
+import { metGoal, nightsOnly, sleepGoal } from './nights';
 
 const shades = [100, 72, 50, 33, 22, 15];
 
@@ -403,37 +404,24 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
 
   // ---- Sleep ----
   // A night belongs to the day you woke up on — the date it was logged under.
-  const Nr = N.filter((n) => inWin(n.ts)).sort((a, b) => a.ts - b.ts);
+  // Naps are listed, never averaged (lib/nights.ts).
+  const nightsAll = nightsOnly(N);
+  const Nr = nightsAll.filter((n) => inWin(n.ts)).sort((a, b) => a.ts - b.ts);
   const slAvg = Nr.length ? Nr.reduce((s, n) => s + n.hours, 0) / Nr.length : 0;
-  const slAvgQ = Nr.length ? Nr.reduce((s, n) => s + n.quality, 0) / Nr.length : 0;
-  const sleepCandles = Nr.map((n) => ({ hours: n.hours, ts: n.ts, bedH: n.bedH, wakeH: n.wakeH }));
-  // One slot per bucket. For a week or a month that is one night per day, with
-  // a gap where nothing was logged — so three nights in a month look like
-  // three nights, not like a solid run. For a year it is each month's average.
+  // One slot per bucket. For a week or a month that is one night per day (the
+  // longest, should there be two), with a gap where nothing was logged — so
+  // three nights in a month look like three nights, not like a solid run. For
+  // a year it is each month's average.
   const sleepByDay = range === 'Week' || range === 'Month';
-  const sleepSlots: ({ hours: number; bedH: number | null; wakeH: number | null } | null)[] = buckets.map(() => null);
+  const sleepSlots: (Night | null)[] = buckets.map(() => null);
   if (sleepByDay) {
     Nr.forEach((n) => {
       const i = bucketOf(buckets, n.ts);
-      if (i >= 0) sleepSlots[i] = { hours: n.hours, bedH: n.bedH, wakeH: n.wakeH };
+      if (i >= 0 && n.hours > (sleepSlots[i]?.hours ?? -1)) sleepSlots[i] = n;
     });
   }
   const slSeries = aggSeries(Nr, buckets, (n) => n.hours, 'avg');
-  const slBest = Nr.length ? Math.max.apply(null, Nr.map((n) => n.hours)) : 0;
-  const slRangeTotal = Nr.reduce((s, n) => s + n.hours, 0);
-  const bedVals = Nr.filter((n) => n.bedH != null).map((n) => (n.bedH! < 12 ? n.bedH! + 24 : n.bedH!));
-  const wakeVals = Nr.filter((n) => n.wakeH != null).map((n) => n.wakeH!);
-  const avgBed = bedVals.length ? bedVals.reduce((a, b) => a + b, 0) / bedVals.length : null;
-  const avgWake = wakeVals.length ? wakeVals.reduce((a, b) => a + b, 0) / wakeVals.length : null;
-  const slCandleLabels = Nr.map((n) => {
-    const dt = new Date(n.ts);
-    return fmtDate(dt.getTime());
-  });
-  const bedDevMin =
-    bedVals.length && avgBed != null
-      ? (bedVals.reduce((s, b) => s + Math.abs(b - avgBed), 0) / bedVals.length) * 60
-      : null;
-  const slConsistGood = bedDevMin != null && bedVals.length >= 3 && bedDevMin <= 45;
+  const slGoalNights = Nr.filter((n) => metGoal(n.hours, sleepGoal(state))).length;
 
   // ---- Finances ----
   const Tr = T.filter((t) => inWin(t.ts));
@@ -508,16 +496,20 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     const inPrev = (ts: number) => ts >= cmpWin.prevStart && ts < cmpWin.prevEnd;
     const durIn = (f: (ts: number) => boolean) => W.filter((w) => f(w.ts)).reduce((s, w) => s + (w.dur || 0), 0);
     if (cmpWin.prevStart >= since(W)) compare.workouts = pctChange(durIn(inCur), durIn(inPrev));
-    const avgIn = (f: (ts: number) => boolean) => {
-      const ns = N.filter((n) => f(n.ts));
-      return ns.length ? ns.reduce((s, n) => s + n.hours, 0) / ns.length : null;
-    };
-    const sc = avgIn(inCur), sp = avgIn(inPrev);
-    // Sleep moves in minutes, not percent: "+24 min" says more than "+6%".
-    compare.sleepMin = sc != null && sp != null ? Math.round((sc - sp) * 60) : null;
     // A refund bigger than the period's spending leaves it below zero; that
     // reads as "−130%", so it compares as nothing spent.
     if (cmpWin.prevStart >= since(T)) compare.spend = pctChange(Math.max(0, spendBetween(T, cmpWin.start, cmpWin.end).total), spendBetween(T, cmpWin.prevStart, cmpWin.prevEnd).total);
+  }
+  // Last night is over, so it counts (comparisonWindow, withToday).
+  const slWin = comparisonWindow(P, now, true);
+  if (slWin) {
+    const avgIn = (from: number, to: number) => {
+      const ns = nightsAll.filter((n) => n.ts >= from && n.ts < to);
+      return ns.length ? ns.reduce((s, n) => s + n.hours, 0) / ns.length : null;
+    };
+    const sc = avgIn(slWin.start, slWin.end), sp = avgIn(slWin.prevStart, slWin.prevEnd);
+    // Sleep moves in minutes, not percent: "+24 min" says more than "+6%".
+    compare.sleepMin = sc != null && sp != null ? Math.round((sc - sp) * 60) : null;
   }
   // The period before, bucket for bucket, for the faint bars behind a week or
   // a month (audit DAT-06): the 4th of last month behind the 4th of this one.
@@ -676,10 +668,6 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
   const homeWorkoutBuckets = aggSeries(W.filter((w) => w.ts >= hStart), wkB, (w) => w.dur || 0, 'sum');
   const homeWorkoutSeries = nums(homeWorkoutBuckets);
   const homeWorkoutCount = W.filter((w) => w.ts >= hStart).length;
-  const homeNights = N.filter((n) => n.ts >= hStart).sort((a, b) => a.ts - b.ts);
-  const homeSleepData = homeNights.map((n) => n.hours);
-  const homeSleepBuckets = aggSeries(homeNights, wkB, (n) => n.hours, 'avg');
-  const homeSlAvg = homeNights.length ? homeNights.reduce((s, n) => s + n.hours, 0) / homeNights.length : 0;
   const homeSpendBuckets = aggSeries(T.filter((t) => isSpend(t) && t.ts >= hStart), wkB, (t) => -t.amount, 'sum');
   const homeSpendSeries = nums(homeSpendBuckets);
   // "Spent" this week (total expenses, positive number)
@@ -697,7 +685,6 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
   })();
   const prevWin = (ts: number) => ts >= pStart && ts < lastWeekNow;
   const prevW = W.filter((w) => prevWin(w.ts));
-  const prevN = N.filter((n) => prevWin(n.ts));
   const prevSpend = T.filter((t) => isSpend(t) && prevWin(t.ts)).reduce((s, t) => s - t.amount, 0);
   const dayStart = (day: string) => new Date(day + 'T00:00:00').getTime();
   const prevChecks = state.checkins.filter((c) => {
@@ -708,12 +695,10 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     const t = dayStart(c.day);
     return t >= hStart && t <= t0;
   }).length;
-  const prevSlAvg = prevN.length ? prevN.reduce((a, n) => a + n.hours, 0) / prevN.length : 0;
   const delta = (cur: number, before: number): number | null =>
     before === 0 ? null : Math.round(((cur - before) / before) * 100);
   const deltas = {
     workouts: delta(homeWorkoutCount, prevW.length),
-    sleep: homeNights.length ? delta(homeSlAvg, prevSlAvg) : null,
     spend: delta(homeWeekSpend, prevSpend),
     habits: delta(thisChecks, prevChecks),
   };
@@ -729,11 +714,8 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     weekBuckets: wkB,
     homeWorkoutBuckets,
     homeSpendBuckets,
-    homeSleepBuckets,
     homeWorkoutSeries,
     homeWorkoutCount,
-    homeSleepData,
-    homeSlAvg,
     homeSpendSeries,
     homeWeekSpend,
     deltas,
@@ -750,19 +732,11 @@ export function derive(state: AppState, range: Range, offset = 0, now: number = 
     wCats,
     catById,
     slAvg,
-    slAvgQ,
-    sleepCandles,
     sleepSlots,
     sleepByDay,
     slSeries,
-    slCandleLabels,
-    slBest,
-    slRangeTotal,
     slNights: Nr.length,
-    avgBed,
-    avgWake,
-    bedDevMin,
-    slConsistGood,
+    slGoalNights,
     income,
     spent,
     net,

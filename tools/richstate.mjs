@@ -30,6 +30,32 @@ const wCats = [
 ];
 const workouts = [];
 const nights = [];
+// The last three weeks came from a watch: measured, and split into stages.
+// Worked out from the day alone, so the random numbers after it don't shift.
+const watched = (i, n) => {
+  if (i > 21) return i % 9 === 0 ? { ...n, note: ['Woke up twice', 'Phone out of the bedroom', 'Late coffee'][i % 3] } : n;
+  const span = (((n.wakeH - n.bedH) % 24) + 24) % 24;
+  const len = Math.round(span * 60);
+  const segs = [];
+  const push = (m, k) => {
+    const from = segs.length ? segs[segs.length - 1][0] + segs[segs.length - 1][1] : 0;
+    const take = Math.min(m, len - from);
+    if (take > 0) segs.push([from, take, k]);
+  };
+  push(8 + (i % 7), 'a');
+  for (let c = 0; c < 7; c++) {
+    push(22 + ((i * 7 + c * 11) % 19), 'l');
+    push(Math.max(0, 46 - c * 13 + ((i + c) % 9)), 'd');
+    push(14 + ((i * 3 + c * 5) % 13), 'l');
+    if ((i + c) % 3 === 0) push(5 + ((i + c) % 8), 'a');
+    push(9 + c * 7 + ((i * 5 + c) % 8), 'r');
+  }
+  push(len, 'l');
+  const sum = (k) => segs.filter((g) => g[2] === k).reduce((a, g) => a + g[1], 0);
+  const stages = { deep: sum('d'), rem: sum('r'), light: sum('l'), awake: sum('a'), wakes: segs.filter((g, j) => g[2] === 'a' && j).length, segs };
+  const rated = i > 0 && i % 4 !== 3;
+  return { ...n, hours: Math.round(((len - stages.awake) / 60) * 100) / 100, source: 'Apple Watch', extId: `hk:demo:${i}`, asleep: true, rated, quality: rated ? [9, 9, 6, 9, 3, 6][i % 6] : n.quality, stages, note: i === 2 ? 'Phone out of the bedroom' : null };
+};
 const txns = [];
 const checkins = [];
 const countLogs = [];
@@ -78,7 +104,7 @@ for (let i = SPAN; i >= 0; i--) {
     const bed = (weekend ? 24.6 : 23.4) + (rnd() - 0.5) * 1.4;
     const hours = Math.max(4.6, Math.min(9.6, (weekend ? 8.1 : 7.0) + (rnd() - 0.5) * 2));
     const wake = (bed + hours) % 24;
-    nights.push({ id: `n${i}`, hours: Math.round(hours * 4) / 4, quality: Math.max(3, Math.min(10, Math.round(hours + (rnd() - 0.4) * 3))), bedH: Math.round((bed % 24) * 4) / 4, wakeH: Math.round(wake * 4) / 4, note: null, ts: at(i, wake) });
+    nights.push(watched(i, { id: `n${i}`, hours: Math.round(hours * 4) / 4, quality: Math.max(3, Math.min(10, Math.round(hours + (rnd() - 0.4) * 3))), bedH: Math.round((bed % 24) * 4) / 4, wakeH: Math.round(wake * 4) / 4, note: null, ts: at(i, wake) }));
   }
 
   // Money: groceries, transport, coffee, the occasional big one.

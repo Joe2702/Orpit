@@ -9,7 +9,8 @@ export type EntryKind = 'workout' | 'sleep' | 'txn';
 export type Entry = Workout | Night | Txn;
 
 /**
- * Delete + duplicate for the three timestamped entry types, in one place.
+ * Delete + duplicate for the three timestamped entry types, in one place
+ * (a night isn't duplicated: nobody sleeps the same one twice).
  *
  * Both the edit sheet and swipe-to-delete need identical behaviour — optimistic
  * removal, then an undo that rebuilds the entry from the snapshot we still hold.
@@ -24,7 +25,9 @@ export function useEntryActions() {
       mutate(() => api.addWorkout({ name: x.name, catId: x.catId, dur: x.dur, dist: x.dist, kcal: x.kcal, intensity: x.intensity, note: x.note, sets: x.sets, routineId: x.routineId ?? null, ts: x.ts }), toast).catch(() => {});
     } else if (kind === 'sleep') {
       const x = item as Night;
-      mutate(() => api.addNight({ hours: x.hours, quality: x.quality, bedH: x.bedH, wakeH: x.wakeH, note: x.note, ts: x.ts }), toast).catch(() => {});
+      // All of it: a night from a watch comes back as the watch's.
+      const { id: _gone, ...night } = x;
+      mutate(() => api.addNight(night), toast).catch(() => {});
     } else {
       const x = item as Txn;
       // The receipt is re-attached from the copy grabbed before deleting — the
@@ -34,9 +37,9 @@ export function useEntryActions() {
   };
 
   /** Re-log the same entry dated now. */
-  const duplicate = (kind: EntryKind, item: Entry) => {
+  const duplicate = (kind: Exclude<EntryKind, 'sleep'>, item: Workout | Txn) => {
     haptic();
-    restore(kind, { ...(item as Workout & Night & Txn), ts: Date.now() } as Entry, t('Duplicated to today'));
+    restore(kind, { ...(item as Workout & Txn), ts: Date.now() } as Entry, t('Duplicated to today'));
   };
 
   /**

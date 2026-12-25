@@ -85,6 +85,8 @@ dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:2.4.21"
     implementation 'androidx.health.connect:connect-client:1.1.0'
     implementation 'androidx.work:work-runtime-ktx:2.10.0'
+    // Sleep noticed by the phone itself, for anyone without a watch (SleepWatch).
+    implementation 'com.google.android.gms:play-services-location:21.2.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"

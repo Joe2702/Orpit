@@ -6,6 +6,7 @@ import { api } from '../api';
 import { enabled } from '@core/lib/modules';
 import type { Area } from '@core/lib/areas';
 import { derive } from '@core/lib/derive';
+import { sleepGoal } from '@core/lib/nights';
 import { dayCompleteLine } from '@core/lib/dayComplete';
 import { dayKey, greeting, hm, minutes, money, money0, moneyShort, moneySign, fmtClock } from '@core/lib/format';
 import { dueNow, lastList } from '@core/lib/todos';
@@ -416,7 +417,7 @@ export function Overview() {
               </Button>
             </div>
             <div className="card-body">
-              <SleepSchedule nights={nights} clock={fmtClock} label={t('Bedtimes, last two weeks')} />
+              <SleepSchedule nights={nights} clock={fmtClock} goal={sleepGoal(s)} label={t('Bedtimes, last two weeks')} />
             </div>
           </div>
         )}

@@ -7,7 +7,7 @@
 // (needs Playwright's Chromium). A sheet of all seven per variant goes to the
 // system's temp folder, for a look; it must never land in res/, where Android
 // would refuse to build with a stray file in it.
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -17,19 +17,19 @@ const SHEETS = mkdtempSync(join(tmpdir(), 'widget-sheets-'));
 const OUT = process.argv[2] || 'android/app/src/main/res';
 
 const THEMES = {
-  light: { bg: '#FFFFFF', stroke: 'rgba(19,19,32,.08)', tile: '#F3F3F6', text: '#131317', text2: '#5C5C66', text3: '#6E6E78', track: '#E6E6EC', onAccent: '#FFFFFF', accent: '#3D4ED8', good: '#23926A', sleep: '#3B72E0', train: '#D9654E', money: '#C98420', wall: '#cfd6e4' },
-  dark: { bg: '#161619', stroke: 'rgba(255,255,255,.08)', tile: '#1F1F24', text: '#F0F0F3', text2: '#A2A2AC', text3: '#868690', track: '#2B2B32', onAccent: '#0C0C0F', accent: '#7D97FB', good: '#4DBB8F', sleep: '#91B7FF', train: '#EA8A76', money: '#E5A94E', wall: '#1b2233' },
+  light: { bg: '#FFFFFF', stroke: 'rgba(19,19,32,.08)', tile: '#F3F3F6', text: '#131317', text2: '#5C5C66', text3: '#6E6E78', track: '#E6E6EC', onAccent: '#FFFFFF', accent: '#3D4ED8', good: '#23926A', sleep: '#7C55D6', train: '#D9654E', money: '#C98420', wall: '#cfd6e4' },
+  dark: { bg: '#161619', stroke: 'rgba(255,255,255,.08)', tile: '#1F1F24', text: '#F0F0F3', text2: '#A2A2AC', text3: '#868690', track: '#2B2B32', onAccent: '#0C0C0F', accent: '#7D97FB', good: '#4DBB8F', sleep: '#C58AF0', train: '#EA8A76', money: '#E5A94E', wall: '#1b2233' },
 };
 const L = {
   en: {
     today: 'Today', date: 'Wed 26 Nov', habits: 'Habits', habitsShort: 'habits', steps: 'Steps', sleep: 'Sleep', training: 'Training', money: 'Money',
-    doneOf: '4 of 6 done', ofGoal: 'of 8,000', toGo: '1,580 to go', stepsNum: '6,420', sleepNum: '7h 42m', lastNight: 'last night · 8/10 quality',
+    doneOf: '4 of 6 done', ofGoal: 'of 8,000', toGo: '1,580 to go', stepsNum: '6,420', sleepNum: '7h 42m', lastNight: 'last night · Score 82',
     trainNum: '2h 25m', sessions: '4 sessions this week', spent: 'E£12,480', spentCap: 'spent this month', budget: '62% of your budget', safe: 'E£410 a day left to spend',
     habit: 'Habit', workout: 'Workout', expense: 'Expense', days: ['T', 'F', 'S', 'S', 'M', 'T', 'W'], frac: '4/6',
   },
   ar: {
     today: 'اليوم', date: 'الأربعاء 26 نوفمبر', habits: 'العادات', habitsShort: 'عادات', steps: 'الخطوات', sleep: 'النوم', training: 'التمرين', money: 'المال',
-    doneOf: 'أُنجز 4 من 6', ofGoal: 'من 8,000', toGo: 'باقٍ 1,580', stepsNum: '6,420', sleepNum: '7 س 42 د', lastNight: 'الليلة الماضية · الجودة 8/10',
+    doneOf: 'أُنجز 4 من 6', ofGoal: 'من 8,000', toGo: 'باقٍ 1,580', stepsNum: '6,420', sleepNum: '7 س 42 د', lastNight: 'الليلة الماضية · الدرجة 82',
     trainNum: '2 س 25 د', sessions: '4 تمارين هذا الأسبوع', spent: '12,480 ج.م', spentCap: 'أُنفق هذا الشهر', budget: '62% من ميزانيتك', safe: 'متاح 410 ج.م يوميًا للإنفاق',
     habit: 'عادة', workout: 'تمرين', expense: 'مصروف', days: ['خ', 'ج', 'س', 'ح', 'ن', 'ث', 'ر'], frac: '4/6',
   },
@@ -58,8 +58,14 @@ const bars = (w, h, vals, labels, color, c, rtl) => {
   return `<svg width="${w}" height="${h}">${s}</svg>`;
 };
 
+// The app's own fonts, from its packages, so the pictures come out the same on any computer.
+const face = (family, file) =>
+  `@font-face{font-family:'${family}';font-weight:100 900;src:url(data:font/woff2;base64,${readFileSync(new URL(`../node_modules/@fontsource-variable/${file}`, import.meta.url)).toString('base64')})}`;
+const FONTS = face('Geist Variable', 'geist/files/geist-latin-wght-normal.woff2') + face('Geist Ext', 'geist/files/geist-latin-ext-wght-normal.woff2') + face('Noto Sans Arabic Variable', 'noto-sans-arabic/files/noto-sans-arabic-arabic-wght-normal.woff2');
+
 const page = (c, t, rtl) => `<!doctype html><html dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><style>
-  body{margin:0;padding:24px;background:${c.wall};font-family:Inter,'DejaVu Sans',sans-serif;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  ${FONTS}
+  body{margin:0;padding:24px;background:${c.wall};font-family:'Geist Variable','Geist Ext','Noto Sans Arabic Variable',sans-serif;line-height:1.21;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
   .w{background:${c.bg};border:1px solid ${c.stroke};border-radius:24px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;color:${c.text};overflow:hidden}
   .s2{width:170px;height:170px}.s4{width:352px;height:170px}.q{width:352px;height:76px;padding:8px;flex-direction:row;gap:6px}
   .hd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:${c.text2}}.hd svg{width:16px;height:16px}

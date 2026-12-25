@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '../store';
 import { useData } from '../hooks';
 import { api } from '../api';
-import { cNum, counterTotals, dayKey, money0, moneyShort, moneySign, relInline, relLabel } from '../lib/format';
+import { cNum, counterTotals, dayKey, fmtClock, money0, moneyShort, moneySign, relInline, relLabel } from '../lib/format';
 import { missedRun } from '../lib/comeback';
 import { dayCompleteLine } from '../lib/dayComplete';
 import { currentIntention, reviewDue } from '../lib/weekReview';
@@ -23,7 +23,10 @@ import { CIcon } from '../lib/iconPaths';
 import { Glyph } from '../lib/appIcons';
 import { elapsed, formatElapsed } from '../lib/since';
 import { date, t, tData, tn } from '../i18n';
-import { StepsHabitRow } from '../StepsHabitRow';
+import { SleepHabitRow, StepsHabitRow } from '../StepsHabitRow';
+import { sleepGoal, sourceName, suggestNight } from '../lib/nights';
+import { useSleepActions } from '../lib/sleepActions';
+import { useSleepingSince } from '../lib/bedtime';
 import { HabitCheck, LikePop, useSkin } from '../HabitCheck';
 import { groupByTime, isLocked, nextChange, sectionsOf, windowLabel, type TimeGroup } from '../lib/sections';
 import { STEP_GOAL, stepsOn } from '../lib/steps';
@@ -133,7 +136,7 @@ export function Home() {
   const groups = groupByTime(todaysHabits, profile, now);
   const locked = (hb: (typeof todaysHabits)[number]) => !hb.done && isLocked(profile, hb, dayKey(now), now);
   // The one the page's tips show how to tick: Steps ticks itself.
-  const plain = todaysHabits.filter((x) => x.auto !== 'steps' && !locked(x));
+  const plain = todaysHabits.filter((x) => !x.auto && !locked(x));
   const toShow = (plain.find((x) => !x.done) ?? plain[0])?.id;
   const allDone = todaysHabits.length > 0 && doneCount === todaysHabits.length;
   // What to say when the list is done: something true about the person,
@@ -202,7 +205,8 @@ export function Home() {
   const todayKey = dayKey();
   const promise = reflectionDay() ? null : lastNightsWords(state!, todayKey);
   const nudge = todaysHabits
-    .filter((hb) => !hb.done)
+    // Sleep can't be done now, and ticks itself.
+    .filter((hb) => !hb.done && hb.auto !== 'sleep')
     .map((hb) => {
       const done = new Set(state!.checkins.filter((c) => c.habitId === hb.id).map((c) => c.day));
       const last = [...done].filter((d) => d < todayKey).sort().pop() || null;
@@ -327,6 +331,8 @@ export function Home() {
                 {(g.section || groups.length > 1) && <TimeHeader group={g} label={g.section ? windowLabel(sections, g.section.id, t('midnight')) : ''} />}
                 {g.items.map((hb) => hb.auto === 'steps' ? (
                   <Hold key={hb.id} items={() => menus.habit(hb.id)}><StepsHabitRow done={hb.done} total={hb.total} goal={hb.goal || STEP_GOAL} count={stepsOn(state!, dayKey())?.count ?? 0} onOpen={() => open('steps')} /></Hold>
+                ) : hb.auto === 'sleep' ? (
+                  <Hold key={hb.id} items={() => menus.habit(hb.id)}><SleepHabitRow done={hb.done} total={hb.total} goal={sleepGoal(state!)} hours={night?.hours ?? null} onOpen={() => (night ? go('night', { id: night.id, ts: night.ts }) : open('sleep'))} /></Hold>
                 ) : (
                   <Hold key={hb.id} items={() => menus.habit(hb.id)}>
                   <Pressable block data-tip={hb.id === toShow ? 'tick' : undefined} onClick={() => toggleHabit(hb.id)} role="checkbox" aria-checked={hb.done} aria-disabled={locked(hb) || undefined} aria-label={tData(hb.name)} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '16px 16px', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
@@ -418,7 +424,7 @@ export function Home() {
                   <span style={unit}>{t('h')}</span> {String(Math.round(night.hours * 60) % 60).padStart(2, '0')}
                   <span style={unit}>{t('m')}</span>
                 </div>
-                <div style={tileNote}>{night.source ? t('last night, from {source}', { source: night.source }) : t('last night')}</div>
+                <div style={tileNote}>{night.source ? t('last night, from {source}', { source: sourceName(night.source) }) : t('last night')}</div>
               </>
             ) : (
               <>
@@ -556,7 +562,28 @@ export function Home() {
   // risk has to be done today, the rest keeps for the week. They stack rather
   // than swipe, so none hides behind another (IA-08).
   const reminder = useReminderSlide();
+  const sleepActs = useSleepActions();
+  const since = useSleepingSince();
+  const tracksSleep = enabled(state!, 'sleep');
+  // Last night at the usual times, for one tap; only until the evening.
+  const guess = tracksSleep && since == null ? suggestNight(state!, now) : null;
   const slides = topNudges<Slide>([
+    tracksSleep && since != null && {
+      key: 'asleep',
+      icon: SlideIcon.moon,
+      title: t('Sleeping since'),
+      text: fmtClock(new Date(since).getHours() + new Date(since).getMinutes() / 60),
+      onOpen: () => go('sleep'),
+      end: <SlideButton onClick={() => sleepActs.awake()}>{t('I’m awake')}</SlideButton>,
+    },
+    !!guess && {
+      key: 'slept',
+      icon: SlideIcon.moon,
+      title: t('Last night, the usual?'),
+      text: t('{bed} – {wake}. Tap to change.', { bed: fmtClock(guess.bedH), wake: fmtClock(guess.wakeH) }),
+      onOpen: () => open('sleep'),
+      end: <SlideButton onClick={() => void sleepActs.log(guess, { quick: true })} label={t('Yes, log it')}>{t('Yes')}</SlideButton>,
+    },
     enabled(state!, 'habits') && nudge && {
       key: 'nudge-' + nudge.id,
       icon: SlideIcon.habit,
