@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useWidth } from '../ui/kit';
 import { isRTL, date, num, t, tn } from '../i18n';
+import { metGoal } from '@core/lib/nights';
+import { hm } from '@core/lib/format';
 
 // Charts for a big screen: real axes and gridlines, one colour (--mark: the
 // area's own, as on the phone, or the accent outside any),
@@ -11,6 +13,8 @@ import { isRTL, date, num, t, tn } from '../i18n';
 /** How strongly a bar that isn't today's is drawn, mixed with the card: the phone's own (web/src/lib/charts.tsx). */
 export const PAST_MIX = 88;
 const PAST = `color-mix(in srgb, var(--mark) ${PAST_MIX}%, var(--panel))`;
+/** A night short of the goal, as on the phone (sleepColor). */
+const SHORT = 'color-mix(in srgb, var(--mark) 52%, var(--panel))';
 
 /** A round number at or above `v`, for the top of an axis: 1, 2, 2.5, 5 × 10ⁿ. */
 /**
@@ -303,7 +307,7 @@ export function LineChart({ data, height = 220, fmt = (v: number) => num(Math.ro
  * When each night started and ended: a bar from bedtime to waking, on a clock
  * running from early evening to midday. Steady bars mean a steady schedule.
  */
-export function SleepSchedule({ nights, height = 220, clock, label }: { nights: { day: number; bedH: number | null; wakeH: number | null; hours: number | null }[]; height?: number; clock: (h: number) => string; label?: string }) {
+export function SleepSchedule({ nights, height = 220, clock, label, goal }: { nights: { day: number; bedH: number | null; wakeH: number | null; hours: number | null }[]; height?: number; clock: (h: number) => string; label?: string; /** With a goal, the nights that reached it are the full colour. */ goal?: number }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<Tip | null>(null);
   const rtl = isRTL();
@@ -370,8 +374,8 @@ export function SleepSchedule({ nights, height = 220, clock, label }: { nights: 
                 width={bw}
                 height={y2 - y1}
                 rx={Math.min(5, bw / 2)}
-                fill={i === nights.length - 1 ? 'var(--mark)' : PAST}
-                onMouseEnter={() => setTip({ x: X(i) + bw / 2, y: y1, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), value: `${clock(n.bedH!)} → ${clock(n.wakeH!)}` })}
+                fill={goal != null ? (metGoal(n.hours ?? 0, goal) ? 'var(--mark)' : SHORT) : i === nights.length - 1 ? 'var(--mark)' : PAST}
+                onMouseEnter={() => setTip({ x: X(i) + bw / 2, y: y1, title: date(n.day, { weekday: 'short', month: 'short', day: 'numeric' }), value: `${n.hours != null ? `${hm(n.hours)} · ` : ''}${clock(n.bedH!)} → ${clock(n.wakeH!)}` })}
               />
             );
           })}

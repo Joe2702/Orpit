@@ -9,6 +9,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Here, not with the first screen: iOS starts the app without one when the watch has something to say.
         WatchLink.shared.start()
+        // And when Apple Health has a new night.
+        SleepWatch.shared.refresh()
         return true
     }
 

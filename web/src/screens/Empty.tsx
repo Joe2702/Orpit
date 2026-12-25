@@ -8,6 +8,7 @@ import { smsEnabled, smsSupported } from '../lib/smsSync';
 import { useStartBankTracking } from '../lib/bankTracking';
 import { isIOS } from '../lib/platform';
 import { t } from '../i18n';
+import { ConnectHealth } from '../ConnectHealth';
 
 export function HomeEmpty() {
   const { state, open, go } = useStore();
@@ -179,12 +180,13 @@ export const HabitsEmpty = () => (
 export const SleepEmpty = () => (
   <DetailEmpty
     title={t('Sleep')}
-    colorKey="indigo"
+    colorKey="area-sleep"
     area="area-sleep"
     heading={t('Track your first night')}
-    body={t('Log how you slept to see duration, quality, and consistency over time.')}
+    body={t('See how long you sleep, how steady your bedtime is, and a score for each night.')}
     cta={t('Log sleep')}
     sheet="sleep"
+    extra={<ConnectHealth />}
     icon={
       <svg width="42" height="42" style={{ fill: 'none', stroke: 'var(--area-sleep)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
         <path d="M34 22.5A14 14 0 1 1 17.5 6a11 11 0 0 0 16.5 16.5Z" />

@@ -6,6 +6,7 @@ import type { AppState, Habit, Txn } from '@core/types';
 import { dayKey } from '@core/lib/format';
 import { isSpend, isIncome } from '@core/lib/money';
 import { habitFrom } from '@core/lib/derive';
+import { nightOn } from '@core/lib/nights';
 
 const DAY = 86_400_000;
 export const startOfDay = (ts: number) => new Date(ts).setHours(0, 0, 0, 0);
@@ -29,13 +30,13 @@ export const plannedOn = (h: Pick<Habit, 'days'>, ts: number) => mask(h)[new Dat
 /** Spending that counts: no transfers, no balance corrections; refunds count back. */
 export const counts = (t: Txn) => !t.toAccId && !t.adjust;
 
-/** Hours slept each of the last `n` nights, oldest first; null where nothing was logged. */
+/** Each of the last `n` nights, oldest first; null hours where nothing was logged. Naps aren't nights (@core/lib/nights). */
 export function sleepNights(state: AppState, n = 14, now = Date.now()) {
   const today = startOfDay(now);
   return Array.from({ length: n }, (_, i) => {
     const day = addDays(today, -(n - 1 - i));
-    const night = state.nights.find((x) => startOfDay(x.ts) === day);
-    return { day, hours: night ? night.hours : null, bedH: night?.bedH ?? null, wakeH: night?.wakeH ?? null, quality: night?.quality ?? null };
+    const night = nightOn(state.nights, day);
+    return { day, night: night ?? null, hours: night ? night.hours : null, bedH: night?.bedH ?? null, wakeH: night?.wakeH ?? null };
   });
 }
 

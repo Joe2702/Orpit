@@ -136,6 +136,11 @@ export const SlideIcon = {
       <path d="M4 18V11M9 18V6M14 18v-5M19 18V9" />
     </svg>
   ),
+  moon: (
+    <svg width="20" height="20" viewBox="0 0 22 22" style={stroke}>
+      <path d="M18.5 12.6A7.8 7.8 0 1 1 9.4 3.5a6.1 6.1 0 0 0 9.1 9.1z" />
+    </svg>
+  ),
   bell: (
     <svg width="20" height="20" viewBox="0 0 22 22" style={stroke}>
       <path d="M6 15V10a5 5 0 0 1 10 0v5l1.5 2h-13zM9 19.5h4" />

@@ -41,6 +41,24 @@ struct OrpitShortcuts: AppShortcutsProvider {
             shortTitle: "Start workout",
             systemImageName: "dumbbell"
         )
+        AppShortcut(
+            intent: GoodNightIntent(),
+            phrases: [
+                "Good night \(.applicationName)",
+                "I’m going to bed in \(.applicationName)",
+            ],
+            shortTitle: "Good night",
+            systemImageName: "moon.fill"
+        )
+        AppShortcut(
+            intent: AwakeIntent(),
+            phrases: [
+                "I’m awake \(.applicationName)",
+                "Good morning \(.applicationName)",
+            ],
+            shortTitle: "I’m awake",
+            systemImageName: "sun.max.fill"
+        )
     }
 
     static let shortcutTileColor: ShortcutTileColor = .navy

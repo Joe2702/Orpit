@@ -37,7 +37,7 @@ const google = {
           summary: { minutesInSleepPeriod: '480', minutesAsleep: '455', minutesAwake: '25' },
         },
       },
-      // A forty-minute nap: left out.
+      // A forty-minute nap.
       {
         dataPointName: 'users/1/dataTypes/sleep/dataPoints/nap-1',
         sleep: { interval: { startTime: at(end + 7 * 3_600_000), endTime: at(end + 7 * 3_600_000 + 40 * 60_000) }, summary: { minutesAsleep: '38' } },
@@ -148,8 +148,10 @@ test('Google’s sleep, workouts and steps arrive as Orpit entries, once', async
   assert.deepEqual([s0.fitbit.ready, s0.fitbit.linked, s0.fitbit.lastSync], [true, true, null]);
 
   const first = await c.call<Synced & FitbitState & { nights: any[]; workouts: any[]; steps: any[] }>('/api/fitbit/sync', 'POST');
-  assert.deepEqual(first.imported, { nights: 1, workouts: 1, skipped: 0, steps: 2 });
-  const n = first.nights.find((x) => x.source === 'Fitbit');
+  // The night, and the afternoon's nap beside it.
+  assert.deepEqual(first.imported, { nights: 2, workouts: 1, skipped: 0, steps: 2 });
+  assert.deepEqual(first.nights.filter((x) => x.nap).map((x) => x.hours), [0.63]);
+  const n = first.nights.find((x) => !x.nap);
   assert.equal(n.hours, 7.58);
   // 22:30 to 06:30 UTC, at UTC+2.
   assert.deepEqual([n.bedH, n.wakeH], [0.5, 8.5]);
@@ -204,7 +206,8 @@ test('a forged or expired sign-in state links nothing', async () => {
 
 test('Google’s shapes, read the way the phone reads Health Connect', () => {
   const [night, nap] = google.sleep();
-  assert.equal(nightFromSleep(nap), null);
+  assert.equal(nightFromSleep(nap)!.nap, true);
+  assert.equal(nightFromSleep(night)!.nap, false);
   assert.equal(nightFromSleep(night)!.extId, 'gh:night-1');
   assert.ok(nightFromSleep(night)!.quality >= 7);
   const cats = [{ id: '7', name: 'Running club' }];

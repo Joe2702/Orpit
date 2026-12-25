@@ -5,6 +5,7 @@ import { api } from '../api';
 import { BarChart, Ring } from '../lib/charts';
 import { cNum, hm, minutes, money0, moneyShort, moneySign } from '../lib/format';
 import { period } from '../lib/period';
+import { sleepGoal } from '../lib/nights';
 import { parseLayout, reconcile } from '../lib/layout';
 import { Reorderable } from '../Reorderable';
 import { RangeSeg, SectionLabel, editBtn, Pressable } from '../ui';
@@ -43,6 +44,7 @@ export function Analytics() {
   const { d, h } = useData();
   const profile = state!.profile;
   const P = d.period;
+  const goal = sleepGoal(state!);
   // Edit mode: the reorder handles show only after Edit is tapped.
   const [editing, setEditing] = React.useState(false);
   // "+12% vs last week" under a card's heading, where there is a fair one.
@@ -69,9 +71,9 @@ export function Analytics() {
       <div data-tip="open" style={cardB}>
         <Head title={t('Sleep')} value={d.slNights ? hm(d.slAvg) : '—'} note={d.slNights ? t('a night') : undefined} onClick={() => go('sleep')} />
         {vs(sleepVs)}
-        <BarChart buckets={d.buckets} values={d.slSeries} color={areaKey('sleep')} height={88} grid={false} max={10} band={[7, 9]} bandLabel={t('7–9 h goal')} dots={P.range === 'Year'} min={P.range === 'Year' ? 4 : 0} avg summary="average" summaryValue={d.slNights ? d.slAvg : null} format={(v) => hm(v)} />
+        <BarChart buckets={d.buckets} values={d.slSeries} color={areaKey('sleep')} height={88} grid={false} max={Math.max(10, goal + 1)} goal={goal} goalLabel={t('{time} goal', { time: minutes(goal * 60) })} dots={P.range === 'Year'} min={P.range === 'Year' ? Math.min(4, goal - 2) : 0} summary="average" summaryValue={d.slNights ? d.slAvg : null} format={(v) => hm(v)} />
         <div style={sub}>
-          {d.slNights ? withSoFar(`${tn(d.slNights, '{n} night', '{n} nights')} · ${t('quality {q}/10', { q: d.slAvgQ.toFixed(1) })}`) : t('No nights logged {phrase}', { phrase: P.phrase })}
+          {d.slNights ? withSoFar(`${tn(d.slNights, '{n} night', '{n} nights')} · ${t('{n} at your goal', { n: d.slGoalNights })}`) : t('No nights logged {phrase}', { phrase: P.phrase })}
         </div>
       </div>
     ),

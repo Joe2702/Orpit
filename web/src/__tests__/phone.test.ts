@@ -127,9 +127,9 @@ describe('Delete, and Undo', () => {
     await vi.waitFor(() => expect(add).toHaveBeenCalledOnce());
     expect(add.mock.calls[0][0]).toMatchObject({ name: 'Shop p1', cat: 'Groceries', amount: 50, income: false, accId: 'cash', toAccId: null, note: 'two bags', ts: NOW });
   });
-  it('puts a workout and a night back whole, and a copy is dated now', async () => {
+  it('puts a workout and a night back whole, and a copy of a workout is dated now', async () => {
     const w = { id: 'w1', name: 'Push', catId: 'c', dur: 40, dist: null, kcal: null, intensity: null, note: 'good', sets: [{ ex: 'Bench', weight: 60, reps: 8 }], routineId: 'r1', ts: NOW - 5e8 } as unknown as Workout;
-    const n = { id: 'n1', hours: 7, quality: 8, bedH: 23, wakeH: 6, note: null, ts: NOW - 5e8 } as Night;
+    const n = { id: 'n1', hours: 7, quality: 8, bedH: 23, wakeH: 6, note: null, ts: NOW - 5e8, source: 'Apple Watch', extId: 'hk:1', asleep: true, rated: false, stages: { deep: 60, rem: 90, light: 270, awake: 12, wakes: 1 } } as Night;
     const addW = vi.spyOn(api, 'addWorkout').mockResolvedValue({} as never);
     const addN = vi.spyOn(api, 'addNight').mockResolvedValue({} as never);
     const { id: _w, ...wRest } = w;
@@ -138,8 +138,8 @@ describe('Delete, and Undo', () => {
     useEntryActions().restore('sleep', n);
     expect(addW).toHaveBeenCalledWith(wRest);
     expect(addN).toHaveBeenCalledWith(nRest);
-    useEntryActions().duplicate('sleep', n);
-    expect((addN.mock.calls[1][0] as Night).ts).toBeGreaterThan(Date.now() - 5000);
+    useEntryActions().duplicate('workout', w);
+    expect((addW.mock.calls[1][0] as Workout).ts).toBeGreaterThan(Date.now() - 5000);
   });
 });
 

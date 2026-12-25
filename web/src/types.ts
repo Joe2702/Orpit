@@ -33,6 +33,8 @@ export interface Profile {
   // In-app text size multiplier and the optional wind-down nudge.
   textScale: number;
   windDown: boolean;
+  /** Sleep goal, bedtime and reminders. Null or missing: the defaults. */
+  sleep?: SleepPrefs | null;
   /** Feature-use counts sent for the retention numbers. Absent means on. */
   shareUsage?: boolean;
   /** How they train. Null or missing: the defaults. */
@@ -117,7 +119,10 @@ export interface Habit {
   /** When and where it happens: "after my morning coffee". Optional. */
   cue?: string | null;
   reminderTime: string | null; // optional per-habit reminder (HH:MM)
-  /** 'steps': ticked by Orpit when the day's steps reach `goal` (from the phone's health app). */
+  /**
+   * Ticked by Orpit: 'steps' when the day's steps reach `goal` (from the
+   * phone's health app), 'sleep' when the night reaches the sleep goal.
+   */
   auto?: string | null;
   /** The daily step goal, for the Steps habit. */
   goal?: number | null;
@@ -239,16 +244,53 @@ export interface Workout {
   ts: number;
 }
 
+/** Minutes of each kind of sleep, as a watch measured them. */
+export interface NightStages {
+  deep: number;
+  rem: number;
+  /** Apple calls it core sleep. */
+  light: number;
+  awake: number;
+  /** How many times they woke. */
+  wakes: number;
+  /** The night in order, for the last month's nights only: [minutes after bedtime, how long, which kind]. */
+  segs?: [number, number, 'd' | 'r' | 'l' | 'a'][];
+}
+
 export interface Night {
   id: string;
+  /** Time asleep when it was measured (`asleep`), else the time in bed. */
   hours: number;
+  /** 1 to 10, or 0 without one. How it felt, in the person's words, only when `rated` (lib/nights.ts feelOf). */
   quality: number;
   bedH: number | null;
   wakeH: number | null;
   note: string | null;
   /** The app it came from ("Fitbit"), when it was read from Health Connect. */
   source?: string | null;
+  /** When they woke. */
   ts: number;
+  /** Set by hand; missing or null: worked out from the times (lib/nights.ts isNap). */
+  nap?: boolean | null;
+  /** `hours` is sleep that was measured, not the time in bed. Missing: true for an imported night. */
+  asleep?: boolean | null;
+  /** The person said how it felt; false for a quality Orpit estimated. */
+  rated?: boolean | null;
+  stages?: NightStages | null;
+  /** The record's own id in the health app, so undoing a delete brings back the same one. */
+  extId?: string | null;
+}
+
+/** What someone aims for, and how Orpit helps with it (lib/nights.ts). */
+export interface SleepPrefs {
+  /** Hours a night. */
+  goal: number;
+  /** The bedtime they chose (0 to 24); null goes by their usual one. */
+  bed: number | null;
+  /** Minutes before bedtime the wind-down reminder comes. */
+  lead: number;
+  /** A message in the morning with how the night went. */
+  morning: boolean;
 }
 
 export interface Txn {

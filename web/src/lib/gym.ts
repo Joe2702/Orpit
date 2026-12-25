@@ -2,6 +2,7 @@ import type { AppState, CustomExercise, RoutineItem, Workout, WorkoutSet } from 
 import { num, t, tn } from '../i18n';
 import { exerciseKey, findExercise, setName, type ExKind, type Muscle } from './exercises';
 import { startOfDay } from './period';
+import { nightsOnly } from './nights';
 import { clock, distText, fromKg, parseDist, plain, round, toKg, unitName, volumeText, weightText } from './training';
 
 export * from './training';
@@ -384,7 +385,7 @@ export function guessCategory(sets: { ex: string; id?: string }[], cats: { id: s
  */
 export function sleepStrength(s: Pick<AppState, 'workouts' | 'nights' | 'exercises'>): { pct: number; good: number; short: number } | null {
   const night = new Map<number, number>();
-  for (const n of s.nights) night.set(startOfDay(n.ts), Math.max(night.get(startOfDay(n.ts)) || 0, n.hours));
+  for (const n of nightsOnly(s.nights)) night.set(startOfDay(n.ts), Math.max(night.get(startOfDay(n.ts)) || 0, n.hours));
   const bests = new Map<string, { ts: number; v: number }[]>();
   for (const w of s.workouts)
     for (const b of blocksOf(w.sets, s.exercises)) {

@@ -27,6 +27,8 @@ import { partnerRouter, listReports } from './partner.js';
 import { journalRouter } from './journal.js';
 import { fitbitRouter } from './fitbit.js';
 import { cleanFitness, fitnessRouter, joinWatch } from './fitness.js';
+import { addSleepHabit, autoTickSleep, importNights, sleepRouter } from './sleep.js';
+import { cleanSleep } from './sleepRules.js';
 import { cleanSections, cleanSlot } from './sections.js';
 import { AppleKeys, AppleTokenError, appleClientIds, appleName, verifyAppleToken, type AppleIdentity } from './apple.js';
 
@@ -794,6 +796,11 @@ app.patch(
       const fitness = cleanFitness(req.body.fitness);
       if (fitness) fields.fitness = JSON.stringify(fitness);
     }
+    // Their sleep goal, bedtime, wind-down and morning message (sleep.ts).
+    if (req.body.sleep !== undefined) {
+      const sleep = cleanSleep(req.body.sleep);
+      if (sleep) fields.sleep = JSON.stringify(sleep);
+    }
     if (Array.isArray(req.body.modules)) {
       fields.modules = JSON.stringify(req.body.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20));
     } else if (req.body.modules === null) {
@@ -820,6 +827,8 @@ app.patch(
         await query('DELETE FROM deletion_requests WHERE user_id = $1', [uid]);
       }
       if (keys.some((k) => k === 'reminders' || k === 'reminder_time' || k === 'reminder_tz')) forgetReminders();
+      // A lower goal can already have been met last night.
+      if (fields.sleep) await tx((c) => autoTickSleep(c, uid, 'recent'));
     }
     res.json(await buildState(uid));
   })
@@ -846,9 +855,10 @@ app.post(
   wrap(async (req, res) => {
     const uid = req.userId!;
     const steps = req.body.auto === 'steps';
-    const name = String(req.body.name || (steps ? 'Steps' : '')).trim();
+    const sleep = req.body.auto === 'sleep';
+    const name = String(req.body.name || (steps ? 'Steps' : sleep ? 'Sleep' : '')).trim();
     if (!name) return res.status(400).json({ error: 'Name required' });
-    const color = String(req.body.color || (steps ? 'emerald' : 'teal'));
+    const color = String(req.body.color || (steps ? 'emerald' : sleep ? 'purple' : 'teal'));
     const target = String(req.body.target || 'Daily');
     const days = /^[01]{7}$/.test(req.body.days) ? req.body.days : '1111111';
     const why = req.body.why ? String(req.body.why).slice(0, 300) : null;
@@ -867,6 +877,11 @@ app.post(
         await c.query(`UPDATE steps SET ticked = FALSE WHERE user_id = $1 AND day >= CURRENT_DATE - 1`, [uid]);
         await autoTickSteps(c, uid);
       });
+      return res.json(await buildState(uid));
+    }
+    if (sleep) {
+      // Ticked by nights that reach the sleep goal; only ever one, like Steps.
+      await tx((c) => addSleepHabit(c, uid, { name, color, target, days, why, cue, reminderTime: rt, since: clientDay(req) }));
       return res.json(await buildState(uid));
     }
     const max = await one<{ m: number }>(
@@ -1140,80 +1155,9 @@ app.delete(
 
 // ---------------- Workouts, routines, own exercises, body log: fitness.ts ----------------
 
-// ---------------- Nights ----------------
+// ---------------- Nights and naps: sleep.ts ----------------
 
-app.post(
-  '/api/nights',
-  requireAuth,
-  idempotency,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    // Optional explicit timestamp lets the user log a night for a past day.
-    const ts =
-      req.body.ts != null && Number.isFinite(Number(req.body.ts))
-        ? new Date(Number(req.body.ts))
-        : new Date();
-    const night = [
-      uid,
-      Number(req.body.hours) || 0,
-      Number(req.body.quality) || 0,
-      req.body.bedH != null ? Number(req.body.bedH) : null,
-      req.body.wakeH != null ? Number(req.body.wakeH) : null,
-      ts,
-      req.body.note ? String(req.body.note).slice(0, 500) : null,
-    ];
-    // A night ending within four hours of one that's there is that night
-    // again (the rule the health import goes by), so it's put right rather
-    // than counted twice. A nap later in the day is its own.
-    const same = await one(
-      `UPDATE nights SET hours = $2, quality = $3, bed_h = $4, wake_h = $5, ts = $6, note = COALESCE($7, note)
-       WHERE id = (SELECT id FROM nights WHERE user_id = $1 AND ts BETWEEN $6::timestamptz - interval '4 hours' AND $6::timestamptz + interval '4 hours'
-                   ORDER BY abs(extract(epoch FROM ts - $6::timestamptz)) LIMIT 1)
-       RETURNING id`,
-      night
-    );
-    if (!same) await query('INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, ts, note) VALUES ($1,$2,$3,$4,$5,$6,$7)', night);
-    res.json(await buildState(uid));
-  })
-);
-
-// Editing a night changes the one row in place. It used to be a delete and
-// then an add: if the add failed the night was simply gone, and a night from
-// the health app lost where it came from (and was marked as thrown away).
-app.patch(
-  '/api/nights/:id',
-  requireAuth,
-  idempotency,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const b = req.body || {};
-    const hours = Number(b.hours);
-    const quality = Number(b.quality);
-    if (!Number.isFinite(hours) || hours < 0 || hours > 24) return res.status(400).json({ error: 'Hours must be between 0 and 24' });
-    if (!Number.isFinite(quality) || quality < 0 || quality > 10) return res.status(400).json({ error: 'Quality must be between 0 and 10' });
-    const clock = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
-    const ts = b.ts != null && Number.isFinite(Number(b.ts)) ? new Date(Number(b.ts)) : null;
-    const row = await one(
-      `UPDATE nights SET hours = $1, quality = $2, bed_h = $3, wake_h = $4, note = $5, ts = COALESCE($6, ts)
-       WHERE id = $7 AND user_id = $8 RETURNING id`,
-      [hours, Math.round(quality), clock(b.bedH), clock(b.wakeH), b.note ? String(b.note).slice(0, 500) : null, ts, req.params.id, uid]
-    );
-    if (!row) return res.status(404).json({ error: 'That night is gone' });
-    res.json(await buildState(uid));
-  })
-);
-
-app.delete(
-  '/api/nights/:id',
-  requireAuth,
-  idempotency,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const gone = await one<{ ext_id: string | null }>('DELETE FROM nights WHERE id = $1 AND user_id = $2 RETURNING ext_id', [req.params.id, uid]);
-    if (gone?.ext_id) await query('INSERT INTO health_ignored (user_id, ext_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, gone.ext_id]);
-    res.json(await buildState(uid));
-  })
-);
+app.use(sleepRouter({ idempotency }));
 
 // ---------------- Transactions ----------------
 
@@ -2500,9 +2444,10 @@ app.post(
 // ---------------- Sleep and workouts from Health Connect ----------------
 // The phone reads what Fitbit (or another app) saved to Health Connect and
 // sends it here, already shaped as Orpit entries. Each keeps its Health
-// Connect id, so syncing the same week again adds nothing. What someone
-// logged by hand for the same night or the same hour wins over an import,
-// and an import they deleted stays deleted.
+// Connect id, so syncing the same week again adds nothing. A workout logged
+// by hand for the same hour wins over an import; a measured night takes a
+// typed one's place and keeps its note and rating (sleep.ts). An import they
+// deleted stays deleted.
 
 const extOk = (s: unknown): s is string => typeof s === 'string' && s.length > 0 && s.length <= 200;
 const at = (ms: number) => new Date(ms).toISOString();
@@ -2515,6 +2460,8 @@ app.post(
     const nights: any[] = Array.isArray(req.body.nights) ? req.body.nights.slice(0, 400) : [];
     const workouts: any[] = Array.isArray(req.body.workouts) ? req.body.workouts.slice(0, 400) : [];
     const out = await importHealth(uid, nights, workouts);
+    // The phone's background check only needs to know it landed.
+    if (req.query.lean) return res.json({ ok: true, imported: out });
     res.json({ ...(await buildState(uid)), imported: out });
   })
 );
@@ -2526,31 +2473,10 @@ async function importHealth(uid: number, nights: any[], workouts: any[]): Promis
     const out = { nights: 0, workouts: 0, skipped: 0 };
     const source = (s: unknown) => String(s || 'Health Connect').slice(0, 40);
 
-    for (const n of nights) {
-      const ts = Number(n.ts);
-      const hours = Number(n.hours);
-      const quality = Math.round(Number(n.quality));
-      const hour = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : ((Number(v) % 24) + 24) % 24);
-      if (!extOk(n.extId) || ignored.has(n.extId) || !Number.isFinite(ts) || !(hours > 0 && hours < 24) || !(quality >= 1 && quality <= 10)) {
-        out.skipped++;
-        continue;
-      }
-      // Any other night ending within four hours of this one is the same night.
-      const clash = await one(
-        `SELECT id FROM nights WHERE user_id = $1 AND ext_id IS DISTINCT FROM $2
-           AND ts BETWEEN $3::timestamptz - interval '4 hours' AND $3::timestamptz + interval '4 hours'`,
-        [uid, n.extId, at(ts)]
-      );
-      if (clash) {
-        out.skipped++;
-        continue;
-      }
-      const r = await pool.query(
-        `INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, ts, source, ext_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-         ON CONFLICT (user_id, ext_id) WHERE ext_id IS NOT NULL DO NOTHING`,
-        [uid, Math.round(hours * 100) / 100, quality, hour(n.bedH), hour(n.wakeH), at(ts), source(n.source), n.extId]
-      );
-      out.nights += r.rowCount || 0;
+    if (nights.length) {
+      const slept = await importNights(uid, nights, ignored);
+      out.nights = slept.added;
+      out.skipped = slept.skipped;
     }
 
     for (const w of workouts) {

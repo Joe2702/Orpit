@@ -58,7 +58,8 @@ describe('the widgets’ data', () => {
     expect(w.sleep.series).toEqual([0, 0, 6, 0, 0, 0, 7.7]);
     expect(w.sleep.labels).toHaveLength(7);
     expect(w.sleep.last).toBe('7h 42m');
-    expect(w.sleep.quality).toBe('8/10 quality');
+    expect(w.sleep.times!.replace(/\s/g, ' ')).toBe('11:30 PM – 7:12 AM');
+    expect(w.sleep).toMatchObject({ score: 94, quality: 'Score 94', goal: 8, since: null });
     expect(w.training.series).toEqual([0, 0, 0, 0, 0, 42, 0]);
   });
 
@@ -66,6 +67,18 @@ describe('the widgets’ data', () => {
     const w = buildWidgetData(state(), now);
     expect(w.sleep.last).toBeNull();
     expect(w.sleep.series).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('never shows yesterday’s night as last night, nor a nap', () => {
+    const y = { id: 'y', hours: 7, quality: 0, bedH: 23, wakeH: 6, note: null, ts: new Date(2026, 10, 24, 6).getTime() };
+    const nap = { id: 'p', hours: 1, quality: 0, bedH: 13, wakeH: 14, note: null, ts: new Date(2026, 10, 25, 6, 30).getTime(), nap: true };
+    const w = buildWidgetData(state({ nights: [y, nap] }), now);
+    expect(w.sleep.last).toBeNull();
+    expect(w.sleep.series).toEqual([0, 0, 0, 0, 0, 7, 0]);
+  });
+
+  it('counts from good night', () => {
+    expect(buildWidgetData(state(), now, now - 3_600_000).sleep.since).toBe(now - 3_600_000);
   });
 
   it('puts this month’s spending against the budget', () => {

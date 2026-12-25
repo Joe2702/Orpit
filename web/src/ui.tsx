@@ -312,7 +312,7 @@ export function RangeSeg({ period }: { period?: { title: string; caption: string
  * a full-width slab of saturated colour was loud in a way nothing else on the
  * screen could compete with.
  */
-export function TrackerAction({ label, onClick }: { color?: string; label: string; onClick: () => void }) {
+export function TrackerAction({ label, onClick, color = 'indigo' }: { color?: string; label: string; onClick: () => void }) {
   return (
     <Pressable block
       data-tip="log"
@@ -329,9 +329,10 @@ export function TrackerAction({ label, onClick }: { color?: string; label: strin
         cursor: 'pointer',
         fontSize: 'var(--t-sub)',
         fontWeight: 600,
-        color: 'var(--indigo)',
-        background: 'color-mix(in srgb, var(--indigo) 11%, var(--surface))',
-        border: '1px solid color-mix(in srgb, var(--indigo) 18%, transparent)',
+        // An area's colour is a graphic's: as text it's taken toward the text colour.
+        color: color === 'indigo' ? 'var(--indigo)' : `color-mix(in srgb, var(--${color}) 80%, var(--text))`,
+        background: `color-mix(in srgb, var(--${color}) 11%, var(--surface))`,
+        border: `1px solid color-mix(in srgb, var(--${color}) 18%, transparent)`,
       }}
     >
       <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2.3, strokeLinecap: 'round' }}>

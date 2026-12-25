@@ -2,39 +2,30 @@ import React from 'react';
 import { useStore } from '../store';
 import { Pressable } from '../ui';
 import { IconTrash } from '../icons';
-import { hm, signMoney } from '../lib/format';
+import { signMoney } from '../lib/format';
 import { useEntryActions } from '../lib/entryActions';
 import { ReceiptField } from '../Receipt';
-import type { Night, Txn } from '../types';
+import type { Txn } from '../types';
 import { t } from '../i18n';
 
+/** A transaction: its receipt, once more today, or gone. A night has its own form (SleepSheet). */
 export function EditSheet() {
   const { sheetData, closeSheet, confirm, guest } = useStore();
   const { remove, duplicate: dup } = useEntryActions();
-  const kind: 'sleep' | 'txn' = sheetData?.kind;
-  const item = sheetData?.item;
-
-  const title = kind === 'sleep' ? t('Edit sleep') : kind === 'txn' ? t('Edit transaction') : t('Edit entry');
-  const summary =
-    kind === 'sleep'
-      ? `${hm((item as Night).hours)} · ${(item as Night).quality}/10`
-      : kind === 'txn'
-      ? `${(item as Txn).name} · ${signMoney((item as Txn).amount)}`
-      : '';
+  const item = sheetData?.item as Txn;
 
   // Duplicate: re-log the same entry with today's date — quicker than retyping
-  // a repeat meal, expense or session.
+  // a repeat expense.
   const duplicate = () => {
-    dup(kind, item);
+    dup('txn', item);
     closeSheet();
   };
 
   // Opened from a tap rather than a swipe, so confirm first — the swipe path
   // relies on the undo toast instead.
   const del = async () => {
-    const title = kind === 'sleep' ? t('Delete this sleep entry?') : t('Delete this transaction?');
-    if (!(await confirm({ title, message: t('You can undo this right after.') }))) return;
-    remove(kind, item);
+    if (!(await confirm({ title: t('Delete this transaction?'), message: t('You can undo this right after.') }))) return;
+    remove('txn', item);
     closeSheet();
   };
 
@@ -44,14 +35,14 @@ export function EditSheet() {
 
   return (
     <div style={{ padding: '4px 20px 32px' }}>
-      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{title}</div>
-      <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 20, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{summary}</div>
+      <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 16px' }}>{t('Edit transaction')}</div>
+      <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '16px 16px', marginBottom: 20, fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>{`${item.name} · ${signMoney(item.amount)}`}</div>
 
       {/* Receipts are kept on the server, so they wait for an account. */}
-      {kind === 'txn' && !guest && (
+      {!guest && (
         <div style={{ marginBottom: 20 }}>
           {label(t('Receipt'))}
-          <ReceiptField txn={item as Txn} />
+          <ReceiptField txn={item} />
         </div>
       )}
 

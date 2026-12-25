@@ -1,6 +1,6 @@
 # Orpit — Privacy Policy
 
-_Last updated: 22 December 2026_
+_Last updated: 25 December 2026_
 
 Orpit is a personal life-tracking app. This policy explains, in plain language,
 what the app stores, why, and what control you have over it.
@@ -112,6 +112,10 @@ contact: **youssif_mohammed@aucegypt.edu**
   saved as your own nights and workouts: their times, duration, distance and
   calories, a sleep quality estimated from your sleep stages, and which app
   recorded them.
+- When your watch or sleep app saves a night, your iPhone lets Orpit know even
+  while it's closed. Last night then shows on the widgets and, if you turned it
+  on, in a morning message. It is saved to your account when you next open
+  Orpit.
 - Orpit never writes to Apple Health, never shares this data, and never uses it
   for advertising, marketing or research. It is used only to show your steps,
   sleep and training in Orpit.
@@ -151,6 +155,9 @@ contact: **youssif_mohammed@aucegypt.edu**
   your goal, when that day's total is sent to Orpit's server to tick your
   Steps habit. Turn the notifications off in the Steps screen, or remove the
   background permission in Health Connect's settings, and it stops.
+- With the same permission, Orpit looks for last night's sleep about every half
+  hour while it's closed, saves it to your account, and shows it on the widgets
+  and, if you turned it on, in a morning message.
 - Orpit never writes to Health Connect, reads nothing else from it, and never
   shares this data or uses it for advertising. It is used only to show your
   steps, sleep and training in Orpit.
@@ -159,6 +166,16 @@ contact: **youssif_mohammed@aucegypt.edu**
 - Stop at any time in Profile → Connected apps, or remove Orpit's access in
   Health Connect's settings. What was already imported stays until you
   delete it, or delete your account.
+
+**Sleep noticed by the phone (optional, Android)**
+- If you turn on "Notice when I sleep" in Sleep → Sleep goal, Android asks to
+  let Orpit use physical activity. Google Play services then works out on the
+  phone, from its movement and light, when you were probably asleep, and tells
+  Orpit the times.
+- Orpit saves only those times, as a night in your account that you can change
+  or delete. It never sees the movement or light readings, and doesn't use the
+  microphone or your location for this.
+- Turn it off in the same place at any time.
 
 **A morning brief from Claude (no longer offered)**
 - Earlier versions could show a morning brief sent by your own Claude task. If

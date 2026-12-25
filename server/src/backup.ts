@@ -9,6 +9,7 @@ import { STEP_GOAL } from './seed.js';
 import { cleanSections, cleanSlot, readSections } from './sections.js';
 import { cleanPage, cleanReflection, dayOk } from './journal.js';
 import { cleanBody, cleanDays, cleanExercise, cleanFitness, cleanItems, cleanSets, saveExercise } from './fitness.js';
+import { cleanSleep, cleanStages } from './sleepRules.js';
 
 // "Download everything" and "Bring back an export".
 //
@@ -27,7 +28,7 @@ const TS = (col: string, as = 'ts') => `(EXTRACT(EPOCH FROM ${col}) * 1000)::flo
 export async function readBackup(uid: number) {
   const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored] =
     await Promise.all([
-      one('SELECT name, email, currency, day_sections AS "sectionsRaw", section_lock AS "sectionLock", fitness, (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
+      one('SELECT name, email, currency, day_sections AS "sectionsRaw", section_lock AS "sectionLock", fitness, sleep, (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
       query(
         `SELECT id::text, name, color, target, days, why, cue, reminder_time AS "reminderTime", paused, archived, locked, auto, goal, slot, ${TS('created_at', 'createdAt')},
                 to_char(COALESCE(since, created_at::date), 'YYYY-MM-DD') AS since
@@ -41,7 +42,7 @@ export async function readBackup(uid: number) {
          FROM workouts WHERE user_id = $1 ORDER BY ts`,
         [uid]
       ),
-      query(`SELECT id::text, hours, quality, bed_h AS "bedH", wake_h AS "wakeH", note, source, ext_id AS "extId", ${TS('ts')} FROM nights WHERE user_id = $1 ORDER BY ts`, [uid]),
+      query(`SELECT id::text, hours, quality, bed_h AS "bedH", wake_h AS "wakeH", note, source, ext_id AS "extId", nap, asleep, rated, stages, edited, ${TS('ts')} FROM nights WHERE user_id = $1 ORDER BY ts`, [uid]),
       query(
         `SELECT id::text, name, cat, amount, income, acc_id::text AS "accId", to_acc_id::text AS "toAccId", adjust, note, review,
                 recurring_id::text AS "recurringId", sms_key AS "smsKey", pair_key AS "pairKey", auto, ${TS('ts')}
@@ -150,6 +151,7 @@ const text = (v: unknown): string | null => {
   return s ? s : null;
 };
 const num = (v: unknown, def = 0): number => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : def);
+const flag = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const key = (s: unknown) => str(s).trim().toLowerCase();
 /** A time from the file, or null when there isn't a usable one. */
@@ -284,6 +286,7 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
     const byName = new Map(have.map((h) => [key(h.name), h.id as string]));
     const locked = have.find((h) => h.locked)?.id as string | undefined;
     let steps = have.find((h) => h.auto === 'steps')?.id as string | undefined;
+    let sleep = have.find((h) => h.auto === 'sleep')?.id as string | undefined;
     let sort = await sortFrom('habits');
     for (const h of list(d.habits)) {
       const name = text(h.name);
@@ -291,19 +294,20 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
         r.failed++;
         continue;
       }
-      const auto = h.auto === 'steps' ? 'steps' : null;
-      const same = h.locked && locked ? locked : auto && steps ? steps : byName.get(key(name));
+      const auto = h.auto === 'steps' || h.auto === 'sleep' ? h.auto : null;
+      const same = h.locked && locked ? locked : auto === 'steps' && steps ? steps : auto === 'sleep' && sleep ? sleep : byName.get(key(name));
       if (same) {
         habitMap.set(str(h.id), same);
         // The Steps habit a new account starts with has Orpit's default goal;
         // the person's own goal comes back with their file.
-        if (auto && same === steps && numOrNull(h.goal) !== null) {
+        if (auto === 'steps' && same === steps && numOrNull(h.goal) !== null) {
           await c.query('UPDATE habits SET goal = $1 WHERE id = $2 AND user_id = $3 AND goal = $4', [Math.round(num(h.goal)), same, uid, STEP_GOAL]);
         }
         r.skipped++;
         continue;
       }
-      const goal = auto ? Math.round(num(h.goal, STEP_GOAL)) : null;
+      // The Sleep habit goes by the sleep goal, not one of its own.
+      const goal = auto === 'steps' ? Math.round(num(h.goal, STEP_GOAL)) : null;
       const row = await c.query(
         `INSERT INTO habits (user_id, name, color, target, days, why, cue, reminder_time, paused, archived, sort, auto, goal, created_at, slot, since)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14, now()),$15,$16) RETURNING id::text`,
@@ -315,7 +319,8 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       );
       habitMap.set(str(h.id), row.rows[0].id);
       byName.set(key(name), row.rows[0].id);
-      if (auto) steps = row.rows[0].id;
+      if (auto === 'steps') steps = row.rows[0].id;
+      if (auto === 'sleep') sleep = row.rows[0].id;
       r.added++;
     }
   }
@@ -408,6 +413,12 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       if (f.habitId) f.habitId = habitMap.get(str(f.habitId)) ?? null;
       await c.query('UPDATE users SET fitness = $1 WHERE id = $2 AND fitness IS NULL', [JSON.stringify(f), uid]);
     }
+  }
+
+  // ---- Their sleep goal and bedtime, the same way ----
+  {
+    const z = cleanSleep((d.profile as Row | undefined)?.sleep);
+    if (z) await c.query('UPDATE users SET sleep = $1 WHERE id = $2 AND sleep IS NULL', [JSON.stringify(z), uid]);
   }
 
   // ---- Bills and income that repeat ----
@@ -585,13 +596,18 @@ export async function restoreBackup(c: pg.PoolClient, uid: number, d: Row): Prom
       const ts = when(x.ts);
       const hours = numOrNull(x.hours);
       if (!ts || hours === null) return null;
+      const stages = cleanStages(x.stages);
       return {
         key: `${ts.getTime()}|${hours}`,
-        values: [uid, hours, Math.round(num(x.quality, 7)), numOrNull(x.bedH), numOrNull(x.wakeH), text(x.note), text(x.source), text(x.extId), ts],
+        values: [
+          uid, hours, Math.round(num(x.quality, 7)), numOrNull(x.bedH), numOrNull(x.wakeH), text(x.note), text(x.source), text(x.extId),
+          flag(x.nap), flag(x.asleep), flag(x.rated), stages ? JSON.stringify(stages) : null, flag(x.edited), true, ts,
+        ],
       };
     },
     'nights',
-    ['user_id', 'hours', 'quality', 'bed_h', 'wake_h', 'note', 'source', 'ext_id', 'ts']
+    // ticked: the file brings its own check-ins, and one taken back stays so.
+    ['user_id', 'hours', 'quality', 'bed_h', 'wake_h', 'note', 'source', 'ext_id', 'nap', 'asleep', 'rated', 'stages', 'edited', 'ticked', 'ts']
   );
 
   const TXNS = `SELECT id::text, ${TS('ts')}, name, amount, income, acc_id::text AS a, to_acc_id::text AS b, sms_key AS "smsKey" FROM txns WHERE user_id = $1`;

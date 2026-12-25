@@ -1,4 +1,4 @@
-import type { AppState, BodyLog, CustomExercise, FitnessPrefs, PartnerState, Page, PageLook, RoutineItem, Stroke, Workout, WorkoutSet } from './types';
+import type { AppState, BodyLog, CustomExercise, FitnessPrefs, Night, PartnerState, Page, PageLook, RoutineItem, Stroke, Workout, WorkoutSet } from './types';
 import type { SmsRow } from './lib/ledger';
 import type { SavedEntry } from './lib/journal';
 import { track, type UsageName } from './lib/usage';
@@ -224,8 +224,8 @@ export interface HabitBody {
   archived?: boolean;
   /** The Steps habit's daily goal; ignored for any other habit. */
   goal?: number;
-  /** 'steps' brings the Steps habit back (there's only ever one). */
-  auto?: 'steps';
+  /** 'steps' brings the Steps habit back, 'sleep' adds the Sleep one (there's only ever one of each). */
+  auto?: 'steps' | 'sleep';
   /** The time of day (a section id), or null for All day. Left out, an edit keeps what the habit had. */
   slot?: string | null;
 }
@@ -375,6 +375,7 @@ export const api = {
         | 'modules'
         | 'textScale'
         | 'windDown'
+        | 'sleep'
         | 'shareUsage'
       >
     > & { fitness?: FitnessPrefs }
@@ -432,10 +433,11 @@ export const api = {
   saveBody: (day: string, m: BodyLog['m']) => request<AppState>(`/body/${day}`, { method: 'PUT', body: JSON.stringify({ m }) }),
   deleteBody: (day: string) => request<AppState>(`/body/${day}`, { method: 'DELETE' }),
 
-  addNight: (b: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note?: string | null; ts?: number }) =>
-    request<AppState>('/nights', { method: 'POST', body: JSON.stringify(b) }),
+  /** `quick`: at their usual times, by one tap, so it never replaces a night a device measured. */
+  addNight: (b: Partial<Night> & Pick<Night, 'hours' | 'quality' | 'bedH' | 'wakeH'> & { quick?: boolean }, opId?: string) =>
+    request<AppState>('/nights', { method: 'POST', body: JSON.stringify(b) }, opId),
   deleteNight: (id: string) => request<AppState>(`/nights/${id}`, { method: 'DELETE' }),
-  editNight: (id: string, b: { hours: number; quality: number; bedH: number | null; wakeH: number | null; note?: string | null; ts?: number }) =>
+  editNight: (id: string, b: Partial<Night> & Pick<Night, 'hours' | 'quality' | 'bedH' | 'wakeH'>) =>
     request<AppState>(`/nights/${id}`, { method: 'PATCH', body: JSON.stringify(b) }),
 
   addTxn: (b: {

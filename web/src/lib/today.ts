@@ -1,5 +1,4 @@
-import type { AppState, Habit, Night, Todo } from '../types';
-import { dayKey } from './format';
+import type { AppState, Habit, Todo } from '../types';
 import { enabled } from './modules';
 import { dueNow } from './todos';
 
@@ -23,17 +22,8 @@ export function tasksForToday(s: AppState, now: number = Date.now(), max: number
   return { shown: all.slice(0, max), more: Math.max(0, all.length - max) };
 }
 
-/**
- * Last night: the sleep that ended today. If there's more than one (a long
- * nap from Health, say), one that ended in the morning is the night, then the
- * longest, so an afternoon nap doesn't take the tile over for the rest of
- * the day, even after a short night.
- */
-export function lastNight(s: Pick<AppState, 'nights'>, now: number = Date.now()): Night | null {
-  const today = dayKey(now);
-  const morning = (n: Night) => (new Date(n.ts).getHours() < 12 ? 1 : 0);
-  return [...s.nights].filter((n) => dayKey(n.ts) === today).sort((a, b) => morning(b) - morning(a) || b.hours - a.hours || b.ts - a.ts)[0] || null;
-}
+/** Last night, for the Sleep tile (lib/nights.ts). */
+export { lastNight } from './nights';
 
 export type TodayTile = 'safe' | 'sleep';
 

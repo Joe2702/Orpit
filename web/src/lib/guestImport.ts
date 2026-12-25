@@ -17,7 +17,7 @@ export function toBackup(s: AppState, now = Date.now()) {
   const p = s.profile;
   return {
     version: BACKUP_VERSION,
-    profile: { name: p.name, email: p.email, sections: p.sections ?? null, sectionLock: !!p.sectionLock, fitness: p.fitness ?? null, createdAt: p.createdAt },
+    profile: { name: p.name, email: p.email, sections: p.sections ?? null, sectionLock: !!p.sectionLock, fitness: p.fitness ?? null, sleep: p.sleep ?? null, createdAt: p.createdAt },
     habits: s.habits.map((h) => ({
       id: h.id, name: h.name, color: h.color, target: h.target, days: h.days, why: h.why ?? null, cue: h.cue ?? null,
       reminderTime: h.reminderTime ?? null, paused: !!h.paused, archived: !!h.archived, locked: !!h.locked, auto: h.auto ?? null,
@@ -33,7 +33,7 @@ export function toBackup(s: AppState, now = Date.now()) {
     })),
     nights: s.nights.map((n) => ({
       id: n.id, hours: n.hours, quality: n.quality, bedH: n.bedH, wakeH: n.wakeH, note: n.note, source: n.source ?? null,
-      extId: (n as { extId?: string }).extId ?? null, ts: n.ts,
+      extId: n.extId ?? null, nap: n.nap ?? null, asleep: n.asleep ?? null, rated: n.rated ?? null, stages: n.stages ?? null, ts: n.ts,
     })),
     txns: s.txns.map((x) => ({
       id: x.id, name: x.name, cat: x.cat, amount: x.amount, income: x.income, accId: x.accId, toAccId: x.toAccId,

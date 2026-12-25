@@ -66,10 +66,17 @@ describe('syncing from Health Connect', () => {
   });
 
   it('then reaches back three days before the last sync, and waits 15 minutes between automatic ones', async () => {
-    setHealthPrefs({ on: true, lastSync: NOW - 2 * D });
+    setHealthPrefs({ on: true, lastSync: NOW - 2 * D, reads: 2 });
     await syncHealth(state, NOW);
     expect(Date.parse(String(calls[0].opts.startDate))).toBe(NOW - 5 * D);
     expect(syncDue(NOW + 10 * 60_000)).toBe(false);
     expect(syncDue(NOW + 16 * 60_000)).toBe(true);
+  });
+
+  it('reads the last month once more after an update that reads nights better', async () => {
+    setHealthPrefs({ on: true, lastSync: NOW - 2 * D });
+    await syncHealth(state, NOW);
+    expect(Date.parse(String(calls[0].opts.startDate))).toBe(NOW - 30 * D);
+    expect(healthPrefs().reads).toBe(2);
   });
 });

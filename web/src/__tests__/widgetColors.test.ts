@@ -39,11 +39,11 @@ const modes = [
 ];
 
 describe('widget colours', () => {
-  it.each(modes)('$mode: the widgets and their previews use the app’s accent and blue', ({ mode, dir, vars }) => {
+  it.each(modes)('$mode: the widgets and their previews use the app’s accent and sleep violet', ({ mode, dir, vars }) => {
     for (const [xml, preview, css] of [
       ['w_accent', 'accent', '--indigo'],
       ['w_on_accent', 'onAccent', '--on-accent'],
-      ['w_sleep', 'sleep', '--blue'],
+      ['w_sleep', 'sleep', '--area-sleep'],
     ]) {
       expect(vars[css], css).toMatch(/^#[0-9a-f]{6}$/);
       expect(xmlColour(dir, xml), `${dir}/${xml}`).toBe(vars[css]);

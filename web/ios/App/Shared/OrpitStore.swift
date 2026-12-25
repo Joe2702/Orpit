@@ -121,7 +121,7 @@ enum OrpitStore {
     /// Signing out: the queue and what the widgets show, gone, so nothing of
     /// one account's reaches the next or stays on the Home Screen.
     static func clear() {
-        for url in [queueURL, dataURL].compactMap({ $0 }) {
+        for url in [queueURL, dataURL, file("night_v1.json")].compactMap({ $0 }) {
             coordinate(url, writing: true) { u in try? FileManager.default.removeItem(at: u) }
         }
     }
@@ -227,6 +227,26 @@ struct WidgetData: Decodable {
         let label: String
     }
 
+    struct Sleep: Decodable {
+        /// The night that ended on `day`: "7h 12m"; null until it's in.
+        let last: String?
+        let times: String?
+        let score: Int?
+        let avg: String
+        let series: [Double]
+        let labels: [String]
+        /// "In bed by 11:30 PM", and that as an hour of the day.
+        let bed: String?
+        let bedH: Double?
+        let goal: Double?
+        /// When they said good night, in ms (web/src/lib/bedtime.ts).
+        let since: Double?
+        let usual: Double?
+        /// Apple Health is connected; they want the morning message.
+        let health: Bool?
+        let morning: Bool?
+    }
+
     let v: Int
     let day: String
     let digits: String?
@@ -234,6 +254,7 @@ struct WidgetData: Decodable {
     let t: [String: String]
     let habits: Habits
     let money: Money?
+    let sleep: Sleep?
     /// ISO code of the home currency, for Siri's reply.
     let currency: String?
     let locale: String?

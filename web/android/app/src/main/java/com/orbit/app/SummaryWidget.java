@@ -47,8 +47,8 @@ public class SummaryWidget extends WidgetBase {
             v.setTextViewText(R.id.w_steps_value, Widgets.num(d, count));
             v.setTextColor(R.id.w_steps_value, color(c, count >= st.optLong("goal", 8000) ? R.color.w_good : R.color.w_text));
         }
-        JSONObject sl = d.optJSONObject("sleep");
-        String last = sl != null && Widgets.fresh(d) && !sl.isNull("last") ? sl.optString("last") : "—";
+        String night = Widgets.lastNight(c, d);
+        String last = night == null ? "—" : night;
         v.setTextViewText(R.id.w_sleep_value, last);
         JSONObject mo = d.optJSONObject("money");
         v.setTextViewText(R.id.w_money_value, mo == null ? "—" : mo.optString("spent"));

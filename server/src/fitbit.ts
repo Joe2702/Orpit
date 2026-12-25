@@ -5,6 +5,7 @@ import { requireAuth, signNote, readNote, type AuthedRequest } from './auth.js';
 import { buildState } from './state.js';
 import { answerError } from './wrap.js';
 import { pickLang } from './legal.js';
+import { cleanStages, isNap, type Stages } from './sleepRules.js';
 
 // Fitbit, read straight from Google. Fitbit keeps sleep and workouts to
 // itself on an iPhone (nothing reaches Apple Health), and its own Web API was
@@ -75,6 +76,9 @@ export interface FitbitNight {
   bedH: number;
   wakeH: number;
   ts: number;
+  nap: boolean;
+  asleep: true;
+  stages: Stages | null;
 }
 export interface FitbitWorkout {
   extId: string;
@@ -100,15 +104,15 @@ const secsOf = (v: unknown): number => {
 };
 /** The id at the end of "users/…/dataTypes/sleep/dataPoints/123". */
 const idOf = (dp: any): string => String(dp?.dataPointName || dp?.name || '').split('/').pop() || '';
-/** The clock time, to the quarter hour, where it happened (its UTC offset). */
+/** The clock time, to the minute, where it happened (its UTC offset). */
 const localHour = (t: number, offsetS: number): number => {
   const d = new Date(t + offsetS * 1000);
-  return (Math.round((d.getUTCHours() + d.getUTCMinutes() / 60) * 4) / 4) % 24;
+  return d.getUTCHours() + d.getUTCMinutes() / 60;
 };
 
 const STAGE: Record<string, string> = { LIGHT: 'light', DEEP: 'deep', REM: 'rem', AWAKE: 'awake', RESTLESS: 'awake', ASLEEP: 'asleep' };
 const ASLEEP = ['asleep', 'light', 'deep', 'rem'];
-type Stage = { stage: string; minutes: number };
+type Stage = { stage: string; minutes: number; from?: number };
 const minutesIn = (stages: Stage[], kinds: string[]) => stages.filter((s) => kinds.includes(s.stage)).reduce((a, s) => a + s.minutes, 0);
 
 /**
@@ -128,7 +132,34 @@ export function estimateQuality(asleepMin: number, stages: Stage[] = []): number
   return clamp(Math.round(1 + 9 * (0.45 * length + 0.3 * efficiency + 0.25 * depth)), 1, 10);
 }
 
-/** A Google Health sleep session as an Orpit night. Naps (under three hours asleep) are left out, as on the phone. */
+const LETTER: Record<string, 'd' | 'r' | 'l' | 'a'> = { deep: 'd', rem: 'r', light: 'l', asleep: 'l', awake: 'a' };
+
+/** The stages as Orpit keeps them: minutes of each, and the order they came in. Null without real ones. */
+export function stagesOf(stages: Stage[], start: number): Stages | null {
+  if (!stages.some((x) => x.stage === 'deep' || x.stage === 'rem')) return null;
+  const segs: NonNullable<Stages['segs']> = [];
+  for (const x of [...stages].sort((a, b) => (a.from ?? 0) - (b.from ?? 0))) {
+    const at = Math.round(((x.from ?? start) - start) / 60_000);
+    const last = segs[segs.length - 1];
+    if (last && last[2] === LETTER[x.stage] && at - (last[0] + last[1]) <= 1) last[1] = at + Math.round(x.minutes) - last[0];
+    else segs.push([Math.max(0, at), Math.max(1, Math.round(x.minutes)), LETTER[x.stage]]);
+  }
+  return cleanStages({
+    deep: minutesIn(stages, ['deep']),
+    rem: minutesIn(stages, ['rem']),
+    light: minutesIn(stages, ['light', 'asleep']),
+    awake: minutesIn(stages, ['awake']),
+    // Woken up, rather than turning over: five minutes or more.
+    wakes: segs.filter((g, i) => g[2] === 'a' && g[1] >= 5 && i > 0 && i < segs.length - 1).length,
+    segs,
+  });
+}
+
+/**
+ * A Google Health sleep session as an Orpit night, or as a nap when it's a
+ * short one in the daytime. A few minutes' doze is left out, and so is a short
+ * stretch at night: half of a broken night would count as a second one.
+ */
 export function nightFromSleep(dp: any): FitbitNight | null {
   const s = dp?.sleep;
   const id = idOf(dp);
@@ -136,19 +167,24 @@ export function nightFromSleep(dp: any): FitbitNight | null {
   const end = msOf(s?.interval?.endTime);
   if (!id || !(end > start)) return null;
   const stages: Stage[] = (Array.isArray(s.stages) ? s.stages : [])
-    .map((x: any) => ({ stage: STAGE[String(x?.type || '').toUpperCase()] || '', minutes: (msOf(x?.endTime) - msOf(x?.startTime)) / 60_000 }))
+    .map((x: any) => ({ stage: STAGE[String(x?.type || '').toUpperCase()] || '', minutes: (msOf(x?.endTime) - msOf(x?.startTime)) / 60_000, from: msOf(x?.startTime) }))
     .filter((x: Stage) => x.stage && x.minutes > 0);
   const told = Number(s.summary?.minutesAsleep);
   const asleepMin = told > 0 ? told : minutesIn(stages, ASLEEP) || (end - start) / 60_000;
-  if (asleepMin < 180 || asleepMin >= 24 * 60) return null;
+  const bedH = localHour(start, secsOf(s.interval.startUtcOffset));
+  const nap = isNap(asleepMin / 60, bedH);
+  if (asleepMin < (nap ? 20 : 180) || asleepMin >= 24 * 60) return null;
   return {
     extId: `gh:${id}`,
     source: SOURCE,
     hours: Math.round((asleepMin / 60) * 100) / 100,
     quality: estimateQuality(asleepMin, stages),
-    bedH: localHour(start, secsOf(s.interval.startUtcOffset)),
+    bedH,
     wakeH: localHour(end, secsOf(s.interval.endUtcOffset)),
     ts: end,
+    nap,
+    asleep: true,
+    stages: stagesOf(stages, start),
   };
 }
 

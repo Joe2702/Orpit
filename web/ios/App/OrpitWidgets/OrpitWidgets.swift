@@ -1,8 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-// Orpit's widgets: Today (habits you can tick off), Money (safe to spend) and
-// a Lock Screen one for habits. They show what the app wrote to the App Group
+// Orpit's widgets: Today (habits you can tick off), Money (safe to spend),
+// Sleep (last night and bedtime) and a Lock Screen one for habits. They show what the app wrote to the App Group
 // (OrpitStore), the same JSON and words as the Android widgets
 // (web/src/lib/widgetData.ts, Widgets.java), in the app's language and
 // direction, light and dark.
@@ -12,12 +12,14 @@ struct OrpitWidgetBundle: WidgetBundle {
     var body: some Widget {
         TodayWidget()
         MoneyWidget()
+        SleepWidget()
         HabitsLockWidget()
         WorkoutActivity()
         if #available(iOS 18.0, *) {
             ExpenseControl()
             WorkoutControl()
             SleepControl()
+            GoodNightControl()
             TodoControl()
         }
     }
@@ -90,6 +92,10 @@ enum Palette {
     static let money = Color(light: 0xC98420, dark: 0xE5A94E)
     static let workouts = Color(light: 0xD65F47, dark: 0xEA8A76)
     static let warning = Color(light: 0xD9654E, dark: 0xEA8A76)
+    static let sleep = Color(light: 0x7C55D6, dark: 0xC58AF0)
+    static let onSleep = Color(light: 0xFFFFFF, dark: 0x0C0C0F)
+    /// Sleep's colour as small text, dark enough to read on the card.
+    static let sleepText = Color(light: 0x6748B0, dark: 0xCE9EF0)
 }
 
 // MARK: - Shared pieces

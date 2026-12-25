@@ -1,7 +1,8 @@
 import React, { createContext, lazy, Suspense, useCallback, useContext, useState } from 'react';
 import type { Account, Budget, Counter, FCat, Goal, Habit, Night, Recurring, Todo, TodoList, Txn, WCat, Workout } from '@core/types';
 import type { HabitDraft } from './forms';
-import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, NightForm, ReflectForm, TaskForm, TimesForm, TxnForm, WCatForm } from './forms';
+import { AccountForm, BillForm, BudgetForm, CounterForm, CountLogForm, FcatForm, GoalForm, HabitForm, ListForm, ReflectForm, TaskForm, TimesForm, TxnForm, WCatForm } from './forms';
+import { NightForm, NightView, SleepPlanForm } from './sleep';
 import { loadFresh } from '@core/lib/freshVersion';
 
 const WorkoutForm = lazy(loadFresh(() => import('./WorkoutForm').then((m) => ({ default: m.WorkoutForm }))));
@@ -13,6 +14,8 @@ type Open =
   | { kind: 'txn'; txn?: Txn; preset?: { cat?: string; accId?: string | null; kind?: 'expense' | 'income' | 'refund' | 'transfer' } }
   | { kind: 'workout'; workout?: Workout }
   | { kind: 'night'; night?: Night }
+  | { kind: 'nightView'; id: string }
+  | { kind: 'sleepPlan' }
   | { kind: 'wcat'; cat?: WCat }
   | { kind: 'habit'; habit?: Habit; draft?: HabitDraft }
   // From the habit form, Times of day goes back to it, with what was typed.
@@ -44,9 +47,13 @@ export function FormHost({ children }: { children: React.ReactNode }) {
           <WorkoutForm key={o.workout?.id || 'new'} workout={o.workout} onClose={close} />
         </Suspense>
       )}
-      {o?.kind === 'night' && <NightForm night={o.night} onClose={close} />}
+      {o?.kind === 'night' && <NightForm key={o.night?.id || 'new'} night={o.night} onClose={close} />}
+      {o?.kind === 'nightView' && <NightView id={o.id} onClose={close} onEdit={(night) => setOpen({ kind: 'night', night })} />}
+      {o?.kind === 'sleepPlan' && <SleepPlanForm onClose={close} />}
       {o?.kind === 'wcat' && <WCatForm cat={o.cat} onClose={close} />}
-      {o?.kind === 'habit' && <HabitForm key={o.draft ? 'draft' : 'habit'} habit={o.habit} draft={o.draft} onClose={close} onTimes={(draft) => setOpen({ kind: 'times', back: { kind: 'habit', habit: o.habit, draft } })} />}
+      {/* The Sleep habit is its goal: there's nothing else to set. */}
+      {o?.kind === 'habit' && o.habit?.auto === 'sleep' && <SleepPlanForm onClose={close} />}
+      {o?.kind === 'habit' && o.habit?.auto !== 'sleep' && <HabitForm key={o.draft ? 'draft' : 'habit'} habit={o.habit} draft={o.draft} onClose={close} onTimes={(draft) => setOpen({ kind: 'times', back: { kind: 'habit', habit: o.habit, draft } })} />}
       {o?.kind === 'times' && <TimesForm onClose={() => setOpen(o.back || null)} />}
       {o?.kind === 'counter' && <CounterForm counter={o.counter} onClose={close} />}
       {o?.kind === 'countlog' && <CountLogForm counter={o.counter} onClose={close} />}

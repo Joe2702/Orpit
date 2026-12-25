@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import type { HealthSample, Workout as HcWorkout, SleepStage, HealthPlugin } from '@capgo/capacitor-health';
 import { api } from '../api';
 import { dayKey } from './format';
 import { isIOS } from './platform';
-import type { AppState } from '../types';
+import { cleanStages, isNap } from './nights';
+import type { AppState, NightStages } from '../types';
 
 // Steps, sleep and workouts from Health Connect (Android) or Apple Health (iOS).
 //
@@ -14,8 +16,9 @@ import type { AppState } from '../types';
 // reads: it never writes to Health Connect.
 //
 // Each entry keeps its Health Connect id, so syncing the same week again adds
-// nothing (the server checks), a night or workout already logged by hand wins,
-// and one the person deletes stays deleted.
+// nothing (the server checks), a workout already logged by hand wins, a
+// measured night takes a typed one's place (server/src/sleep.ts), and one the
+// person deletes stays deleted.
 //
 // The same plugin (@capgo/capacitor-health) reads HealthKit on an iPhone,
 // with one difference that matters: HealthKit has no sleep sessions, only
@@ -32,6 +35,10 @@ export interface ImportNight {
   bedH: number;
   wakeH: number;
   ts: number;
+  nap: boolean;
+  /** Whether `hours` was measured asleep, rather than the time in bed. */
+  asleep: boolean;
+  stages: NightStages | null;
 }
 export interface ImportWorkout {
   extId: string;
@@ -90,12 +97,47 @@ export function estimateQuality(asleepMin: number, stages: SleepStage[] = []): n
 
 const hourOf = (ms: number) => {
   const d = new Date(ms);
-  return Math.round((d.getHours() + d.getMinutes() / 60) * 4) / 4;
+  return d.getHours() + d.getMinutes() / 60;
 };
 
+const LETTER: Record<string, 'd' | 'r' | 'l' | 'a'> = { deep: 'd', rem: 'r', light: 'l', asleep: 'l', awake: 'a' };
+
 /**
- * A Health Connect sleep session as an Orpit night. Naps (under three hours
- * asleep) are left out: a night's average shouldn't count an afternoon doze.
+ * A night's stages as Orpit keeps them: the minutes of each, how often they
+ * woke, and the order it all came in, from `start`. Null when the tracker
+ * only knows asleep from awake: that isn't a night in stages.
+ */
+export function stagesOf(stages: SleepStage[], start: number): NightStages | null {
+  if (!stages.some((s) => s.stage === 'deep' || s.stage === 'rem')) return null;
+  const segs: [number, number, 'd' | 'r' | 'l' | 'a'][] = [];
+  const list = stages
+    .map((s) => ({ kind: LETTER[s.stage], at: Math.round((Date.parse(s.startDate) - start) / 60_000), min: s.durationMinutes || 0 }))
+    .filter((s) => s.kind && s.min > 0 && Number.isFinite(s.at))
+    .sort((a, b) => a.at - b.at);
+  for (const s of list) {
+    const last = segs[segs.length - 1];
+    // Watches cut one stretch into many: joined back up, it's one block.
+    if (last && last[2] === s.kind && s.at - (last[0] + last[1]) <= 1) last[1] = Math.max(last[1], s.at + Math.round(s.min) - last[0]);
+    else segs.push([Math.max(0, s.at), Math.max(1, Math.round(s.min)), s.kind]);
+  }
+  return cleanStages({
+    deep: minutesIn(stages, ['deep']),
+    rem: minutesIn(stages, ['rem']),
+    light: minutesIn(stages, ['light', 'asleep']),
+    awake: minutesIn(stages, ['awake']),
+    // Woken up, rather than turning over: five minutes or more, and not the
+    // minutes before falling asleep or before getting up.
+    wakes: segs.filter((g, i) => g[2] === 'a' && g[1] >= 5 && i > 0 && i < segs.length - 1).length,
+    segs,
+  });
+}
+
+/** The least worth keeping, in minutes asleep: a short stretch at night is part of a broken one, not a night. */
+const LEAST = { nap: 20, night: 180 };
+
+/**
+ * A Health Connect sleep session as an Orpit night, or as a nap when it's a
+ * short one in the daytime.
  */
 export function nightFrom(s: HealthSample): ImportNight | null {
   if (!s.platformId) return null;
@@ -105,42 +147,49 @@ export function nightFrom(s: HealthSample): ImportNight | null {
   const stages = s.stages || [];
   const staged = minutesIn(stages, ASLEEP);
   const asleepMin = staged || (end - start) / 60_000;
-  if (asleepMin < 180) return null;
+  const bedH = hourOf(start);
+  const nap = isNap({ hours: asleepMin / 60, bedH });
+  if (asleepMin < (nap ? LEAST.nap : LEAST.night)) return null;
   return {
     extId: `hc:${s.platformId}`,
     source: sourceLabel(s.sourceName || s.sourceId),
     hours: Math.round((asleepMin / 60) * 100) / 100,
     quality: estimateQuality(asleepMin, stages),
-    bedH: hourOf(start),
+    bedH,
     wakeH: hourOf(end),
     ts: end,
+    nap,
+    // A session without stages is still a tracker saying "asleep from here to there".
+    asleep: true,
+    stages: stagesOf(stages, start),
   };
 }
 
-/** Stages further apart than this belong to different nights (or a nap). */
+/** Stages further apart than this belong to different sleeps. */
 const NIGHT_GAP = 2 * 3_600_000;
+/** Unless both are at night: up for this long and back to bed is one night, with a gap in it. */
+const BROKEN_GAP = 4 * 3_600_000;
 
 /**
  * HealthKit's sleep, as Orpit nights. Each sample is one stretch of one
  * stage, so they're grouped by the app that wrote them and by time (a gap of
- * two hours starts another night), and each group becomes a night: asleep
- * time from the asleep stages, bedtime and waking from the first and last
- * stretch. Only "in bed" (an iPhone's bedtime alone) counts as asleep, as a
- * night without stages does on Android. Naps are left out, as there.
+ * two hours starts another, or four in the middle of the night), and each
+ * group becomes a night or a nap: asleep time from the asleep stages, bedtime
+ * and waking from the first and last stretch. Only "in bed" (an iPhone's
+ * bedtime alone) is time in bed, and says so (`asleep`).
  *
  * HealthKit has no id for a night, so it's named by the app and the morning
  * it ended: syncing the same week again finds the same name, and the server
- * adds nothing twice.
+ * adds nothing twice. Between two apps it keeps the first it gets, except
+ * that a measured night takes the place of time in bed.
  *
- * The server keeps the first night it gets and skips one that overlaps it, so
- * a worse night must not get there first. The iPhone writes "in bed" as you
- * wake; a watch's stages can sync later. So a night still being written (it
- * ended under an hour ago) waits, and an in-bed-only night is left out when a
- * staged night overlaps it, or, for half a day, when this person's watch (or
- * any app) has stages for other nights and may still send this one's.
+ * A night that just ended waits a few minutes for the watch to finish writing
+ * it (one that grows later is followed), and an in-bed-only night is left out
+ * when a staged night overlaps it, or, for a few hours, when this person's
+ * watch (or any app) has stages for other nights and may still send this one's.
  */
-const SETTLE = 3_600_000;
-const WAIT_FOR_STAGES = 12 * 3_600_000;
+const SETTLE = 10 * 60_000;
+const WAIT_FOR_STAGES = 3 * 3_600_000;
 
 export function nightsFromStages(samples: HealthSample[], now = Date.now()): ImportNight[] {
   const by = new Map<string, { start: number; end: number; stage: SleepStage['stage'] }[]>();
@@ -158,7 +207,11 @@ export function nightsFromStages(samples: HealthSample[], now = Date.now()): Imp
     const groups: (typeof list)[] = [];
     let last = -Infinity;
     for (const x of list) {
-      if (x.start - last > NIGHT_GAP) groups.push([]);
+      const late = (ms: number) => { const h = new Date(ms).getHours(); return h >= 20 || h < 9; };
+      const gap = x.start - last;
+      if (gap > NIGHT_GAP && !(gap <= BROKEN_GAP && late(last) && late(x.start))) groups.push([]);
+      // Up in the middle of the night, by a watch that stopped writing: awake.
+      else if (gap > NIGHT_GAP) groups[groups.length - 1].push({ start: last, end: x.start, stage: 'awake' });
       groups[groups.length - 1].push(x);
       last = Math.max(last, x.end);
     }
@@ -172,16 +225,25 @@ export function nightsFromStages(samples: HealthSample[], now = Date.now()): Imp
     const stages: SleepStage[] = g
       .filter((x) => x.stage !== 'inBed')
       .map((x) => ({ stage: x.stage, startDate: new Date(x.start).toISOString(), endDate: new Date(x.end).toISOString(), durationMinutes: (x.end - x.start) / 60_000 }));
-    const asleepMin = minutesIn(stages, ASLEEP) || (end - start) / 60_000;
-    if (asleepMin < 180) continue;
+    const measured = minutesIn(stages, ASLEEP);
+    const asleepMin = measured || (end - start) / 60_000;
+    const bedH = hourOf(start);
+    const nap = isNap({ hours: asleepMin / 60, bedH });
+    // Lying down for an hour in the afternoon isn't a nap until something says asleep.
+    if (asleepMin < (nap ? LEAST.nap : LEAST.night) || (nap && !measured)) continue;
+    const id = `hk:${src}:${dayKey(end)}${nap ? `:nap${Math.floor(bedH)}` : ''}`;
+    if (out.some((x) => x.extId === id)) continue;
     out.push({
-      extId: `hk:${src}:${dayKey(end)}`,
+      extId: id,
       source: sourceLabel(src),
       hours: Math.round((asleepMin / 60) * 100) / 100,
       quality: estimateQuality(asleepMin, stages),
-      bedH: hourOf(start),
+      bedH,
       wakeH: hourOf(end),
       ts: end,
+      nap,
+      asleep: measured > 0,
+      stages: stagesOf(stages, start),
     });
   }
   return out;
@@ -248,14 +310,19 @@ export const bySource = <T extends { source: string; ts: number }>(a: T, b: T) =
 // This phone's setting, and the plugin.
 
 const KEY = 'orbit_health';
+const CHANGED = 'orbit-health';
+/** What a sync reads, counted up when it learns something: 2 is naps and stages. */
+const READS = 2;
 export interface HealthPrefs {
   on: boolean;
   lastSync: number | null;
+  /** The READS of the last sync; from before it was kept, none. */
+  reads?: number;
 }
 export function healthPrefs(): HealthPrefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (v && typeof v.on === 'boolean') return { on: v.on, lastSync: typeof v.lastSync === 'number' ? v.lastSync : null };
+    if (v && typeof v.on === 'boolean') return { on: v.on, lastSync: typeof v.lastSync === 'number' ? v.lastSync : null, ...(typeof v.reads === 'number' ? { reads: v.reads } : {}) };
   } catch {
     /* fall through */
   }
@@ -267,6 +334,17 @@ export function setHealthPrefs(p: HealthPrefs): void {
   } catch {
     /* off until next time, which is safe */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHANGED));
+}
+/** Whether it's connected, kept current on screen. */
+export function useHealthOn(): boolean {
+  const [on, setOn] = useState(() => healthPrefs().on);
+  useEffect(() => {
+    const read = () => setOn(healthPrefs().on);
+    window.addEventListener(CHANGED, read);
+    return () => window.removeEventListener(CHANGED, read);
+  }, []);
+  return on;
 }
 
 // The plugin object is a Proxy that answers any property, `then` included, so
@@ -369,12 +447,13 @@ export const syncDue = (now: number = Date.now(), p: HealthPrefs = healthPrefs()
  * Read what's new and save it. The first sync reaches back 30 days (as far as
  * Health Connect lets a newly connected app see); later ones go back three
  * days before the last, because trackers often save a night or a workout
- * hours after it ends.
+ * hours after it ends. The first one after Orpit learned to read more goes
+ * back 30 days again, for what the nights already here were missing.
  */
 export async function syncHealth(state: AppState, now: number = Date.now()): Promise<{ state: AppState; nights: number; workouts: number } | null> {
   const p = healthPrefs();
   if (!p.on || !healthSupported()) return null;
-  const since = p.lastSync ? Math.max(now - 30 * D, p.lastSync - 3 * D) : now - 30 * D;
+  const since = p.lastSync && (p.reads ?? 1) >= READS ? Math.max(now - 30 * D, p.lastSync - 3 * D) : now - 30 * D;
   const range = { startDate: new Date(since).toISOString(), endDate: new Date(now).toISOString() };
   const { h } = await plugin();
   const ios = isIOS();
@@ -383,13 +462,13 @@ export async function syncHealth(state: AppState, now: number = Date.now()): Pro
     h.readSamples({ dataType: 'sleep', ...range, limit: ios ? 6000 : 400 }).catch(() => ({ samples: [] as HealthSample[] })),
     h.queryWorkouts({ ...range, limit: 400 }).catch(() => ({ workouts: [] as HcWorkout[] })),
   ]);
-  const nights = (ios ? nightsFromStages(sleep.samples) : sleep.samples.map(nightFrom).filter((x): x is ImportNight => !!x)).sort(bySource);
+  const nights = (ios ? nightsFromStages(sleep.samples, now) : sleep.samples.map(nightFrom).filter((x): x is ImportNight => !!x)).sort(bySource);
   const workouts = exercise.workouts
     .map((w) => workoutFrom(w, state.wCats, ios ? 'hk' : 'hc'))
     .filter((x): x is ImportWorkout => !!x)
     .sort(bySource);
   const r = await api.healthImport({ nights, workouts });
-  setHealthPrefs({ ...healthPrefs(), lastSync: now });
+  setHealthPrefs({ ...healthPrefs(), lastSync: now, reads: READS });
   const { imported, ...rest } = r;
   return { state: rest as AppState, nights: imported?.nights ?? 0, workouts: imported?.workouts ?? 0 };
 }

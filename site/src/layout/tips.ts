@@ -40,7 +40,7 @@ export const TIPS: Record<DeskPage, Stop[]> = {
   sleep: [
     { at: 'log', line: tk('Log a night from anywhere'), keys: ['S'] },
     { at: 'usual', line: tk('Your usual bedtime and wake-up'), low: 0.7 },
-    { at: 'steady', line: tk('How steady your nights are'), low: 0.6 },
+    { at: 'goal', line: tk('Your goal: click to change it'), low: 0.7 },
   ],
   money: [
     { at: 'tabs', line: tk('Accounts, budgets and bills up here'), along: '.tab', low: 0.68 },

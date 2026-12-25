@@ -26,9 +26,10 @@ export const TIPS: Partial<Record<Screen, Tip[]>> = {
     { at: 'more', line: tk('Routines, records and every exercise') },
   ],
   sleep: [
-    { at: 'log', line: tk('Log last night here') },
+    { at: 'last', line: tk('Last night. Tap it for the whole story') },
+    { at: 'log', line: tk('Log a night or a nap here') },
     { at: 'usual', line: tk('Your usual bedtime and wake-up') },
-    { at: 'steady', line: tk('How steady your nights are') },
+    { at: 'goal', line: tk('Your goal, bedtime and reminders') },
   ],
   habits: [
     { at: 'missed', line: tk('Missed a day? Fill it in') },

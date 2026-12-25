@@ -1,8 +1,8 @@
 import { Capacitor } from '@capacitor/core';
-import type { AppState, Habit, Page, Reflection, StepDay, Txn } from '../types';
+import type { AppState, Habit, Night, Page, Reflection, StepDay, Txn } from '../types';
 import { nextDue } from './due';
 import { dayKey } from './format';
-import { sameNight } from './nights';
+import { cleanSleep, cleanStages, feelOf, isMeasured, isNap, metGoal, sameNight, sleepGoal } from './nights';
 import { serverError } from './serverError';
 import { STEP_GOAL } from './steps';
 import { TEXT_DEFAULT } from './textScale';
@@ -389,6 +389,33 @@ const effectOn = (id: string, x: Txn) => (x.accId === id ? x.amount : 0) + (x.to
 
 const stepsHabitOf = (db: Db) => db.habits.find((h) => h.auto === 'steps');
 
+type GuestNight = Night & { edited?: boolean; ticked?: boolean };
+/** The time of day a request sent, on the clock face. */
+const clock = (v: unknown): number | null => {
+  const h = v == null || v === '' ? NaN : Number(v);
+  return !Number.isFinite(h) ? null : h >= 0 && h < 24 ? h : ((h % 24) + 24) % 24;
+};
+const sleepHabitOf = (db: Db) => db.habits.find((h) => h.auto === 'sleep');
+const lately = (db: Db, now: number) => (db.nights as GuestNight[]).filter((n) => n.ts > now - 36 * 3_600_000);
+
+/** Tick the Sleep habit for nights that reached the goal, each once (server's autoTickSleep). */
+function autoTickSleep(db: Db, nights: GuestNight[], recheck = false): void {
+  const h = sleepHabitOf(db);
+  if (!h || h.paused || h.archived) return;
+  const goal = sleepGoal(db);
+  for (const n of nights) {
+    const made = !isNap(n) && metGoal(n.hours, goal);
+    const day = dayKey(n.ts);
+    if (made && !n.ticked) {
+      if (day >= (h.since || '') && h.days[new Date(n.ts).getDay()] === '1' && !db.checkins.some((c) => c.habitId === h.id && c.day === day)) db.checkins.push({ habitId: h.id, day });
+      n.ticked = true;
+    } else if (!made && n.ticked && !recheck) {
+      db.checkins = db.checkins.filter((c) => c.habitId !== h.id || c.day !== day);
+      n.ticked = false;
+    }
+  }
+}
+
 /** Tick the Steps habit on days that reached its goal and haven't had their chance (server's autoTickSteps). */
 function autoTickSteps(db: Db): string[] {
   const h = stepsHabitOf(db);
@@ -537,6 +564,10 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       if (b.sections === null || Array.isArray(b.sections)) pr.sections = b.sections;
       if (typeof b.sectionLock === 'boolean') pr.sectionLock = b.sectionLock;
       if (b.fitness !== undefined) pr.fitness = cleanFitness(b.fitness) ?? pr.fitness;
+      if (b.sleep !== undefined) {
+        pr.sleep = cleanSleep(b.sleep) ?? pr.sleep;
+        autoTickSleep(db, lately(db, now), true);
+      }
       if (Array.isArray(b.modules)) pr.modules = b.modules.filter((x: unknown) => typeof x === 'string').slice(0, 20);
       else if (b.modules === null) pr.modules = null;
       return done();
@@ -553,18 +584,24 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     // ---- Habits ----
     case 'POST /habits': {
       const steps = b.auto === 'steps';
-      const name = str(b.name || (steps ? 'Steps' : '')).trim();
+      const sleep = b.auto === 'sleep';
+      const name = str(b.name || (steps ? 'Steps' : sleep ? 'Sleep' : '')).trim();
       if (!name) fail('Name required');
-      if (steps && stepsHabitOf(db)) return done();
+      if ((steps && stepsHabitOf(db)) || (sleep && sleepHabitOf(db))) return done();
       db.habits.push({
-        id: newId(db), name, color: str(b.color || (steps ? 'emerald' : 'teal')), target: str(b.target || 'Daily'),
+        id: newId(db), name, color: str(b.color || (steps ? 'emerald' : sleep ? 'purple' : 'teal')), target: str(b.target || 'Daily'),
         locked: false, days: /^[01]{7}$/.test(b.days) ? b.days : '1111111', paused: false, archived: false,
         why: b.why ? str(b.why).slice(0, 300) : null, cue: text(b.cue, 120), reminderTime: CLOCK.test(b.reminderTime) ? b.reminderTime : null,
-        auto: steps ? 'steps' : null, goal: steps ? stepGoal(b.goal) : null, since: dayKey(now), slot: steps ? null : b.slot ? str(b.slot) : null,
+        auto: steps ? 'steps' : sleep ? 'sleep' : null, goal: steps ? stepGoal(b.goal) : null, since: dayKey(now), slot: steps || sleep ? null : b.slot ? str(b.slot) : null,
       });
       if (steps) {
         for (const s of (db.steps || []) as (StepDay & { ticked?: boolean })[]) if (s.day >= dayKey(now - 86_400_000)) s.ticked = false;
         autoTickSteps(db);
+      }
+      if (sleep) {
+        const recent = lately(db, now);
+        for (const n of recent) n.ticked = false;
+        autoTickSleep(db, recent);
       }
       return done();
     }
@@ -624,49 +661,98 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     case 'DELETE /workouts/:id':
     case 'DELETE /nights/:id': {
       const key = p[0] as 'workouts' | 'nights';
-      const gone = (db[key] as { id: string; extId?: string }[]).find((x) => x.id === id);
+      const gone = (db[key] as { id: string; ts: number; extId?: string; ticked?: boolean }[]).find((x) => x.id === id);
       if (gone?.extId) db.healthIgnored = [...(db.healthIgnored || []), gone.extId];
+      // The tick a night earned goes with it.
+      if (key === 'nights' && gone?.ticked) db.checkins = db.checkins.filter((c) => c.habitId !== sleepHabitOf(db)?.id || c.day !== dayKey(gone.ts));
       (db as any)[key] = (db[key] as { id: string }[]).filter((x) => x.id !== id);
       return done();
     }
     case 'POST /nights': {
-      const night = {
-        hours: numOr(b.hours), quality: numOr(b.quality), bedH: b.bedH != null ? Number(b.bedH) : null,
-        wakeH: b.wakeH != null ? Number(b.wakeH) : null, note: text(b.note), ts: tsOf(b.ts, now),
-      };
-      const same = sameNight(db.nights, night.ts);
-      if (same) Object.assign(same, night, { note: night.note ?? same.note });
-      else db.nights.push({ id: newId(db), ...night, source: null });
+      const hours = Number(b.hours);
+      const quality = Math.round(Number(b.quality ?? 0));
+      const ts = tsOf(b.ts, now);
+      if (!(hours > 0 && hours <= 24)) fail('Hours must be between 0 and 24');
+      if (!(quality >= 0 && quality <= 10)) fail('Quality must be between 0 and 10');
+      if (ts > now + 10 * 60_000) fail('That night hasn’t ended yet');
+      const bedH = clock(b.bedH);
+      const nap = typeof b.nap === 'boolean' ? b.nap : isNap({ hours, bedH });
+      const extId = str(b.extId) || null;
+      if (extId) {
+        db.healthIgnored = (db.healthIgnored || []).filter((x) => x !== extId);
+        if (db.nights.some((x) => x.extId === extId)) return done();
+      }
+      const same = sameNight(db.nights, ts, nap);
+      if (same && b.quick === true && same.source && isMeasured(same)) {
+        if (quality) Object.assign(same, { quality, rated: true });
+      } else {
+        const night = {
+          hours, quality, bedH, wakeH: clock(b.wakeH), ts, nap, stages: cleanStages(b.stages), source: b.source ? str(b.source).slice(0, 40) : (same?.source ?? null), extId: extId ?? same?.extId ?? null,
+          asleep: typeof b.asleep === 'boolean' ? b.asleep : same?.source ? false : (same?.asleep ?? false), rated: typeof b.rated === 'boolean' ? b.rated : true,
+        };
+        if (same) Object.assign(same, night, { note: text(b.note) ?? same.note, edited: true });
+        else db.nights.push({ id: newId(db), ...night, note: text(b.note) });
+      }
+      autoTickSleep(db, same ? [same] : db.nights.slice(-1));
       return done();
     }
     case 'PATCH /nights/:id': {
       const hours = Number(b.hours);
-      const quality = Number(b.quality);
+      const quality = Math.round(Number(b.quality));
       if (!Number.isFinite(hours) || hours < 0 || hours > 24) fail('Hours must be between 0 and 24');
       if (!Number.isFinite(quality) || quality < 0 || quality > 10) fail('Quality must be between 0 and 10');
-      const n = find(db.nights, id, 'That night is gone');
-      const clock = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
-      Object.assign(n, { hours, quality: Math.round(quality), bedH: clock(b.bedH), wakeH: clock(b.wakeH), note: text(b.note), ts: b.ts != null ? tsOf(b.ts, n.ts) : n.ts });
+      const n = find(db.nights as GuestNight[], id, 'That night is gone');
+      const ts = b.ts != null ? tsOf(b.ts, n.ts) : n.ts;
+      if (ts > now + 10 * 60_000) fail('That night hasn’t ended yet');
+      const bedH = clock(b.bedH);
+      const wakeH = clock(b.wakeH);
+      const moved = Math.abs(hours - n.hours) > 0.005 || Math.abs((bedH ?? -9) - (n.bedH ?? -9)) > 0.01 || Math.abs((wakeH ?? -9) - (n.wakeH ?? -9)) > 0.01;
+      Object.assign(n, {
+        hours, quality, bedH, wakeH, note: text(b.note), ts, edited: n.edited || moved,
+        nap: typeof b.nap === 'boolean' ? b.nap : n.nap, asleep: typeof b.asleep === 'boolean' ? b.asleep : n.asleep,
+        rated: typeof b.rated === 'boolean' ? b.rated : quality !== n.quality ? true : n.rated,
+      });
+      autoTickSleep(db, [n]);
       return done();
     }
     case 'POST /health/import': {
       const ignored = new Set(db.healthIgnored || []);
       const out = { nights: 0, workouts: 0, skipped: 0 };
       const ext = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200 && !ignored.has(v);
-      const have = (list: { id: string; extId?: string }[], e: string) => list.some((x) => x.extId === e);
+      const have = (list: { id: string; extId?: string | null }[], e: string) => list.some((x) => x.extId === e);
+      const slept: GuestNight[] = [];
       for (const n of Array.isArray(b.nights) ? b.nights.slice(0, 400) : []) {
         const ts = Number(n.ts);
-        const hours = Number(n.hours);
-        const quality = Math.round(Number(n.quality));
-        const hour = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : ((Number(v) % 24) + 24) % 24);
-        // Any other night ending within four hours of this one is the same night.
-        if (!ext(n.extId) || have(db.nights, n.extId) || !Number.isFinite(ts) || !(hours > 0 && hours < 24) || !(quality >= 1 && quality <= 10) || db.nights.some((x) => Math.abs(x.ts - ts) <= 4 * 3600_000)) {
+        const hours = Math.round(Number(n.hours) * 100) / 100;
+        const quality = n.quality == null ? 0 : Math.round(Number(n.quality));
+        if (!ext(n.extId) || !Number.isFinite(ts) || ts > now + 10 * 60_000 || !(hours > 0 && hours < 24) || !(quality >= (n.quality == null ? 0 : 1) && quality <= 10)) {
           out.skipped++;
           continue;
         }
-        db.nights.push({ id: newId(db), hours: Math.round(hours * 100) / 100, quality, bedH: hour(n.bedH), wakeH: hour(n.wakeH), note: null, source: str(n.source || 'Health Connect').slice(0, 40), ts, extId: n.extId } as AppState['nights'][number]);
+        const bedH = clock(n.bedH);
+        const nap = typeof n.nap === 'boolean' ? n.nap : isNap({ hours, bedH });
+        const night = { hours, bedH, wakeH: clock(n.wakeH), ts, nap, asleep: n.asleep !== false, stages: cleanStages(n.stages) };
+        const own = (db.nights as GuestNight[]).find((x) => x.extId === n.extId);
+        if (own) {
+          // Follows the device until its times are put right by hand (server/src/sleep.ts).
+          if (own.edited === false && (hours > own.hours + 0.05 || ts > own.ts + 60_000 || (night.stages && !own.stages)))
+            slept.push(Object.assign(own, night, { stages: night.stages ?? own.stages }, feelOf(own) ? {} : { quality }));
+          continue;
+        }
+        const same = sameNight(db.nights as GuestNight[], ts, nap);
+        const whose = { source: str(n.source || 'Health Connect').slice(0, 40), extId: n.extId, edited: false };
+        if (!same) db.nights.push({ id: newId(db), ...night, ...whose, quality, rated: false, note: null } as GuestNight);
+        else if (night.asleep && (!same.source || !isMeasured(same))) {
+          const said = feelOf(same) != null;
+          Object.assign(same, night, whose, { rated: said, quality: said ? same.quality : quality });
+        } else {
+          out.skipped++;
+          continue;
+        }
+        slept.push(same ?? db.nights[db.nights.length - 1]);
         out.nights++;
       }
+      autoTickSleep(db, slept);
       for (const w of Array.isArray(b.workouts) ? b.workouts.slice(0, 400) : []) {
         const ts = Number(w.ts);
         const dur = Math.round(Number(w.dur));

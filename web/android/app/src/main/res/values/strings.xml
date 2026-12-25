@@ -9,6 +9,8 @@
     <string name="shortcut_workout_long">Log a workout</string>
     <string name="shortcut_sleep_short">Sleep</string>
     <string name="shortcut_sleep_long">Log sleep</string>
+    <string name="shortcut_night_short">Good night</string>
+    <string name="shortcut_night_long">Good night, I’m going to bed</string>
     <string name="shortcut_expense_short">Expense</string>
     <string name="shortcut_expense_long">Add a transaction</string>
     <!-- Home-screen widgets: their names and descriptions in the widget

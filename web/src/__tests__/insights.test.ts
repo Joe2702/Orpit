@@ -75,25 +75,25 @@ describe('keystone habit', () => {
 });
 
 describe('bedtime consistency', () => {
-  const night = (i: number, bedH: number, quality: number) => ({ id: String(i), ts: daysAgo(i), hours: 7.5, quality, bedH, wakeH: 7 });
+  const night = (i: number, bedH: number, hours: number) => ({ id: String(i), ts: daysAgo(i), hours, quality: 0, bedH, wakeH: 7 });
 
-  it('reports the quality gap between a steady and a drifting bedtime', () => {
+  it('reports the sleep lost between a steady and a drifting bedtime', () => {
     // Realistic shape: mostly a routine, occasionally blown. The insight is
     // "deviation from your usual", so a usual has to exist.
     const nights = [
-      ...Array.from({ length: 12 }, (_, i) => night(i, 23, 9)),     // the routine
+      ...Array.from({ length: 12 }, (_, i) => night(i, 23, 8)),     // the routine
       ...Array.from({ length: 5 }, (_, i) => night(i + 20, 2, 5)),  // late nights
     ];
     const found = buildInsights(base({ nights } as any)).find((i) => i.id === 'bedtime-consistency');
     expect(found).toBeDefined();
-    expect(found!.detail).toContain('/10');
+    expect(found!.title).toContain('180 min');
   });
 
   it('says nothing when there is no usual bedtime to deviate from', () => {
     // An even split between two schedules has no centre, so claiming one is
     // "usual" would be inventing a pattern rather than finding one.
     const nights = [
-      ...Array.from({ length: 8 }, (_, i) => night(i, 23, 9)),
+      ...Array.from({ length: 8 }, (_, i) => night(i, 23, 8)),
       ...Array.from({ length: 8 }, (_, i) => night(i + 10, 2, 5)),
     ];
     expect(ids(base({ nights } as any))).not.toContain('bedtime-consistency');
@@ -196,6 +196,6 @@ describe('sleep over the last 7 days', () => {
     });
     const found = buildInsights(base({ nights } as any)).find((i) => i.id === 'sleep-debt');
     expect(found?.title).toContain('14h');
-    expect(found?.detail).toContain('7 logged nights');
+    expect(found?.detail).toContain('7 nights');
   });
 });

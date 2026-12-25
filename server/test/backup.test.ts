@@ -91,6 +91,13 @@ async function fullAccount(): Promise<Client> {
   await q(`UPDATE users SET fitness = $2 WHERE id = $1`, [JSON.stringify({ unit: 'lb', goal: 4 })]);
   await q(`INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, note, source, ext_id, ts) VALUES ($1,7.5,8,23.5,7,'Slept well','Fitbit','sleep-1',$2)`, [at(1, 7)]);
 
+  await q(`INSERT INTO nights (user_id, hours, quality, bed_h, wake_h, nap, asleep, rated, stages, edited, ts) VALUES ($1,1.5,9,14,15.5,true,false,true,$2,true,$3)`, [
+    JSON.stringify({ deep: 10, rem: 0, light: 80, awake: 0, wakes: 0, segs: [[0, 80, 'l'], [80, 10, 'd']] }),
+    at(1, 15),
+  ]);
+  await q(`UPDATE users SET sleep = $2 WHERE id = $1`, [JSON.stringify({ goal: 7.5, bed: 23, lead: 45, morning: true })]);
+  await q(`INSERT INTO habits (user_id, name, color, target, days, sort, auto) VALUES ($1,'Sleep','purple','Daily','1111111',7,'sleep')`);
+
   const water = await id(`INSERT INTO counters (user_id, name, unit, color, icon, step) VALUES ($1,'Water','glasses','blue','drop',1) RETURNING id`);
   for (const h of [8, 12, 16]) await q(`INSERT INTO count_logs (user_id, counter_id, amount, ts) VALUES ($1,$2,1,$3)`, [water, at(0, h)]);
   const errands = await id(`INSERT INTO todo_lists (user_id, name, color, icon) VALUES ($1,'Errands','indigo','check') RETURNING id`);
@@ -165,6 +172,7 @@ function comparable(e: Any) {
     exercises: sort(e.exercises),
     body: sort(e.body),
     fitness: e.profile.fitness,
+    sleep: e.profile.sleep,
     steps: sort(e.steps),
     milestones: sort(e.milestones.map(strip)),
     ignored: sort(e.ignored),

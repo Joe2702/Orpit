@@ -32,7 +32,12 @@ export type WidgetAction =
   // A bank text passed on by the iPhone's Shortcuts automation ("Add bank message").
   | { id: string; at: number; kind: 'sms'; text: string; sender: string }
   // An Apple Pay payment, from the other automation ("Add Apple Pay payment").
-  | { id: string; at: number; kind: 'pay'; amount: number; currency: string | null; merchant: string; card: string };
+  | { id: string; at: number; kind: 'pay'; amount: number; currency: string | null; merchant: string; card: string }
+  // "Good night" and "I'm awake": Siri, Control Center, the Sleep widget, a Focus.
+  | { id: string; at: number; kind: 'bed' }
+  | { id: string; at: number; kind: 'wake' }
+  // Apple Health had a new night while Orpit was closed: read it properly now.
+  | { id: string; at: number; kind: 'health' };
 
 /** What applying one action takes. */
 export type Step =
@@ -44,7 +49,10 @@ export type Step =
     }
   | { do: 'todo'; title: string; listId: string | null }
   | { do: 'sms'; text: string; sender: string; ts: number }
-  | { do: 'pay'; payment: Payment };
+  | { do: 'pay'; payment: Payment }
+  | { do: 'bed'; at: number }
+  | { do: 'wake'; at: number }
+  | { do: 'health' };
 
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,6 +79,8 @@ export function parseActions(raw: unknown): WidgetAction[] {
       out.push({ id: a.id, at: a.at, kind: 'todo', title: a.title.trim().slice(0, 200) });
     } else if (a.kind === 'sms' && str(a.text) && a.text.trim()) {
       out.push({ id: a.id, at: a.at, kind: 'sms', text: a.text.trim().slice(0, 2000), sender: str(a.sender) ? a.sender.trim().slice(0, 60) : '' });
+    } else if (a.kind === 'bed' || a.kind === 'wake' || a.kind === 'health') {
+      out.push({ id: a.id, at: a.at, kind: a.kind });
     } else if (a.kind === 'pay') {
       // Kept without a figure too, as nothing: it has to be taken off the queue.
       const said = str(a.amount) ? readAmount(a.amount) : null;
@@ -102,6 +112,8 @@ export function planAction(s: AppState, a: WidgetAction): Step {
     if (!(amount > 0) || s.txns.some((x) => x.ts === ts && !x.income)) return { do: 'skip' };
     return { do: 'pay', payment: { id, ts, amount, currency, merchant, card } };
   }
+  if (a.kind === 'bed' || a.kind === 'wake') return { do: a.kind, at: a.at };
+  if (a.kind === 'health') return { do: 'health' };
   if (a.kind === 'sms') return { do: 'sms', text: a.text, sender: a.sender, ts: a.at };
   return { do: 'todo', title: a.title, listId: s.todoLists[0]?.id ?? null };
 }
@@ -261,6 +273,7 @@ export function forgetWidgetQueue(ios: boolean): void {
   try {
     localStorage.removeItem(PENDING_KEY);
     localStorage.removeItem(APPLIED_KEY);
+    localStorage.removeItem('orbit_sleeping'); // a good night of theirs (lib/bedtime.ts)
   } catch {
     /* private mode: nothing was kept */
   }

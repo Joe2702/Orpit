@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 
-const forms = ['../src/forms/forms.tsx', '../src/forms/WorkoutForm.tsx']
+const forms = ['../src/forms/forms.tsx', '../src/forms/WorkoutForm.tsx', '../src/forms/sleep.tsx']
   .flatMap((f) => read(f).split(/^(?=export function )/m))
   .filter((s) => /<(Dialog|Drawer)\b/.test(s))
   .map((s) => ({ name: s.match(/^export function (\w+)/)?.[1], says: /\bunsaved=\{unsaved\}/.test(s) && /const unsaved = useUnsaved\(\[/.test(s) }));
@@ -15,8 +15,8 @@ const forms = ['../src/forms/forms.tsx', '../src/forms/WorkoutForm.tsx']
 describe('forms', () => {
   it('are all found', () => expect(forms.length).toBeGreaterThanOrEqual(16));
   it('say what would be lost', () => {
-    // The journal saves what's in it however it's closed.
-    expect(forms.filter((f) => !f.says).map((f) => f.name)).toEqual(['ReflectForm']);
+    // The journal saves what's in it however it's closed; a night is only looked at.
+    expect(forms.filter((f) => !f.says).map((f) => f.name)).toEqual(['ReflectForm', 'NightView']);
   });
 });
 

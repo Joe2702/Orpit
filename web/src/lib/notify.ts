@@ -1,9 +1,9 @@
-import { money0 } from './format';
+import { fmtClock, money0 } from './format';
 import { Capacitor } from '@capacitor/core';
 import type { LocalNotificationsPlugin } from '@capacitor/local-notifications';
 import { enablePush as enableWebPush, pushSupported } from './push';
 import { api } from '../api';
-import { date, t, tn } from '../i18n';
+import { date, num, t, tn } from '../i18n';
 
 // Unified reminder/notification layer.
 //
@@ -43,6 +43,7 @@ const CHANNEL_ID = 'orbit-reminders';
 // exact thing you meant to do instead of the Home screen.
 export const HABIT_ACTIONS = 'orbit-habit';   // a named habit → "Done"
 export const DAILY_ACTIONS = 'orbit-daily';   // the nightly nudge → "Snooze 1 hour"
+export const SLEEP_ACTIONS = 'orbit-sleep';   // "11:50 PM to 7:05 AM, right?" → "Yes, log it" / "Change"
 export const SNOOZE_ID = 1006;
 
 let actionsRegistered = false;
@@ -53,6 +54,7 @@ async function ensureActionTypes(ln: LocalNotificationsPlugin): Promise<void> {
       types: [
         { id: HABIT_ACTIONS, actions: [{ id: 'done', title: t('Done') }] },
         { id: DAILY_ACTIONS, actions: [{ id: 'snooze', title: t('Snooze 1 hour') }] },
+        { id: SLEEP_ACTIONS, actions: [{ id: 'sleepyes', title: t('Yes, log it') }, { id: 'sleepchange', title: t('Change') }] },
       ],
     });
     actionsRegistered = true;
@@ -84,6 +86,14 @@ export async function snoozeDaily(): Promise<void> {
   }
 }
 
+/** The night a morning question is about (lib/nights.ts, askMornings). */
+export interface AskedNight {
+  bedH: number;
+  wakeH: number;
+  hours: number;
+  ts: number;
+}
+
 /**
  * Listen for taps on a reminder's action button. `onDone` receives the habit id
  * carried in the notification's `extra`; `onSnooze` has no payload.
@@ -91,6 +101,10 @@ export async function snoozeDaily(): Promise<void> {
 export function listenForNotificationActions(handlers: {
   onDone: (habitId: string) => void;
   onSnooze: () => void;
+  /** The morning question answered yes: the night it asked about. */
+  onSlept?: (night: AskedNight) => void;
+  /** Answered "Change". */
+  onChangeSleep?: () => void;
   /** A plain tap on a notification that belongs to a screen. */
   onOpen?: (screen: string) => void;
 }): () => void {
@@ -103,6 +117,15 @@ export function listenForNotificationActions(handlers: {
       const h = await ln.addListener('localNotificationActionPerformed', (e) => {
         if (e.actionId === 'snooze') {
           handlers.onSnooze();
+          return;
+        }
+        if (e.actionId === 'sleepyes') {
+          const x = (e.notification?.extra as { night?: AskedNight } | undefined)?.night;
+          if (x && [x.bedH, x.wakeH, x.hours, x.ts].every(Number.isFinite)) handlers.onSlept?.(x);
+          return;
+        }
+        if (e.actionId === 'sleepchange') {
+          handlers.onChangeSleep?.();
           return;
         }
         if (e.actionId === 'done') {
@@ -205,6 +228,8 @@ async function scheduleWeekly(): Promise<void> {
 const HABIT_BASE = 2000;
 const BILL_BASE = 3000;
 const WINDDOWN_ID = 1004;
+export const ASK_BASE = 5000;
+const ASK_SPAN = 7;
 const stableId = (base: number, key: string) => {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
@@ -217,8 +242,7 @@ const stableId = (base: number, key: string) => {
  */
 export async function scheduleExtras(
   habits: { id: string; name: string; reminderTime: string | null; paused: boolean; archived: boolean }[],
-  bills: { id: string; name: string; nextTs: number | null; income: boolean; amount?: number }[],
-  windDown?: { on: boolean; bedHour: number | null }
+  bills: { id: string; name: string; nextTs: number | null; income: boolean; amount?: number }[]
 ): Promise<void> {
   if (!isNative()) return;
   try {
@@ -264,21 +288,55 @@ export async function scheduleExtras(
           channelId: CHANNEL_ID,
         });
       });
-    // Wind-down: 30 minutes before the user's usual bedtime.
-    await ln.cancel({ notifications: [{ id: WINDDOWN_ID }] }).catch(() => {});
-    if (windDown?.on && windDown.bedHour != null) {
-      const tx = (windDown.bedHour - 0.5 + 24) % 24;
-      notifications.push({
-        id: WINDDOWN_ID,
-        title: t('Time to wind down'),
-        body: t('Bed in about 30 minutes. Time to start winding down.'),
-        schedule: { on: { hour: Math.floor(tx), minute: Math.round((tx % 1) * 60) }, allowWhileIdle: true },
-        channelId: CHANNEL_ID,
-      });
-    }
     if (notifications.length) await ln.schedule({ notifications });
   } catch {
     /* reminders are best-effort — never break the app over them */
+  }
+}
+
+/**
+ * The two sleep reminders, each with its own switch (sheets/SleepPlanSheet):
+ * winding down before bed, and the morning question. They don't hang on the
+ * daily reminder: it used to have to be on for the wind-down one to work.
+ * Always writes both afresh, so turning one off, or a bedtime that moved,
+ * takes the old one away.
+ */
+export async function scheduleSleep(plan: { wind: { hour: number; minute: number; lead: number } | null; asks: (AskedNight & { at: number })[] }): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { ln } = await LN();
+    await ln.cancel({ notifications: [{ id: WINDDOWN_ID }, ...Array.from({ length: ASK_SPAN }, (_, i) => ({ id: ASK_BASE + i }))] }).catch(() => {});
+    if (!plan.wind && !plan.asks.length) return;
+    // Only ever checks: the switches asked.
+    if ((await ln.checkPermissions()).display !== 'granted') return;
+    await ensureChannel(ln);
+    await ensureActionTypes(ln);
+    const notifications: Parameters<typeof ln.schedule>[0]['notifications'] = [];
+    if (plan.wind) {
+      const { hour, minute, lead } = plan.wind;
+      notifications.push({
+        id: WINDDOWN_ID,
+        title: t('Time to wind down'),
+        body: t('Bed in about {n} minutes. Tap Good night when you turn in.', { n: num(lead) }),
+        schedule: { on: { hour, minute }, allowWhileIdle: true },
+        channelId: CHANNEL_ID,
+        extra: { screen: 'sleep' },
+      });
+    }
+    plan.asks.slice(0, ASK_SPAN).forEach(({ at, ...night }, i) => {
+      notifications.push({
+        id: ASK_BASE + i,
+        title: t('Good morning'),
+        body: t('Asleep {bed} to {wake}, like most nights?', { bed: fmtClock(night.bedH), wake: fmtClock(night.wakeH) }),
+        schedule: { at: new Date(at), allowWhileIdle: true },
+        channelId: CHANNEL_ID,
+        actionTypeId: SLEEP_ACTIONS,
+        extra: { screen: 'sleep', night },
+      });
+    });
+    await ln.schedule({ notifications });
+  } catch {
+    /* best-effort, like every reminder */
   }
 }
 

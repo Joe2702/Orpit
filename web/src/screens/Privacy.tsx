@@ -43,7 +43,7 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     summary: t('Read only, never shared or used for ads'),
     body: isIOS()
       ? t('If you connect Apple Health, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.')
-      : t('If you connect Health Connect, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.'),
+      : t('If you connect Health Connect, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you turn on Notice when I sleep, the phone works out when you slept from its movement and light, and Orpit saves only the times. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.'),
   },
   {
     key: 'why',
