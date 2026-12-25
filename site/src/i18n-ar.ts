@@ -479,4 +479,6 @@ export const AR_SITE: Record<string, string | Plural> = {
   "Score": "الدرجة",
   "Felt": "الشعور",
   "Nights from Apple Health and Health Connect come in through the phone app.": "تصل الليالي من تطبيق صحتي وHealth Connect عبر تطبيق الهاتف.",
+  "Always on your list": "دائمًا في قائمتك",
+  "Change goal": "تغيير الهدف",
 };

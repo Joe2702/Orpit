@@ -55,7 +55,7 @@ const btn = (primary: boolean): React.CSSProperties => ({
  * from. Opened from the Steps habit and from a step notification.
  */
 export function StepsSheet() {
-  const { state, applyState, mutateOpt, showToast, haptic, confirm, closeSheet, open } = useStore();
+  const { state, applyState, mutateOpt, showToast, haptic, open } = useStore();
   const s = state!;
   const habit = stepsHabit(s);
   const goal = habit?.goal || STEP_GOAL;
@@ -147,19 +147,6 @@ export function StepsSheet() {
     const ok = await requestBackground();
     setBg(await backgroundStatus());
     if (!ok) showToast(t('Notifications will come while Orpit is open'));
-  };
-
-  const remove = async () => {
-    if (!habit) return;
-    const ok = await confirm({
-      title: t('Remove the Steps habit?'),
-      message: t('Its check-ins go with it. Your step counts stay, and you can add it back here any time.'),
-      confirmLabel: t('Remove'),
-      danger: true,
-    });
-    if (!ok) return;
-    closeSheet();
-    mutateOpt((st) => ({ ...st, habits: st.habits.filter((x) => x.id !== habit.id) }), () => api.deleteHabit(habit.id), t('Steps habit removed')).catch(() => {});
   };
 
   const addBack = () => {
@@ -465,16 +452,11 @@ export function StepsSheet() {
         </Pressable>
       )}
 
-      {/* By hand, and the habit itself */}
+      {/* By hand. The habit itself is there for good (lib/habitOrder.ts); one removed when it could be is added back here. */}
       {habit ? (
-        <>
-          <Pressable block onClick={toggleToday} className="press99" style={{ ...btn(false), marginTop: 8 }}>
-            {done ? t('Undo today’s check-in') : t('Mark today done')}
-          </Pressable>
-          <Pressable block onClick={remove} style={{ textAlign: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)', marginTop: 16, padding: 8, cursor: 'pointer' }}>
-            {t('Remove the Steps habit')}
-          </Pressable>
-        </>
+        <Pressable block onClick={toggleToday} className="press99" style={{ ...btn(false), marginTop: 8 }}>
+          {done ? t('Undo today’s check-in') : t('Mark today done')}
+        </Pressable>
       ) : (
         <Pressable block aria-disabled={busy} onClick={busy ? undefined : addBack} className="press99" style={{ ...btn(true), marginTop: 8 }}>
           {t('Add Steps to your habits')}

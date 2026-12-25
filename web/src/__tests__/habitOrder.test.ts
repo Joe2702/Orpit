@@ -31,10 +31,28 @@ describe('Habits with places of their own', () => {
     expect([daily.locked, steps.auto]).toEqual([true, 'steps']);
     expect(ids(rest)).toEqual(before.slice(2).reverse());
   });
+  it('can’t be paused, archived or deleted, though Steps still takes a goal', () => {
+    const db = freshGuestState() as Parameters<typeof handleGuest>[0];
+    const steps = () => db.habits.find((x) => x.auto === 'steps')!;
+    const url = `/habits/${steps().id}`;
+    const body = { name: 'Steps', color: 'emerald', target: 'Daily', days: '1111111' };
+    expect(() => handleGuest(db, 'DELETE', url, {})).toThrow('can’t be deleted');
+    expect(() => handleGuest(db, 'PATCH', url, { ...body, paused: true })).toThrow('can’t be paused');
+    expect(() => handleGuest(db, 'PATCH', url, { ...body, archived: true })).toThrow('can’t be paused');
+    expect(() => handleGuest(db, 'DELETE', `/habits/${db.habits.find((x) => x.locked)!.id}`, {})).toThrow('can’t be deleted');
+    handleGuest(db, 'PATCH', url, { ...body, goal: 9500 });
+    expect(steps()).toMatchObject({ goal: 9500, paused: false, archived: false });
+    // One paused before Steps was locked: a new goal leaves it paused, and it can come back on.
+    steps().paused = true;
+    handleGuest(db, 'PATCH', url, { ...body, paused: true, goal: 7000 });
+    expect(steps()).toMatchObject({ goal: 7000, paused: true });
+    handleGuest(db, 'PATCH', url, { ...body, paused: false });
+    expect(steps()).toMatchObject({ goal: 7000, paused: false });
+  });
   it('and Steps goes back there when it’s added again', () => {
     const db = freshGuestState() as Parameters<typeof handleGuest>[0];
-    const id = db.habits.find((x) => x.auto === 'steps')!.id;
-    handleGuest(db, 'DELETE', `/habits/${id}`, {});
+    // Someone who removed it while it could be.
+    db.habits = db.habits.filter((x) => x.auto !== 'steps');
     const s = handleGuest(db, 'POST', '/habits', { auto: 'steps' }) as AppState;
     expect(s.habits[1].auto).toBe('steps');
     expect(deriveHabits({ ...s, habits: [...s.habits].reverse() } as AppState, 'Week').habits[1].auto).toBe('steps');

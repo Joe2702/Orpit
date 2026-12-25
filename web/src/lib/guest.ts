@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import type { AppState, Habit, Night, Page, Reflection, StepDay, Txn } from '../types';
 import { nextDue } from './due';
-import { pinnedFirst } from './habitOrder';
+import { isPinned, pinnedFirst } from './habitOrder';
 import { dayKey } from './format';
 import { cleanSleep, cleanStages, feelOf, isMeasured, isNap, metGoal, sameNight, sleepGoal } from './nights';
 import { serverError } from './serverError';
@@ -618,6 +618,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       if (!name) fail('Name required');
       const h = find(db.habits, id, 'Habit not found');
       if (h.locked) fail('This habit is permanent and can’t be edited');
+      if (h.auto === 'steps' && ((b.paused && !h.paused) || (b.archived && !h.archived))) fail('This habit is permanent and can’t be paused');
       Object.assign(h, {
         name, color: str(b.color || 'teal'), target: str(b.target || 'Daily'), days: /^[01]{7}$/.test(b.days) ? b.days : '1111111',
         why: b.why ? str(b.why).slice(0, 300) : null, reminderTime: CLOCK.test(b.reminderTime) ? b.reminderTime : null,
@@ -630,7 +631,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
       return done();
     }
     case 'DELETE /habits/:id': {
-      if (db.habits.find((h) => h.id === id)?.locked) fail('This habit is permanent and can’t be deleted');
+      if (db.habits.some((h) => h.id === id && isPinned(h))) fail('This habit is permanent and can’t be deleted');
       db.habits = db.habits.filter((h) => h.id !== id);
       db.checkins = db.checkins.filter((c) => c.habitId !== id);
       return done();

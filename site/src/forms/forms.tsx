@@ -300,73 +300,77 @@ export function HabitForm({ habit, draft, onClose, onTimes }: { habit?: Habit; d
   const save = () => {
     if (!name.trim()) return;
     const g = Math.round(Number(goal));
-    const body = { name: name.trim(), color, target: daysLabel(days), days, cue: cue.trim() || null, why: why.trim() || null, reminderTime: habit?.reminderTime ?? null, paused, archived: habit?.archived ?? false, slot, ...(steps && g >= 500 && g <= 100_000 ? { goal: g } : {}) };
+    if (steps && !(g >= 500 && g <= 100_000)) return;
+    const body = { name: name.trim(), color, target: daysLabel(days), days, cue: cue.trim() || null, why: why.trim() || null, reminderTime: habit?.reminderTime ?? null, paused, archived: habit?.archived ?? false, slot, ...(steps ? { goal: g } : {}) };
     if (habit) run(() => api.editHabit(habit.id, body), t('Saved'), onClose, (st) => ({ ...st, habits: st.habits.map((h) => (h.id === habit.id ? { ...h, ...body } : h)) }));
     else run(() => api.addHabit(body), t('Habit added'), onClose);
   };
   return (
     <Dialog
-      title={habit ? t('Edit habit') : t('New habit')}
+      title={steps ? tData(habit!.name) : habit ? t('Edit habit') : t('New habit')}
       onClose={onClose}
       unsaved={unsaved}
       onSubmit={save}
-      wide
-      footer={<FormFoot onCancel={onClose} busy={busy} left={habit && <DeleteBtn onClick={() => remove(tData(habit.name), () => api.deleteHabit(habit.id), onClose, undefined, t('Its history goes too. To keep the history, archive it instead.'))} />} />}
+      wide={!steps}
+      footer={<FormFoot onCancel={onClose} busy={busy} left={habit && !steps && <DeleteBtn onClick={() => remove(tData(habit.name), () => api.deleteHabit(habit.id), onClose, undefined, t('Its history goes too. To keep the history, archive it instead.'))} />} />}
     >
       <div className="form-grid">
-        <Field label={t('Habit')} full>
-          <input className="input lg" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Read 20 pages, Walk after lunch…')} />
-        </Field>
+        {/* Steps is always on the list, as it is: its goal is all there is to set. */}
         {steps && (
           <Field label={t('Daily step goal')} full hint={t('Your phone counts the steps; reaching the goal ticks this habit for the day.')}>
             <input className="input num" type="number" inputMode="numeric" min={500} max={100000} step={500} value={goal} onChange={(e) => setGoal(e.target.value)} style={{ maxWidth: 200 }} />
           </Field>
         )}
-        <Field label={t('Which days')} full hint={daysLabel(days)}>
-          <div className="row" style={{ gap: 8 }}>
-            {Array.from({ length: 7 }, (_, i) => (
-              <button key={i} type="button" className={`btn sm${days[i] === '1' ? ' primary' : ''}`} style={{ width: 52 }} onClick={() => flip(i)} aria-pressed={days[i] === '1'}>
-                {date(new Date(2026, 0, 4 + i), { weekday: 'short' })}
-              </button>
-            ))}
-          </div>
-        </Field>
         {!steps && (
-          <Field
-            label={t('Time of day')}
-            full
-            hint={
-              <>
-                {s.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Today with the others due then.')}{' '}
-                <button type="button" className="link" style={{ fontSize: 'inherit' }} onClick={() => onTimes({ name, days, color, cue, why, paused, slot, unsaved })}>
-                  {t('Edit times')}
-                </button>
-              </>
-            }
-          >
-            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} role="radiogroup">
-              {[null, ...sections].map((x) => (
-                <button key={x?.id ?? 'all'} type="button" role="radio" aria-checked={slot === (x?.id ?? null)} className={`btn sm${slot === (x?.id ?? null) ? ' primary' : ''}`} onClick={() => setSlot(x?.id ?? null)}>
-                  {x ? tData(x.name) : t('All day')}
-                  {x && <span style={{ opacity: 0.7, fontWeight: 400, marginInlineStart: 4 }}>{fmtClock(parseClock(x.start))}</span>}
-                </button>
-              ))}
-            </div>
-          </Field>
-        )}
-        <Field label={t('When and where')} hint={t('“After my morning coffee, at the kitchen table.” A plan makes it likelier to happen.')}>
-          <input className="input" value={cue} onChange={(e) => setCue(e.target.value)} />
-        </Field>
-        <Field label={t('Why it matters to you')} hint={t('Shown when you slip, as a reminder.')}>
-          <input className="input" value={why} onChange={(e) => setWhy(e.target.value)} />
-        </Field>
-        <Field label={t('Color')}>
-          <Swatches value={color} onChange={setColor} />
-        </Field>
-        {habit && (
-          <Field label={t('Paused')} hint={t('For travel or illness: it stops counting without losing your history.')}>
-            <Switch on={paused} onChange={setPaused} label={t('Paused')} />
-          </Field>
+          <>
+            <Field label={t('Habit')} full>
+              <input className="input lg" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Read 20 pages, Walk after lunch…')} />
+            </Field>
+            <Field label={t('Which days')} full hint={daysLabel(days)}>
+              <div className="row" style={{ gap: 8 }}>
+                {Array.from({ length: 7 }, (_, i) => (
+                  <button key={i} type="button" className={`btn sm${days[i] === '1' ? ' primary' : ''}`} style={{ width: 52 }} onClick={() => flip(i)} aria-pressed={days[i] === '1'}>
+                    {date(new Date(2026, 0, 4 + i), { weekday: 'short' })}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field
+              label={t('Time of day')}
+              full
+              hint={
+                <>
+                  {s.profile.sectionLock && slot ? t('Locked once its time has passed.') : t('Groups it on Today with the others due then.')}{' '}
+                  <button type="button" className="link" style={{ fontSize: 'inherit' }} onClick={() => onTimes({ name, days, color, cue, why, paused, slot, unsaved })}>
+                    {t('Edit times')}
+                  </button>
+                </>
+              }
+            >
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} role="radiogroup">
+                {[null, ...sections].map((x) => (
+                  <button key={x?.id ?? 'all'} type="button" role="radio" aria-checked={slot === (x?.id ?? null)} className={`btn sm${slot === (x?.id ?? null) ? ' primary' : ''}`} onClick={() => setSlot(x?.id ?? null)}>
+                    {x ? tData(x.name) : t('All day')}
+                    {x && <span style={{ opacity: 0.7, fontWeight: 400, marginInlineStart: 4 }}>{fmtClock(parseClock(x.start))}</span>}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field label={t('When and where')} hint={t('“After my morning coffee, at the kitchen table.” A plan makes it likelier to happen.')}>
+              <input className="input" value={cue} onChange={(e) => setCue(e.target.value)} />
+            </Field>
+            <Field label={t('Why it matters to you')} hint={t('Shown when you slip, as a reminder.')}>
+              <input className="input" value={why} onChange={(e) => setWhy(e.target.value)} />
+            </Field>
+            <Field label={t('Color')}>
+              <Swatches value={color} onChange={setColor} />
+            </Field>
+            {habit && (
+              <Field label={t('Paused')} hint={t('For travel or illness: it stops counting without losing your history.')}>
+                <Switch on={paused} onChange={setPaused} label={t('Paused')} />
+              </Field>
+            )}
+          </>
         )}
       </div>
     </Dialog>
