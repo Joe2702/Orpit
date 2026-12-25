@@ -1,6 +1,7 @@
 import { basicNormalize, type ParsedSms } from './smsParse';
-import { PAY_KEY, buildRows, type Fx, type SmsRow } from './ledger';
-import { BANK_NAMES, bankFrom } from './bankSetup';
+import { PAY_ANY, PAY_KEY, buildRows, type Fx, type SmsRow } from './ledger';
+import { bankFrom, isBank } from './banks';
+import { senderName } from './merchants';
 import type { AppState } from '../types';
 
 // Apple Pay payments, on an iPhone.
@@ -12,9 +13,10 @@ import type { AppState } from '../types';
 // hands the three to Orpit (AddApplePayIntent), which queues them for the app
 // (lib/widgetQueue.ts).
 //
-// Many banks text about the same payment. So one made with a bank's card goes
-// in the way that bank's texts do, into the same account, where lib/ledger.ts
-// sees that the two are one. A card of anyone else's becomes an ordinary entry.
+// Many banks text about the same payment. So it goes in the way a bank's texts
+// do, where lib/ledger.ts sees that the two are one: into that bank's account
+// when the card's name in Wallet says whose it is, and otherwise into the
+// account the card's last payment was in, to be matched with any bank's text.
 
 export interface Payment {
   id: string;
@@ -49,7 +51,7 @@ export function readAmount(text: string): { amount: number; currency: string | n
   return Number.isFinite(amount) ? { amount, currency } : null;
 }
 
-/** An ordinary entry, for a card of no bank Orpit knows, or on a phone without an account. */
+/** An ordinary entry, on a phone without an Orpit account (which takes no bank texts either). */
 export interface PayEntry {
   name: string;
   cat: string;
@@ -62,18 +64,18 @@ export interface PayEntry {
 
 /**
  * One payment as it goes into Money. `row` goes in the way a bank's texts do;
- * it's null when the card's bank isn't known, and `entry` is used instead.
+ * `entry` is for a guest.
  */
-export function payRow(state: AppState, p: Payment, fx: Record<string, Fx>): { row: SmsRow | null; entry: PayEntry } {
+export function payRow(state: AppState, p: Payment, fx: Record<string, Fx>): { row: SmsRow; entry: PayEntry } {
   const home = state.profile.currency || 'EGP';
-  const bank = bankFrom(p.card);
-  const known = BANK_NAMES.includes(bank);
+  const bank = senderName(bankFrom(p.card));
+  const known = isBank(p.card);
   // A credit card is an account of its own. Told apart by its name in Wallet,
   // and only when there's one it can be.
   const credit = state.accounts.filter((a) => a.type === 'Credit card' && a.smsLinks?.some((l) => l.sender === bank));
   const onCredit = known && /credit|ائتمان/i.test(p.card) && credit.length === 1;
   const parsed: ParsedSms = {
-    key: (PAY_KEY + p.id).slice(0, 80),
+    key: ((known ? PAY_KEY : PAY_ANY) + p.id).slice(0, 80),
     amount: p.amount,
     currency: p.currency ?? home,
     income: false,
@@ -90,9 +92,10 @@ export function payRow(state: AppState, p: Payment, fx: Record<string, Fx>): { r
     instrument: onCredit ? 'credit' : 'card',
   };
   const [row] = buildRows([{ p: parsed, sender: known ? bank : p.card || 'Apple Pay' }], { home, state, fx });
+  const accId = accountFor(state, p.card);
   return {
-    row: known ? row : null,
-    entry: { name: row.name, cat: row.cat, amount: row.amount, income: false, accId: accountFor(state, p.card), note: row.note, ts: p.ts },
+    row: known ? row : { ...row, link: null, accId },
+    entry: { name: row.name, cat: row.cat, amount: row.amount, income: false, accId, note: row.note, ts: p.ts },
   };
 }
 

@@ -1406,13 +1406,13 @@ export function App() {
         const r = await importBankTexts(cur, [{ sender: step.sender, body: step.text, ts: step.ts }], (items) => api.importSms(items), (base) => api.fx(base));
         if (r.state) applyState(seen(r.state));
       } else if (step.do === 'pay') {
-        // An Apple Pay payment: with a bank's card, saved like that bank's
-        // texts, so the text about it isn't counted again; else as typed.
+        // An Apple Pay payment: saved like a bank's texts, so the text about
+        // it isn't counted again; a guest, who has none, as typed.
         if (!cur) throw new Error('No state');
         const { payment } = step;
         const home = cur.profile.currency || 'EGP';
         const { row, entry } = payRow(cur, payment, await ratesFor(home, [payment.currency ?? home], (base) => api.fx(base)));
-        if (row && !guestNow.current) applyState(seen(await api.importSms([row])));
+        if (!guestNow.current) applyState(seen(await api.importSms([row])));
         else {
           const tmp = { id: `tmp_${entry.ts}`, ...entry, amount: -entry.amount, toAccId: null, adjust: false, photo: false };
           await mutateOpt((s) => ({ ...s, txns: [...s.txns, tmp] }), () => api.addTxn(entry, opId).then(seen));
@@ -1502,7 +1502,7 @@ export function App() {
       removeResume?.();
     };
     // store.cachedOnly: run again once the server's state is in, for the
-    // habit actions that waited for it.
+    // habits and payments that waited for it.
   }, [authed, store.cachedOnly, mutateOpt, applyState, showToast]);
 
   // ---- The sheet: springs up, follows a pull, springs away ----

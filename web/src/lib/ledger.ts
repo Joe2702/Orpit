@@ -1,5 +1,6 @@
 import type { Account, AppState, Txn } from '../types';
 import type { ParsedSms } from './smsParse';
+import { isBank } from './banks';
 import { canonicalFor, categoryFor, cleanMerchant, linkFor, merchantKey, type AccountLink } from './merchants';
 
 // From read messages to ledger rows.
@@ -13,6 +14,8 @@ import { canonicalFor, categoryFor, cleanMerchant, linkFor, merchantKey, type Ac
 /** What an entry's key starts with when it came from Apple Pay (lib/applePay.ts) rather than a text. */
 export const PAY_KEY = 'pay-';
 export const isPay = (key: string | null | undefined): boolean => !!key && key.startsWith(PAY_KEY);
+/** And when the card's name in Wallet doesn't say which bank it's from ("Visa Platinum"). */
+export const PAY_ANY = 'pay-x-';
 
 export interface Fx {
   /** Multiply an amount in the foreign currency by this to get the home currency. */
@@ -37,7 +40,10 @@ export interface SmsRow {
   income: boolean;
   /** Money back for a purchase: lowers spending instead of counting as income. */
   refund: boolean;
-  link: AccountLink;
+  /** Null when no bank is known, and `accId` says where it goes. */
+  link: AccountLink | null;
+  /** The account itself, for an Apple Pay payment with a card of no bank Orpit knows. */
+  accId?: string | null;
   note: string | null;
   ts: number;
   /** Balance the message reported after this payment, for the account it belongs to. */
@@ -80,6 +86,10 @@ const MIN = 60_000;
 const SAME_PAYMENT = 3 * MIN;
 /** The two halves of a transfer between banks can be some way apart. */
 const SAME_TRANSFER = 45 * MIN;
+/** How late a bank's text about an Apple Pay payment can be: paying needs no signal, a text does. */
+const LATE_TEXT = 120 * MIN;
+/** How far the bank's own exchange rate and charges can be from the day's rate. */
+const RATE_GAP = 0.1;
 
 const close = (a: number, b: number) => Math.abs(a - b) < 0.01;
 const DAY = 86_400_000;
@@ -127,6 +137,18 @@ export function accountForLink(accounts: Account[], link: AccountLink): Account 
   return same.length === 1 ? same[0] : null;
 }
 
+/** "XYZ Trading" as imported and "XYZ Trading Co" as typed are one shop. */
+function sameShop(a: string, b: string): boolean {
+  const [x, y] = [merchantKey(a), merchantKey(b)];
+  return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x))));
+}
+
+/** What was paid in another currency, from the entry's note: "USD 10". */
+const abroad = (note: string | null | undefined): string | null => note?.match(/^([A-Z]{3} [\d,.]+)(?: at |, not converted)/)?.[1] ?? null;
+
+/** The names given when nobody said which shop. */
+const NO_SHOP = /^(Card payment|Money (in|sent|received))$/;
+
 /**
  * The most recent category the user gave this merchant, if they ever did.
  * Only from entries a person chose: learning from the import's own guesses
@@ -135,10 +157,8 @@ export function accountForLink(accounts: Account[], link: AccountLink): Account 
 function learnedCategory(history: Txn[], name: string, income: boolean): string | null {
   const key = merchantKey(name);
   if (!key) return null;
-  // "XYZ Trading" as imported and "XYZ Trading Co" as typed are one shop.
-  const same = (k: string) => k === key || (Math.min(k.length, key.length) >= 5 && (k.startsWith(key) || key.startsWith(k)));
   const hit = history.find(
-    (t) => !t.auto && !t.toAccId && !t.adjust && t.income === income && t.cat && t.cat !== 'Other' && same(merchantKey(t.name))
+    (t) => !t.auto && !t.toAccId && !t.adjust && t.income === income && t.cat && t.cat !== 'Other' && sameShop(t.name, name)
   );
   return hit ? hit.cat : null;
 }
@@ -163,7 +183,7 @@ export function buildRows(
   const incomeCats = state.fcats.filter((c) => c.kind === 'income').map((c) => c.name);
   const cashAccount = state.accounts.find((a) => /cash/i.test(a.type) && !(a.smsLinks || []).length) || null;
 
-  type Draft = SmsRow & { principal: number; transferish: boolean; rawFee: number; body: string };
+  type Draft = SmsRow & { link: AccountLink; principal: number; transferish: boolean; rawFee: number; body: string };
   // The user's name as a bank would print it, for "sent to YOUSSIF M".
   const ownName = (state.profile?.name || '')
     .toUpperCase()
@@ -280,7 +300,7 @@ export function buildRows(
       twin.alsoKeys = [...(twin.alsoKeys || []), d.key];
       if (twin.balance == null) twin.balance = d.balance;
       if (!twin.link.card && d.link.card) twin.link = d.link;
-      if (/^(Card payment|Money (in|sent|received))$/.test(twin.name) && !/^(Card payment|Money (in|sent|received))$/.test(d.name)) {
+      if (NO_SHOP.test(twin.name) && !NO_SHOP.test(d.name)) {
         twin.name = d.name;
         twin.cat = d.cat;
         twin.review = d.review;
@@ -291,24 +311,64 @@ export function buildRows(
   }
 
   // 2. Already in the ledger from an earlier scan, through another message.
+  const told = new Set<string>();
   for (const d of kept) {
     const acc = accountForLink(state.accounts, d.link);
-    // Apple Pay names a card but not its number, so which of the bank's
-    // accounts it is can't settle it: any account of that bank's will do.
     const ofBank = new Set(state.accounts.filter((a) => a.smsLinks?.some((l) => l.sender.toLowerCase() === d.link.sender.toLowerCase())).map((a) => a.id));
     const mine = new Set([d.key, ...(d.alsoKeys || [])]);
-    const existing = state.txns.find(
-      (t) =>
-        t.sms &&
-        !mine.has(t.smsKey || '') &&
-        !!t.accId &&
-        (t.accId === acc?.id || ((isPay(d.key) || isPay(t.smsKey)) && ofBank.has(t.accId))) &&
-        !t.toAccId &&
-        Math.abs(t.ts - d.ts) <= SAME_PAYMENT &&
-        (close(Math.abs(t.amount), d.amount) || close(Math.abs(t.amount), d.principal)) &&
-        (t.amount > 0) === (d.income || d.refund)
-    );
-    if (existing) d.dupOf = existing.id;
+    const pay = isPay(d.key);
+    let found: { t: Txn; exact: boolean; apart: number } | null = null;
+    for (const t of state.txns) {
+      if (!t.sms || mine.has(t.smsKey || '') || t.toAccId || told.has(t.id) || (t.amount > 0) !== (d.income || d.refund)) continue;
+      const apart = Math.abs(t.ts - d.ts);
+      const soon = apart <= SAME_PAYMENT;
+      let exact = close(Math.abs(t.amount), d.amount) || close(Math.abs(t.amount), d.principal);
+      if (pay === isPay(t.smsKey)) {
+        // Two messages, or two Apple Pay payments. The bank's app doesn't
+        // always say which card: with none, or the same shop, any of the
+        // bank's accounts will do.
+        if (!soon || !exact || !t.accId) continue;
+        if (t.accId !== acc?.id && !(ofBank.has(t.accId) && (pay || !d.link.card || sameShop(t.name, d.name)))) continue;
+      } else {
+        // An Apple Pay payment and a bank's text. Apple Pay names a card but
+        // not its number, so any account of that bank's will do; and when
+        // either doesn't say which bank it is, any bank. Sent or taken out as
+        // cash, it wasn't paid at a shop's machine.
+        const text = state.accounts.find((a) => a.id === t.accId);
+        const sure = !(pay ? d.key : t.smsKey!).startsWith(PAY_ANY) && (pay ? !!text?.smsLinks?.some((l) => isBank(l.sender)) : isBank(d.link.sender));
+        if (sure ? !t.accId || !(t.accId === acc?.id || ofBank.has(t.accId)) : !pay && (d.transferish || !!d.toAccId)) continue;
+        // Paid with no signal, the text comes once there is one.
+        const late = !pay && d.ts > t.ts && apart <= LATE_TEXT && (sure || sameShop(t.name, d.name));
+        if (!soon && !late) continue;
+        // Paid in another currency: the same figure in it, or the bank's own
+        // rate close to the day's.
+        const [here, there] = [abroad(d.note), abroad(t.note)];
+        if (here && there) exact = here === there;
+        const near = !(here && there) && !!(here || there) && soon && Math.abs(Math.abs(t.amount) - d.amount) <= d.amount * RATE_GAP;
+        if (!exact && !near) continue;
+      }
+      if (!found || (exact && !found.exact) || (exact === found.exact && apart < found.apart)) found = { t, exact, apart };
+    }
+    if (!found) continue;
+    const { t } = found;
+    if (pay || !isPay(t.smsKey) || t.photo || t.recurringId) {
+      d.dupOf = t.id;
+      if (pay !== isPay(t.smsKey)) told.add(t.id);
+      continue;
+    }
+    // The bank's text takes the Apple Pay entry's place: it knows the account,
+    // what was really charged and the balance. Apple Pay knows the shop. (An
+    // entry changed by hand stays, and the server leaves the text out; so
+    // does one with a receipt, or that paid a bill.)
+    told.add(t.id);
+    d.alsoKeys = [...(d.alsoKeys || []), t.smsKey!];
+    if (!NO_SHOP.test(t.name)) {
+      d.name = t.name;
+      if (t.cat !== 'Other') {
+        d.cat = t.cat;
+        d.review = !!t.review && !t.dupOf;
+      }
+    }
   }
 
   // 2b. Typed in by hand as well: a coffee logged at the till, then the bank's

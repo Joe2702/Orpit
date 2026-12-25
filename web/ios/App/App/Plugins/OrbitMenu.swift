@@ -129,12 +129,13 @@ public class OrbitMenuPlugin: CAPPlugin, CAPBridgedPlugin, UIContextMenuInteract
         guard let item = showing else { return }
         let window = interaction.view?.window
         let done = { [weak self] in
-            window?.overrideUserInterfaceStyle = .unspecified
             self?.tell(item.id, "end")
-            if self?.showing?.id == item.id {
-                self?.showing = nil
-                self?.picture = nil
-            }
+            // Another may have been held while this one settled back: the theme
+            // and the picture are that one's now.
+            guard self?.showing?.id == item.id else { return }
+            window?.overrideUserInterfaceStyle = .unspecified
+            self?.showing = nil
+            self?.picture = nil
         }
         if let animator { animator.addCompletion(done) } else { done() }
     }

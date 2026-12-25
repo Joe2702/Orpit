@@ -31,6 +31,16 @@ test('a new account has a Steps habit right after Daily Check-In, with a goal', 
   assert.deepEqual(st(c).steps, []);
 });
 
+test('Daily Check-In and Steps hold their places, whatever order an app asks for', async () => {
+  const c = await new Client(server.base).signup();
+  await c.call('/api/habits', 'POST', { name: 'Read' });
+  await c.call('/api/habits', 'POST', { name: 'Walk' });
+  await c.call('/api/habits/order', 'PATCH', { ids: [...st(c).habits].reverse().map((x) => x.id) });
+  const names = st(c).habits.map((x) => x.name);
+  assert.deepEqual(names.slice(0, 2), ['Daily Check-In', 'Steps']);
+  assert.ok(names.indexOf('Walk') < names.indexOf('Read'), 'the rest are as arranged');
+});
+
 test('reaching the goal ticks the habit once; taking it back sticks; days before the habit never tick', async () => {
   const c = await new Client(server.base).signup();
   const h = stepsHabit(c)!;

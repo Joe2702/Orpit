@@ -819,6 +819,10 @@ html[lang='ar'] .orbit textarea.display {
   opacity: 0;
   pointer-events: none;
 }
+/* On an iPhone the phone lifts a picture of it instead (lib/hold.ts). */
+[data-lifted] {
+  opacity: 0;
+}
 @keyframes holdIn {
   from {
     opacity: 0;

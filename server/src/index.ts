@@ -896,6 +896,23 @@ app.post(
   })
 );
 
+// Persist a new habit order (drag-to-sort). Before '/api/habits/:id', which
+// would otherwise take "order" for a habit's id and refuse it.
+app.patch(
+  '/api/habits/order',
+  requireAuth,
+  wrap(async (req, res) => {
+    const uid = req.userId!;
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 200) : [];
+    await tx(async (c) => {
+      for (let i = 0; i < ids.length; i++) {
+        await c.query('UPDATE habits SET sort = $1 WHERE id = $2 AND user_id = $3', [i, ids[i], uid]);
+      }
+    });
+    res.json(await buildState(uid));
+  })
+);
+
 app.patch(
   '/api/habits/:id',
   requireAuth,
@@ -1072,22 +1089,6 @@ async function saveSteps(uid: number, days: { day: string; count: number; source
     return autoTickSteps(c, uid);
   });
 }
-
-// Persist a new habit order (drag-to-sort).
-app.patch(
-  '/api/habits/order',
-  requireAuth,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 200) : [];
-    await tx(async (c) => {
-      for (let i = 0; i < ids.length; i++) {
-        await c.query('UPDATE habits SET sort = $1 WHERE id = $2 AND user_id = $3', [i, ids[i], uid]);
-      }
-    });
-    res.json(await buildState(uid));
-  })
-);
 
 // ---------------- Workout categories ----------------
 
@@ -1508,7 +1509,12 @@ app.post(
         if (!isFinite(t) || t <= 0 || t > soon) continue;
         const ts = new Date(t);
         const link = readLink(it.link);
-        const accId = link ? await accountForSms(c, uid, link, seen) : null;
+        // An Apple Pay payment whose card doesn't say which bank it's from has
+        // no link, and names one of the user's accounts instead.
+        const named = !link && /^\d{1,18}$/.test(String(it.accId ?? ''))
+          ? (await c.query<{ id: string }>('SELECT id::text AS id FROM accounts WHERE id = $1 AND user_id = $2', [String(it.accId), uid])).rows[0]?.id
+          : undefined;
+        const accId = link ? await accountForSms(c, uid, link, seen) : named ?? null;
         if (accId) await anchorBalance(c, uid, accId, it.balance, ts);
 
         const also: string[] = Array.isArray(it.alsoKeys) ? it.alsoKeys.slice(0, 10).map(keyOf).filter(Boolean) : [];

@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, Client, type Server } from './harness';
+import { payRow } from '../../web/src/lib/applePay';
 
 let server: Server;
 before(async () => {
@@ -181,4 +182,38 @@ test('deleting several entries at once removes only your own, and imported ones 
   // The bank message is still in the phone's inbox: a rescan mustn't bring it back.
   await a.importSms(msgs);
   assert.deepEqual(a.state.txns.map((x) => x.name), ['Costa']);
+});
+
+test('an Apple Pay payment and the bank’s text about it are one, whichever comes first and whatever the card is called', async () => {
+  const text = (ts: number) => ({ sender: 'CIB', ts, body: 'Your CIB debit card ending with 1234 was charged for EGP 450.00 at CARREFOUR MAADI CAIRO EG. Available balance EGP 12,550.00' });
+  for (const card of ['CIB Visa', 'Visa Platinum']) {
+    for (const textFirst of [false, true]) {
+      const c = await user();
+      const paid = { id: `P-${card}-${textFirst}`, amount: 450, currency: 'EGP', merchant: 'Carrefour', card, ts: T0 };
+      const pay = () => c.call('/api/txns/sms', 'POST', { items: [payRow(c.state, paid, {}).row] });
+      if (textFirst) await c.importSms([text(T0 - 5_000)]);
+      await pay();
+      assert.equal(c.state.txns.length, 1, `${card}: one entry before the other is heard`);
+      if (!textFirst && card === 'Visa Platinum') assert.equal(c.state.txns[0].accId, c.account('Cash').id);
+      if (!textFirst) await c.importSms([text(T0 + 20_000)]);
+      const [t, ...more] = c.state.txns;
+      assert.equal(more.length, 0, `${card}, ${textFirst ? 'text' : 'Apple Pay'} first: one entry`);
+      assert.deepEqual([t.name, t.amount, t.accId], ['Carrefour', -450, c.account('CIB').id]);
+      assert.equal(c.balance('CIB'), 12550);
+      assert.equal(c.balance('Cash'), 0);
+      // Sent again, by a phone that didn't hear back: still one.
+      await pay();
+      assert.equal(c.state.txns.length, 1);
+    }
+  }
+});
+
+test('an Apple Pay entry changed by hand stays, and the bank’s text about it is left out', async () => {
+  const c = await user();
+  await c.call('/api/txns/sms', 'POST', { items: [payRow(c.state, { id: 'P-1', amount: 450, currency: 'EGP', merchant: 'Carrefour', card: 'CIB Visa', ts: T0 }, {}).row] });
+  const t = c.state.txns[0];
+  await c.call(`/api/txns/${t.id}`, 'PATCH', { ...t, amount: 450, name: 'Party food' });
+  await c.importSms([{ sender: 'CIB', ts: T0 + 20_000, body: 'Your CIB debit card ending with 1234 was charged for EGP 450.00 at CARREFOUR MAADI CAIRO EG. Available balance EGP 12,550.00' }]);
+  assert.deepEqual(c.state.txns.map((x) => [x.name, x.amount]), [['Party food', -450]]);
+  assert.equal(c.balance('CIB'), 12550);
 });

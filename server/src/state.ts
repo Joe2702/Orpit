@@ -39,7 +39,8 @@ export async function buildState(userId: number) {
     `SELECT id::text, name, color, target, locked, days, paused, archived, why, cue,
             reminder_time AS "reminderTime", auto, goal, slot,
             to_char(COALESCE(since, created_at::date), 'YYYY-MM-DD') AS since
-     FROM habits WHERE user_id = $1 ORDER BY locked DESC, sort, id`,
+     -- Daily Check-In, then Steps, keep their places (web/src/lib/habitOrder.ts).
+     FROM habits WHERE user_id = $1 ORDER BY locked DESC, (auto IS NOT DISTINCT FROM 'steps') DESC, sort, id`,
     [userId]
   );
 

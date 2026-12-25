@@ -19,6 +19,7 @@ import { useItemMenus } from '../lib/itemMenus';
 import { FORMED } from '../lib/dayComplete';
 import { sectionsOf, slotOf } from '../lib/sections';
 import { areaKey } from '../lib/areas';
+import { isPinned } from '../lib/habitOrder';
 import { signedPts, vsPrevious } from '../lib/chartMath';
 
 
@@ -27,7 +28,10 @@ export function Habits() {
   const menus = useItemMenus();
   const { h } = useData();
   // Edit mode: the reorder handles show only after Edit is tapped.
-  const [editing, setEditing] = React.useState(false);
+  const [arranging, setArranging] = React.useState(false);
+  // Daily Check-In and Steps have their places; there's an order to change once two others don't.
+  const canArrange = h.habits.filter((hb) => !isPinned(hb)).length > 1;
+  const editing = arranging && canArrange;
   // The heatmap day tapped, to say how much of that day's habits got done.
   const [heatDay, setHeatDay] = React.useState<number | null>(null);
   const todayDow = new Date().getDay();
@@ -221,10 +225,10 @@ export function Habits() {
         </svg>
       </Pressable>
 
-      <SectionLabel action={h.habits.length > 1 ? { label: editing ? t('Done') : t('Edit'), onClick: () => setEditing((v) => !v) } : undefined}>{t('Your habits')}</SectionLabel>
+      <SectionLabel action={canArrange ? { label: editing ? t('Done') : t('Edit'), onClick: () => setArranging(!editing) } : undefined}>{t('Your habits')}</SectionLabel>
       <Reorderable
         editing={editing}
-        items={h.habits.map((hb) => ({ id: hb.id, node: <div style={{ marginBottom: 8 }}>{habitCard(hb)}</div> }))}
+        items={h.habits.map((hb) => ({ id: hb.id, fixed: isPinned(hb), node: <div style={{ marginBottom: 8 }}>{habitCard(hb)}</div> }))}
         onReorder={(ids) => mutate(() => api.reorderHabits(ids)).catch(() => {})}
         handleTop={14}
       />

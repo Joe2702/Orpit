@@ -6,6 +6,8 @@ import { animateSpring, stopSpring } from './lib/spring';
 interface Item {
   id: string;
   node: React.ReactNode;
+  /** Has its place, with a lock where the handle would be. These come first in the list. */
+  fixed?: boolean;
 }
 
 /**
@@ -37,7 +39,9 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
     setOrder(items.map((i) => i.id));
   }, [idsKey]);
 
-  const byId = new Map(items.map((i) => [i.id, i.node]));
+  const byId = new Map(items.map((i) => [i.id, i]));
+  // Nothing goes above the ones that hold their places.
+  const top = items.filter((i) => i.fixed).length;
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
@@ -125,6 +129,7 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
         if (i === inf.dIdx) return;
         if (dc > s.top + s.height / 2) T++;
       });
+      T = Math.max(T, top);
       inf.T = T;
       const sh: Record<string, number> = {};
       inf.slots.forEach((s, i) => {
@@ -221,8 +226,9 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
       window.removeEventListener('mousemove', onMM);
       window.removeEventListener('mouseup', onMU);
     };
-  }, [order, onReorder]);
+  }, [order, onReorder, top]);
 
+  const grip: React.CSSProperties = { position: 'absolute', top: handleTop - 8, insetInlineStart: -22, width: 30, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' };
   return (
     <div ref={containerRef}>
       {order.map((id) => {
@@ -245,7 +251,14 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
               opacity: isDragged ? 0.98 : 1,
             }}
           >
-            {editing && <span
+            {editing && byId.get(id)?.fixed && (
+              <span role="img" aria-label={t('Locked')} style={{ ...grip, color: 'var(--text3)', animation: 'fadeIn .2s ease' }}>
+                <svg width="13" height="15" viewBox="0 0 13 15" aria-hidden style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+                  <path d="M2.6 6.5h7.8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2.6a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM4 6.5V4a2.5 2.5 0 0 1 5 0v2.5" />
+                </svg>
+              </span>
+            )}
+            {editing && !byId.get(id)?.fixed && <span
               data-drag-handle
               className="hit"
               role="button"
@@ -257,21 +270,14 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
                 e.preventDefault();
                 const i = order.indexOf(id);
                 const j = i + step;
-                if (j < 0 || j >= order.length) return;
+                if (j < top || j >= order.length) return;
                 const next = [...order];
                 [next[i], next[j]] = [next[j], next[i]];
                 setOrder(next);
                 onReorder(next);
               }}
               style={{
-                position: 'absolute',
-                top: handleTop - 8,
-                insetInlineStart: -22,
-                width: 30,
-                height: 40,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                ...grip,
                 touchAction: 'none',
                 cursor: isDragged ? 'grabbing' : 'grab',
                 color: isDragged ? 'var(--indigo)' : 'var(--text3)',
@@ -289,7 +295,7 @@ export function Reorderable({ items, onReorder, handleTop = 2, editing = true }:
                 <circle cx="7.5" cy="13" r="1.5" />
               </svg>
             </span>}
-            {byId.get(id)}
+            {byId.get(id)?.node}
           </div>
         );
       })}
