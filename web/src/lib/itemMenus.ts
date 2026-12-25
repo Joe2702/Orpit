@@ -6,6 +6,7 @@ import type { HoldItem } from './hold';
 import { uncachePage } from './pages';
 import { useTodoActions } from './todoActions';
 import { entryOf, savedEntry, withEntry } from './journal';
+import { isPinned } from './habitOrder';
 import type { Habit, Night, PageMeta, Reflection, Todo, Txn, Workout } from '../types';
 
 // What each kind of item offers when it's held (lib/hold.ts). One place, so
@@ -68,15 +69,16 @@ export function useItemMenus() {
       const h = state?.habits.find((x) => x.id === id);
       if (!h) return [];
       const days: HoldItem = { label: t('See its days'), icon: 'days', run: () => open('habitcal', { habitId: h.id }) };
-      // The daily check-in is there for good.
-      if (h.locked) return [days];
+      const resume: HoldItem = { label: t('Turn back on'), icon: 'play', run: () => habits.pause(h, false) };
+      // Daily Check-In and Steps are there for good. (Steps could be paused once.)
+      if (isPinned(h)) return h.paused ? [days, resume] : [days];
       const form = { name: tData(h.name), color: h.color, target: h.target, days: h.days, why: h.why, cue: h.cue, reminderTime: h.reminderTime, slot: h.slot };
       return [
-        edit(() => (h.auto === 'steps' ? open('steps') : h.auto === 'sleep' ? open('sleepPlan') : open('habit', { ...form, id: h.id, name: h.name, paused: h.paused }))),
+        edit(() => (h.auto === 'sleep' ? open('sleepPlan') : open('habit', { ...form, id: h.id, name: h.name, paused: h.paused }))),
         days,
         // Opens the form filled in, to be given a name of its own.
         ...(h.auto ? [] : [copy(() => open('habit', form))]),
-        h.paused ? { label: t('Turn back on'), icon: 'play', run: () => habits.pause(h, false) } : { label: t('Pause'), icon: 'pause', run: () => habits.pause(h, true) },
+        h.paused ? resume : { label: t('Pause'), icon: 'pause', run: () => habits.pause(h, true) },
         del(() => void habits.remove(h.id)),
       ];
     },

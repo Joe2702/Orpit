@@ -920,12 +920,16 @@ app.patch(
     const uid = req.userId!;
     const name = String(req.body.name || '').trim();
     if (!name) return res.status(400).json({ error: 'Name required' });
-    const owned = await one<{ locked: boolean; auto: string | null; goal: number | null }>(
-      'SELECT locked, auto, goal FROM habits WHERE id = $1 AND user_id = $2',
+    const owned = await one<{ locked: boolean; auto: string | null; goal: number | null; paused: boolean; archived: boolean }>(
+      'SELECT locked, auto, goal, paused, archived FROM habits WHERE id = $1 AND user_id = $2',
       [req.params.id, uid]
     );
     if (!owned) return res.status(404).json({ error: 'Habit not found' });
     if (owned.locked) return res.status(400).json({ error: 'This habit is permanent and can’t be edited' });
+    // Steps is there for good too, though its goal can change. One paused
+    // before that keeps its goal changeable, and can be turned back on.
+    if (owned.auto === 'steps' && ((req.body.paused && !owned.paused) || (req.body.archived && !owned.archived)))
+      return res.status(400).json({ error: 'This habit is permanent and can’t be paused' });
     const days = /^[01]{7}$/.test(req.body.days) ? req.body.days : '1111111';
     const why = req.body.why ? String(req.body.why).slice(0, 300) : null;
     const cue = req.body.cue ? String(req.body.cue).trim().slice(0, 120) || null : null;
@@ -957,11 +961,11 @@ app.delete(
   requireAuth,
   wrap(async (req, res) => {
     const uid = req.userId!;
-    const owned = await one<{ locked: boolean }>(
-      'SELECT locked FROM habits WHERE id = $1 AND user_id = $2',
+    const owned = await one<{ locked: boolean; auto: string | null }>(
+      'SELECT locked, auto FROM habits WHERE id = $1 AND user_id = $2',
       [req.params.id, uid]
     );
-    if (owned?.locked) return res.status(400).json({ error: 'This habit is permanent and can’t be deleted' });
+    if (owned?.locked || owned?.auto === 'steps') return res.status(400).json({ error: 'This habit is permanent and can’t be deleted' });
     await query('DELETE FROM habits WHERE id = $1 AND user_id = $2', [req.params.id, uid]);
     res.json(await buildState(uid));
   })

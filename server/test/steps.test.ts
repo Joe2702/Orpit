@@ -15,6 +15,12 @@ type H = { id: string; name: string; auto: string | null; goal: number | null; s
 type S = { habits: H[]; checkins: { habitId: string; day: string }[]; steps: { day: string; count: number; source: string | null }[] };
 const st = (c: Client) => c.state as unknown as S;
 const stepsHabit = (c: Client) => st(c).habits.find((h) => h.auto === 'steps');
+// Steps can't be deleted in the app any more; some people did while it could be.
+const removeSteps = async (c: Client) => {
+  const db = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.query('DELETE FROM habits WHERE id = $1', [stepsHabit(c)!.id]).finally(() => db.end());
+  await c.call('/api/state');
+};
 const ticked = (c: Client) => st(c).checkins.filter((x) => x.habitId === stepsHabit(c)?.id).map((x) => x.day).sort();
 // The server dates a habit by its own clock (UTC); the tests use the same days.
 const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -81,9 +87,9 @@ test('changing the goal applies at once, and only the Steps habit takes one', as
   assert.equal(stepsHabit(c)!.goal, 6000);
   assert.deepEqual(ticked(c), [day()]);
 
-  // Pausing (no goal sent) keeps it; nonsense goals fall back to the default;
-  // other habits never get one.
-  await c.call(`/api/habits/${h.id}`, 'PATCH', { name: 'Steps', days: '1111111', paused: true });
+  // An edit with no goal sent keeps it; nonsense goals fall back to the
+  // default; other habits never get one.
+  await c.call(`/api/habits/${h.id}`, 'PATCH', { name: 'Steps', days: '1111111' });
   assert.equal(stepsHabit(c)!.goal, 6000);
   await c.call(`/api/habits/${h.id}`, 'PATCH', { name: 'Steps', days: '1111111', goal: 5 });
   assert.equal(stepsHabit(c)!.goal, 8000);
@@ -102,9 +108,29 @@ test('a day the habit is not planned for is not ticked', async () => {
   assert.deepEqual(ticked(c), []);
 });
 
-test('the Steps habit can be removed and added back, and there is only ever one', async () => {
+test('the Steps habit can’t be deleted, paused or archived', async () => {
   const c = await new Client(server.base).signup();
-  await c.call(`/api/habits/${stepsHabit(c)!.id}`, 'DELETE');
+  const url = `/api/habits/${stepsHabit(c)!.id}`;
+  const body = { name: 'Steps', color: 'emerald', target: 'Daily', days: '1111111' };
+  await assert.rejects(c.call(url, 'DELETE'), /400.*can’t be deleted/);
+  await assert.rejects(c.call(url, 'PATCH', { ...body, paused: true }), /400.*can’t be paused/);
+  await assert.rejects(c.call(url, 'PATCH', { ...body, archived: true }), /400.*can’t be paused/);
+  await c.call(url, 'PATCH', { ...body, goal: 9500 });
+  assert.equal(stepsHabit(c)!.goal, 9500);
+
+  // One paused before that: a new goal leaves it paused, and it can come back on.
+  const paused = () => (stepsHabit(c) as H & { paused: boolean }).paused;
+  const db = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.query('UPDATE habits SET paused = TRUE WHERE id = $1', [stepsHabit(c)!.id]).finally(() => db.end());
+  await c.call(url, 'PATCH', { ...body, paused: true, goal: 7000 });
+  assert.deepEqual([stepsHabit(c)!.goal, paused()], [7000, true]);
+  await c.call(url, 'PATCH', { ...body, paused: false });
+  assert.deepEqual([stepsHabit(c)!.goal, paused()], [7000, false]);
+});
+
+test('a removed Steps habit can be added back, and there is only ever one', async () => {
+  const c = await new Client(server.base).signup();
+  await removeSteps(c);
   assert.equal(stepsHabit(c), undefined);
   await c.call('/api/habits', 'POST', { auto: 'steps', goal: 10000 });
   await c.call('/api/habits', 'POST', { auto: 'steps', goal: 6000 });
@@ -125,8 +151,8 @@ test('bad input is ignored, not stored', async () => {
 test('existing accounts get the Steps habit once, and a removed one stays removed', async () => {
   const a = await new Client(server.base).signup();
   const b = await new Client(server.base).signup();
-  await a.call(`/api/habits/${stepsHabit(a)!.id}`, 'DELETE');
-  await b.call(`/api/habits/${stepsHabit(b)!.id}`, 'DELETE');
+  await removeSteps(a);
+  await removeSteps(b);
   // `a` is an account from before Steps existed; `b` removed theirs.
   const db = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
   await db.query('UPDATE users SET steps_habit_added = FALSE WHERE email = $1', [a.email]);

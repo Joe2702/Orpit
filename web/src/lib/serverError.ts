@@ -48,6 +48,7 @@ tk('Name required');
 tk('Habit not found');
 tk('This habit is permanent and can’t be edited');
 tk('This habit is permanent and can’t be deleted');
+tk('This habit is permanent and can’t be paused');
 tk('Keep at least one category');
 tk('Unknown category');
 tk('Say how many minutes it was');

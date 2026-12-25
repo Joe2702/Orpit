@@ -15,6 +15,7 @@ import { ColorDot } from '../forms/forms';
 import { PageTabs } from '../layout/Shell';
 import { byTime, sectionsOf, slotOf, tickBlocked } from '@core/lib/sections';
 import { useTickPop } from '@core/lib/tickPop';
+import { isPinned } from '@core/lib/habitOrder';
 
 // Habits on a big screen: every habit in one table with its last two weeks
 // clickable, a year of check-ins above it, and the full story of any one habit
@@ -124,6 +125,11 @@ function HabitList() {
               <span className="truncate" style={{ display: 'block', fontWeight: 600, maxWidth: 280 }}>{tData(h.name)}</span>
               <span className="faint truncate" style={{ display: 'block', fontSize: 12, maxWidth: 280 }}>{[slotOf(sections, h) && tData(slotOf(sections, h)!.name), h.cue || daysLabel(h.days)].filter(Boolean).join(' · ')}</span>
             </span>
+            {isPinned(h) && (
+              <span className="faint" role="img" aria-label={t('Locked')} title={t('Always on your list')} style={{ display: 'inline-flex' }}>
+                <Icon name="lock" size={13} />
+              </span>
+            )}
             {h.paused && <span className="badge">{t('Paused')}</span>}
           </span>
         </td>
@@ -148,14 +154,15 @@ function HabitList() {
         </td>
         <td className="r">{streak ? <span className="row" style={{ justifyContent: 'flex-end', gap: 4 }}><Icon name="flame" size={14} style={{ color: 'var(--mark)' }} />{num(streak)}</span> : <span className="faint">—</span>}</td>
         <td className="r" style={{ width: 52 }} onClick={(e) => e.stopPropagation()}>
-          <Menu
+          {/* Daily Check-In has nothing to change; Steps has its goal, and neither can be paused or archived. */}
+          {!h.locked && <Menu
             trigger={(tg) => <Button size="sm" kind="ghost" icon="more" title={t('More')} onClick={tg} />}
             items={[
-              { label: t('Edit'), icon: 'edit', run: () => open({ kind: 'habit', habit: h }) },
-              h.archived ? { label: t('Bring back'), icon: 'archive', run: () => setFlag(h, { archived: false }, t('Back on your list')) } : { label: h.paused ? t('Resume') : t('Pause'), icon: 'pause', run: () => setFlag(h, { paused: !h.paused }, h.paused ? t('Resumed') : t('Paused')) },
-              !h.archived && { label: t('Archive'), icon: 'archive', run: () => setFlag(h, { archived: true }, t('Archived. Its history is kept.')) },
+              { label: h.auto === 'steps' ? t('Change goal') : t('Edit'), icon: 'edit', run: () => open({ kind: 'habit', habit: h }) },
+              (!isPinned(h) || h.archived || h.paused) && (h.archived ? { label: t('Bring back'), icon: 'archive', run: () => setFlag(h, { archived: false }, t('Back on your list')) } : { label: h.paused ? t('Resume') : t('Pause'), icon: 'pause', run: () => setFlag(h, { paused: !h.paused }, h.paused ? t('Resumed') : t('Paused')) }),
+              !h.archived && !isPinned(h) && { label: t('Archive'), icon: 'archive', run: () => setFlag(h, { archived: true }, t('Archived. Its history is kept.')) },
             ].filter(Boolean) as never}
-          />
+          />}
         </td>
       </tr>
     );
@@ -294,9 +301,11 @@ function HabitDetail({ habit, onClose }: { habit: Habit; onClose: () => void }) 
       sub={daysLabel(habit.days)}
       onClose={onClose}
       actions={
-        <Button size="sm" icon="edit" onClick={() => (onClose(), open({ kind: 'habit', habit }))}>
-          {t('Edit')}
-        </Button>
+        habit.locked ? undefined : (
+          <Button size="sm" icon="edit" onClick={() => (onClose(), open({ kind: 'habit', habit }))}>
+            {habit.auto === 'steps' ? t('Change goal') : t('Edit')}
+          </Button>
+        )
       }
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 24 }}>

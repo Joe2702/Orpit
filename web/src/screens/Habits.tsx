@@ -53,14 +53,16 @@ export function Habits() {
     const col = 'var(--area-habits)';
     const strength = Math.min(1, hb.total / FORMED);
     // One action per habit, on a tap and in the swipe alike: edit it, or for
-    // the permanent Daily check-in, say why it can't be.
+    // the permanent Daily check-in, say why it can't be. Steps is as permanent,
+    // but a tap still opens it: the day's count and the goal are in there.
     const edit = () =>
       hb.auto === 'steps' ? open('steps') : hb.auto === 'sleep' ? open('sleepPlan') : open('habit', { id: hb.id, name: hb.name, color: hb.color, target: hb.target, days: hb.days, why: hb.why, cue: hb.cue, paused: hb.paused, reminderTime: hb.reminderTime, slot: hb.slot });
-    const whyLocked = () => showToast(t('This habit is permanent and can’t be edited'), undefined, 'lock');
+    const stays = isPinned(hb);
+    const whyLocked = () => showToast(hb.locked ? t('This habit is permanent and can’t be edited') : t('Steps is always on your list. Tap it to change your goal.'), undefined, 'lock');
     return (
       // The theme's shadow sits on SwipeRow's frame: its overflow: hidden
       // would clip one drawn by the row inside it (Kawaii's ledge, say).
-      <SwipeRow disabled={editing} onEdit={hb.locked ? undefined : edit} onLocked={hb.locked ? whyLocked : undefined} style={{ boxShadow: 'var(--shadow)' }}>
+      <SwipeRow disabled={editing} onEdit={stays ? undefined : edit} onLocked={stays ? whyLocked : undefined} style={{ boxShadow: 'var(--shadow)' }}>
       <Hold items={() => (editing ? [] : menus.habit(hb.id))}>
       <Pressable block
         onClick={hb.locked ? whyLocked : edit}
@@ -73,7 +75,7 @@ export function Habits() {
             <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>
               {tData(hb.name)}
               {/* The lock left the row for the swipe; a screen reader still hears it. */}
-              {hb.locked && <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('Locked')}</span>}
+              {stays && <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('Locked')}</span>}
               {hb.paused && <span style={{ fontSize: 'var(--t-cap2)', color: 'var(--warning)', fontWeight: 600, marginInlineStart: 8, padding: '2px 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'color-mix(in srgb,var(--warning) 14%,transparent)' }}>{t('Paused')}</span>}
             </div>
             <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 1, minWidth: 0 }}>
