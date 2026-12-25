@@ -273,8 +273,9 @@ export function sleepRouter(deps: { idempotency: any }) {
                   nap = COALESCE($7, nap), asleep = COALESCE($8, asleep),
                   rated = COALESCE($9, CASE WHEN quality <> $2 THEN TRUE ELSE rated END),
                   -- A note or a face on a night doesn't stop the watch from
-                  -- finishing it; putting its times right does.
-                  edited = CASE WHEN abs(hours - $1) > 0.005 OR abs(COALESCE(bed_h, -9) - COALESCE($3, -9)) > 0.01 OR abs(COALESCE(wake_h, -9) - COALESCE($4, -9)) > 0.01 THEN TRUE ELSE edited END
+                  -- finishing it; putting its times right does. (The casts matter:
+                  -- beside a bare -9, Postgres takes the hour for a whole number.)
+                  edited = CASE WHEN abs(hours - $1) > 0.005 OR abs(COALESCE(bed_h, -9) - COALESCE($3::float8, -9)) > 0.01 OR abs(COALESCE(wake_h, -9) - COALESCE($4::float8, -9)) > 0.01 THEN TRUE ELSE edited END
            WHERE id = $10 AND user_id = $11 RETURNING id::text`,
           [hours, quality, clock(b.bedH), clock(b.wakeH), noteOf(b.note), ts == null ? null : new Date(ts), flag(b.nap), flag(b.asleep), flag(b.rated), String(req.params.id), uid]
         );
