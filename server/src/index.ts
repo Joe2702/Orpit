@@ -896,6 +896,23 @@ app.post(
   })
 );
 
+// Persist a new habit order (drag-to-sort). Before '/api/habits/:id', which
+// would otherwise take "order" for a habit's id and refuse it.
+app.patch(
+  '/api/habits/order',
+  requireAuth,
+  wrap(async (req, res) => {
+    const uid = req.userId!;
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 200) : [];
+    await tx(async (c) => {
+      for (let i = 0; i < ids.length; i++) {
+        await c.query('UPDATE habits SET sort = $1 WHERE id = $2 AND user_id = $3', [i, ids[i], uid]);
+      }
+    });
+    res.json(await buildState(uid));
+  })
+);
+
 app.patch(
   '/api/habits/:id',
   requireAuth,
@@ -1072,22 +1089,6 @@ async function saveSteps(uid: number, days: { day: string; count: number; source
     return autoTickSteps(c, uid);
   });
 }
-
-// Persist a new habit order (drag-to-sort).
-app.patch(
-  '/api/habits/order',
-  requireAuth,
-  wrap(async (req, res) => {
-    const uid = req.userId!;
-    const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 200) : [];
-    await tx(async (c) => {
-      for (let i = 0; i < ids.length; i++) {
-        await c.query('UPDATE habits SET sort = $1 WHERE id = $2 AND user_id = $3', [i, ids[i], uid]);
-      }
-    });
-    res.json(await buildState(uid));
-  })
-);
 
 // ---------------- Workout categories ----------------
 
