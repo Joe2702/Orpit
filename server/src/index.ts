@@ -1508,7 +1508,12 @@ app.post(
         if (!isFinite(t) || t <= 0 || t > soon) continue;
         const ts = new Date(t);
         const link = readLink(it.link);
-        const accId = link ? await accountForSms(c, uid, link, seen) : null;
+        // An Apple Pay payment whose card doesn't say which bank it's from has
+        // no link, and names one of the user's accounts instead.
+        const named = !link && /^\d{1,18}$/.test(String(it.accId ?? ''))
+          ? (await c.query<{ id: string }>('SELECT id::text AS id FROM accounts WHERE id = $1 AND user_id = $2', [String(it.accId), uid])).rows[0]?.id
+          : undefined;
+        const accId = link ? await accountForSms(c, uid, link, seen) : named ?? null;
         if (accId) await anchorBalance(c, uid, accId, it.balance, ts);
 
         const also: string[] = Array.isArray(it.alsoKeys) ? it.alsoKeys.slice(0, 10).map(keyOf).filter(Boolean) : [];

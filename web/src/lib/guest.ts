@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import type { AppState, Habit, Night, Page, Reflection, StepDay, Txn } from '../types';
 import { nextDue } from './due';
+import { pinnedFirst } from './habitOrder';
 import { dayKey } from './format';
 import { cleanSleep, cleanStages, feelOf, isMeasured, isNap, metGoal, sameNight, sleepGoal } from './nights';
 import { serverError } from './serverError';
@@ -466,6 +467,7 @@ function postDueRecurring(db: Db, now: number): void {
 /** Lists in the order the server sends them. */
 function tidy(db: Db): void {
   const newest = (a: { ts: number }, b: { ts: number }) => b.ts - a.ts;
+  db.habits = pinnedFirst(db.habits);
   db.workouts.sort(newest);
   db.nights.sort(newest);
   db.txns.sort(newest);
@@ -608,7 +610,7 @@ export function handleGuest(db: Db, method: string, path: string, b: Body, now =
     case 'PATCH /habits/order': {
       const ids: string[] = Array.isArray(b.ids) ? b.ids.map(String) : [];
       const at = (h: Habit) => (ids.includes(h.id) ? ids.indexOf(h.id) : Infinity);
-      db.habits = [...db.habits].sort((x, y) => Number(y.locked) - Number(x.locked) || at(x) - at(y));
+      db.habits = [...db.habits].sort((x, y) => at(x) - at(y));
       return done();
     }
     case 'PATCH /habits/:id': {

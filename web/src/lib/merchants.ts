@@ -325,6 +325,9 @@ const BANK_NAMES: [RegExp, string][] = [
   [/INSTAPAY/i, 'InstaPay'],
 ];
 
+/** Whether it names a bank or a wallet this list knows. */
+export const isNamed = (sender: string): boolean => BANK_NAMES.some(([re]) => re.test(sender.trim()));
+
 /** A short, recognisable name for whoever sent a bank message. */
 export function senderName(sender: string): string {
   const s = sender.trim();

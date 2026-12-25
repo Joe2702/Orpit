@@ -49,14 +49,43 @@ const Native = registerPlugin<OrbitMenuPlugin>('OrbitMenu');
 let count = 0;
 /** What the phone was last told is under the finger. */
 let armed: (Held & { id: number }) | null = null;
+/**
+ * The items whose menus are up, by the id the phone was given: usually one,
+ * but the next can be held while the last is still settling back. Each is
+ * answered as itself. Told apart only by what's under the finger, the last
+ * one's "end" went unheard, and it stayed lifted: an empty space in the list.
+ */
+const lifted = new Map<number, Held>();
+/** Lifted off the page, an item isn't also on it (theme.css, [data-lifted]). */
+const show = (el: HTMLElement) => {
+  if (![...lifted.values()].some((h) => h.el === el)) el.removeAttribute('data-lifted');
+};
+/** A finger has landed on `el`: what the phone is told is under it. */
+export function arm(el: HTMLElement, items: HoldItem[]): number {
+  // Held again before it had settled back: the phone takes its picture from the page.
+  el.removeAttribute('data-lifted');
+  armed = { id: ++count, el, items };
+  return armed.id;
+}
+/** The phone's answer: the menu for `id` opened, had a choice picked, or is gone. */
+export function answer(id: number, phase: string, pick = -1): void {
+  if (phase === 'open') {
+    if (armed?.id !== id) return;
+    lifted.set(id, armed);
+    armed.el.setAttribute('data-lifted', '');
+    return;
+  }
+  const held = lifted.get(id);
+  if (!held) return;
+  if (phase === 'end') {
+    lifted.delete(id);
+    show(held.el);
+  } else held.items[pick]?.run();
+}
 if (isIOS() && typeof window !== 'undefined') {
   window.addEventListener('orpitmenu', (e) => {
     const { id, phase, pick } = e as Event & { id: number; phase: string; pick: number };
-    if (!armed || armed.id !== id) return;
-    // Lifted off the page, it isn't also on it.
-    if (phase === 'open') armed.el.style.opacity = '0';
-    else if (phase === 'end') armed.el.style.opacity = '';
-    else armed.items[pick]?.run();
+    answer(id, phase, pick);
   });
 }
 
@@ -85,10 +114,10 @@ export function useHold(el: RefObject<HTMLElement>, items: () => HoldItem[]): vo
         if (!list.length || !app) return;
         const r = node.getBoundingClientRect();
         const box = onScreen({ x: r.x, y: r.y, w: r.width, h: r.height }, app.getBoundingClientRect().width, window.innerWidth);
-        armed = { id: ++count, el: node, items: list };
+        const id = arm(node, list);
         try {
           Native.arm({
-            id: armed.id, ...box, radius: cornersOf(node), dark: app.dataset.theme === 'dark', rtl: isRTL(),
+            id, ...box, radius: cornersOf(node), dark: app.dataset.theme === 'dark', rtl: isRTL(),
             items: list.map((x) => ({ title: x.label, icon: HOLD_ICONS[x.icon].sf, danger: !!x.danger })),
           });
         } catch {

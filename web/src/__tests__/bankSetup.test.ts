@@ -65,7 +65,7 @@ describe('one payment heard of twice', () => {
   it('sees a text and the app’s alert as one, in one account', async () => {
     const s = freshGuestState(T);
     const first = await give(s, 'CIB', text, T);
-    const link = first.pushed[0].link;
+    const link = first.pushed[0].link!;
     const acc = { ...s.accounts[0], id: 'cib', smsLinks: [link] };
     const had: AppState = {
       ...s,

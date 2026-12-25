@@ -39,6 +39,9 @@ export type WidgetAction =
   // Apple Health had a new night while Orpit was closed: read it properly now.
   | { id: string; at: number; kind: 'health' };
 
+/** Worked out from what's there already: whether it's ticked, whether the payment is in. */
+const FROM_STATE = new Set<WidgetAction['kind']>(['habit', 'sms', 'pay']);
+
 /** What applying one action takes. */
 export type Step =
   | { do: 'skip' }
@@ -154,8 +157,8 @@ export interface ApplyDeps {
   state: () => AppState | null;
   /**
    * False while that state is only the phone's cached copy, which may be out
-   * of date (a habit ticked on the website since): habit actions, planned
-   * from it, wait for the server's.
+   * of date (a habit ticked on the website since, a payment another phone
+   * put in): habits and payments, planned from it, wait for the server's.
    */
   fresh?: () => boolean;
   /** Do a step, under `opId` (the same every time this action is tried); throws when it didn't happen. */
@@ -221,7 +224,7 @@ export async function applyWidgetQueue(deps: ApplyDeps): Promise<Step[]> {
       continue;
     }
     const s = deps.state();
-    if (!s || (a.kind === 'habit' && deps.fresh && !deps.fresh())) break;
+    if (!s || (FROM_STATE.has(a.kind) && deps.fresh && !deps.fresh())) break;
     const step = planAction(s, a);
     if (step.do !== 'skip') {
       try {

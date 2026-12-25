@@ -1,4 +1,5 @@
 import { fmtClock, parseClock } from './format';
+import { isPinned, pinnedFirst } from './habitOrder';
 import { addDays, startOfDay } from './period';
 import type { AppState, DaySection, Habit, Profile } from '../types';
 
@@ -64,9 +65,9 @@ export function sectionState(sections: DaySection[], id: string, now: number = D
   return now >= w.end ? 'past' : now >= w.start ? 'now' : 'later';
 }
 
-/** The section a habit is in, or null for All day (a section since removed counts as All day). */
+/** The section a habit is in, or null for All day (a section since removed counts as All day). Steps is under Daily Check-In, which has none. */
 export function slotOf(sections: DaySection[], habit: Pick<Habit, 'slot' | 'auto'>): DaySection | null {
-  if (!habit.slot) return null;
+  if (!habit.slot || habit.auto === 'steps') return null;
   return sections.find((s) => s.id === habit.slot) || null;
 }
 
@@ -176,12 +177,13 @@ export function sectionsToSave(list: DaySection[], name: (s: string) => string):
   return JSON.stringify(clean) === JSON.stringify(defaults) ? null : clean;
 }
 
-/** Habits in the order the day runs: by their time's start, All day last, otherwise as they were. */
-export function byTime<T extends Pick<Habit, 'slot' | 'auto'>>(habits: T[], profile: WithSections): T[] {
+/** Habits in the order the day runs: Daily Check-In and Steps, then by their time's start, All day last, otherwise as they were. */
+export function byTime<T extends Pick<Habit, 'slot' | 'auto' | 'locked'>>(habits: T[], profile: WithSections): T[] {
   const sections = sectionsOf(profile);
   const rank = (h: T) => {
+    if (isPinned(h)) return -1;
     const s = slotOf(sections, h);
     return s ? sections.indexOf(s) : sections.length;
   };
-  return habits.map((h, i) => ({ h, i, r: rank(h) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.h);
+  return pinnedFirst(habits).map((h, i) => ({ h, i, r: rank(h) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.h);
 }

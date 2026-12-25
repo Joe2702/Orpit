@@ -15,6 +15,7 @@ import { cleanPage, isBlank, pageMeta } from './lib/pages';
 import { entryOf, hasEntry, savedEntry } from './lib/journal';
 import { fitnessRequest } from './lib/fitnessLocal';
 import { tipsAfter } from './lib/tipRules';
+import { pinnedFirst } from './lib/habitOrder';
 
 /**
  * The demo as an iPhone would have it: the iPhone can't read bank messages,
@@ -174,7 +175,7 @@ function handle(method: string, path: string, body: any): { status: number; json
   }
   if (path === '/habits/order' && method === 'PATCH') {
     const ids: string[] = body.ids || [];
-    db = { ...db, habits: [...db.habits].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) };
+    db = { ...db, habits: pinnedFirst([...db.habits].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))) };
     return ok();
   }
   if (parts[0] === 'habits' && parts[2] === 'toggle') {

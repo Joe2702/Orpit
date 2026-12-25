@@ -8,6 +8,7 @@ import { addDays, bucketOf, daysBetween, monthShort, period, startOfDay, startOf
 import { t } from '../i18n';
 import { comparisonWindow, pctChange } from './chartMath';
 import { inNetWorth } from './nwExclude';
+import { pinnedFirst } from './habitOrder';
 import { metGoal, nightsOnly, sleepGoal } from './nights';
 
 const shades = [100, 72, 50, 33, 22, 15];
@@ -151,7 +152,7 @@ export function deriveHabits(state: AppState, range: Range, offset = 0, now: num
   const tomorrow = addDays(today, 1);
   // Archived habits disappear from the app (history is kept); paused ones stay
   // visible but stop counting toward progress, so travel/illness can't break a run.
-  const live = state.habits.filter((h) => !h.archived);
+  const live = pinnedFirst(state.habits.filter((h) => !h.archived));
   const counted = live.filter((h) => !h.paused);
   const byHabit = new Map<string, Set<string>>();
   state.habits.forEach((h) => byHabit.set(h.id, new Set()));

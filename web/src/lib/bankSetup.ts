@@ -1,5 +1,4 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import BANKS from './egyptBanks.json';
 
 // Automatic bank payments on an iPhone.
 //
@@ -33,20 +32,8 @@ export async function bankSetupSupported(): Promise<boolean> {
   }
 }
 
-/** The banks whose apps it listens to, each once. */
-export const BANK_NAMES: string[] = [...new Set(BANKS.map((b) => b.name))];
-
-/**
- * One name for a bank however it's heard of: its text is from "CIB" and its
- * app's alert from "CIB Mobile Banking App". With one name, the ledger sees
- * that the two are one payment (lib/ledger.ts) and keeps them in one account.
- * Anyone else stays as they signed.
- */
-export function bankFrom(sender: string): string {
-  const s = sender.trim();
-  const k = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return BANKS.find((b) => b.says.some((x) => k.startsWith(x)))?.name ?? s;
-}
+/** The banks whose apps it listens to, and one name for each. */
+export { BANK_NAMES, bankFrom } from './banks';
 
 const HEARD = 'orpit_bank_heard';
 /** When the automation last passed something on, so the setup can say it works. */
