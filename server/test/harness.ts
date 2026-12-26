@@ -9,6 +9,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -34,16 +35,32 @@ export interface Server {
   outbox: () => Mail[];
 }
 
+/** Whether nothing is on a port, found by opening it just as the server will. */
+const isFree = (port: number) =>
+  new Promise<boolean>((done) => {
+    const s = createServer();
+    s.once('error', () => done(false));
+    s.listen(port, () => s.close(() => done(true)));
+  });
+
+/** A port for a test server: a random one that nothing is using, as the
+ *  database itself may be on 5432, in the middle of the range. */
+export async function sparePort(): Promise<number> {
+  for (let tries = 0; tries < 50; tries++) {
+    const port = 4800 + Math.floor(Math.random() * 900);
+    // Not 5060 or 5061: they're on the web's list of unsafe ports, and Node's
+    // fetch refuses them, so a server started there looks as if it never came
+    // up ("Server did not start" with the log showing it listening).
+    if (port !== 5060 && port !== 5061 && (await isFree(port))) return port;
+  }
+  throw new Error('No spare port for a test server between 4800 and 5699');
+}
+
 /** `env` adds to (or, set to '', clears) the server's environment for this run. */
 export async function startServer(env: Record<string, string> = {}): Promise<Server> {
   const db = process.env.TEST_DATABASE_URL;
   if (!db) throw new Error('Set TEST_DATABASE_URL to a throwaway Postgres database to run the server tests.');
-  // Not 5060 or 5061: they're on the web's list of unsafe ports, and Node's
-  // fetch refuses them, so a server started there looks as if it never came
-  // up ("Server did not start" with the log showing it listening).
-  let port: number;
-  do port = 4800 + Math.floor(Math.random() * 900);
-  while (port === 5060 || port === 5061);
+  const port = await sparePort();
   const outboxFile = join(mkdtempSync(join(tmpdir(), 'orbit-mail-')), 'outbox.jsonl');
   const child: ChildProcess = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: ROOT,
