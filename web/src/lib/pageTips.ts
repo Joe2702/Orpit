@@ -48,6 +48,7 @@ export const TIPS: Partial<Record<Screen, Tip[]>> = {
   ],
   notes: [
     { at: 'today', line: tk('Write or draw on today’s page') },
+    { at: 'shared', line: tk('Notes you and your friends share') },
     { at: 'years', line: tk('Every page, filed by month') },
   ],
   reflections: [
@@ -55,10 +56,16 @@ export const TIPS: Partial<Record<Screen, Tip[]>> = {
     { at: 'wrote', line: tk('What you wrote today') },
     { at: 'days', line: tk('Tap any day to read it back') },
   ],
+  friends: [
+    { at: 'add', line: tk('Add people you know here') },
+    { at: 'board', line: tk('Who kept most of their plan') },
+    { at: 'partner', line: tk('Pick one friend to check in') },
+    { at: 'notes', line: tk('Notes you share live here') },
+  ],
   you: [
     { at: 'recap', line: tk('Your month, ready to share') },
     { at: 'badges', line: tk('What you’ve earned so far') },
-    { at: 'partner', line: tk('Someone to keep you honest') },
+    { at: 'friends', line: tk('Friends, and how they’re doing') },
     { at: 'settings', line: tk('Themes, reminders and backups') },
   ],
 };

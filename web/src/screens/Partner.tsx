@@ -1,427 +1,255 @@
-import React from 'react';
-import { track } from '../lib/usage';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { api } from '../api';
-import { Avatar, SectionLabel, Skeleton, chip, toggleTrack, toggleKnob, Pressable } from '../ui';
-import { BackButton } from '../ui';
+import { Pressable, SectionLabel, toggleKnob, toggleTrack } from '../ui';
+import { WeekBars } from '../FriendParts';
+import { FIRST_SHARES, PARTNER_MODULES, SHARE_LEVELS, asLevel, type ShareLevel } from '../lib/partner';
+import { TRACKER, cardFigures, firstName, type Face as Person } from '../lib/friends';
 import { Glyph } from '../lib/appIcons';
-import { FLAGS } from '../lib/flags';
-import {
-  SHARE_LEVELS, PARTNER_MODULES, REPORT_REASONS,
-  dobPlausible, isAdult, adultOn, ageOn, type ShareLevel,
-} from '../lib/partner';
-import type { PartnerState, PartnerCard } from '../types';
-import { date, t, tn } from '../i18n';
+import { getLive, putLive } from '../lib/live';
+import { track } from '../lib/usage';
+import type { PartnerCard, PartnerInfo, PartnerState } from '../types';
+import { date, num, t, tn } from '../i18n';
+import { BigButton, Count, Face, Failed, Hello, IconSpot, Line, Page, Pill, Waiting, card, small, useFriends, usePartner } from './friends/parts';
 
-// The accountability partner section.
+// The accountability partner: one friend who sees more than the others, and
+// can say something about it.
 //
-// The screen is one long page rather than a set of tabs, and the order is
-// deliberate: what your partner is doing, then what you have said to each other,
-// then what you are showing them, then how to leave. It reads top to bottom as
-// "here is the relationship, and here is your control over it", and the control
-// is never more than one scroll from the thing it controls.
-//
-// The design problem this feature really has is that its most important state is
-// invisible. A person cannot see what their partner sees. So the share controls
-// do not use switches — a row of switches tells you something is on but never
-// how much — they use a named rung with the consequence written underneath in
-// plain words. "They see whether you tracked it — no numbers" is longer than a
-// toggle and worth every pixel.
+// Asking, and saying yes, both show what that shares before anything is.
+// Afterwards the page leads with *them* (what they did this week) and puts
+// what you show them lower down, always in reach: sharing can be turned down
+// at any second and takes effect the next time they look.
 
-const MODULE_META: Record<string, { label: string; icon: any; color: string }> = {
-  habits: { label: t('Habits'), icon: 'sprout', color: 'area-habits' },
-  workouts: { label: t('Workouts'), icon: 'dumbbell', color: 'area-workouts' },
-  sleep: { label: t('Sleep'), icon: 'bed', color: 'area-sleep' },
-  counters: { label: t('Counters'), icon: 'tally', color: 'area-counters' },
-  finances: { label: t('Money'), icon: 'wallet', color: 'area-money' },
-};
-
-const card: React.CSSProperties = {
-  background: 'var(--surface)',
-  border: '1px solid var(--border)',
-  borderRadius: 'calc(var(--r-lg) * var(--sq))',
-  boxShadow: 'var(--shadow)',
-  overflow: 'hidden',
-};
+type Levels = Record<string, ShareLevel>;
 
 export function Partner() {
-  const { go, showToast, confirm, haptic, open } = useStore();
-  const [st, setSt] = React.useState<PartnerState | null>(null);
-  const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => {
+  const { data: st, error, reload } = usePartner();
+  useEffect(() => {
     track('partner_open');
   }, []);
-  const [err, setErr] = React.useState<string | null>(null);
+  return (
+    <Page title={t('Accountability partner')}>
+      {!st ? error ? <Failed why={error} again={reload} /> : <Waiting /> : st.partner ? <Together p={st.partner} st={st} reload={reload} /> : <Nobody st={st} reload={reload} />}
+    </Page>
+  );
+}
 
-  const load = React.useCallback(async () => {
-    try {
-      setSt(await api.partner());
-      setErr(null);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : t('Could not load'));
-    }
-  }, []);
+// ---- Before there's one ----
 
-  React.useEffect(() => {
-    load();
-  }, [load]);
+function Nobody({ st, reload }: { st: PartnerState; reload: () => Promise<void> }) {
+  const { go, open, screenData, haptic, showToast } = useStore();
+  const { data: f } = useFriends();
+  const [pick, setPick] = useState<string | null>(typeof screenData?.ask === 'string' ? screenData.ask : null);
+  const [levels, setLevels] = useState<Levels>(FIRST_SHARES);
+  const [busy, setBusy] = useState(false);
 
-  // Someone else's activity changes with nothing happening here, so the page
-  // re-reads whenever it comes back to the foreground. There is no push channel
-  // and adding one for a screen people open occasionally would be a lot of
-  // moving parts for a few seconds of freshness.
-  React.useEffect(() => {
-    const onVis = () => document.visibilityState === 'visible' && load();
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [load]);
-
-  if (err) {
-    return (
-      <Shell go={go}>
-        <div style={{ ...card, padding: 20, textAlign: 'center', color: 'var(--text2)', fontSize: 'var(--t-sub)' }}>
-          {err}
-          <Pressable block onClick={load} className="press99" style={{ marginTop: 16, color: 'var(--indigo)', fontWeight: 700, cursor: 'pointer' }}>
-            {t('Try again')}
-          </Pressable>
-        </div>
-      </Shell>
-    );
-  }
-  if (!st) {
-    return (
-      <Shell go={go}>
-        <PartnerSkeleton />
-      </Shell>
-    );
-  }
-
-  // ---- Matching switched off (lib/flags.ts) ----
-  // Someone still in it keeps their partner or their search; anyone else is
-  // told plainly, and can still report a partner who just left.
-  if (!FLAGS.strangerMatching && !st.partner && !st.queued) {
-    return (
-      <Shell go={go}>
-        <div style={{ ...card, padding: 20, textAlign: 'center', color: 'var(--text2)', fontSize: 'var(--t-sub)', lineHeight: 1.5, marginBottom: 24 }}>
-          {t('We’re not taking new requests for accountability partners right now.')}
-        </div>
-        {st.recent && (
-          <Pressable block
-            onClick={() => open('partnerReport' as any, { name: st.recent!.name, reload: load })}
-            className="pressRow"
-            style={{ ...card, padding: '16px 16px', cursor: 'pointer', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--danger)', textAlign: 'center', marginBottom: 24 }}
-          >
-            {t('Report {v}, your last partner', { v: st.recent.name.split(' ')[0] })}
-          </Pressable>
-        )}
-      </Shell>
-    );
-  }
-
-  // ---- Not old enough, or we don't know yet ----
-  if (!st.eligible) {
-    return (
-      <Shell go={go}>
-        <AgeGate state={st} onSaved={load} showToast={showToast} busy={busy} setBusy={setBusy} />
-      </Shell>
-    );
-  }
-
-  // ---- Eligible, but nobody yet ----
-  if (!st.partner) {
-    return (
-      <Shell go={go}>
-        <Matchmaker state={st} reload={load} busy={busy} setBusy={setBusy} showToast={showToast} haptic={haptic} open={open} />
-      </Shell>
-    );
-  }
-
-  const p = st.partner;
-  const shared = p.cards.length;
-
-  const setLevel = async (module: string, level: ShareLevel) => {
+  const act = async (run: () => Promise<unknown>, said: string) => {
     haptic();
-    // Optimistic: the control has to feel instant, and it is a switch on your
-    // own data — if the write fails the reload puts it back where it was.
-    setSt((s) => (s?.partner ? { ...s, partner: { ...s.partner, myLevels: { ...s.partner.myLevels, [module]: level } } } : s));
-    try {
-      await api.setPartnerShare({ module, level });
-    } catch {
-      showToast(t('Could not save that'));
-    }
-    load();
-  };
-
-  const setChat = async (on: boolean) => {
-    haptic();
-    try {
-      await api.setPartnerShare({ module: 'chat', on });
-      load();
-    } catch {
-      showToast(t('Could not save that'));
-    }
-  };
-
-  const end = async () => {
-    const ok = await confirm({
-      title: t('Stop being partners with {name}?', { name: p.name }),
-      message:
-        t('You will both stop seeing each other’s trackers and messages straight away, and you will not be matched with each other again. If you need to report them, you can still do that for the next 30 days. You can find a new partner whenever you like.'),
-      confirmLabel: t('End partnership'),
-    });
-    if (!ok) return;
     setBusy(true);
     try {
-      await api.endPartnership();
-      showToast(t('Partnership ended'));
-      load();
-    } catch {
-      showToast(t('That didn’t go through. Try again.'));
+      await run();
+      showToast(said);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : t('Something went wrong'));
     }
+    await reload();
     setBusy(false);
   };
 
-  return (
-    <Shell go={go}>
-      {/* Who */}
-      <div style={{ ...card, padding: '16px 16px', display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
-        <Avatar name={p.name} src={p.avatar} size={52} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)' }}>{p.name}</div>
-          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 2 }}>
-            {t('Partners since {v}', { v: date(p.since, { day: 'numeric', month: 'short' }) })}
-          </div>
+  const ask = st.asks[0];
+  if (ask) {
+    const name = firstName(ask.name);
+    return (
+      <>
+        <Hello icon={<Face who={ask} size={64} />} title={t('{name} wants to be partners', { name })}>
+          {t('You each choose what the other sees, and you can leave each other notes about it. Either of you can stop any time.')}
+        </Hello>
+        <Sharing name={name} levels={levels} onChange={(m, l) => setLevels({ ...levels, [m]: l })} />
+        <div style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
+          <BigButton busy={busy} onClick={() => act(() => api.answerPartner({ id: ask.id, yes: true, shares: levels }), t('You and {name} are partners', { name }))}>{t('Accept')}</BigButton>
+          <BigButton kind="soft" busy={busy} onClick={() => act(() => api.answerPartner({ id: ask.id, yes: false }), t('Said no. {name} isn’t told.', { name }))}>{t('Not now')}</BigButton>
         </div>
+      </>
+    );
+  }
+
+  const out = st.asked[0];
+  const friends = f?.friends ?? [];
+  const who = friends.find((x) => x.id === pick) ?? null;
+  return (
+    <>
+      <Hello icon={<Glyph name="handshake" size={30} />} title={t('One friend who keeps you honest')}>
+        {t('A partner sees more of your week than your other friends do, and can leave you a note about it. You choose exactly what.')}
+      </Hello>
+
+      {out ? (
+        <div style={{ ...card, marginBottom: 24 }}>
+          <Line icon={<Face who={out} />} title={out.name} note={t('Waiting for an answer')} end={<Pill kind="plain" busy={busy} onClick={() => act(() => api.unaskPartner(out.id), t('Request taken back'))}>{t('Take back')}</Pill>} last />
+        </div>
+      ) : !f ? (
+        <Waiting rows={2} />
+      ) : friends.length ? (
+        <>
+          <SectionLabel>{t('Who?')}</SectionLabel>
+          <div role="radiogroup" aria-label={t('Who?')} style={{ ...card, marginBottom: 24 }}>
+            {friends.map((x, i) => <Choice key={x.id} who={x} on={x.id === pick} role="radio" onClick={() => setPick(x.id)} last={i === friends.length - 1} />)}
+          </div>
+          {who && (
+            <>
+              <Sharing name={firstName(who.name)} levels={levels} onChange={(m, l) => setLevels({ ...levels, [m]: l })} />
+              <div style={{ marginBottom: 24 }}>
+                <BigButton busy={busy} onClick={() => act(() => api.askPartner({ id: who.id, shares: levels }), t('Request sent to {name}', { name: firstName(who.name) }))}>{t('Ask {name}', { name: firstName(who.name) })}</BigButton>
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ ...small, textAlign: 'center', marginBottom: 16 }}>{t('A partner is someone on your friends list, so add them there first.')}</div>
+          <BigButton onClick={() => go(f.started ? 'addFriends' : 'friends')}><Glyph name="addPerson" size={20} />{t('Add a friend')}</BigButton>
+        </div>
+      )}
+
+      {st.recent && (
+        <div style={card}>
+          <Line title={t('Report {v}, your last partner', { v: firstName(st.recent.name) })} onClick={() => open('partnerReport', { id: st.recent!.id, name: st.recent!.name, done: reload })} danger last />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A person to pick, with a tick. */
+export function Choice({ who, on, note, onClick, last, role }: { who: Person; on: boolean; note?: string; onClick: () => void; last?: boolean; role: 'radio' | 'checkbox' }) {
+  return (
+    <Pressable block role={role} aria-checked={on} onClick={onClick} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', minHeight: 60, cursor: 'pointer', borderBottom: last ? 'none' : '1px solid var(--hairline)' }}>
+      <Face who={who} size={40} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span dir="auto" className="own-line" style={{ display: 'block', fontSize: 'var(--t-body)', color: 'var(--text)' }}>{who.name}</span>
+        {note && <span style={{ display: 'block', fontSize: 'var(--t-sub)', color: 'var(--text2)' }}>{note}</span>}
+      </span>
+      <span aria-hidden style={{ width: 24, height: 24, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? 'var(--indigo)' : 'transparent', border: on ? 'none' : '1.5px solid color-mix(in srgb, var(--text2) 45%, transparent)' }}>
+        {on && <svg width="14" height="14" viewBox="0 0 14 14" style={{ fill: 'none', stroke: 'var(--on-accent)', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }}><path d="M3 7.5l2.8 2.8L11 4.5" /></svg>}
+      </span>
+    </Pressable>
+  );
+}
+
+// ---- With one ----
+
+function Together({ p, st, reload }: { p: PartnerInfo; st: PartnerState; reload: () => Promise<void> }) {
+  const { go, open, confirm, haptic, showToast } = useStore();
+  const name = firstName(p.name);
+  const last = p.notes[p.notes.length - 1];
+
+  // The control has to feel instant, and it's a switch on one's own data: if
+  // it doesn't take, the reload puts it back.
+  const change = async (now: Partial<PartnerInfo>, run: () => Promise<unknown>) => {
+    haptic();
+    const cur = getLive<PartnerState>('partner') ?? st;
+    if (cur.partner) putLive('partner', { ...cur, partner: { ...cur.partner, ...now } });
+    try {
+      await run();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : t('Could not save that'));
+    }
+    void reload();
+  };
+
+  const end = async () => {
+    if (!(await confirm({ title: t('Stop being partners with {name}?', { name: p.name }), message: t('You both stop seeing each other’s trackers and messages straight away. You stay friends, and can be partners again later.'), confirmLabel: t('End partnership') }))) return;
+    try {
+      await api.endPartnership();
+      showToast(t('Partnership ended'));
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : t('That didn’t go through. Try again.'));
+    }
+    void reload();
+  };
+
+  return (
+    <>
+      <div style={{ ...card, marginBottom: 24 }}>
+        <Line icon={<Face who={p} size={52} />} title={<b style={{ fontWeight: 700 }}>{p.name}</b>} note={t('Partners since {v}', { v: date(p.since, { day: 'numeric', month: 'short' }) })} />
+        <Line
+          icon={<IconSpot><Glyph name="chat" size={21} color="var(--indigo)" /></IconSpot>}
+          title={t('Messages')}
+          note={last ? `${last.mine ? t('You: ') : ''}${last.body.slice(0, 60)}` : p.chat.open ? t('Say hello') : t('Nothing yet')}
+          end={<Count n={p.unread} />}
+          onClick={() => go('partnerThread', { module: null })}
+        />
+        <Line icon={<IconSpot><Glyph name="notebook" size={21} color="var(--amber)" /></IconSpot>} title={t('Write {name} a note', { name })} onClick={() => go('sharedNoteEdit', { people: [p.id] })} last />
       </div>
 
-      {/* What they're doing */}
-      <SectionLabel>{t('{v}’s week', { v: p.name.split(' ')[0] })}</SectionLabel>
-      {shared === 0 ? (
-        <div style={{ ...card, padding: '20px 16px', marginBottom: 24, textAlign: 'center' }}>
-          <div style={{ fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>{t('Nothing shared yet')}</div>
-          <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.55 }}>
-            {t('{v} hasn’t opened any trackers to you. Sharing one of yours first is usually what gets it going.', { v: p.name.split(' ')[0] })}</div>
+      <SectionLabel>{t('{v}’s week', { v: name })}</SectionLabel>
+      {p.cards.length ? (
+        <div style={{ display: 'grid', gap: 12, marginBottom: 24 }}>
+          {p.cards.map((c) => <Tracker key={c.module} c={c} notes={p.notes.filter((n) => n.module === c.module).length} onNote={() => go('partnerThread', { module: c.module })} />)}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
-          {p.cards.map((c) => (
-            <TrackerCard
-              key={c.module}
-              c={c}
-              notes={p.notes.filter((n) => n.module === c.module).length}
-              onComment={() => go('partnerThread', { module: c.module })}
-            />
-          ))}
+        <div style={{ ...card, padding: 20, textAlign: 'center', marginBottom: 24 }}>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>{t('Nothing shared yet')}</div>
+          <div style={small}>{t('{v} hasn’t opened any trackers to you. Sharing one of yours first is usually what gets it going.', { v: name })}</div>
         </div>
       )}
 
-      {/* Talking */}
-      <SectionLabel>{t('Messages')}</SectionLabel>
+      <Sharing name={name} levels={p.myLevels as Levels} onChange={(m, l) => void change({ myLevels: { ...p.myLevels, [m]: l } }, () => api.setPartnerShare({ module: m, level: l }))} />
+
       <div style={{ ...card, marginBottom: 24 }}>
-        <Pressable block
-          onClick={() => go('partnerThread', { module: null })}
-          className="pressRow"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer', borderBottom: '1px solid var(--border)' }}
-        >
-          <span style={{ width: 36, height: 36, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="19" height="19" viewBox="0 0 20 20" style={{ fill: 'none', stroke: 'var(--indigo)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-              <path d="M3 5.5h14v9H7l-4 3v-12Z" />
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Open the conversation')}</div>
-            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
-              {p.notes.length ? tn(p.notes.length, '{n} message', '{n} messages') : t('Nothing yet')}
-            </div>
-          </div>
-          {p.unread > 0 && (
-            <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-              {p.unread}
-            </span>
-          )}
-        </Pressable>
-
-        {/* Chat needs both people. Showing whose consent is missing is the
-            difference between "off" and "waiting on them", and those feel
-            completely different to the person looking at the switch. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px' }}>
-          <span style={{ width: 36, flex: 'none' }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{t('Free chat')}</div>
-            <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
-              {p.chat.open
-                ? t('Open. You can both message freely.')
-                : p.chat.mine
-                  ? t('Waiting for {v} to turn it on too', { v: p.name.split(' ')[0] })
-                  : t('Both of you need to turn this on')}
-            </div>
-          </div>
-          <Pressable className="hit" role="switch" aria-checked={p.chat.mine} aria-label={t('Free chat')} onClick={() => setChat(!p.chat.mine)} style={toggleTrack(p.chat.mine)}>
-            <div style={toggleKnob(p.chat.mine)} />
-          </Pressable>
-        </div>
+        <Line
+          title={t('Chat')}
+          note={p.chat.open ? t('Open. You can both message freely.') : p.chat.mine ? t('Waiting for {v} to turn it on too', { v: name }) : t('Both of you need to turn this on')}
+          end={
+            <Pressable className="hit" role="switch" aria-checked={p.chat.mine} aria-label={t('Chat')} onClick={() => void change({ chat: { ...p.chat, mine: !p.chat.mine, open: !p.chat.mine && p.chat.theirs } }, () => api.setPartnerShare({ module: 'chat', on: !p.chat.mine }))} style={toggleTrack(p.chat.mine)}>
+              <div style={toggleKnob(p.chat.mine)} />
+            </Pressable>
+          }
+          last
+        />
       </div>
 
-      {/* The control that matters */}
-      <SectionLabel>{t('What {v} can see', { v: p.name.split(' ')[0] })}</SectionLabel>
-      <div style={{ ...card, marginBottom: 8 }}>
-        {PARTNER_MODULES.map((m, i) => (
-          <ShareRow
-            key={m}
-            module={m}
-            level={(p.myLevels[m] ?? 0) as ShareLevel}
-            onChange={(l) => setLevel(m, l)}
-            last={i === PARTNER_MODULES.length - 1}
-          />
-        ))}
+      <div style={card}>
+        <Line title={t('End partnership')} onClick={() => void end()} danger />
+        <Line title={t('Report {v}', { v: name })} onClick={() => open('partnerReport', { id: p.id, name: p.name, done: reload })} danger last />
       </div>
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.55, marginBottom: 24, padding: '0 2px' }}>
-        {t('Changes apply immediately. Turning a tracker off removes it from {v}’s screen the next time it loads. Sharing Money never includes balances or account names at any level — only whether you logged, and what you spent this week.', { v: p.name.split(' ')[0] })}</div>
-
-      {/* Leaving */}
-      <div style={{ ...card, marginBottom: 32 }}>
-        <Pressable block onClick={busy ? undefined : end} className="pressRow" style={{ padding: '16px 16px', cursor: 'pointer', borderBottom: '1px solid var(--border)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)' }}>
-          {t('End partnership')}
-        </Pressable>
-        <Pressable block onClick={() => open('partnerReport' as any, { name: p.name, reload: load })} className="pressRow" style={{ padding: '16px 16px', cursor: 'pointer', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--danger)' }}>
-          {t('Report {v}', { v: p.name.split(' ')[0] })}
-        </Pressable>
-      </div>
-    </Shell>
+    </>
   );
 }
 
-/**
- * The partner page's first two cards while it loads, in their real shape: who
- * (a photo and two lines), then a tracker card with its week strip. The server
- * can take a few seconds to wake, and a card that just said "Loading…" read as
- * a prototype.
- */
-function PartnerSkeleton() {
+/** One of their trackers: which days, how much, and a way to say something about it. */
+function Tracker({ c, notes, onNote }: { c: PartnerCard; notes: number; onNote: () => void }) {
+  const a = TRACKER[c.module];
+  if (!a) return null;
+  const figures = cardFigures(c);
+  const days = c.week.filter(Boolean).length;
   return (
-    <div role="status">
-      {/* Spoken: a live region reads its text, not its label, and the
-          blocks are hidden from screen readers. */}
-      <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{t('Loading…')}</span>
-      <div style={{ ...card, padding: '16px 16px', display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
-        <Skeleton w={52} h={52} r="50%" />
+    <div style={{ ...card, padding: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <Glyph name={a.icon} size={22} color={a.color} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Skeleton w="45%" h={16} />
-          <Skeleton w="30%" h={12} style={{ marginTop: 8 }} />
-        </div>
-      </div>
-      <Skeleton w="35%" h={14} style={{ margin: '8px 2px 12px' }} />
-      {[0, 1].map((i) => (
-        <div key={i} style={{ ...card, padding: '16px 16px', marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <Skeleton w={32} h={32} r="calc(var(--r-sm) * var(--sq))" />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <Skeleton w="40%" h={14} />
-              <Skeleton w="55%" h={12} style={{ marginTop: 8 }} />
-            </div>
-          </div>
-          {/* The week strip, then its row of day letters. */}
-          <Skeleton h={8} />
-          <Skeleton h={12} style={{ marginTop: 4 }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Shell({ go, children }: { go: (s: any) => void; children: React.ReactNode }) {
-  return (
-    <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '2px 0 20px' }}>
-        <BackButton onClick={() => go('you')} />
-        <div className="display" style={{ fontSize: 'var(--t-title1)', lineHeight: 1.1, color: 'var(--text)' }}>
-          {t('Accountability partner')}
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-/** Initials for the last seven days, oldest first — today is the last one. */
-function weekLetters(): string[] {
-  const out: string[] = [];
-  const now = new Date();
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    out.push(date(d, { weekday: 'narrow' }));
-  }
-  return out;
-}
-
-function TrackerCard({ c, notes, onComment }: { c: PartnerCard; notes: number; onComment: () => void }) {
-  const meta = MODULE_META[c.module];
-  const col = 'var(--indigo)';
-  return (
-    <div style={{ ...card, padding: '16px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <span style={{ width: 32, height: 32, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Glyph name={meta.icon} size={17} color="var(--text2)" />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{meta.label}</div>
+          <div style={{ fontSize: 'var(--t-body)', fontWeight: 600, color: 'var(--text)' }}>{t(a.label)}</div>
+          {/* Days in the last week, not an unbroken run: one missed day showed
+              "no streak", which reads as failure to both of them. */}
           <div style={{ fontSize: 'var(--t-sub)', color: 'var(--text2)', marginTop: 1 }}>
-            {/* Days in the last week, not an unbroken streak: one missed day
-                showed a partner "No streak right now", which reads as failure
-                to the person it describes and to the person reading it. */}
-            {t('{n} of the last 7 days', { n: c.week.filter(Boolean).length })}
-            {c.streak >= 3 ? t(' · {streak} in a row', { streak: c.streak }) : ''}
+            {[t('{n} of the last 7 days', { n: num(days) }), c.streak >= 3 ? tn(c.streak, 'One day in a row', '{n} days in a row') : null].filter(Boolean).join(' · ')}
           </div>
         </div>
-        {c.today && (
-          <span style={{ fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.04em', color: col, background: `color-mix(in srgb,${col} 14%,transparent)`, borderRadius: 'calc(var(--r-sm) * var(--sq))', padding: '4px 8px', flex: 'none' }}>
-            {t('TODAY')}
-          </span>
-        )}
+        {c.today && <span style={{ flex: 'none', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text)', background: `color-mix(in srgb, ${a.color} 18%, transparent)`, borderRadius: 'var(--r-pill)', padding: '4px 8px' }}>{t('Done today')}</span>}
       </div>
-
-      {/* The week strip. Seven bars says "kept it up" or "fell off on Thursday"
-          faster than any number, and it is the whole point of level 1.
-          The day letters are not decoration: without them the strip says
-          somebody missed a day but not which one, and "you skipped Saturday" is
-          the sentence a partner can actually act on. */}
-      <div style={{ marginBottom: c.stats?.length || c.level >= 3 ? 12 : 0 }}>
-        <div style={{ display: 'flex', gap: 4 }} aria-label={t('Last seven days, oldest first')}>
-          {c.week.map((on, i) => (
-            <span
-              key={i}
-              style={{ flex: 1, height: 7, borderRadius: 4, background: on ? col : 'color-mix(in srgb,var(--text2) 20%,transparent)' }}
-            />
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 4, marginTop: 4 }} aria-hidden>
-          {weekLetters().map((d, i) => (
-            <span
-              key={i}
-              style={{ flex: 1, textAlign: 'center', fontSize: 'var(--t-cap2)', fontWeight: 700, letterSpacing: '.02em',
-                       color: i === 6 ? 'var(--text)' : 'var(--text2)', opacity: i === 6 ? 0.9 : 0.55 }}
-            >
-              {d}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {!!c.stats?.length && (
-        <div style={{ display: 'flex', gap: 20, marginBottom: c.level >= 3 ? 12 : 0 }}>
-          {c.stats.map((s) => (
+      <WeekBars week={c.week} color={a.color} height={22} />
+      {figures.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', marginTop: 16 }}>
+          {figures.map((s) => (
             <div key={s.label} style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
-              <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 1 }}>{s.label}</div>
+              <div style={{ fontSize: 'var(--t-callout)', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
+              <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)' }}>{s.label}</div>
             </div>
           ))}
         </div>
       )}
-
       {c.level >= 3 && (
-        <Pressable block onClick={onComment} className="press99" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 'calc(var(--r-sm) * var(--sq))', border: '1px solid var(--border)', fontSize: 'var(--t-foot)', fontWeight: 600, color: col, cursor: 'pointer' }}>
+        <Pressable block onClick={onNote} className="press99" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, marginTop: 16, borderRadius: 'calc(var(--r-md) * var(--sq))', background: 'color-mix(in srgb, var(--indigo) 10%, transparent)', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--indigo)', cursor: 'pointer' }}>
+          <Glyph name="chat" size={18} />
           {notes > 0 ? tn(notes, '{n} note', '{n} notes') : t('Leave a note')}
         </Pressable>
       )}
@@ -429,277 +257,46 @@ function TrackerCard({ c, notes, onComment }: { c: PartnerCard; notes: number; o
   );
 }
 
-function ShareRow({
-  module, level, onChange, last,
-}: { module: string; level: ShareLevel; onChange: (l: ShareLevel) => void; last: boolean }) {
-  const meta = MODULE_META[module];
-  const col = 'var(--indigo)';
-  const [openRow, setOpenRow] = React.useState(false);
-  const current = SHARE_LEVELS[level];
-
-  return (
-    <div style={{ borderBottom: last ? 'none' : '1px solid var(--border)' }}>
-      <Pressable block
-        onClick={() => setOpenRow((v) => !v)}
-        className="pressRow"
-        style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px', cursor: 'pointer' }}
-      >
-        <span style={{ width: 34, height: 34, borderRadius: 'calc(var(--r-sm) * var(--sq))', flex: 'none', background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Glyph name={meta.icon} size={17} color="var(--text2)" />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 'var(--t-body)', fontWeight: 400, color: 'var(--text)' }}>{meta.label}</div>
-          <div style={{ fontSize: 'var(--t-sub)', color: level ? col : 'var(--text2)', marginTop: 1, fontWeight: level ? 600 : 400 }}>
-            {current.label}
-          </div>
-        </div>
-        <svg width="16" height="16" viewBox="0 0 16 16" style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none', transform: openRow ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
-          <path d="M4 6l4 4 4-4" />
-        </svg>
-      </Pressable>
-
-      {openRow && (
-        <div style={{ padding: '0 16px 16px 64px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {SHARE_LEVELS.map((l) => {
-            const on = l.level === level;
-            return (
-              <Pressable
-                key={l.level}
-                onClick={() => onChange(l.level)}
-                className="press99"
-                style={{
-                  border: `1.5px solid ${on ? col : 'var(--border)'}`,
-                  background: on ? `color-mix(in srgb,${col} 10%,transparent)` : 'transparent',
-                  borderRadius: 'calc(var(--r-sm) * var(--sq))',
-                  padding: '8px 12px',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontSize: 'var(--t-foot)', fontWeight: 700, color: on ? col : 'var(--text)' }}>{l.label}</div>
-                <div style={{ fontSize: 'var(--t-cap2)', color: 'var(--text2)', marginTop: 2, lineHeight: 1.45 }}>{l.blurb}</div>
-              </Pressable>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function AgeGate({
-  state, onSaved, showToast, busy, setBusy,
-}: { state: PartnerState; onSaved: () => void; showToast: (s: string) => void; busy: boolean; setBusy: (b: boolean) => void }) {
-  const [dob, setDob] = React.useState('');
-  const known = state.dob;
-
-  // Already told us, and simply not old enough yet. Saying which day it opens
-  // is kinder and more honest than a flat refusal, and it is knowable.
-  if (known) {
-    const when = adultOn(known);
-    return (
-      <div style={{ ...card, padding: '24px 20px', textAlign: 'center' }}>
-        <div style={{ fontSize: 'var(--t-large)', marginBottom: 8 }}>🔒</div>
-        <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>{t('Not just yet')}</div>
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6 }}>
-          {t('Accountability partners match you with someone you don’t know, so it’s for members aged 18 and over. You’re {age}.', { age: ageOn(known) })}
-          {when && ' ' + t('This unlocks by itself on {date}.', { date: date(when, { day: 'numeric', month: 'long', year: 'numeric' }) })}
-        </div>
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 16, lineHeight: 1.55 }}>
-          {t('Everything else in Orpit works exactly the same in the meantime.')}
-        </div>
-      </div>
-    );
-  }
-
-  const ok = dobPlausible(dob);
-  const adult = ok && isAdult(dob);
-
-  const save = async () => {
-    if (!ok) return;
-    setBusy(true);
-    try {
-      await api.setPartnerIdentity({ dob });
-      onSaved();
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : t('Could not save that'));
-    }
-    setBusy(false);
-  };
-
-  return (
-    <div style={{ ...card, padding: '24px 20px' }}>
-      <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>{t('Your date of birth')}</div>
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginBottom: 16 }}>
-        {t('Accountability partners match you with someone you don’t know, so it’s limited to members aged 18 and over. Your date of birth is used for that and nothing else — your partner never sees it or your age.')}
-      </div>
-      <input
-        type="date"
-        aria-label={t('Your date of birth')}
-        value={dob}
-        onChange={(e) => setDob(e.target.value)}
-        className="timeField"
-        style={{ width: '100%', height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', background: 'var(--bg)', padding: '0 16px', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text)', outline: 'none', marginBottom: 8 }}
-      />
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 16 }}>
-        {t('You can only set this once, so please check it.')} {dob && !ok && <span style={{ color: 'var(--danger)' }}>{t('That date doesn’t look right.')}</span>}
-        {adult === false && ok && <span style={{ color: 'var(--text2)' }}>{' ' + t('You’ll be able to use this section when you turn 18.')}</span>}
-      </div>
-      <Pressable block
-        onClick={ok && !busy ? save : undefined}
-        className={ok ? 'press99' : undefined}
-        aria-disabled={!ok}
-        style={{
-          height: 52, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 'var(--t-sub)', fontWeight: 700, cursor: ok ? 'pointer' : 'default', color: 'var(--on-accent)',
-          background: ok ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
-        }}
-      >
-        {busy ? t('Saving…') : t('Save')}
-      </Pressable>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-function Matchmaker({
-  state, reload, busy, setBusy, showToast, haptic, open,
-}: {
-  state: PartnerState; reload: () => void; busy: boolean;
-  setBusy: (b: boolean) => void; showToast: (s: string) => void; haptic: () => void;
-  open: (s: any, d?: any) => void;
-}) {
-  const [want, setWant] = React.useState(state.want || 'any');
-  const [gender, setGender] = React.useState(state.gender || '');
-
-  // While queued, look again on a timer as well as on resume: the match is made
-  // by whoever searches second, so the person already waiting finds out only by
-  // asking.
-  React.useEffect(() => {
-    if (!state.queued) return;
-    const t = setInterval(reload, 15000);
-    return () => clearInterval(t);
-  }, [state.queued, reload]);
-
-  const find = async () => {
-    haptic();
-    setBusy(true);
-    try {
-      if (gender && gender !== state.gender) await api.setPartnerIdentity({ gender });
-      const r = await api.findPartner(want);
-      showToast(r.matched ? t('You have a partner!') : t('Looking for someone…'));
-      reload();
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : t('Could not search'));
-    }
-    setBusy(false);
-  };
-
-  const cancel = async () => {
-    setBusy(true);
-    try {
-      await api.cancelPartnerSearch();
-      reload();
-    } catch {
-      showToast(t('Could not cancel'));
-    }
-    setBusy(false);
-  };
-
-  if (state.queued) {
-    return (
-      <div style={{ ...card, padding: '32px 20px', textAlign: 'center' }}>
-        <div style={{ fontSize: 'var(--t-large)', marginBottom: 12 }}>🔍</div>
-        <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>{t('Looking for someone')}</div>
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginBottom: 20 }}>
-          {t('You’ll be matched as soon as somebody compatible is also looking. You can close the app — this keeps going without it.')}
-        </div>
-        <Pressable block onClick={busy ? undefined : cancel} className="press99" style={{ height: 48, borderRadius: 'calc(var(--r-md) * var(--sq))', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--t-sub)', fontWeight: 600, color: 'var(--text2)', cursor: 'pointer' }}>
-          {t('Stop looking')}
-        </Pressable>
-      </div>
-    );
-  }
-
+/** What they can see of yours, tracker by tracker, a step at a time. */
+function Sharing({ name, levels, onChange }: { name: string; levels: Levels; onChange: (module: string, level: ShareLevel) => void }) {
+  const [at, setAt] = useState<string | null>(null);
   return (
     <>
-      <div style={{ ...card, padding: '24px 20px', marginBottom: 20 }}>
-        <div style={{ fontSize: 'var(--t-body)', fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>
-          {t('Someone who notices')}
-        </div>
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.65 }}>
-          {t('Get matched with another Orpit member. You each choose — tracker by tracker — how much the other can see, from nothing at all up to full stats and notes. You can change any of it, or end the partnership, at any moment.')}
-        </div>
+      <SectionLabel>{t('What {v} can see', { v: name })}</SectionLabel>
+      <div style={{ ...card, marginBottom: 8 }}>
+        {PARTNER_MODULES.map((m, i) => {
+          const level = asLevel(levels[m] ?? 0);
+          const shown = at === m;
+          return (
+            <div key={m} style={{ borderBottom: i === PARTNER_MODULES.length - 1 ? 'none' : '1px solid var(--hairline)' }}>
+              <Pressable block aria-expanded={shown} onClick={() => setAt(shown ? null : m)} className="pressRow" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', minHeight: 52, cursor: 'pointer' }}>
+                <IconSpot><Glyph name={TRACKER[m].icon} size={20} color={level ? TRACKER[m].color : 'var(--text2)'} /></IconSpot>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--t-body)', color: 'var(--text)' }}>{t(TRACKER[m].label)}</span>
+                <span style={{ flex: 'none', fontSize: 'var(--t-sub)', color: level ? 'var(--indigo)' : 'var(--text2)', fontWeight: level ? 600 : 400 }}>{SHARE_LEVELS[level].label}</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ fill: 'none', stroke: 'var(--text2)', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flex: 'none', transform: shown ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M4 6l4 4 4-4" /></svg>
+              </Pressable>
+              {shown && (
+                <div role="radiogroup" aria-label={t(TRACKER[m].label)} style={{ padding: '0 16px 16px', display: 'grid', gap: 8 }}>
+                  {SHARE_LEVELS.map((l) => {
+                    const on = l.level === level;
+                    return (
+                      <Pressable key={l.level} role="radio" aria-checked={on} onClick={() => onChange(m, l.level)} className="press99" style={{ textAlign: 'start', borderRadius: 'calc(var(--r-md) * var(--sq))', padding: '12px 16px', cursor: 'pointer', border: `1px solid ${on ? 'var(--indigo)' : 'var(--border)'}`, background: on ? 'color-mix(in srgb, var(--indigo) 10%, transparent)' : 'transparent' }}>
+                        <span style={{ display: 'block', fontSize: 'var(--t-sub)', fontWeight: 600, color: on ? 'var(--indigo)' : 'var(--text)' }}>{l.label}</span>
+                        <span style={{ display: 'block', fontSize: 'var(--t-foot)', color: 'var(--text2)', marginTop: 1 }}>{l.blurb}</span>
+                      </Pressable>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-
-      <SectionLabel>{t('You are')}</SectionLabel>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        {[
-          { k: 'female', l: t('Female') },
-          { k: 'male', l: t('Male') },
-          { k: 'other', l: t('Prefer not to say') },
-        ].map((g) => (
-          <Pressable aria-pressed={gender === g.k} key={g.k} onClick={() => setGender(g.k)} className="press99" style={chip(gender === g.k, 'var(--indigo)')}>
-            {g.l}
-          </Pressable>
-        ))}
+      <div style={{ ...small, margin: '0 4px 24px' }}>
+        {asLevel(levels.finances ?? 0) > 0
+          ? t('Money never shows balances or account names, only whether you logged and what you spent this week.')
+          : t('You can change this any time, and it counts from the next time {v} looks.', { v: name })}
       </div>
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 24, lineHeight: 1.5 }}>
-        {t('Used only to honor other people’s preference. It is never shown on your profile.')}
-      </div>
-
-      <SectionLabel>{t('Match me with')}</SectionLabel>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        {[
-          { k: 'any', l: t('Anyone') },
-          { k: 'female', l: t('Women') },
-          { k: 'male', l: t('Men') },
-        ].map((w) => (
-          <Pressable aria-pressed={want === w.k} key={w.k} onClick={() => setWant(w.k)} className="press99" style={chip(want === w.k, 'var(--indigo)')}>
-            {w.l}
-          </Pressable>
-        ))}
-      </div>
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', marginBottom: 24, lineHeight: 1.5 }}>
-        {want === 'any'
-          ? t('Fastest match: anyone who is also open to anyone.')
-          : t('A narrower choice can take longer to match.')}
-      </div>
-
-      <Pressable block
-        onClick={busy || !gender ? undefined : find}
-        className={gender ? 'press99' : undefined}
-        aria-disabled={!gender}
-        style={{
-          height: 54, borderRadius: 'calc(var(--r-md) * var(--sq))', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 'var(--t-sub)', fontWeight: 700, color: 'var(--on-accent)', cursor: gender ? 'pointer' : 'default', marginBottom: 16,
-          background: gender ? 'var(--indigo)' : 'color-mix(in srgb,var(--indigo) 40%,var(--surface))',
-        }}
-      >
-        {busy ? t('Searching…') : t('Find me a partner')}
-      </Pressable>
-      {!gender && (
-        <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', textAlign: 'center', lineHeight: 1.5, marginBottom: 16 }}>
-          {t('Choose how you identify above to continue.')}
-        </div>
-      )}
-
-      <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginBottom: 24 }}>
-        {t('Your partner sees your name and photo. They never see your email, your date of birth, your account balances or anything you have not switched on. You can report or remove them at any time.')}
-      </div>
-
-      {state.recent && (
-        <Pressable block
-          onClick={() => open('partnerReport' as any, { name: state.recent!.name, reload })}
-          className="pressRow"
-          style={{ ...card, padding: '16px 16px', cursor: 'pointer', fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--danger)', textAlign: 'center', marginBottom: 24 }}
-        >
-          {t('Report {v}, your last partner', { v: state.recent.name.split(' ')[0] })}</Pressable>
-      )}
     </>
   );
 }
-
-export { REPORT_REASONS };

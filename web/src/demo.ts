@@ -16,6 +16,7 @@ import { entryOf, hasEntry, savedEntry } from './lib/journal';
 import { fitnessRequest } from './lib/fitnessLocal';
 import { tipsAfter } from './lib/tipRules';
 import { pinnedFirst } from './lib/habitOrder';
+import { demoFriends } from './demoFriends';
 
 /**
  * The demo as an iPhone would have it: the iPhone can't read bank messages,
@@ -111,8 +112,6 @@ const LISTS: Record<string, keyof AppState> = {
   todos: 'todos',
 };
 
-const PARTNER = { eligible: true, dob: '2001-12-12', gender: null, want: 'any', queued: false, recent: null, partner: null };
-
 function shapeTxn(b: any) {
   const amt = Math.abs(Number(b.amount) || 0);
   const toAccId = b.toAccId || null;
@@ -141,7 +140,6 @@ function handle(method: string, path: string, body: any): { status: number; json
 
   if (path === '/health') return ok({ ok: true, schema: true });
   if (path === '/state' || path === '/export') return ok();
-  if (path.startsWith('/partner')) return ok(PARTNER);
   if (path.startsWith('/auth/')) return ok({ token: 'demo', state: db });
   if (path.startsWith('/push/')) return ok({ ok: true, sent: 0, key: '' });
   const daily = path.match(/^\/(reflections|pages)\/(\d{4}-\d{2}-\d{2})$/);
@@ -384,7 +382,7 @@ export function installDemo(): void {
     }
     // A short, real-feeling delay, so loading states show the way they would.
     await new Promise((r) => setTimeout(r, 120));
-    const res = handle(method, path, body);
+    const res = demoFriends(method, url.slice(at + 4), body) ?? handle(method, path, body);
     return new Response(JSON.stringify(res.json), { status: res.status, headers: { 'Content-Type': 'application/json' } });
   };
 

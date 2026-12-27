@@ -13,7 +13,7 @@ const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8');
 // The file each page is drawn in.
 const FILES: Record<string, string> = {
   home: 'Home', finances: 'Finances', workouts: 'workouts/Home', sleep: 'Sleep', habits: 'Habits',
-  todos: 'Todos', analytics: 'Analytics', notes: 'Notes', reflections: 'Reflections', you: 'You',
+  todos: 'Todos', analytics: 'Analytics', notes: 'Notes', reflections: 'Reflections', you: 'You', friends: 'friends/Friends',
 };
 const pages = Object.entries(TIPS);
 

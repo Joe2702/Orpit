@@ -27,6 +27,7 @@
 		14E046AC881B186017581B17 /* OrbitLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 263EDDBC83BE19BC8E24103F /* OrbitLock.swift */; };
 		52FC94EF83D62F96AB9599FF /* OrbitMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 389B2896277BE78C4FD6280D /* OrbitMenu.swift */; };
 		03F19A95E0C1CAB3D1BD8C97 /* OrbitPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D1180907D0588B5387F5D1F /* OrbitPhone.swift */; };
+		C0A7AC7500000000000000B1 /* OrbitContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7AC7500000000000000F1 /* OrbitContacts.swift */; };
 		30FB883D7B193BD79E814C7B /* OrbitShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E60460DA51219198ABC17AD /* OrbitShare.swift */; };
 		6BF00C8A2D9A7B1E73D56344 /* OrbitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0EFAADFF96727AC39B7C53 /* OrbitSheet.swift */; };
 		6937B3AE387C7B11EE08C315 /* OrbitText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1380D4D497E530C7401B364 /* OrbitText.swift */; };
@@ -137,6 +138,7 @@
 		263EDDBC83BE19BC8E24103F /* OrbitLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitLock.swift; sourceTree = "<group>"; };
 		389B2896277BE78C4FD6280D /* OrbitMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitMenu.swift; sourceTree = "<group>"; };
 		9D1180907D0588B5387F5D1F /* OrbitPhone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitPhone.swift; sourceTree = "<group>"; };
+		C0A7AC7500000000000000F1 /* OrbitContacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitContacts.swift; sourceTree = "<group>"; };
 		6E60460DA51219198ABC17AD /* OrbitShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitShare.swift; sourceTree = "<group>"; };
 		3A0EFAADFF96727AC39B7C53 /* OrbitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitSheet.swift; sourceTree = "<group>"; };
 		C1380D4D497E530C7401B364 /* OrbitText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitText.swift; sourceTree = "<group>"; };
@@ -259,6 +261,7 @@
 				263EDDBC83BE19BC8E24103F /* OrbitLock.swift */,
 				389B2896277BE78C4FD6280D /* OrbitMenu.swift */,
 				9D1180907D0588B5387F5D1F /* OrbitPhone.swift */,
+				C0A7AC7500000000000000F1 /* OrbitContacts.swift */,
 				6E60460DA51219198ABC17AD /* OrbitShare.swift */,
 				3A0EFAADFF96727AC39B7C53 /* OrbitSheet.swift */,
 				C1380D4D497E530C7401B364 /* OrbitText.swift */,
@@ -475,6 +478,7 @@
 				14E046AC881B186017581B17 /* OrbitLock.swift in Sources */,
 				52FC94EF83D62F96AB9599FF /* OrbitMenu.swift in Sources */,
 				03F19A95E0C1CAB3D1BD8C97 /* OrbitPhone.swift in Sources */,
+				C0A7AC7500000000000000B1 /* OrbitContacts.swift in Sources */,
 				30FB883D7B193BD79E814C7B /* OrbitShare.swift in Sources */,
 				6BF00C8A2D9A7B1E73D56344 /* OrbitSheet.swift in Sources */,
 				6937B3AE387C7B11EE08C315 /* OrbitText.swift in Sources */,

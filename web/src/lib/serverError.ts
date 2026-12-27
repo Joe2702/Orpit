@@ -11,6 +11,17 @@ tk('Enter your date of birth');
 tk('Your date of birth is already set');
 tk('That date does not look right');
 tk('You already have a partner');
+// Friends, partners and shared notes (server/src/friends.ts, partner.ts, sharedNotes.ts)
+tk('They have a partner now');
+tk('You’re not friends any more');
+tk('That request isn’t there any more');
+tk('That phone number doesn’t look right');
+tk('That invite doesn’t work any more. Ask them for a new one.');
+tk('That’s your own invite');
+tk('You can have up to 200 friends');
+tk('That note isn’t shared with you any more');
+tk('You can share up to 500 notes');
+tk('This note has as many replies as it can hold');
 tk('No partner');
 tk('Unknown tracker');
 tk('Write something first');

@@ -14,7 +14,7 @@ export type GlyphName =
   | 'sparkle' | 'calendar' | 'camera' | 'crown' | 'trophy' | 'gift'
   | 'search' | 'lock' | 'plus' | 'bolt' | 'link' | 'alert' | 'zen'
   | 'cash' | 'receipt' | 'trendUp' | 'planet' | 'pause' | 'play' | 'sun'
-  | 'notebook' | 'pencil' | 'folder' | 'share';
+  | 'notebook' | 'pencil' | 'folder' | 'share' | 'people' | 'addPerson' | 'shoe' | 'heart' | 'chat' | 'handshake';
 
 const P: Record<GlyphName, React.ReactNode> = {
   dumbbell: <><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" /></>,
@@ -60,6 +60,12 @@ const P: Record<GlyphName, React.ReactNode> = {
   pencil: <><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" /><path d="M13.5 7l3 3" /></>,
   folder: <><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" /></>,
   share: <><path d="M12 15V3.5M8 7.5l4-4 4 4" /><path d="M7 11H5.5v9.5h13V11H17" /></>,
+  people: <><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" /><path d="M15.5 5.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 5.5" /></>,
+  addPerson: <><circle cx="10" cy="8.5" r="3.5" /><path d="M3.5 19.5a6.5 6.5 0 0 1 11.6-4" /><path d="M18.5 14v6M15.5 17h6" /></>,
+  shoe: <><path d="M3 9.5c1.6 1.2 3.4 1.2 5 0l3.2 3.3c1 1 2.3 1.6 3.7 1.7l3 .3c1.8.2 3.1 1.5 3.1 3.2H4a1.5 1.5 0 0 1-1.5-1.5z" /><path d="M10.5 12.2l1.6-1.4M13 14l1.5-1.6" /></>,
+  heart: <><path d="M12 19.5S4 14.8 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3c0 5.5-8 10.2-8 10.2z" /></>,
+  chat: <><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H12L6.5 21.5v-3.6A7.5 7.5 0 0 1 11 4h2a7.5 7.5 0 0 1 7.5 7.5z" /></>,
+  handshake: <><circle cx="7.5" cy="7.5" r="3" /><circle cx="16.5" cy="7.5" r="3" /><path d="M2.5 19a5 5 0 0 1 9.5-2.2A5 5 0 0 1 21.5 19" /></>,
 };
 
 export function Glyph({

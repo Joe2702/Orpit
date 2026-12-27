@@ -16,6 +16,11 @@
          above, so Android asks once for both. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
 
+    <!-- Finding friends already on Orpit (OrbitContacts). Only ever asked for
+         when someone taps "Find friends in contacts", and read for that one
+         look: nothing is stored, on the phone or on the server. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <!-- Steps, sleep and workouts from Health Connect, where Samsung Health,
          Google Fit, Fitbit and others save them. Read only, and only asked
          for when the person connects it in Profile. The Health Connect plugin

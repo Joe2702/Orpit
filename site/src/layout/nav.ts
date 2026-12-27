@@ -35,6 +35,9 @@ export const PLACES: Place[] = [
   { to: '/journal', label: tk('Journal'), icon: 'journal', key: 'j', top: true },
   { to: '/journal/reflections', label: tk('Get better tomorrow'), icon: 'sprout', parent: tk('Journal') },
   { to: '/journal/recap', label: tk('Monthly recap'), icon: 'play', key: 'r', parent: tk('Journal') },
+  { to: '/friends', label: tk('Friends'), icon: 'friends', key: 'p', top: true },
+  { to: '/friends/partner', label: tk('Accountability partner'), icon: 'handshake', parent: tk('Friends') },
+  { to: '/friends/notes', label: tk('Shared notes'), icon: 'journal', key: 'n', parent: tk('Friends') },
   { to: '/insights', label: tk('Insights'), icon: 'insights', key: 'i', top: true },
   { to: '/settings', label: tk('Settings'), icon: 'settings', key: 's' },
 ];

@@ -22,7 +22,8 @@ import { setCurrency } from './lib/format';
 import { reportError } from './lib/crash';
 import { buzz, type Pattern } from './lib/haptics';
 import { BADGES_ANNOUNCED_KEY } from './lib/badges';
-import { PARTNER_ROW_KEY } from './lib/flags';
+import { forgetPeople } from './lib/live';
+import { keepInvite, readInvite } from './lib/friends';
 import { sweepExports } from './lib/exportCache';
 import { forgetPages } from './lib/pages';
 import { dropDraft, forgetJournal, leftDrafts, savedEntry, withEntry } from './lib/journal';
@@ -86,6 +87,13 @@ export type Screen =
   | 'verify'
   | 'partner'
   | 'partnerThread'
+  // Friends, the leaderboard and shared notes (screens/friends).
+  | 'friends'
+  | 'addFriends'
+  | 'friend'
+  | 'sharedNotes'
+  | 'sharedNote'
+  | 'sharedNoteEdit'
   // Workouts' own pages (screens/workouts).
   | 'wlive'
   | 'wfinish'
@@ -133,6 +141,8 @@ export type SheetKind =
   | 'habitcal'
   | 'catchup'
   | 'partnerReport'
+  | 'friendShows'
+  | 'shareNote'
   | 'smsFound'
   | 'bankAsk'
   | 'iosBank'
@@ -323,6 +333,16 @@ const initialVerifyToken =
     ? new URLSearchParams(window.location.search).get('token')
     : null;
 
+// A friend's invite link (/add/CODE), opened in a browser: kept until there's
+// an account to connect with, and out of the address so a reload doesn't ask again.
+const initialInvite = typeof window !== 'undefined' && window.location.pathname.startsWith('/add/') ? readInvite(window.location.pathname) : null;
+if (initialInvite) {
+  keepInvite(initialInvite);
+  window.history.replaceState(null, '', '/');
+}
+/** Whether this visit began with an invite link. */
+export const invitedHere = !!initialInvite;
+
 /** Whose sign-in ran out on this phone, until someone signs in again. */
 const LAST_ACCOUNT_KEY = 'orbit_last_account';
 
@@ -330,6 +350,7 @@ const LAST_ACCOUNT_KEY = 'orbit_last_account';
 function forgetLast(): void {
   // Notes opened on this phone are kept beside it (lib/pages.ts).
   forgetPages();
+  forgetPeople();
   forgetJournal();
   // A workout half done or half typed (lib/gymStore), and the older ones it had read.
   forgetDrafts();
@@ -856,7 +877,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       if (email) {
         localStorage.removeItem(BADGES_ANNOUNCED_KEY + email);
-        localStorage.removeItem(PARTNER_ROW_KEY + email);
+        // From when the partner row on You came and went.
+        localStorage.removeItem(`orbit_partner_row:${email}`);
       }
     } catch {
       /* private mode: nothing was kept */

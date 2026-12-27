@@ -22,6 +22,7 @@ export const HOLD_ICONS = {
   days: { sf: 'calendar', d: 'M3.5 5h12v11h-12zM3.5 8.5h12M6.5 3v3.5M12.5 3v3.5' },
   pause: { sf: 'pause.circle', d: 'M9.5 2.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM7.8 7v5M11.2 7v5' },
   play: { sf: 'play.circle', d: 'M9.5 2.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM8 6.8v5.4l4.4-2.7z' },
+  share: { sf: 'person.crop.circle.badge.plus', d: 'M8 9a2.8 2.8 0 1 0 0-5.6A2.8 2.8 0 0 0 8 9zM3 16a5 5 0 0 1 9-3M14.5 11.5v5M12 14h5' },
   open: { sf: 'arrow.up.right.square', d: 'M9 4H4v11h11v-5M11.5 3.5H16V8M16 3.5L9.5 10' },
 } as const;
 

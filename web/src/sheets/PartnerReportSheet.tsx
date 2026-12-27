@@ -3,11 +3,13 @@ import { useUnsaved } from '../lib/unsaved';
 import { useStore } from '../store';
 import { api } from '../api';
 import { REPORT_REASONS } from '../lib/partner';
+import { putLive } from '../lib/live';
+import { firstName } from '../lib/friends';
 import { t } from '../i18n';
 import { Pressable } from '../ui';
 
 /**
- * Reporting an accountability partner.
+ * Reporting a friend, or an accountability partner who has left.
  *
  * Two decisions worth naming.
  *
@@ -15,13 +17,14 @@ import { Pressable } from '../ui';
  * report that has to be read before it can be triaged is a report that waits.
  * The box is still there underneath for the detail only the reporter knows.
  *
- * Reporting always ends the partnership, and the sheet says so before the
+ * Reporting always ends the connection, and the sheet says so before the
  * button rather than asking afterwards. "You said this person harassed you —
- * would you also like to stop being partners?" is a question with one sensible
+ * would you also like to stop being friends?" is a question with one sensible
  * answer, and asking it makes someone say it twice.
  */
-export function PartnerReportSheet({ name, reload }: { name: string; reload: () => void }) {
-  const { closeSheet, showToast } = useStore();
+export function PartnerReportSheet() {
+  const { closeSheet, showToast, sheetData } = useStore();
+  const { id = '', name = '', done } = (sheetData ?? {}) as { id?: string; name?: string; done?: () => void };
   const [reason, setReason] = React.useState<string>('');
   const [detail, setDetail] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -31,10 +34,11 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
     if (!reason) return;
     setBusy(true);
     try {
-      await api.reportPartner({ reason, detail: detail.trim() || undefined });
+      const said = { reason, detail: detail.trim() || undefined };
+      putLive('friends', await api.reportFriend(id, said));
       closeSheet();
-      showToast(t('Report sent. You are no longer partners.'));
-      reload();
+      showToast(t('Report sent. You’re no longer connected.'));
+      done?.();
     } catch (e) {
       showToast(e instanceof Error ? e.message : t('Could not send that'));
       setBusy(false);
@@ -44,10 +48,10 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
   return (
     <div style={{ padding: '4px 20px 28px' }}>
       <div style={{ fontSize: 'var(--t-title2)', fontWeight: 700, letterSpacing: '-.02em', color: 'var(--text)', margin: '8px 0 8px' }}>
-        {t('Report {v}', { v: name.split(' ')[0] })}
+        {t('Report {v}', { v: firstName(name) })}
       </div>
       <div style={{ fontSize: 'var(--t-foot)', color: 'var(--text2)', lineHeight: 1.6, marginBottom: 20 }}>
-        {t('This goes to Orpit for review, along with a copy of your messages. You will stop being partners straight away and will not be matched with each other again.')}
+        {t('This goes to Orpit for review, along with what they wrote to you. You stop being connected straight away, and they can’t find you or ask again.')}
       </div>
 
       <div style={{ fontSize: 'var(--t-foot)', fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>{t('What happened?')}</div>
@@ -97,7 +101,7 @@ export function PartnerReportSheet({ name, reload }: { name: string; reload: () 
           background: reason ? 'var(--danger)' : 'color-mix(in srgb,var(--danger) 40%,var(--surface))',
         }}
       >
-        {busy ? t('Sending…') : t('Send report and end partnership')}
+        {busy ? t('Sending…') : t('Send report and disconnect')}
       </Pressable>
     </div>
   );

@@ -103,6 +103,12 @@ const PARENT: Record<string, string> = {
   feedbackInbox: 'you',
   partner: 'you',
   partnerThread: 'you',
+  friends: 'you',
+  addFriends: 'you',
+  friend: 'you',
+  sharedNotes: 'you',
+  sharedNote: 'you',
+  sharedNoteEdit: 'you',
   weekreview: 'you',
   // Written things, and the month's recap, are kept under You.
   notes: 'you',

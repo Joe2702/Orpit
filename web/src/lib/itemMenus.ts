@@ -85,6 +85,8 @@ export function useItemMenus() {
     /** A day has one page, so there's no second one to make. */
     page: (p: PageMeta): HoldItem[] => [
       edit(() => go('page', { day: p.day })),
+      // From the page itself, which has it whole: a list only has how it starts.
+      { label: t('Share with a friend'), icon: 'share', run: () => go('page', { day: p.day, share: true }) },
       del(async () => {
         if (!(await confirm({ title: t('Delete this page?'), message: t('Its words and drawings go for good.'), confirmLabel: t('Delete'), danger: true }))) return;
         haptic();

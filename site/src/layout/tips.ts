@@ -19,7 +19,7 @@ export interface Stop extends Tip {
   tall?: number;
 }
 
-export type DeskPage = 'overview' | 'habits' | 'workouts' | 'sleep' | 'money' | 'tasks' | 'notes' | 'reflections' | 'insights';
+export type DeskPage = 'overview' | 'habits' | 'workouts' | 'sleep' | 'money' | 'tasks' | 'notes' | 'reflections' | 'friends' | 'insights';
 
 export const TIPS: Record<DeskPage, Stop[]> = {
   overview: [
@@ -61,6 +61,11 @@ export const TIPS: Record<DeskPage, Stop[]> = {
     { at: 'write', line: tk('Write about today here') },
     { at: 'day', line: tk('Click any day to read it or fill it in'), low: 0.7 },
   ],
+  friends: [
+    { at: 'board', line: tk('Click a column to rank by it'), along: '.th-btn', low: 0.7 },
+    { at: 'shows', line: tk('Choose what your friends see') },
+    { at: 'add', line: tk('Add friends by link, number or email') },
+  ],
   insights: [
     { at: 'range', line: tk('Switch week, month or year'), along: 'button', low: 0.75 },
     { at: 'back', line: tk('Step back in time') },
@@ -77,6 +82,7 @@ export function pageAt(path: string, on: (tracker: string) => boolean): DeskPage
   if (a === 'money') return b ? null : 'money';
   if (a === 'tasks') return 'tasks';
   if (a === 'journal') return b === 'notes' || b === 'reflections' ? b : null;
+  if (a === 'friends') return b ? null : 'friends';
   return a === 'insights' ? 'insights' : null;
 }
 

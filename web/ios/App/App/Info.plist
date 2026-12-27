@@ -64,6 +64,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Orpit uses the camera to take a photo of a receipt and keep it with the payment.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Orpit looks for friends who are already here. Your contacts are checked once and never kept.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Orpit uses Face ID to unlock the app when you turn on App lock.</string>
 	<key>NSHealthShareUsageDescription</key>

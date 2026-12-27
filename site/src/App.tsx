@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { StoreProvider, useStore } from './store';
 import { FormHost } from './forms/host';
 import { Shell } from './layout/Shell';
@@ -10,6 +10,7 @@ import { Mark } from './ui/Brand';
 import { Overview } from './pages/Overview';
 import { ErrorBoundary } from './ErrorBoundary';
 import { loadFresh } from '@core/lib/freshVersion';
+import { keepInvite, readInvite } from '@core/lib/friends';
 
 // Each page's code is fetched the first time it's opened. loadFresh covers a
 // tab that was open across an update: the old file is gone, so it loads the
@@ -19,6 +20,7 @@ const Fitness = lazy(loadFresh(() => import('./pages/Fitness').then((m) => ({ de
 const Money = lazy(loadFresh(() => import('./pages/money/Money').then((m) => ({ default: m.Money }))));
 const Tasks = lazy(loadFresh(() => import('./pages/Tasks').then((m) => ({ default: m.Tasks }))));
 const Journal = lazy(loadFresh(() => import('./pages/journal/Journal').then((m) => ({ default: m.Journal }))));
+const Friends = lazy(loadFresh(() => import('./pages/friends/Friends').then((m) => ({ default: m.Friends }))));
 const Insights = lazy(loadFresh(() => import('./pages/Insights').then((m) => ({ default: m.Insights }))));
 const Settings = lazy(loadFresh(() => import('./pages/Settings').then((m) => ({ default: m.Settings }))));
 const Auth = lazy(loadFresh(() => import('./pages/auth/Auth')));
@@ -71,6 +73,8 @@ function Gate() {
           <Route path="money/*" element={<Lazy el={<Money />} />} />
           <Route path="tasks/:listId?" element={<Lazy el={<Tasks />} />} />
           <Route path="journal/*" element={<Lazy el={<Journal />} />} />
+          <Route path="friends/*" element={<Lazy el={<Friends />} />} />
+          <Route path="add/:code" element={<Invited />} />
           <Route path="insights" element={<Lazy el={<Insights />} />} />
           <Route path="settings/:section?" element={<Lazy el={<Settings />} />} />
           <Route path="welcome" element={<Lazy el={<Settings setup />} />} />
@@ -80,6 +84,13 @@ function Gate() {
       </Routes>
     </FormHost>
   );
+}
+
+/** A friend's invite link: Friends picks it up (after signing in, or turning Friends on, if need be). */
+function Invited() {
+  const { code } = useParams();
+  keepInvite(readInvite(code));
+  return <Navigate to="/friends" replace />;
 }
 
 // A page that fails shows its own message under the top bar, so the rest of

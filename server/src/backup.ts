@@ -26,7 +26,7 @@ const TS = (col: string, as = 'ts') => `(EXTRACT(EPOCH FROM ${col}) * 1000)::flo
 
 /** The whole account, with no window, for the export file. */
 export async function readBackup(uid: number) {
-  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored] =
+  const [profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring, counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored, sharedNotes] =
     await Promise.all([
       one('SELECT name, email, currency, day_sections AS "sectionsRaw", section_lock AS "sectionLock", fitness, sleep, (EXTRACT(EPOCH FROM created_at) * 1000)::float8 AS "createdAt" FROM users WHERE id = $1', [uid]),
       query(
@@ -93,6 +93,12 @@ export async function readBackup(uid: number) {
          UNION ALL SELECT 'health', ext_id FROM health_ignored WHERE user_id = $1`,
         [uid]
       ),
+      // What they shared with friends. For them to keep: it isn't brought back,
+      // since who read it can't be.
+      query(
+        `SELECT to_char(day, 'YYYY-MM-DD') AS day, title, body, typeface, size, ink, paper, strokes, ${TS('updated_at')} FROM shared_notes WHERE owner_id = $1 ORDER BY id`,
+        [uid]
+      ),
     ]);
   // Times of day go in the file as a list, not the stored text.
   if (profile) {
@@ -103,7 +109,7 @@ export async function readBackup(uid: number) {
   return {
     version: BACKUP_VERSION,
     profile, habits, checkins, wCats, workouts, nights, txns, accounts, fcats, budgets, goals, recurring,
-    counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored,
+    counters, countLogs, milestones, todoLists, todos, wTemplates, assistantBriefs, steps, reflections, pages, exercises, body, ignored, sharedNotes,
     exportedAt: new Date().toISOString(),
   };
 }
