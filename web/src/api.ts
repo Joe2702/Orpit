@@ -1,9 +1,10 @@
-import type { AppState, BodyLog, CustomExercise, FitnessPrefs, Night, PartnerState, Page, PageLook, RoutineItem, Stroke, Workout, WorkoutSet } from './types';
+import type { AppState, BodyLog, CustomExercise, FitnessPrefs, Night, Page, PageLook, RoutineItem, Stroke, Workout, WorkoutSet } from './types';
 import type { SmsRow } from './lib/ledger';
 import type { SavedEntry } from './lib/journal';
 import { track, type UsageName } from './lib/usage';
 import { dayKey } from './lib/format';
 import { serverError } from './lib/serverError';
+import { friendCalls } from './lib/friendCalls';
 
 export interface AdminMetrics {
   active: { d1: number; d7: number; d30: number; users: number } | null;
@@ -511,25 +512,10 @@ export const api = {
   setTxnPhoto: (id: string, photo: string | null) =>
     request<AppState>(`/txns/${id}/photo`, { method: 'PUT', body: JSON.stringify({ photo }) }),
 
-  // ---- Accountability partners ----
-  // Deliberately outside the app state: this is another person's information,
-  // it changes without anything happening on this device, and it must never be
+  // ---- Friends, partners and shared notes ----
+  // Outside the app state: other people's information, which must never be
   // served from the offline cache. Every read is a live read.
-  partner: () => request<PartnerState>('/partner'),
-  setPartnerIdentity: (b: { dob?: string; gender?: string | null }) =>
-    request<{ ok: boolean }>('/partner/me', { method: 'PATCH', body: JSON.stringify(b) }),
-  findPartner: (want: string) =>
-    request<{ matched: boolean; queued: boolean }>('/partner/find', { method: 'POST', body: JSON.stringify({ want }) }),
-  cancelPartnerSearch: () => request<{ ok: boolean }>('/partner/cancel', { method: 'POST' }),
-  /** `module` is a tracker name, or 'chat' with `on` for the chat consent. */
-  setPartnerShare: (b: { module: string; level?: number; on?: boolean }) =>
-    request<{ ok: boolean }>('/partner/share', { method: 'PATCH', body: JSON.stringify(b) }),
-  sendPartnerNote: (b: { module: string | null; body: string }) =>
-    request<{ ok: boolean }>('/partner/note', { method: 'POST', body: JSON.stringify(b) }),
-  markPartnerSeen: () => request<{ ok: boolean }>('/partner/seen', { method: 'POST' }),
-  endPartnership: () => request<{ ok: boolean }>('/partner/end', { method: 'POST' }),
-  reportPartner: (b: { reason: string; detail?: string }) =>
-    request<{ ok: boolean }>('/partner/report', { method: 'POST', body: JSON.stringify(b) }),
+  ...friendCalls((path, method = 'GET', body) => request(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })),
 
   sendVerifyEmail: () => request<{ ok: boolean; already?: boolean }>('/verify/send', { method: 'POST' }),
   /** Confirm the account's address by signing in to the Google account that has it. */

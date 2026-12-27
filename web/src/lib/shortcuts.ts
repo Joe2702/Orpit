@@ -12,6 +12,7 @@
 // A cold start also races the session restore, so the action is held until the
 // app is actually ready rather than fired at a screen that doesn't exist yet.
 
+import { readInvite } from './friends';
 import { onLink } from './phone';
 import { isIOS } from './platform';
 
@@ -32,6 +33,8 @@ export type ShortcutTarget =
   | { kind: 'sleep'; what: 'bed' | 'awake' }
   // A step notification: today's steps.
   | { kind: 'steps' }
+  // A friend's invite link (orpitapp.com/add/CODE, opened in the app).
+  | { kind: 'invite'; code: string }
   // Back from Google's sign-in for Fitbit (server/src/fitbit.ts).
   | { kind: 'fitbit'; ok: boolean };
 
@@ -68,6 +71,8 @@ export function parseTarget(url: string | null | undefined): ShortcutTarget | nu
       return null;
     }
   }
+  const code = url && /^orbit:\/\/add\//i.test(url.trim()) ? readInvite(url) : null;
+  if (code) return { kind: 'invite', code };
   const fb = url ? /^orbit:\/\/fitbit\/(connected|failed)\b/i.exec(url.trim()) : null;
   if (fb) return { kind: 'fitbit', ok: fb[1].toLowerCase() === 'connected' };
   const action = parseShortcut(url);

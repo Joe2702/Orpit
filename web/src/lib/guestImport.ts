@@ -67,6 +67,8 @@ export function toBackup(s: AppState, now = Date.now()) {
     })),
     // Sleep and workouts from the health app that were deleted here stay deleted.
     ignored: ((s as AppState & { healthIgnored?: string[] }).healthIgnored || []).map((key) => ({ kind: 'health', key })),
+    // Friends need an account, so there are no notes shared with any.
+    sharedNotes: [],
     exportedAt: new Date(now).toISOString(),
   };
 }

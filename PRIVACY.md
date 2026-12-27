@@ -1,6 +1,6 @@
 # Orpit — Privacy Policy
 
-_Last updated: 25 December 2026_
+_Last updated: 27 December 2026_
 
 Orpit is a personal life-tracking app. This policy explains, in plain language,
 what the app stores, why, and what control you have over it.
@@ -31,7 +31,8 @@ contact: **youssif_mohammed@aucegypt.edu**
   ("Since"), and your to-do lists and tasks.
 - Your evening reflections ("Get better tomorrow") and your Notes pages, with
   what you write and draw on them. They are saved to your account, so they are
-  there on your other devices. Other people using Orpit never see them.
+  there on your other devices. Other people using Orpit never see them, unless
+  you share a page with a friend yourself.
 - Photos of receipts, if you attach them to a payment.
 - Your preferences: theme, currency, reminder time, timezone and dashboard layout.
 
@@ -116,9 +117,10 @@ contact: **youssif_mohammed@aucegypt.edu**
   while it's closed. Last night then shows on the widgets and, if you turned it
   on, in a morning message. It is saved to your account when you next open
   Orpit.
-- Orpit never writes to Apple Health, never shares this data, and never uses it
-  for advertising, marketing or research. It is used only to show your steps,
-  sleep and training in Orpit.
+- Orpit never writes to Apple Health, and never uses this data for advertising,
+  marketing or research. It is used only to show your steps, sleep and training
+  in Orpit. Nobody else sees any of it, unless you choose to show friends or
+  your accountability partner your totals.
 - Stop at any time in the Health app: your picture → Apps → Orpit. What was
   already imported stays until you delete it, or delete your account.
 
@@ -159,8 +161,9 @@ contact: **youssif_mohammed@aucegypt.edu**
   hour while it's closed, saves it to your account, and shows it on the widgets
   and, if you turned it on, in a morning message.
 - Orpit never writes to Health Connect, reads nothing else from it, and never
-  shares this data or uses it for advertising. It is used only to show your
-  steps, sleep and training in Orpit.
+  uses this data for advertising. It is used only to show your steps, sleep and
+  training in Orpit. Nobody else sees any of it, unless you choose to show
+  friends or your accountability partner your totals.
 - Orpit's use of information received from Health Connect adheres to the
   Health Connect Permissions policy, including the Limited Use requirements.
 - Stop at any time in Profile → Connected apps, or remove Orpit's access in
@@ -183,21 +186,54 @@ contact: **youssif_mohammed@aucegypt.edu**
   with a fingerprint (hash) of the key. Reset all data, or deleting your
   account, removes the briefs.
 
-**Accountability partners (optional, 18+)**
-- Your date of birth, if you give it. It is used only to check that you are 18
-  or over, which this feature requires. Your partner never sees it or your age.
-- Your self-declared gender, if you set one. It is used only so that other
-  people's matching preference can be honoured. It is never shown on your
-  profile.
-- If you are matched with a partner, they can see **your name and profile
-  photo**, and **only** the trackers you have explicitly switched on for them,
-  at the level you chose. Everything starts switched off. Turning one off takes
-  effect immediately.
-- Your partner never sees your email address, your date of birth, your age, your
-  account balances or account names, or any tracker you have not shared.
+**Friends and the leaderboard (optional)**
+- Nobody sees anything of yours until you turn Friends on and you have both
+  agreed to connect. Friends then see **your name and profile photo**, and the
+  totals you choose to show them: how much of your habits plan you kept, your
+  workouts, your steps and your sleep, for the last 7 or 30 days. You can switch
+  each one off at any time, and it stops showing at once.
+- Friends never see your email address, your phone number, anything to do with
+  money, the names of your habits, or what you wrote.
+- We store who you are connected with, requests waiting for an answer, the
+  cheers you send, and the people you blocked. Remove a friend or block them at
+  any time; they aren't told.
+- If you report someone, what they wrote to you is kept with your report for
+  review, and they are blocked.
+
+**Finding friends (optional)**
+- **Your contacts**: only if you tap "Look in my contacts" and your phone's own
+  question is answered with yes. The phone numbers and email addresses in them
+  (not the names) are sent to our server, encrypted on the way, compared once
+  with people who chose to be found, and not stored. Nobody in your contacts
+  gets a message from us.
+- **Being found**: nobody can find you by your phone number or email address
+  unless you switch that on. If you give your phone number, we store a scrambled
+  version of it that can be compared but not read back, and its last three
+  digits so you can recognise it. We don't text the number to check that it is
+  yours. People who find you see your name and photo, and can ask to connect.
+- **Your invite link** has a code of your own. Whoever has it sees your name and
+  photo and can ask to connect. Make a new code and the old link stops working.
+
+**Shared notes (optional)**
+- If you share a Notes page or write a note for friends, only the friends you
+  pick can read that copy and reply to it. What you add to your own page later
+  stays private until you share it again. Stop sharing and it goes from their
+  box, with the replies.
+
+**Accountability partner (optional)**
+- A partner is one of your friends, and only if you both agree. They can see
+  **only** the trackers you have switched on for them, at the level you chose.
+  Turning one off takes effect immediately.
+- Your partner never sees your email address, your account balances or account
+  names, or any tracker you have not shared.
 - Messages between partners are stored so you can both read them. If you report
   someone, a copy of your conversation is kept for review.
-- Ending a partnership deletes the sharing settings and stops all access at once.
+- Ending a partnership stops all of that access at once. You stay friends unless
+  you remove them.
+- Earlier versions matched members aged 18 and over with someone they didn't
+  know. If you used that, your account may still hold the date of birth and the
+  gender you gave for it. They were used only for matching, and are never shown
+  to anyone.
 
 **What we do NOT collect:** we do not use advertising or third-party analytics SDKs, we do
 not track your location, we do not read your contacts, or any photos or data from
@@ -250,9 +286,13 @@ routine backups for a short period before being overwritten.
   https://orpitapp.com/delete-account: you get an email with a link,
   and the account is deleted when you confirm.
 - **Turn off reminders**: Profile → Preferences → Daily reminders.
-- **End a partnership**: Profile → Accountability partner → End partnership. All
-  sharing stops immediately and you will not be matched with that person again.
-- **Report a partner**: Profile → Accountability partner → Report.
+- **Choose what friends see**: Profile → Friends → What friends see.
+- **Stop being found**: Profile → Friends → Add friends → Let friends find you.
+- **Remove, block or report a friend**: Profile → Friends → tap their name.
+- **Stop sharing a note**: Profile → Friends → Shared notes → open it → Stop
+  sharing.
+- **End a partnership**: Profile → Friends → Accountability partner → End
+  partnership. What they could see as your partner stops immediately.
 - **Turn off bank message importing**: on Android, Profile → Bank messages →
   Import from SMS. On iPhone, delete the automation in the Shortcuts app.
   Transactions already imported stay until you delete them.

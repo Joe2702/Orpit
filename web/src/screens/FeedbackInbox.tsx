@@ -215,6 +215,9 @@ const FEATURE: Record<string, string> = {
   budget_alert: 'Got a budget alert',
   report_view: 'Opened a report',
   partner_open: 'Opened partner',
+  friends_open: 'Opened friends',
+  friend_add: 'Asked or added a friend',
+  note_share: 'Shared a note',
   // From before the morning brief was taken out of Orpit.
   brief_open: 'Read the morning brief',
   reflect_add: 'Wrote an evening reflection',

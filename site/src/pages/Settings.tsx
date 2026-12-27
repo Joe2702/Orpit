@@ -111,7 +111,7 @@ function Profile() {
   };
   return (
     <>
-      <Row title={t('Photo')} sub={t('Shown in the corner, and to a partner if you have one.')}>
+      <Row title={t('Photo')} sub={t('Shown in the corner, and to your friends if you have any.')}>
         <Avatar name={s.profile.name} src={s.profile.avatar} size={44} />
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
         <Button size="sm" onClick={() => file.current?.click()}>{t('Upload')}</Button>

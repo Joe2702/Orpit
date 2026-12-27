@@ -19,6 +19,7 @@ class OrpitViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OrbitLivePlugin())
         bridge?.registerPluginInstance(OrbitPhonePlugin())
         bridge?.registerPluginInstance(OrbitMenuPlugin())
+        bridge?.registerPluginInstance(OrbitContactsPlugin())
     }
 
     /// The sheet and its own web view, once the page has opened it (OrbitSheet.swift).

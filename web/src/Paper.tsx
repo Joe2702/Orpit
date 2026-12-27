@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PAGE_MAX, PAGE_MAX_Y, dotHex, fontCss, inkBottom, inkHex, morePaper, paperHex, simplify, strokeNear, strokePath } from './lib/pages';
+import { PAGE_MAX, PAGE_MAX_Y, dotHex, fontCss, inkBottom, inkHex, loadPageFonts, morePaper, paperHex, simplify, strokeNear, strokePath } from './lib/pages';
 import type { Page, PageLook, Stroke } from './types';
 import { t } from './i18n';
 
@@ -18,6 +18,63 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
     if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
   }
   return document.scrollingElement as HTMLElement | null;
+}
+
+/** The sheet itself: its colour, its dots and its shadow. */
+const dotted = (look: PageLook, scale: number): React.CSSProperties => ({
+  // backgroundColor, not the background shorthand: a change of paper would reset the dots' spacing.
+  backgroundColor: paperHex(look.paper), backgroundImage: `radial-gradient(circle, ${dotHex(look.paper)} ${1.1 * scale}px, transparent ${1.5 * scale}px)`, backgroundSize: `${22 * scale}px ${22 * scale}px`, backgroundPosition: `${11 * scale}px ${11 * scale}px`,
+  boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 8px 24px -12px rgba(0,0,0,.35)',
+});
+/** How the words sit on it. The same to write and to read, or a highlight would miss its words. */
+const lettering = (look: PageLook, scale: number): React.CSSProperties => ({
+  padding: `${24 * scale}px ${20 * scale}px`, color: inkHex(look.ink), fontFamily: fontCss(look.typeface),
+  fontSize: `calc(${look.size === 'lg' ? 'var(--t-title2)' : look.size === 'sm' ? 'var(--t-callout)' : 'var(--t-title3)'} * ${scale})`,
+  lineHeight: 1.55,
+});
+
+/** What's drawn: the highlighter under the pencil. */
+function Ink({ strokes }: { strokes: Stroke[] }) {
+  return (
+    <>
+      <g>
+        {strokes.filter((s) => s.t === 'hl').map((s, i) => (
+          <path key={`h${i}`} d={strokePath(s.p)} fill="none" stroke={inkHex(s.c)} strokeWidth={s.w} strokeLinecap="square" strokeLinejoin="round" opacity={0.38} />
+        ))}
+      </g>
+      {strokes.filter((s) => s.t === 'pen').map((s, i) => (
+        <path key={`p${i}`} d={strokePath(s.p)} fill="none" stroke={inkHex(s.c)} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </>
+  );
+}
+
+/** The same paper to read and not write on: a shared note, as long as what's on it. */
+export function PaperSheet({ page, scale = 1 }: { page: PageLook & { body: string; strokes: Stroke[] }; scale?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(360);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setW(el.clientWidth || 360);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth || 360));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    loadPageFonts(page.typeface);
+  }, [page.typeface]);
+  return (
+    <div ref={ref} style={{ position: 'relative', minHeight: Math.max(160, (inkBottom(page.strokes) * w) / 1000 + 32), borderRadius: 'calc(var(--r-lg) * var(--sq))', overflow: 'hidden', ...dotted(page, scale) }}>
+      <div dir="auto" style={{ ...lettering(page, scale), whiteSpace: 'pre-wrap', overflowWrap: 'break-word', userSelect: 'text', WebkitUserSelect: 'text' }}>{page.body}</div>
+      {page.strokes.length > 0 && (
+        <svg role="img" aria-label={t('A drawing')} viewBox="0 0 1000 1000" style={{ position: 'absolute', insetInline: 0, top: 0, width: '100%', height: w, pointerEvents: 'none', overflow: 'visible', mixBlendMode: 'multiply' }}>
+          <Ink strokes={page.strokes} />
+        </svg>
+      )}
+    </div>
+  );
 }
 
 export function Paper({ page, look, loadKey, tool, pen, hl, label, scale = 1, change, remember, haptic }: {
@@ -225,9 +282,7 @@ export function Paper({ page, look, loadKey, tool, pen, hl, label, scale = 1, ch
       onPointerCancel={up}
       style={{
         position: 'relative', minHeight: minH, borderRadius: 'calc(var(--r-lg) * var(--sq))', overflow: 'hidden',
-        // backgroundColor, not the background shorthand: a change of paper would reset the dots' spacing.
-        backgroundColor: paperHex(look.paper), backgroundImage: `radial-gradient(circle, ${dotHex(look.paper)} ${1.1 * scale}px, transparent ${1.5 * scale}px)`, backgroundSize: `${22 * scale}px ${22 * scale}px`, backgroundPosition: `${11 * scale}px ${11 * scale}px`,
-        boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 8px 24px -12px rgba(0,0,0,.35)', touchAction: tool === 'type' ? 'auto' : 'none',
+        ...dotted(look, scale), touchAction: tool === 'type' ? 'auto' : 'none',
         cursor: tool === 'type' ? 'text' : 'crosshair',
       }}
     >
@@ -247,9 +302,7 @@ export function Paper({ page, look, loadKey, tool, pen, hl, label, scale = 1, ch
         }}
         style={{
           position: 'relative', zIndex: 1, display: 'block', width: '100%', minHeight: 160, border: 'none', outline: 'none', resize: 'none', overflow: 'hidden',
-          background: 'transparent', padding: `${24 * scale}px ${20 * scale}px`, color: inkHex(look.ink), fontFamily: fontCss(look.typeface),
-          fontSize: `calc(${look.size === 'lg' ? 'var(--t-title2)' : look.size === 'sm' ? 'var(--t-callout)' : 'var(--t-title3)'} * ${scale})`,
-          lineHeight: 1.55, pointerEvents: tool === 'type' ? 'auto' : 'none', caretColor: inkHex(look.ink),
+          background: 'transparent', ...lettering(look, scale), pointerEvents: tool === 'type' ? 'auto' : 'none', caretColor: inkHex(look.ink),
         }}
       />
       <svg
@@ -259,14 +312,7 @@ export function Paper({ page, look, loadKey, tool, pen, hl, label, scale = 1, ch
         // Multiplied onto the paper, so a highlighter tints the words under it the way ink does.
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 2, pointerEvents: 'none', overflow: 'visible', mixBlendMode: 'multiply' }}
       >
-        <g>
-          {page?.strokes.filter((s) => s.t === 'hl').map((s, i) => (
-            <path key={`h${i}`} d={strokePath(s.p)} fill="none" stroke={inkHex(s.c)} strokeWidth={s.w} strokeLinecap="square" strokeLinejoin="round" opacity={0.38} />
-          ))}
-        </g>
-        {page?.strokes.filter((s) => s.t === 'pen').map((s, i) => (
-          <path key={`p${i}`} d={strokePath(s.p)} fill="none" stroke={inkHex(s.c)} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
-        ))}
+        {page && <Ink strokes={page.strokes} />}
         <path ref={livePath} fill="none" strokeLinejoin="round" />
       </svg>
     </div>

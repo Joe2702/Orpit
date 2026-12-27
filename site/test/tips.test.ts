@@ -15,8 +15,9 @@ const FILES: Record<DeskPage, string[]> = {
   sleep: ['pages/Fitness.tsx'],
   money: ['pages/money/MoneyOverview.tsx', 'layout/Shell.tsx'],
   tasks: ['pages/Tasks.tsx'],
-  notes: ['pages/journal/Notes.tsx', 'pages/journal/NotePage.tsx'],
+  notes: ['pages/journal/Notes.tsx', 'pages/journal/NoteDesk.tsx'],
   reflections: ['pages/journal/Journal.tsx', 'pages/journal/Reflections.tsx'],
+  friends: ['pages/friends/Friends.tsx'],
   insights: ['pages/Insights.tsx'],
 };
 const all = () => true;
@@ -38,8 +39,8 @@ describe('the website’s own tips', () => {
   });
 
   it('go with the page at each address', () => {
-    expect(['/', '/habits', '/fitness', '/fitness/sleep', '/money', '/tasks', '/journal/notes', '/journal/reflections', '/insights'].map((p) => pageAt(p, all))).toEqual(Object.keys(TIPS));
-    for (const p of ['/settings', '/money/budgets', '/habits/1', '/journal/recap', '/journal', '/nowhere']) expect(pageAt(p, all), p).toBe(null);
+    expect(['/', '/habits', '/fitness', '/fitness/sleep', '/money', '/tasks', '/journal/notes', '/journal/reflections', '/friends', '/insights'].map((p) => pageAt(p, all))).toEqual(Object.keys(TIPS));
+    for (const p of ['/settings', '/money/budgets', '/habits/1', '/journal/recap', '/journal', '/friends/partner', '/friends/notes', '/nowhere']) expect(pageAt(p, all), p).toBe(null);
   });
 
   it('leave out a tracker that’s off', () => {

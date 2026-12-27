@@ -4,6 +4,7 @@
 import type { AppState, Night, Page, PageLook, Stroke, WorkoutSet } from '@core/types';
 import { getLang } from './i18n';
 import { dayKey } from '@core/lib/format';
+import { friendCalls } from '@core/lib/friendCalls';
 import { serverError } from '@core/lib/serverError';
 import type { SavedEntry } from '@core/lib/journal';
 import { networkMessage, serverMessage, sessionEnded, TOKEN_KEY as TOKEN } from '@core/lib/offline';
@@ -110,6 +111,8 @@ export interface AdminMetrics {
 }
 
 export const api = {
+  // Friends, the accountability partner and shared notes: the phone app's own calls.
+  ...friendCalls(req),
   // Session
   login: (email: string, password: string) => req<Auth>('/auth/login', 'POST', { email, password }),
   signup: (email: string, password: string, name: string) => req<Auth>('/auth/signup', 'POST', { email, password, name }),
@@ -126,7 +129,7 @@ export const api = {
   /** One more visit today, for the active-people numbers; the server drops it if they've turned usage counts off. */
   countOpen: (day: string) => req<{ ok: boolean }>('/usage', 'POST', { day, counts: { open: 1 } }),
   /** Something done on the website that the phone counts too (web/src/lib/usage.ts). */
-  countUse: (day: string, name: 'page_write' | 'reflect_add' | 'report_view' | 'recap_share') => req<{ ok: boolean }>('/usage', 'POST', { day, counts: { [name]: 1 } }),
+  countUse: (day: string, name: 'page_write' | 'reflect_add' | 'report_view' | 'recap_share' | 'friends_open' | 'partner_open' | 'friend_add' | 'note_share') => req<{ ok: boolean }>('/usage', 'POST', { day, counts: { [name]: 1 } }),
   importData: (data: unknown) => req<{ added: number; skipped: number; failed: number; state: AppState }>('/import', 'POST', { data }),
 
   // Profile

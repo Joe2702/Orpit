@@ -2,8 +2,10 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore, useData } from '../store';
 import { api } from '../api';
-import { t, getLang, setLangPref } from '../i18n';
+import { t, tn, getLang, setLangPref } from '../i18n';
 import { enabled } from '@core/lib/modules';
+import { newsCount } from '@core/lib/friends';
+import { useLive } from '@core/lib/live';
 import { loadFresh } from '@core/lib/freshVersion';
 import { tipsLeft, whenStill } from '@core/lib/tipRules';
 import { Avatar, Button, Kbd, Menu } from '../ui/kit';
@@ -33,6 +35,9 @@ export function Shell() {
   const top = places.filter((p) => p.top);
   const reviewN = s.txns.filter((x) => x.review).length;
   const on = (m: string) => enabled(s, m);
+  // What friends are waiting on: asked for on arriving and on coming back to the tab.
+  const { data: news } = useLive('news', api.friendNews);
+  const friendsN = newsCount(news) + (news?.notes ?? 0);
 
   useShortcuts({ palette: () => setPalette(''), create: () => setPalette('new '), help: () => setHelp(true), blocked: palette !== null || help });
 
@@ -129,6 +134,7 @@ export function Shell() {
             <NavLink key={p.to} to={p.to} end={p.to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
               {t(p.label)}
               {p.to === '/money' && reviewN > 0 && <span className="nav-dot" title={t('{n} to check', { n: reviewN })} />}
+              {p.to === '/friends' && friendsN > 0 && <span className="nav-dot" role="img" aria-label={t('New')} title={tn(friendsN, 'One new thing', '{n} new things')} />}
             </NavLink>
           ))}
         </nav>

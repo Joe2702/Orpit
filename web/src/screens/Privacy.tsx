@@ -17,7 +17,7 @@ import { isIOS } from '../lib/platform';
 // full wording behind "Show more", and carries the switch or button for what
 // it describes, so reading about a setting and changing it are one place.
 
-type Key = 'stores' | 'bank' | 'health' | 'why' | 'not' | 'diagnostics' | 'usage' | 'processors' | 'control' | 'security' | 'questions';
+type Key = 'stores' | 'bank' | 'health' | 'friends' | 'why' | 'not' | 'diagnostics' | 'usage' | 'processors' | 'control' | 'security' | 'questions';
 
 const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: string }[] = [
   {
@@ -40,10 +40,17 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     key: 'health',
     icon: 'M10 16.5S3.5 12.6 3.5 8.2A3.4 3.4 0 0 1 10 6.8a3.4 3.4 0 0 1 6.5 1.4c0 4.4-6.5 8.3-6.5 8.3Z',
     title: t('Steps, sleep and workouts (optional)'),
-    summary: t('Read only, never shared or used for ads'),
+    summary: t('Read only, and never used for ads'),
     body: isIOS()
       ? t('If you connect Apple Health, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.')
       : t('If you connect Health Connect, Orpit reads your steps, sleep and workouts, with their distance and calories, and only what you allow. They’re saved to your account as your own entries, with steps as one total a day. Orpit never writes to it. If you turn on Notice when I sleep, the phone works out when you slept from its movement and light, and Orpit saves only the times. If you connect Fitbit, our server keeps the access Google gives it, encrypted, until you disconnect.'),
+  },
+  {
+    key: 'friends',
+    icon: 'M7.5 9a2.8 2.8 0 1 0 0-5.6A2.8 2.8 0 0 0 7.5 9ZM2.5 16.5c0-2.8 2.2-4.8 5-4.8s5 2 5 4.8M13 9a2.4 2.4 0 1 0-.6-4.7M14.4 11.9c1.9.5 3.1 2.2 3.1 4.6',
+    title: t('Friends (optional)'),
+    summary: t('Nobody sees anything until you say yes'),
+    body: t('If you turn Friends on, people you both agreed to connect with see your name, your photo and the totals you switched on, never money or what you wrote. A partner has settings of their own. A shared note is read only by the friends you pick. If you look in your contacts, their numbers and emails are checked once and not kept. If you let people find you by number, only a scrambled copy and its last three digits are kept, and we don’t check that the number is yours.'),
   },
   {
     key: 'why',
@@ -57,7 +64,7 @@ const SECTIONS: { key: Key; icon: string; title: string; summary: string; body: 
     icon: 'M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M5.4 5.4l9.2 9.2',
     title: t('What Orpit does NOT do'),
     summary: t('No ads, no trackers, never sold'),
-    body: t('No advertising or third-party analytics SDKs. No location tracking. No access to your contacts, photos or other apps. Your data is never sold or shared with advertisers.'),
+    body: t('No advertising or third-party analytics SDKs. No location tracking. No access to your contacts, photos or other apps, except what you choose to give it. Your data is never sold or shared with advertisers.'),
   },
   {
     key: 'diagnostics',

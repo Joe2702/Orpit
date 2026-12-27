@@ -1870,3 +1870,134 @@ tr:hover .row-actions,
     animation: none;
   }
 }
+
+/* ---------- Friends: the leaderboard, a partner, shared notes ---------- */
+/* The phone app's ring and week bars, in this site's colours and sizes. */
+.core-look {
+  --indigo: var(--accent);
+  --text2: var(--text-2);
+  --r-sm: 5px;
+  --sq: 1;
+  --t-cap2: 11px;
+}
+span.core-look {
+  display: inline-flex;
+  flex: none;
+}
+.th-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.th-btn:hover,
+.th-btn.on {
+  color: var(--text);
+}
+.th-btn.on {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.link-plain {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.person-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.person-pick:hover {
+  background: var(--panel-2);
+}
+.person-pick.on {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.talk-day {
+  align-self: center;
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.said {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border-end-start-radius: 4px;
+  background: var(--panel-2);
+}
+.said.mine {
+  align-self: flex-end;
+  border-radius: 12px;
+  border-end-end-radius: 4px;
+  background: var(--accent-soft);
+}
+.said-who {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.said-when {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.said-when button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.said-when button:hover {
+  color: var(--bad);
+}
+.note-title {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.note-title::placeholder {
+  color: var(--text-3);
+}

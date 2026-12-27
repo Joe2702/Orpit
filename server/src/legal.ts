@@ -216,7 +216,9 @@ and confirm, and the account is deleted. The link works for one hour.</p>
   <li>Your account itself: email, name, password hash, Apple and Google account links and profile photo.</li>
   <li>Every entry you logged: habits and check-ins, workouts, sleep, transactions,
       accounts, budgets, goals, recurring items, counters and counter logs.</li>
-  <li>Your settings, reminder schedule, notification subscriptions and partner connections.</li>
+  <li>Your friends, cheers, accountability partner and messages, and the notes you shared
+      with friends, which go from their apps too.</li>
+  <li>Your settings, reminder schedule and notification subscriptions.</li>
 </ul>
 
 <h2>What is kept, and for how long</h2>

@@ -69,6 +69,9 @@ import { ratesFor, syncSms, importBankTexts, removeDeclined, smsEnabled, ensureL
 import { num, t, tk, tn } from './i18n';
 import { tickBlocked } from './lib/sections';
 import { loadFresh } from './lib/freshVersion';
+import { keepInvite, waitingInvite } from './lib/friends';
+import { askAgain } from './lib/live';
+import { InviteLanding } from './screens/friends/InviteLanding';
 import { Pressable } from './ui';
 import { PasswordDialog } from './PasswordDialog';
 import { NetWorthScreen } from './screens/NetWorthCard';
@@ -93,6 +96,11 @@ const LOAD = {
   QuickTour: () => import('./QuickTour'),
   Partner: () => import('./screens/Partner'),
   PartnerThread: () => import('./screens/PartnerThread'),
+  Friends: () => import('./screens/friends/Friends'),
+  AddFriends: () => import('./screens/friends/AddFriends'),
+  Friend: () => import('./screens/friends/Friend'),
+  SharedNotes: () => import('./screens/friends/SharedNotes'),
+  SharedNoteEdit: () => import('./screens/friends/SharedNoteEdit'),
   Privacy: () => import('./screens/Privacy'),
   Search: () => import('./screens/Search'),
   Settings: () => import('./screens/Settings'),
@@ -124,6 +132,8 @@ const LOAD = {
   Todos: () => import('./screens/Todos'),
   TodoList: () => import('./screens/TodoList'),
   PartnerReportSheet: () => import('./sheets/PartnerReportSheet'),
+  FriendShowsSheet: () => import('./sheets/FriendShowsSheet'),
+  ShareNoteSheet: () => import('./sheets/ShareNoteSheet'),
   ProfileSheet: () => import('./sheets/ProfileSheet'),
   SmsFoundSheet: () => import('./sheets/SmsFoundSheet'),
   BankAskSheet: () => import('./sheets/BankAskSheet'),
@@ -186,6 +196,12 @@ const QuickTour = lazy(loadFresh(() => LOAD.QuickTour().then((m) => ({ default: 
 const PageTips = lazy(loadFresh(() => LOAD.QuickTour().then((m) => ({ default: m.PageTips }))));
 const Partner = lazy(loadFresh(() => LOAD.Partner().then((m) => ({ default: m.Partner }))));
 const PartnerThread = lazy(loadFresh(() => LOAD.PartnerThread().then((m) => ({ default: m.PartnerThread }))));
+const Friends = lazy(loadFresh(() => LOAD.Friends().then((m) => ({ default: m.Friends }))));
+const AddFriends = lazy(loadFresh(() => LOAD.AddFriends().then((m) => ({ default: m.AddFriends }))));
+const Friend = lazy(loadFresh(() => LOAD.Friend().then((m) => ({ default: m.Friend }))));
+const SharedNotes = lazy(loadFresh(() => LOAD.SharedNotes().then((m) => ({ default: m.SharedNotes }))));
+const SharedNote = lazy(loadFresh(() => LOAD.SharedNotes().then((m) => ({ default: m.SharedNote }))));
+const SharedNoteEdit = lazy(loadFresh(() => LOAD.SharedNoteEdit().then((m) => ({ default: m.SharedNoteEdit }))));
 const WeekReview = lazy(loadFresh(() => LOAD.WeekReview().then((m) => ({ default: m.WeekReview }))));
 const Notes = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.Notes }))));
 const NotesYear = lazy(loadFresh(() => LOAD.Notes().then((m) => ({ default: m.NotesYear }))));
@@ -223,11 +239,13 @@ const FeedbackSheet = lazy(loadFresh(() => LOAD.FeedbackSheet().then((m) => ({ d
 const HabitCalendarSheet = lazy(loadFresh(() => LOAD.HabitCalendarSheet().then((m) => ({ default: m.HabitCalendarSheet }))));
 const CatchUpSheet = lazy(loadFresh(() => LOAD.CatchUpSheet().then((m) => ({ default: m.CatchUpSheet }))));
 const PartnerReportSheet = lazy(loadFresh(() => LOAD.PartnerReportSheet().then((m) => ({ default: m.PartnerReportSheet }))));
+const FriendShowsSheet = lazy(loadFresh(() => LOAD.FriendShowsSheet().then((m) => ({ default: m.FriendShowsSheet }))));
+const ShareNoteSheet = lazy(loadFresh(() => LOAD.ShareNoteSheet().then((m) => ({ default: m.ShareNoteSheet }))));
 
 
 // Screens that keep the tab bar: the tabs and what's pushed under them. The
 // rest (forms, sign-in, the intro) take the whole screen.
-const APP_SCREENS = ['home', 'workouts', 'wsession', 'wroutines', 'wroutine', 'wexercises', 'wexercise', 'whistory', 'wrecords', 'wmuscles', 'wbody', 'wplans', 'wtools', 'wsettings', 'habits', 'sleep', 'night', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
+const APP_SCREENS = ['home', 'workouts', 'wsession', 'wroutines', 'wroutine', 'wexercises', 'wexercise', 'whistory', 'wrecords', 'wmuscles', 'wbody', 'wplans', 'wtools', 'wsettings', 'habits', 'sleep', 'night', 'finances', 'analytics', 'you', 'settings', 'counters', 'achievements', 'todos', 'todolist', 'insights', 'weekreview', 'partner', 'friends', 'addFriends', 'friend', 'sharedNotes', 'search', 'notes', 'notesYear', 'notesMonth', 'reflections', 'recap'];
 
 function CurrentScreen() {
   const { screen, emptyMode } = useStore();
@@ -357,20 +375,22 @@ function CurrentScreen() {
     case 'partner':
       return <Partner />;
     case 'partnerThread':
-      return <PartnerThreadScreen />;
+      return <PartnerThread />;
+    case 'friends':
+      return <Friends />;
+    case 'addFriends':
+      return <AddFriends />;
+    case 'friend':
+      return <Friend />;
+    case 'sharedNotes':
+      return <SharedNotes />;
+    case 'sharedNote':
+      return <SharedNote />;
+    case 'sharedNoteEdit':
+      return <SharedNoteEdit />;
     default:
       return null;
   }
-}
-
-function PartnerThreadScreen() {
-  const { screenData } = useStore();
-  return <PartnerThread module={screenData?.module ?? null} />;
-}
-
-function PartnerReportBody() {
-  const { sheetData } = useStore();
-  return <PartnerReportSheet name={sheetData?.name || 'your partner'} reload={sheetData?.reload || (() => {})} />;
 }
 
 // Sheets that open at medium (about half the screen) and pull up to full
@@ -442,7 +462,11 @@ function SheetBody() {
     case 'catchup':
       return <CatchUpSheet />;
     case 'partnerReport':
-      return <PartnerReportBody />;
+      return <PartnerReportSheet />;
+    case 'friendShows':
+      return <FriendShowsSheet />;
+    case 'shareNote':
+      return <ShareNoteSheet />;
     case 'smsFound':
       return <SmsFoundSheet />;
     case 'bankAsk':
@@ -1089,7 +1113,11 @@ export function App() {
     ring: pullRing,
     arc: pullArc,
     enabled: () => authed,
-    refresh: async () => applyState(await api.getState()),
+    // What friends have done isn't in the state: the page on screen asks for it again.
+    refresh: async () => {
+      const [s] = await Promise.all([api.getState(), askAgain()]);
+      applyState(s);
+    },
     haptic: () => haptic(10),
     key: pageKey,
   });
@@ -1610,6 +1638,13 @@ export function App() {
         });
       return;
     }
+    if (shortcut.kind === 'invite') {
+      // A friend's invite link: on to whose it is, once there's an account to connect.
+      keepInvite(shortcut.code);
+      if (store.guest) void store.needAccount();
+      else jump('friends');
+      return;
+    }
     if (shortcut.kind === 'screen') {
       // Tapping a widget lands on the screen it summarises, under its tab.
       jump(shortcut.screen);
@@ -1648,6 +1683,11 @@ export function App() {
     }
     else jump('faddtx'); // expenses use the full add-transaction screen, over Money
   }, [shortcut, ready, authed, sheetsKnown, open, go, jump, applyState, showToast]);
+  // An invite opened before there was an account: picked up again once there is one.
+  useEffect(() => {
+    if (ready && authed && !store.guest && sheetsKnown && !shortcut && waitingInvite()) jump('friends');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, authed, store.guest, sheetsKnown]);
 
   // ---- Android hardware "Back" button handling ----
   // Back should navigate inside the app; only at the top level does it ask
@@ -1850,9 +1890,9 @@ export function App() {
             style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain', position: 'relative', WebkitOverflowScrolling: 'touch', paddingTop: 'env(safe-area-inset-top)', paddingBottom: showTabs ? `calc(${110 + gymBar}px + var(--tab-lift, 0px))` : 'env(safe-area-inset-bottom)' }}
           >
             {ready && <SyncStatus />}
-            {/* Sign in centres itself in the page, so its wrapper fills the
-                scroller (a percentage min-height alone has no height to fill). */}
-            <div key={screen} ref={screenRef} style={screen === 'signin' ? { minHeight: '100%', display: 'flex', flexDirection: 'column' } : undefined}>
+            {/* Sign in centres itself in the page, and a conversation's box to
+                write in sits at its foot, so their wrapper fills the scroller (a percentage min-height alone has no height to fill). */}
+            <div key={screen} ref={screenRef} style={screen === 'signin' || screen === 'partnerThread' ? { minHeight: '100%', display: 'flex', flexDirection: 'column' } : undefined}>
               {ready ? (
                 <UnsavedContext.Provider value={tellPage}>
                   <Suspense fallback={null}>
@@ -1938,6 +1978,8 @@ export function App() {
 
       {(passwordState || nativeSheets) && <PasswordDialog native={nativeSheets} />}
       <HoldMenu />
+
+      <InviteLanding />
 
       {/* First run: explain the app before asking about reminders. */}
       {locked && authed && <LockScreen onUnlocked={() => setLocked(false)} />}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
 import { computeBadges } from '../lib/badges';
-import { FLAGS, PARTNER_ROW_KEY, partnerRowShown } from '../lib/flags';
+import { newsCount } from '../lib/friends';
 import { healthPrefs, healthSupported } from '../lib/health';
 import { isIOS } from '../lib/platform';
 import { defaultRecapMonth } from '../lib/recap';
@@ -11,26 +11,11 @@ import { Glyph } from '../lib/appIcons';
 import { Avatar, ConnectedBadge, SectionLabel, Pressable } from '../ui';
 import { ago } from '../lib/format';
 import { IconChevron } from '../icons';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
+import { Count, useNews } from './friends/parts';
 
 const card: React.CSSProperties = { background: 'var(--surface)', border: 'var(--card-line) solid var(--border)', borderRadius: 'calc(var(--r-lg) * var(--sq))', boxShadow: 'var(--shadow)', overflow: 'hidden', marginBottom: 24 };
 const iconBox: React.CSSProperties = { width: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' };
-// The last answer to "does this person have a partner row?", per account, as
-// a bare yes or no. Nothing about the partner is kept on the phone.
-const readPartnerRow = (account: string) => {
-  try {
-    return localStorage.getItem(PARTNER_ROW_KEY + account) === '1';
-  } catch {
-    return false;
-  }
-};
-const savePartnerRow = (account: string, on: boolean) => {
-  try {
-    localStorage.setItem(PARTNER_ROW_KEY + account, on ? '1' : '0');
-  } catch {
-    /* private mode: the row waits for the answer each time */
-  }
-};
 const line = (color: string): React.CSSProperties => ({ fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' });
 
 /** A row that opens something: icon, title, an optional line under it, a chevron. */
@@ -50,12 +35,11 @@ function Row({ icon, title, note, onClick, end, last, tip }: { icon: React.React
 
 /**
  * The You tab (audit IA-03): who you are and the personal parts of Orpit,
- * your notes, the evening reflection, the monthly recap, the week review,
- * achievements, a partner for someone
- * who already has one, and the apps you've connected, with every preference
- * one row down in Settings, grouped the way iOS Settings groups them. It
- * used to be a fifteen-section settings page called Profile with
- * achievements and the partner under all of it.
+ * your friends, your notes, the evening reflection, the monthly recap, the
+ * week review, achievements, and the apps you've connected, with every
+ * preference one row down in Settings, grouped the way iOS Settings groups
+ * them. It used to be a fifteen-section settings page called Profile with
+ * achievements under all of it.
  */
 export function You() {
   const { state, go, open, openRecap, haptic, showToast, guest, guestPending, needAccount, addGuestEntries, dropGuestEntries, setAuthMode } = useStore();
@@ -96,49 +80,10 @@ export function You() {
       ? t('{n}mo', { n: Math.floor(ageDays / 30) })
       : t('{n}y', { n: Number((ageDays / 365).toFixed(1)) });
 
-  // A one-line summary on the row. Fetched rather than derived: none of this is
-  // part of the app state, because it is another person's information and must
-  // never come out of the offline cache.
-  // With matching off, no pitch for it while the answer is on its way.
-  const [partnerHint, setPartnerHint] = React.useState(FLAGS.strangerMatching ? t('Someone to keep you honest') : '');
-  const [partnerUnread, setPartnerUnread] = React.useState(0);
-  // Stranger matching is switched off (lib/flags.ts): the row shows only to
-  // someone already partnered, still waiting for a match, or whose partner
-  // just left. The last answer is kept as a yes or no (nothing about the
-  // partner), so the row is there offline and doesn't pop in.
-  const [partnerRow, setPartnerRow] = React.useState<boolean>(() => FLAGS.strangerMatching || readPartnerRow(profile.email));
-  React.useEffect(() => {
-    // The partner lives on the server: nothing to ask without an account.
-    if (guest) return;
-    let alive = true;
-    api
-      .partner()
-      .then((r) => {
-        if (!alive) return;
-        const shown = partnerRowShown(FLAGS.strangerMatching, r);
-        setPartnerRow(shown);
-        savePartnerRow(profile.email, shown);
-        setPartnerUnread(r.partner?.unread || 0);
-        setPartnerHint(
-          r.partner
-            ? t('Partnered with {name}', { name: r.partner.name.split(' ')[0] })
-            : r.queued
-              ? t('Looking for a match…')
-              : !FLAGS.strangerMatching && r.recent
-                ? // Matching is off: the only thing left to do is report them.
-                  t('Report {v}, your last partner', { v: r.recent.name.split(' ')[0] })
-                : r.eligible
-                  ? t('Not matched yet')
-                  : t('For members aged 18 and over')
-        );
-      })
-      .catch(() => {
-        /* offline or asleep: the row shows as it did last time, and the screen says why */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [profile.email, guest]);
+  // What friends have done lives on the server and is asked for fresh: it's
+  // other people's information, and never comes out of the offline copy.
+  const news = useNews(!guest).data;
+  const waiting = newsCount(news);
 
   return (
     <div style={{ padding: '8px 20px 28px', animation: 'fadeIn .35s ease' }}>
@@ -241,13 +186,35 @@ export function You() {
           way; this only makes password recovery possible. */}
       {!guest && !profile.emailVerified && <ConfirmEmailCard />}
 
-      {/* The personal parts of Orpit. The partner, when there is one, is the
-          only one that involves another person, so it says plainly where
-          things stand. */}
+      {/* The one part that involves other people, so it says plainly where things stand. */}
+      <div style={card}>
+        <Row
+          tip="friends"
+          icon={<Glyph name="people" size={20} color="var(--text2)" />}
+          title={t('Friends')}
+          note={
+            news?.asks
+              ? tn(news.asks, 'One request', '{n} requests')
+              : news?.partnerAsks
+                ? t('Someone asked you to be partners')
+                : news?.messages
+                  ? tn(news.messages, 'One message from your partner', '{n} messages from your partner')
+                  : news?.cheers
+                    ? tn(news.cheers, 'Someone cheered you on', '{n} friends cheered you on')
+                    : news?.friends
+                      ? tn(news.friends, 'One friend', '{n} friends')
+                      : t('Leaderboard, partner, shared notes')
+          }
+          end={<Count n={waiting} />}
+          onClick={() => (guest ? void needAccount() : go('friends'))}
+          last
+        />
+      </div>
+
       <div style={card}>
         {/* Notes and the evening reflection are written here; the recap
             gathers a month of everything into one card to share. */}
-        <Row icon={<Glyph name="notebook" size={19} color="var(--text2)" />} title={t('Notes')} note={t('A page for every day')} onClick={() => go('notes')} />
+        <Row icon={<Glyph name="notebook" size={19} color="var(--text2)" />} title={t('Notes')} note={news?.notes ? tn(news.notes, 'One new shared note', '{n} new shared notes') : t('A page for every day')} end={<Count n={news?.notes ?? 0} />} onClick={() => go('notes')} />
         <Row icon={<Glyph name="sprout" size={19} color="var(--text2)" />} title={t('Get better tomorrow')} note={t('A few lines at the end of each day')} onClick={() => go('reflections')} />
         <Row tip="recap" icon={<Glyph name="share" size={19} color="var(--text2)" />} title={t('Monthly recap')} note={t('Your month as a story, to share')} onClick={() => { const m = defaultRecapMonth(); go('recap'); openRecap(m.year, m.month); }} />
         <Row icon={<Glyph name="calendar" size={19} color="var(--text2)" />} title={t('Last 7 days')} onClick={() => go('weekreview')} />
@@ -257,32 +224,8 @@ export function You() {
           title={t('Achievements')}
           note={t('{earned} of {total} earned', { earned: badgeInfo.earned, total: badgeInfo.total })}
           onClick={() => go('achievements')}
-          last={!partnerRow}
+          last
         />
-        {partnerRow && (
-          <Row
-            tip="partner"
-            icon={
-              <svg width="19" height="19" viewBox="0 0 20 20" style={line('var(--text2)')} aria-hidden>
-                <circle cx="7.2" cy="7" r="2.8" />
-                <path d="M2.4 16a4.8 4.8 0 0 1 9.6 0" />
-                <circle cx="14.5" cy="8.4" r="2.2" />
-                <path d="M12.4 15.4a4 4 0 0 1 5.6-2.9" />
-              </svg>
-            }
-            title={t('Accountability partner')}
-            note={partnerHint}
-            onClick={() => (guest ? void needAccount() : go('partner'))}
-            end={
-              partnerUnread > 0 && (
-                <span style={{ minWidth: 22, height: 22, padding: '0 8px', borderRadius: 'calc(var(--r-sm) * var(--sq))', background: 'var(--danger)', color: '#fff', fontSize: 'var(--t-foot)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', marginInlineEnd: 4 }}>
-                  {partnerUnread}
-                </span>
-              )
-            }
-            last
-          />
-        )}
       </div>
 
       {/* Steps, sleep and workouts from the person's health app, by way of

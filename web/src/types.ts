@@ -63,13 +63,16 @@ export interface Profile {
  * there is nothing on this object that the viewer was not meant to have.
  */
 export interface PartnerCard {
-  module: 'habits' | 'workouts' | 'sleep' | 'counters' | 'finances';
+  module: 'habits' | 'workouts' | 'steps' | 'sleep' | 'counters' | 'finances';
   level: number;
   today: boolean;
   /** Last 7 days, oldest first. */
   week: boolean[];
   streak: number;
+  /** In the server's English, from before `nums`. */
   stats?: { label: string; value: string }[];
+  /** The same figures, put into words here (lib/friends cardFigures). */
+  nums?: Record<string, number | string>;
 }
 
 export interface PartnerNote {
@@ -84,6 +87,7 @@ export interface PartnerNote {
 
 export interface PartnerInfo {
   pshipId: string;
+  id: string;
   name: string;
   avatar: string | null;
   since: number;
@@ -97,12 +101,10 @@ export interface PartnerInfo {
 
 export interface PartnerState {
   /** A partner who has recently left, still within the reporting window. */
-  recent?: { name: string } | null;
-  eligible: boolean;
-  dob: string | null;
-  gender: string | null;
-  want: string;
-  queued: boolean;
+  recent?: { id: string; name: string } | null;
+  /** Friends asking to be partners, and friends asked. */
+  asks: { id: string; name: string; avatar: string | null }[];
+  asked: { id: string; name: string; avatar: string | null }[];
   partner: PartnerInfo | null;
 }
 

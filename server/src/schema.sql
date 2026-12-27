@@ -792,3 +792,112 @@ ALTER TABLE nights ADD COLUMN IF NOT EXISTS edited BOOLEAN;
 ALTER TABLE nights ADD COLUMN IF NOT EXISTS ticked BOOLEAN NOT NULL DEFAULT FALSE;
 -- Sleep goal, bedtime, wind-down and the morning message (web/src/lib/nights.ts).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sleep JSONB;
+
+-- ===== Friends (friends.ts) =====
+-- People who know each other, connected by an invite link, a code or a phone
+-- number, and always by both of them saying yes. What friends see is one
+-- choice for all of them (friend_prefs.shows) and never includes money.
+-- The code in someone's invite link. They can change it, which ends the old one.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS friend_code TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_friend_code ON users(friend_code) WHERE friend_code IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS friend_prefs (
+  user_id    BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  -- Whether they've been asked what friends may see. Until then: nothing.
+  started    BOOLEAN NOT NULL DEFAULT FALSE,
+  shows      TEXT[] NOT NULL DEFAULT '{}',
+  -- Whether someone who has their email address or number can find them.
+  find_email BOOLEAN NOT NULL DEFAULT FALSE,
+  -- The number itself is never kept: a keyed fingerprint to match with, and
+  -- its last digits, so they can see which one they gave.
+  phone_key  TEXT,
+  phone_hint TEXT,
+  -- Up to when they've seen cheers and accepted requests.
+  seen_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS friend_prefs_phone ON friend_prefs(phone_key) WHERE phone_key IS NOT NULL;
+
+-- One row a pair, from the asking on. a_id < b_id, so a pair is only ever
+-- written one way round.
+CREATE TABLE IF NOT EXISTS friendships (
+  a_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  b_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  asked_by    BIGINT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  accepted_at TIMESTAMPTZ,
+  -- Said no: kept, so asking again doesn't bring the request back.
+  declined_at TIMESTAMPTZ,
+  PRIMARY KEY (a_id, b_id),
+  CHECK (a_id < b_id)
+);
+CREATE INDEX IF NOT EXISTS friendships_b ON friendships(b_id);
+
+-- user_id never wants to hear from other_id again.
+CREATE TABLE IF NOT EXISTS friend_blocks (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  other_id   BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, other_id)
+);
+
+-- A cheer: one to each friend a day.
+CREATE TABLE IF NOT EXISTS friend_cheers (
+  from_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day        DATE NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (from_id, to_id, day)
+);
+CREATE INDEX IF NOT EXISTS friend_cheers_to ON friend_cheers(to_id, created_at);
+
+-- A friend asked to be an accountability partner, with what the asker offers
+-- to show ({"habits": 3}), which counts only once they say yes.
+CREATE TABLE IF NOT EXISTS partner_asks (
+  from_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  shares     JSONB NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (from_id, to_id)
+);
+CREATE INDEX IF NOT EXISTS partner_asks_to ON partner_asks(to_id);
+
+-- ===== Shared notes (sharedNotes.ts) =====
+-- A note its owner lets friends read. It's a copy, not the journal's own page:
+-- a line added to that day later stays private until they share it again.
+CREATE TABLE IF NOT EXISTS shared_notes (
+  id         BIGSERIAL PRIMARY KEY,
+  owner_id   BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- The journal page it was copied from, if it was.
+  day        DATE,
+  title      TEXT,
+  body       TEXT NOT NULL DEFAULT '',
+  typeface   TEXT NOT NULL DEFAULT 'serif',
+  size       TEXT NOT NULL DEFAULT 'md',
+  ink        TEXT NOT NULL DEFAULT 'ink',
+  paper      TEXT NOT NULL DEFAULT 'white',
+  strokes    JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- A day's page is shared once, however many people read it.
+CREATE UNIQUE INDEX IF NOT EXISTS shared_notes_day ON shared_notes(owner_id, day) WHERE day IS NOT NULL;
+CREATE INDEX IF NOT EXISTS shared_notes_owner ON shared_notes(owner_id);
+
+CREATE TABLE IF NOT EXISTS shared_note_people (
+  note_id  BIGINT NOT NULL REFERENCES shared_notes(id) ON DELETE CASCADE,
+  -- The owner has a row too, for what they've seen of the replies.
+  user_id  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at  TIMESTAMPTZ,
+  PRIMARY KEY (note_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS shared_note_people_user ON shared_note_people(user_id);
+
+CREATE TABLE IF NOT EXISTS shared_note_replies (
+  id         BIGSERIAL PRIMARY KEY,
+  note_id    BIGINT NOT NULL REFERENCES shared_notes(id) ON DELETE CASCADE,
+  author_id  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS shared_note_replies_note ON shared_note_replies(note_id, created_at);

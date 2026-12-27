@@ -24,6 +24,8 @@ import { fetchRates } from './fx.js';
 import { SCHEMA_SQL } from './schema.js';
 import { deletionPages, legalPage, legalRouter, pickLang, supportPages } from './legal.js';
 import { partnerRouter, listReports } from './partner.js';
+import { friendsRouter } from './friends.js';
+import { sharedNotesRouter } from './sharedNotes.js';
 import { journalRouter } from './journal.js';
 import { fitbitRouter } from './fitbit.js';
 import { cleanFitness, fitnessRouter, joinWatch } from './fitness.js';
@@ -2814,6 +2816,8 @@ app.post(
       await c.query('DELETE FROM assistant_briefs WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM reflections WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM pages WHERE user_id = $1', [uid]);
+      // Copies of those pages that friends could read go too. Friends stay.
+      await c.query('DELETE FROM shared_notes WHERE owner_id = $1', [uid]);
       await c.query('DELETE FROM todo_lists WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM habit_checkins WHERE user_id = $1', [uid]);
       await c.query('DELETE FROM count_logs WHERE user_id = $1', [uid]);
@@ -3118,6 +3122,9 @@ const USAGE_NAMES = new Set([
   'budget_alert',
   'report_view',
   'partner_open',
+  'friends_open',
+  'friend_add',
+  'note_share',
   // Sent by Orpit before the morning brief was taken out; kept so their counts still land.
   'brief_open',
   'reflect_add',
@@ -3371,6 +3378,9 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
 
 // ---------------- Public legal pages ----------------
 app.use(partnerRouter);
+// Friends, their board, and the notes people share (friends.ts, sharedNotes.ts).
+app.use(friendsRouter);
+app.use(sharedNotesRouter);
 // The evening reflection and the notes journal (journal.ts).
 app.use(journalRouter);
 app.use(backupRouter);

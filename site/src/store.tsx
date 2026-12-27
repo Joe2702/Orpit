@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { AppState } from '@core/types';
 import { dayKey, setCurrency } from '@core/lib/format';
 import { forgetPages } from '@core/lib/pages';
+import { forgetPeople } from '@core/lib/live';
 import { skinOf, loadSkinFonts, type Skin } from '@core/lib/skins';
 import { api, ApiError, getToken, setToken, type Auth } from './api';
 import { t } from './i18n';
@@ -229,6 +230,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     signOut: () => {
       forgetPages();
+      forgetPeople();
       setToken(null);
       setState(null);
       setStatus('out');

@@ -21,6 +21,9 @@ export type UsageName =
   | 'budget_alert'
   | 'report_view'
   | 'partner_open'
+  | 'friends_open'
+  | 'friend_add'
+  | 'note_share'
   | 'reflect_add'
   | 'page_write'
   | 'recap_share';
